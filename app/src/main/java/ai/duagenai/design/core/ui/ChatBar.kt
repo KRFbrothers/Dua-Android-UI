@@ -17,13 +17,17 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.CapturedAnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -142,6 +146,7 @@ fun ChatBar(
     agentModeLabel: String? = null,
 ) {
     val palette = teamilyPalette()
+    val reduceMotion = rememberReduceMotion()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val haptics = rememberDuaHaptics()
@@ -159,6 +164,9 @@ fun ChatBar(
     val hasText by remember(state) {
         computedStateOf { state.text.isNotBlank() }
     }
+    val hasNewline by remember(state) {
+        computedStateOf { state.text.contains('\n') }
+    }
     val hasSendableContent = hasText || contextChips.isNotEmpty()
     val canSend = enabled && hasSendableContent && !sending
     val showStop = sending && onStop != null
@@ -166,7 +174,7 @@ fun ChatBar(
     // Enter sends while the draft is one line; once it wraps or holds a
     // newline, Enter adds a line and the Send button sends.
     var lineCount by remember(state) { mutableIntStateOf(1) }
-    val isMultiLine = lineCount > 1 || state.text.contains('\n')
+    val isMultiLine = lineCount > 1 || hasNewline
 
     val scrollState = rememberScrollState()
     var isFocused by remember { mutableStateOf(false) }
@@ -251,7 +259,13 @@ fun ChatBar(
                     }
                     AnimatedContent(
                         targetState = trailing,
-                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                        transitionSpec = {
+                            if (reduceMotion) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                fadeIn(tween(150)) togetherWith fadeOut(tween(150))
+                            }
+                        },
                         label = "PrimaryActionTransition",
                     ) { target ->
                         val (cd, clickEnabled, onClick) = when (target) {
@@ -341,8 +355,8 @@ fun ChatBar(
     Column(modifier = modifier.imePadding().fillMaxWidth()) {
     AnimatedVisibility(
         visible = hasText && (onAgentModeClick != null || onSkillsClick != null),
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+        enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+        exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
     ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -372,7 +386,7 @@ fun ChatBar(
     val expandCorners = isMultiLine || contextChips.isNotEmpty()
     val cornerRadius by animateDpAsState(
         targetValue = if (expandCorners) 22.dp else 29.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
         label = "ComposerCornerRadius",
     )
     val composerShape = RoundedCornerShape(cornerRadius)
@@ -391,13 +405,15 @@ fun ChatBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
+                .animateContentSize(
+                    if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
+                ),
         ) {
             AnimatedVisibility(
                 visible = sending,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
+                exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
             ) {
                 // A third of the width, centred, so it stays clear of the rounded corners.
                 Box(
@@ -406,21 +422,31 @@ fun ChatBar(
                         .fillMaxWidth(1f / 3f)
                         .testTag("chat_bar_streaming_line"),
                 ) {
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(CircleShape),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color.Transparent,
-                    )
+                    if (reduceMotion) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(palette.accentText),
+                        )
+                    } else {
+                        LinearWavyProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape),
+                            color = palette.accentText,
+                            trackColor = Color.Transparent,
+                        )
+                    }
                 }
             }
 
             CapturedAnimatedVisibility(
                 visible = contextChips.isNotEmpty(),
-                enter = fadeIn() + expandVertically(),
-                exit = shrinkVertically() + fadeOut(),
+                enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
             ) {
                 Row(
                     modifier = Modifier
@@ -437,7 +463,7 @@ fun ChatBar(
                             enabled = enabled,
                             shape = TeamilyShapes.md,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, teamilyPalette().borderStrong),
                             modifier = Modifier.semantics { contentDescription = removeCd },
                         ) {
                             Row(
@@ -528,7 +554,7 @@ private fun ComposerChip(
     val ink = if (accent) teamilyPalette().accentText else scheme.onSurface
     Box(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
@@ -536,17 +562,17 @@ private fun ComposerChip(
     ) {
         Row(
             modifier = Modifier
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .background(scheme.surface, CircleShape)
                 .border(1.dp, scheme.outline, CircleShape)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
-            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1)
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink)
             if (trailingIcon != null) {
                 Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }

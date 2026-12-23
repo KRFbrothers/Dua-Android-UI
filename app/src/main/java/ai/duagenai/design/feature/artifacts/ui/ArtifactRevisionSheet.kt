@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
@@ -33,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -224,17 +226,19 @@ internal fun ArtifactRevisionSheet(
                         .height(80.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
+                    DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.artifacts_revisions_loading_cd),
+                        color = teamilyPalette().accentText,
                         modifier = Modifier.size(24.dp),
                     )
                 }
             } else {
                 errorText?.let { message ->
-                    Text(
+                    DuaStatusMessage(
                         text = message,
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
                     )
                     Spacer(modifier = Modifier.height(spacing.sm))
                 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +109,7 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     emptyIconBg = p.chromeFill,
-    handle = if (dark) p.navSelected else (p.borderStrong ?: TeamilyMarks.dashedLight),
+    handle = if (dark) p.navSelected else p.borderStrong,
 )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */
@@ -243,10 +244,23 @@ internal fun AgentAppBar(
                         AgentIcon(icon, 18.dp, c.wellInk)
                     }
                 }
-                Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = titleColor,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
         } else {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = titleColor,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 56.dp)
+                    .semantics { heading() },
+            )
         }
         trailing?.invoke(this)
     }
@@ -367,32 +381,42 @@ internal fun ConversationRow(
     onClick: () -> Unit,
     avatar: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().height(54.dp).clickable(onClick = onClick)) {
-        Box(Modifier.offset(16.dp, 6.dp)) { avatar() }
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 64.dp, end = 16.dp, top = 6.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        avatar()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(text = time, style = DuaGenAITextStyles.meta, color = c.ink2)
+            }
             Text(
-                title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.width(8.dp))
-            Text(time, style = DuaGenAITextStyles.meta, color = c.ink2)
         }
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = c.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 64.dp, end = 16.dp, bottom = 6.dp)
-                .fillMaxWidth(),
-        )
     }
 }

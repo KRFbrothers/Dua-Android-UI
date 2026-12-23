@@ -45,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,7 +194,10 @@ fun DuaAgentWorkspaceScreen(
             Text(
                 stringResource(R.string.agent_workspace_title),
                 style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 56.dp)
+                    .semantics { heading() },
             )
             if (onOpenSettings != null) {
                 DuaIconButton(
@@ -234,7 +239,14 @@ fun DuaAgentWorkspaceScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.agent_workspace_manage), style = DuaGenAITextStyles.kicker, color = c.ink2, modifier = Modifier.padding(start = 16.dp))
+            Text(
+                stringResource(R.string.agent_workspace_manage),
+                style = DuaGenAITextStyles.kicker,
+                color = c.ink2,
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .semantics { heading() },
+            )
             Spacer(Modifier.height(5.dp))
             val tiles = listOf(
                 Triple("bars", stringResource(R.string.agent_overview_title), AgentWorkspaceDestination.Overview),

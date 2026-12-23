@@ -69,8 +69,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Check
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -147,9 +148,10 @@ internal fun TypingBubble(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CircularProgressIndicator(
+                DuaLoadingIndicator(
+                    contentDescription = typingCd,
                     modifier = Modifier.size(16.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = teamilyPalette().accentText,
                     strokeWidth = 2.dp,
                 )
                 DuaTextShimmer(
@@ -306,7 +308,7 @@ internal fun AgentApprovalCard(
     val border = if (settled) {
         BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        BorderStroke(1.dp, teamilyPalette().accentText)
     }
 
     Row(verticalAlignment = Alignment.Top) {
@@ -414,10 +416,11 @@ internal fun AgentApprovalCard(
                     )
                 } else {
                     if (!approval.errorMessage.isNullOrBlank()) {
-                        Text(
+                        DuaStatusMessage(
                             text = approval.errorMessage,
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
                         )
                     }
                     Row(
@@ -602,7 +605,7 @@ internal fun AgentBubble(
                 color = palette.bgSurface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 border = if (selected || searchHighlighted) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    BorderStroke(2.dp, palette.accentText)
                 } else {
                     BorderStroke(sizes.strokeThin, palette.border)
                 },
@@ -801,7 +804,7 @@ internal fun UserBubble(
             shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
             color = MaterialTheme.colorScheme.primaryContainer,
             border = when {
-                selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                selected || searchHighlighted -> BorderStroke(2.dp, teamilyPalette().accentText)
                 onRetry != null -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
                 else -> null
             },

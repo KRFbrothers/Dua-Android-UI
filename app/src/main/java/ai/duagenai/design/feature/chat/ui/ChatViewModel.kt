@@ -14,6 +14,8 @@ import ai.duagenai.design.core.data.fetchAgentConnectors
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
@@ -62,7 +64,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,8 +78,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 import java.util.ArrayList
 
 /**
@@ -188,6 +197,7 @@ class ChatViewModel(
     private val artifactsDataSource: ArtifactsDataSource? = null,
     private val memoryRepository: MemoryRepository? = null,
     private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
+    private val conversationsRepository: ConversationsRepository? = null,
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -257,9 +267,37 @@ class ChatViewModel(
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
 
+    /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
+    private var postStreamBackfillJob: Job? = null
+
+    /** Active realtime sync job; cancelled and replaced when a newer event arrives for this thread. */
+    private var realtimeRefreshJob: Job? = null
+
+    /**
+     * A realtime event that arrived while [postStreamBackfillJob] was still running. It is
+     * replayed once the backfill has merged server IDs and hidden Regenerate's replaced rows.
+     */
+    private var pendingRealtimeRefresh = false
+    private var pendingRealtimeConversationId: String? = null
+
+    /** Decoupled message feedback lookup triggered after history loads. */
+    private var feedbackJob: Job? = null
+
     /** True once Dua AI's reply bubble has started; later thoughts go onto that bubble, not the live card. */
     private var replyBubbleStarted = false
     private var started = false
+
+    /** Synchronizes stream delta buffering and ordered flushes across IO and Main threads. */
+    private val streamBufferLock = Any()
+    private val pendingText = StringBuilder()
+    private var pendingTextAgentId: String? = null
+    private var pendingTextAgentName: String? = null
+    private var pendingInitialThinking: String = ""
+    private val pendingLiveThinking = StringBuilder()
+    private val pendingReplyThinking = StringBuilder()
+    private var pendingReplyThinkingAgentId: String? = null
+    private var streamFlushJob: Job? = null
+    private var hasFlushedCurrentTurn = false
 
     init {
         // Mirror the store: a write from elsewhere (the agent profile's "Clear
@@ -404,6 +442,7 @@ class ChatViewModel(
      * re-sent.
      */
     fun onStop() {
+        flushPendingStreamDeltas(includeLiveThinking = false)
         replyJob?.cancel()
         replyJob = null
         setStreaming(false)
@@ -726,17 +765,176 @@ class ChatViewModel(
     }
 
     /**
-     * A Dua AI thought-summary chunk: the live Thought card while no answer
-     * text has arrived, then the reply bubble's own card.
+     * A Dua AI thought-summary chunk: buffered and flushed on a frame-paced cadence to the live
+     * Thought card while no answer text has arrived, then to the reply bubble's own card.
      */
     private fun appendThinking(delta: String, agentId: String?) {
-        var live = false
-        _uiState.update { state ->
-            live = state.isStreaming && !replyBubbleStarted
-            if (live) state.copy(liveThinking = state.liveThinking + delta) else state
+        if (delta.isEmpty()) return
+        var flushNow = false
+        synchronized(streamBufferLock) {
+            if (!replyBubbleStarted && _uiState.value.isStreaming) {
+                pendingLiveThinking.append(delta)
+            } else {
+                if (pendingReplyThinking.isNotEmpty() && pendingReplyThinkingAgentId != agentId) {
+                    flushPendingStreamDeltasLocked(includeLiveThinking = true)
+                }
+                pendingReplyThinkingAgentId = agentId
+                pendingReplyThinking.append(delta)
+            }
+            if (!hasFlushedCurrentTurn) {
+                hasFlushedCurrentTurn = true
+                flushNow = true
+            } else {
+                scheduleStreamFlushLocked()
+            }
         }
-        if (!live) {
-            transcriptStore.appendThinking(chatId, delta, agentId)
+        if (flushNow) {
+            flushPendingStreamDeltas(includeLiveThinking = true)
+        }
+    }
+
+    /**
+     * Buffers an incoming answer chunk and flushes immediately on the first chunk of a turn,
+     * on agent switches, or on the next frame-paced tick.
+     */
+    private fun bufferTextChunk(
+        rawAgentId: String?,
+        targetAgentId: String?,
+        targetAgentName: String?,
+        delta: String,
+    ) {
+        var flushNow = false
+        synchronized(streamBufferLock) {
+            if (pendingText.isNotEmpty() && pendingTextAgentId != targetAgentId) {
+                flushPendingStreamDeltasLocked(includeLiveThinking = true)
+            }
+            var thoughts = ""
+            if (rawAgentId == null && !replyBubbleStarted) {
+                val bufferedLive = if (pendingLiveThinking.isNotEmpty()) {
+                    pendingLiveThinking.toString().also { pendingLiveThinking.setLength(0) }
+                } else {
+                    ""
+                }
+                replyBubbleStarted = true
+                _uiState.update { state ->
+                    val combinedThinking = if (bufferedLive.isEmpty()) state.liveThinking else state.liveThinking + bufferedLive
+                    thoughts = thoughtCardText(state.liveSteps, combinedThinking)
+                    state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
+                }
+            } else if (rawAgentId == null) {
+                thoughts = _uiState.value.liveCardText
+            }
+            if (pendingText.isEmpty()) {
+                pendingTextAgentId = targetAgentId
+                pendingTextAgentName = targetAgentName
+                pendingInitialThinking = thoughts
+            } else if (thoughts.isNotEmpty() && pendingInitialThinking.isEmpty()) {
+                pendingInitialThinking = thoughts
+            }
+            if (delta.isNotEmpty()) {
+                pendingText.append(delta)
+            }
+            if (!hasFlushedCurrentTurn) {
+                hasFlushedCurrentTurn = true
+                flushNow = true
+            } else {
+                scheduleStreamFlushLocked()
+            }
+        }
+        if (flushNow) {
+            flushPendingStreamDeltas(includeLiveThinking = true)
+        }
+    }
+
+    private fun scheduleStreamFlushLocked() {
+        if (streamFlushJob?.isActive == true) return
+        streamFlushJob = viewModelScope.launch {
+            delay(STREAM_FLUSH_INTERVAL_MS)
+            flushPendingStreamDeltas(includeLiveThinking = true)
+        }
+    }
+
+    private fun resetStreamBuffers() {
+        synchronized(streamBufferLock) {
+            streamFlushJob?.cancel()
+            streamFlushJob = null
+            pendingText.setLength(0)
+            pendingTextAgentId = null
+            pendingTextAgentName = null
+            pendingInitialThinking = ""
+            pendingLiveThinking.setLength(0)
+            pendingReplyThinking.setLength(0)
+            pendingReplyThinkingAgentId = null
+            hasFlushedCurrentTurn = false
+        }
+    }
+
+    /** Flushes any buffered text and thinking deltas in strict order. */
+    private fun flushPendingStreamDeltas(includeLiveThinking: Boolean = true) {
+        synchronized(streamBufferLock) {
+            flushPendingStreamDeltasLocked(includeLiveThinking)
+        }
+    }
+
+    private fun flushPendingStreamDeltasLocked(includeLiveThinking: Boolean) {
+        streamFlushJob?.cancel()
+        streamFlushJob = null
+
+        val liveThinkingChunk = if (pendingLiveThinking.isNotEmpty()) {
+            pendingLiveThinking.toString().also { pendingLiveThinking.setLength(0) }
+        } else {
+            ""
+        }
+        val textChunk = if (pendingText.isNotEmpty()) {
+            pendingText.toString().also { pendingText.setLength(0) }
+        } else {
+            ""
+        }
+        val textAgentId = pendingTextAgentId
+        val textAgentName = pendingTextAgentName
+        val initialThinking = pendingInitialThinking
+        if (textChunk.isNotEmpty()) {
+            pendingTextAgentId = null
+            pendingTextAgentName = null
+            pendingInitialThinking = ""
+        }
+        val replyThinkingChunk = if (pendingReplyThinking.isNotEmpty()) {
+            pendingReplyThinking.toString().also { pendingReplyThinking.setLength(0) }
+        } else {
+            ""
+        }
+        val replyThinkingAgentId = pendingReplyThinkingAgentId
+        if (replyThinkingChunk.isNotEmpty()) {
+            pendingReplyThinkingAgentId = null
+        }
+
+        if (includeLiveThinking && liveThinkingChunk.isNotEmpty()) {
+            _uiState.update { state ->
+                if (state.isStreaming && !replyBubbleStarted) {
+                    state.copy(liveThinking = state.liveThinking + liveThinkingChunk)
+                } else {
+                    state
+                }
+            }
+        }
+
+        var updatedTranscript = false
+        if (textChunk.isNotEmpty()) {
+            transcriptStore.appendOrUpdateStreaming(
+                chatId = chatId,
+                agentId = textAgentId,
+                agentName = textAgentName,
+                delta = textChunk,
+                timeProvider = ::nowLabel,
+                thinking = initialThinking,
+            )
+            updatedTranscript = true
+        }
+        if (replyThinkingChunk.isNotEmpty()) {
+            transcriptStore.appendThinking(chatId, replyThinkingChunk, replyThinkingAgentId)
+            updatedTranscript = true
+        }
+        if (updatedTranscript) {
             syncMessages()
         }
     }
@@ -779,10 +977,15 @@ class ChatViewModel(
             _uiState.update { it.copy(isLoadingHistory = !isNewThread, historyLoadFailed = false) }
             try {
                 val serverId = serverIdOf() ?: return@launch
-                val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
-                val pins = runCatching {
-                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(serverId) }
-                }.getOrDefault(emptyList())
+                val (saved, pins) = coroutineScope {
+                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(serverId) }
+                    val pinsDeferred = async(ioDispatcher) {
+                        runCatching { conversations().fetchPinnedMessages(serverId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrDefault(emptyList())
+                    }
+                    messagesDeferred.await() to pinsDeferred.await()
+                }
                 val pinIds = pins.mapNotNull { it.serverId }.toSet()
                 val enriched = if (pinIds.isEmpty()) saved else saved.map { msg ->
                     if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
@@ -801,12 +1004,15 @@ class ChatViewModel(
                 _uiState.update { it.copy(pinnedMessages = pins) }
                 val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
                 if (!latestAgentMsgId.isNullOrBlank()) {
-                    val existingRating = runCatching {
-                        withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
-                    }.getOrNull()
-                    if (existingRating != null) {
-                        _uiState.update {
-                            it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
+                    feedbackJob?.cancel()
+                    feedbackJob = viewModelScope.launch {
+                        val existingRating = runCatching {
+                            withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
+                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                        if (existingRating != null) {
+                            _uiState.update {
+                                it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
+                            }
                         }
                     }
                 }
@@ -831,6 +1037,13 @@ class ChatViewModel(
      * not mistaken for "no conversation".
      */
     private suspend fun findOrCreateDuaAiConversation(create: Boolean): String? = try {
+        savedConversationId?.takeIf { serverConversationId(it) == it }?.let { return it }
+        val cached = (conversationsRepository?.state?.value as? ConversationsUiState.Loaded)
+            ?.conversations
+            ?.firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
+        if (cached != null) {
+            serverConversationId(cached.id)?.also { savedConversationId = it }?.let { return it }
+        }
         val found = withContext(ioDispatcher) {
             val conversations = conversations()
             conversations.fetch(null as String?)
@@ -977,7 +1190,13 @@ class ChatViewModel(
         val useLive = source != null || sessionToken() != null
         val runId = "chat-run-$chatId-${System.nanoTime()}"
         replyJob?.cancel()
+        postStreamBackfillJob?.cancel()
+        postStreamBackfillJob = null
+        // A refresh started before this turn must not land after it and merge stale rows.
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = null
         replyBubbleStarted = false
+        resetStreamBuffers()
         replyJob = viewModelScope.launch {
             var postedLiveUpdate = false
             var cancelledByUser = false
@@ -1060,25 +1279,15 @@ class ChatViewModel(
                             toReplace?.let(::removeReplaced)
                             toReplace = null
                             streamedAny = true
-                            // The live thoughts move onto the reply bubble that starts here.
-                            val thoughts = if (agentId == null) _uiState.value.liveCardText else ""
-                            if (agentId == null && !replyBubbleStarted) {
-                                // Stay streaming, but hand the live card over to the reply bubble.
-                                replyBubbleStarted = true
-                                _uiState.update { it.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null) }
-                            }
-                            transcriptStore.appendOrUpdateStreaming(
-                                chatId = chatId,
-                                agentId = agentId ?: chosenAgent?.first,
-                                agentName = if (agentId == null) chosenAgent?.second else agentName,
+                            bufferTextChunk(
+                                rawAgentId = agentId,
+                                targetAgentId = agentId ?: chosenAgent?.first,
+                                targetAgentName = if (agentId == null) chosenAgent?.second else agentName,
                                 delta = delta,
-                                time = nowLabel(),
-                                thinking = thoughts,
                             )
-                            syncMessages()
                         },
-                        // agent_done is emitted per agent; the final stream return clears streaming in finally.
-                        onAgentDone = { _, _ -> },
+                        // agent_done is emitted per agent; flush any buffered text for that agent while streaming stays active.
+                        onAgentDone = { _, _ -> flushPendingStreamDeltas(includeLiveThinking = true) },
                         onProgress = { progress ->
                             val isTeamProgress = progress.step.startsWith("team:")
                             val teamStatus = if (isTeamProgress) {
@@ -1178,14 +1387,7 @@ class ChatViewModel(
                 // never shown; the generic strings.xml sentence is.
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
-                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
-                    runCatching {
-                        val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
-                        transcriptStore.mergeServerMessageIds(chatId, saved)
-                        if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
-                        syncMessages()
-                    }
-                }
+                flushPendingStreamDeltas(includeLiveThinking = !cancelledByUser && !failedRun)
                 setStreaming(false)
                 if (postedLiveUpdate) {
                     val doneLabel = when {
@@ -1202,6 +1404,38 @@ class ChatViewModel(
                         agentId = if (official) OFFICIAL_AGENT_ID else null,
                         chatId = chatId,
                     )
+                }
+                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
+                    val backfillLimit = if (replacing != null) {
+                        POST_STREAM_REPLACE_FETCH_LIMIT
+                    } else {
+                        POST_STREAM_BACKFILL_LIMIT
+                    }
+                    postStreamBackfillJob?.cancel()
+                    // Realtime refreshes wait for this backfill (see [refreshFromRealtime]).
+                    realtimeRefreshJob?.cancel()
+                    realtimeRefreshJob = null
+                    postStreamBackfillJob = viewModelScope.launch {
+                        try {
+                            val saved = withContext(ioDispatcher) {
+                                conversations().fetchMessages(serverId, limit = backfillLimit)
+                            }
+                            // Cleared meanwhile (for example from the agent profile): do not bring it back.
+                            if (!transcriptStore.threads.value[chatId].isNullOrEmpty()) {
+                                transcriptStore.mergeServerMessageIds(chatId, saved)
+                                if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
+                                syncMessages()
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                        } finally {
+                            // This backfill is done: stop counting it as active before replaying.
+                            val self = coroutineContext[Job]
+                            if (postStreamBackfillJob === self) postStreamBackfillJob = null
+                            replayPendingRealtimeRefresh(self)
+                        }
+                    }
                 }
             }
         }
@@ -1423,8 +1657,17 @@ class ChatViewModel(
         if (ids.isEmpty() || sessionToken() == null) return
         viewModelScope.launch {
             try {
-                val tasks = withContext(ioDispatcher) {
-                    ids.mapNotNull { id -> runCatching { tasksDataSource.fetchOne(id) }.getOrNull() }
+                val semaphore = Semaphore(PLAN_CARD_RESTORE_CONCURRENCY)
+                val tasks = coroutineScope {
+                    ids.map { id ->
+                        async(ioDispatcher) {
+                            semaphore.withPermit {
+                                runCatching { tasksDataSource.fetchOne(id) }
+                                    .onFailure { if (it is CancellationException) throw it }
+                                    .getOrNull()
+                            }
+                        }
+                    }.awaitAll().filterNotNull()
                 }
                 if (tasks.isEmpty()) return@launch
                 _uiState.update { state -> state.copy(planCards = mergePlanCards(state.planCards, tasks)) }
@@ -1564,12 +1807,25 @@ class ChatViewModel(
         val convId = activeServerConversationId() ?: return
         if (!targetConversationId.isNullOrBlank() && !targetConversationId.equals(convId, ignoreCase = true)) return
         if (sessionToken() == null || _uiState.value.isStreaming) return
-        viewModelScope.launch {
+        // Between the end of a reply and the end of its backfill the replaced rows of a
+        // Regenerate are not hidden yet, so a merge now could add them back. Replay later.
+        if (postStreamBackfillJob?.isActive == true) {
+            pendingRealtimeRefresh = true
+            pendingRealtimeConversationId = targetConversationId
+            return
+        }
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = viewModelScope.launch {
             try {
-                val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
-                val pins = runCatching {
-                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(convId) }
-                }.getOrNull()
+                val (remote, pins) = coroutineScope {
+                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(convId) }
+                    val pinsDeferred = async(ioDispatcher) {
+                        runCatching { conversations().fetchPinnedMessages(convId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrNull()
+                    }
+                    messagesDeferred.await() to pinsDeferred.await()
+                }
                 transcriptStore.mergeRealtimeMessages(chatId, remote)
                 if (pins != null) {
                     val pinIds = pins.mapNotNull { it.serverId }.toSet()
@@ -1584,6 +1840,24 @@ class ChatViewModel(
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** Runs the one realtime refresh deferred while the post-stream backfill was running, if it is still safe. */
+    private fun replayPendingRealtimeRefresh(finished: Job?) {
+        if (!pendingRealtimeRefresh) return
+        val target = pendingRealtimeConversationId
+        pendingRealtimeRefresh = false
+        pendingRealtimeConversationId = null
+        // A newer backfill took over: it replays the event when it finishes.
+        val active = postStreamBackfillJob
+        if (active != null && active !== finished && active.isActive) {
+            pendingRealtimeRefresh = true
+            pendingRealtimeConversationId = target
+            return
+        }
+        if (_uiState.value.isStreaming) return
+        if (transcriptStore.threads.value[chatId].isNullOrEmpty()) return
+        refreshFromRealtime(target)
     }
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
@@ -1622,7 +1896,15 @@ class ChatViewModel(
 
     /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
     fun clearChatHistory(clearFailedMsg: String = "") {
+        postStreamBackfillJob?.cancel()
+        postStreamBackfillJob = null
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = null
+        pendingRealtimeRefresh = false
+        pendingRealtimeConversationId = null
         if (sessionToken() == null) {
+            // Stop a reply still streaming, so it cannot write into the cleared thread.
+            replyJob?.cancel()
             transcriptStore.clear(chatId)
             _uiState.update { it.copy(pinnedMessages = emptyList()) }
             syncMessages()
@@ -1637,6 +1919,9 @@ class ChatViewModel(
                     return@launch
                 }
                 withContext(ioDispatcher) { conversations().clearMessages(convId) }
+                // Stop a reply still streaming, so it cannot write into the cleared thread.
+                replyJob?.cancel()
+                postStreamBackfillJob?.cancel()
                 transcriptStore.clear(chatId)
                 _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
                 syncMessages()
@@ -1816,6 +2101,9 @@ class ChatViewModel(
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"
         private const val KEY_PLAN_IDS = "chat_plan_task_ids"
+        private const val PLAN_CARD_RESTORE_CONCURRENCY = 4
+        private const val POST_STREAM_BACKFILL_LIMIT = 20
+        private const val POST_STREAM_REPLACE_FETCH_LIMIT = 200
 
         /** Required: which thread. */
         val ARGS_KEY = object : CreationExtras.Key<ChatArgs> {}
@@ -1837,6 +2125,9 @@ class ChatViewModel(
 
         /** Optional Memory repository for Attach Memory and Enhance Prompt. */
         val MEMORY_REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
+
+        /** Optional Conversations repository for reusing cached conversation IDs before hitting the network. */
+        val CONVERSATIONS_REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 
         /**
          * Builds a [ChatViewModel] from [extras]. Used by
@@ -1860,6 +2151,7 @@ class ChatViewModel(
                 savedState = savedState,
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
                 memoryRepository = extras[MEMORY_REPOSITORY_KEY],
+                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY],
             )
         }
 
@@ -1884,6 +2176,9 @@ private class SavedValues(private val handle: SavedStateHandle?) {
         if (handle != null) handle[key] = value else local[key] = value
     }
 }
+
+/** Frame-paced flush interval for coalescing live SSE text and thinking deltas (32–50 ms target). */
+internal const val STREAM_FLUSH_INTERVAL_MS = 40L
 
 /** Dua-Backend's limits: a memory's title and summary (`artifacts-memories.mjs`), a task's prompt (`tasks.mjs`). */
 private const val MEMORY_TITLE_MAX = 200

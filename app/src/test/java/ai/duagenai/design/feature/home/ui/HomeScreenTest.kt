@@ -29,8 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.model.ArtifactItem
 
 /** Chats and Dua home: hero card, voice entry, new chat, mode toggle, and search/empty states. */
 @RunWith(AndroidJUnit4::class)
@@ -67,6 +70,109 @@ class HomeScreenTest {
         assertEquals("3 Jan 2025", formatChatTime("2025-01-03T08:00:00+00:00", now, utc))
         assertEquals("", formatChatTime("", now, utc))
         assertEquals("TL;DR: done now", chatPreviewText("## **TL;DR:** done\n`now`"))
+    }
+
+    @Test
+    fun formatChatTimeAndArtifactTimeHandleOffsetsZonesAndMalformedInputs() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val kolkata = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        val now = java.util.Date(1796672400000L) // 2026-12-07T19:40:00Z
+
+        // Same day in UTC, next day in Asia/Kolkata (+05:30 -> 2026-12-08 01:10 AM).
+        assertEquals("7:29 PM", formatChatTime("2026-12-07T19:29:48.830326+00:00", now, utc))
+        assertEquals("12:59 AM", formatChatTime("2026-12-07T19:29:48.830326+00:00", now, kolkata))
+        // Non-UTC ISO offset & fractional seconds.
+        assertEquals("7:29 PM", formatChatTime("2026-12-08T00:59:48.123456+05:30", now, utc))
+        // Different day this year vs previous year, verifying zone switching does not leak state.
+        assertEquals("7 Dec", formatChatTime("2026-12-07T18:29:00Z", now, kolkata))
+        assertEquals("6:29 PM", formatChatTime("2026-12-07T18:29:00Z", now, utc))
+        assertEquals("31 Dec 2025", formatChatTime("2025-12-31T23:59:59.999Z", now, utc))
+        assertEquals("1 Jan", formatChatTime("2025-12-31T23:59:59.999Z", now, kolkata))
+        // Malformed inputs pass through unchanged.
+        assertEquals("not-a-timestamp", formatChatTime("not-a-timestamp", now, utc))
+        assertEquals("Yesterday", formatChatTime("Yesterday", now, utc))
+
+        // artifactTime delegates to formatChatTime and suppresses stale "Just now".
+        val withCreatedAt = ArtifactItem(
+            id = "a1",
+            title = "Spec",
+            type = "Doc",
+            timestamp = "Just now",
+            sizeBytes = 1,
+            createdAt = "2026-12-07T19:29:48.500Z",
+        )
+        assertEquals("7:29 PM", artifactTime(withCreatedAt, now, utc))
+        val staleJustNow = ArtifactItem(id = "a2", title = "Spec", type = "Doc", timestamp = "Just now", sizeBytes = 1, createdAt = "")
+        assertEquals("", artifactTime(staleJustNow, now, utc))
+        val fallbackLabel = ArtifactItem(id = "a3", title = "Spec", type = "Doc", timestamp = "2 Dec", sizeBytes = 1, createdAt = "")
+        assertEquals("2 Dec", artifactTime(fallbackLabel, now, utc))
+    }
+
+    @Test
+    fun chatPreviewTextMatchesFormatChatMarkdownPlainText() {
+        val channelUuid = "123e4567-e89b-12d3-a456-426614174000"
+        val samples = listOf(
+            "## **TL;DR:** done\n`now`",
+            "> * **Heading:** use `code` and *nested **bold** text*\n- second line",
+            "Hello — 2 * 3 and 2*3*4 and *.kt",
+            "Saved **[Trip plan](dua://canvas/art_1)** for you.",
+            "See [Open in Email](dua://channel/$channelUuid) and [bad](dua://canvas/a b)",
+            "Web [link](https://example.com) and https://example.com/a",
+            "```kotlin\nval x = 1\n```\n**unclosed bold",
+            "### Heading\n> Quote\n* bullet\n- dash",
+            "",
+        )
+        val blockMarkRegex = Regex("^(#{1,6}|>)\\s+")
+        samples.forEach { raw ->
+            val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(blockMarkRegex, "") }
+            val expected = formatChatMarkdown(noBlockMarks).text.replace("```", "").replace("**", "").trim()
+            assertEquals("Parity mismatch for: $raw", expected, chatPreviewText(raw))
+        }
+
+        // Verify homeChatRowText preserves preview formatting and fallback behavior.
+        val item = ConversationItem(
+            id = "c-md",
+            title = "Dua",
+            lastMessagePreview = "## **Plan:** 2 * 3 with [Spec](dua://canvas/art_1)",
+        )
+        assertEquals(
+            "Plan: 2 * 3 with Spec" to "Dua Gen AI",
+            homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open"),
+        )
+    }
+
+    @Test
+    fun benchmarkRowFormattingBatchOf1000Rows() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val now = java.util.Date(1796672400000L)
+        val channelUuid = "123e4567-e89b-12d3-a456-426614174000"
+        val rows = List(1_000) { i ->
+            ConversationItem(
+                id = "c-$i",
+                title = if (i % 3 == 0) "Dua" else "Conversation $i",
+                lastMessagePreview = "## **Summary $i:** *check* `code_$i` (2 * 3) [Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
+                lastMessageAt = when (i % 3) {
+                    0 -> "2026-12-07T19:29:48.830326+00:00"
+                    1 -> "2026-12-02T12:25:43.120Z"
+                    else -> "2025-01-03T08:00:00+00:00"
+                },
+            )
+        }
+        // Warm up once before timing.
+        rows.take(50).forEach { item ->
+            homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open")
+            formatChatTime(item.lastMessageAt, now, utc)
+        }
+        val startNs = System.nanoTime()
+        var checksum = 0
+        rows.forEach { item ->
+            val (title, subtitle) = homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open")
+            val time = formatChatTime(item.lastMessageAt, now, utc)
+            checksum += title.length + subtitle.length + time.length
+        }
+        val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
+        println("BENCHMARK_HOME_1000_ROWS_MS=$elapsedMs checksum=$checksum")
+        assertTrue(checksum > 0)
     }
 
     @Test

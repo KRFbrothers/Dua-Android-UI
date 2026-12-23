@@ -49,7 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,10 @@ fun DuaAgentArtifactsScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
-                    modifier = Modifier.weight(1f).padding(horizontal = space.md),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = space.md)
+                        .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onNew,

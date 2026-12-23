@@ -32,9 +32,15 @@ const val AGENT_CHAT_ID = "chat_agent"
 fun isOfficialAgentThread(chatId: String): Boolean =
     chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
 
+private val NOW_LABEL_FORMAT: ThreadLocal<java.text.SimpleDateFormat> =
+    ThreadLocal.withInitial { java.text.SimpleDateFormat("h:mm a", java.util.Locale.US) }
+
 /** The clock label a freshly sent message carries, e.g. "9:41 AM". */
-internal fun nowLabel(): String =
-    java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date())
+internal fun nowLabel(): String {
+    val format = NOW_LABEL_FORMAT.get()!!
+    format.timeZone = java.util.TimeZone.getDefault()
+    return format.format(java.util.Date())
+}
 
 /**
  * Lightweight chat markdown so an agent reply does not show raw `* **Heading:**`.
@@ -57,7 +63,21 @@ internal fun formatChatMarkdown(
     onOpenChannel: ((String) -> Unit)? = null,
     onOpenLink: ((String) -> Unit)? = null,
 ): AnnotatedString {
-    val normalized = raw.lineSequence().joinToString("\n") { line ->
+    val normalized = normalizeChatBullets(raw)
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas, onOpenChannel) }
+}
+
+/**
+ * Plain-text equivalent of [formatChatMarkdown] without allocating Compose
+ * [AnnotatedString], [SpanStyle], or [LinkAnnotation] objects.
+ */
+internal fun stripChatMarkdown(raw: String): String {
+    val normalized = normalizeChatBullets(raw)
+    return buildString(normalized.length) { appendChatInlinePlain(normalized) }
+}
+
+private fun normalizeChatBullets(raw: String): String =
+    raw.lineSequence().joinToString("\n") { line ->
         val lead = line.takeWhile { it == ' ' || it == '\t' }
         val body = line.substring(lead.length)
         when {
@@ -66,7 +86,46 @@ internal fun formatChatMarkdown(
             else -> line
         }
     }
-    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas, onOpenChannel) }
+
+private fun StringBuilder.appendChatInlinePlain(text: String) {
+    var index = 0
+    while (index < text.length) {
+        if (text.startsWith("**", index)) {
+            val end = text.indexOf("**", startIndex = index + 2)
+            if (end != -1) {
+                appendChatInlinePlain(text.substring(index + 2, end))
+                index = end + 2
+                continue
+            }
+        }
+        if (text[index] == '*') {
+            val end = italicEnd(text, index)
+            if (end != -1) {
+                appendChatInlinePlain(text.substring(index + 1, end))
+                index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '`') {
+            val end = text.indexOf('`', startIndex = index + 1)
+            if (end != -1) {
+                append(text, index + 1, end)
+                index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            val url = match?.groupValues?.get(2)
+            if (match != null && url != null && (canvasIdOf(url) != null || channelIdOf(url) != null)) {
+                append(match.groupValues[1])
+                index = match.range.last + 1
+                continue
+            }
+        }
+        append(text[index])
+        index++
+    }
 }
 
 private fun AnnotatedString.Builder.appendChatInline(
@@ -113,31 +172,33 @@ private fun AnnotatedString.Builder.appendChatInline(
             }
         }
         if (text[index] == '[') {
-            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
-            val canvasId = match?.groupValues?.get(2)?.let(::canvasIdOf)
-            val channelId = match?.groupValues?.get(2)?.let(::channelIdOf)
-            if (match != null && (canvasId != null || channelId != null)) {
+            val match = MARKDOWN_LINK.matchAt(text, index)
+            if (match != null) {
                 val label = match.groupValues[1]
-                val open: (() -> Unit)? = when {
-                    canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
-                    channelId != null -> onOpenChannel?.let { { it(channelId) } }
-                    else -> null
+                val target = match.groupValues[2]
+                val canvasId = canvasIdOf(target)
+                val channelId = if (canvasId == null) channelIdOf(target) else null
+                when {
+                    canvasId != null || channelId != null -> {
+                        val open: (() -> Unit)? = when {
+                            canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
+                            channelId != null -> onOpenChannel?.let { { it(channelId) } }
+                            else -> null
+                        }
+                        if (open != null) {
+                            withLink(LinkAnnotation.Clickable(target, styles) { open() }) { append(label) }
+                        } else {
+                            append(label)
+                        }
+                        index = match.range.last + 1
+                        continue
+                    }
+                    onOpenLink != null && UrlOpener.isWebUrl(target) -> {
+                        link(label, target)
+                        index = match.range.last + 1
+                        continue
+                    }
                 }
-                if (open != null) {
-                    withLink(LinkAnnotation.Clickable(match.groupValues[2], styles) { open() }) { append(label) }
-                } else {
-                    append(label)
-                }
-                index = match.range.last + 1
-                continue
-            }
-        }
-        if (onOpenLink != null && text[index] == '[') {
-            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
-            if (match != null && UrlOpener.isWebUrl(match.groupValues[2])) {
-                link(match.groupValues[1], match.groupValues[2])
-                index = match.range.last + 1
-                continue
             }
         }
         if (onOpenLink != null && text.startsWith("https://", index)) {

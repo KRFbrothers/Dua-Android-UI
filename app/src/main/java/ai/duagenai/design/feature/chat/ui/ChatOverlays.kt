@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
@@ -581,6 +582,7 @@ internal fun PinnedMessagesSheet(
                 text = stringResource(R.string.chat_pinned_sheet_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
             pinned.forEach { msg ->
                 Surface(
@@ -638,6 +640,7 @@ internal fun ForwardTargetsSheet(
                 text = stringResource(R.string.chat_forward_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
             if (canChooseMode) {
                 DuaSegmentedControl(
@@ -714,6 +717,7 @@ internal fun MemoryPickerSheet(
                 text = stringResource(R.string.chat_attach_memory_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
             DuaSearchField(
                 query = query,

@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import kotlinx.coroutines.CoroutineScope
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -36,7 +39,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,7 +135,10 @@ fun NotificationsInboxScreen(
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = space.s12),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = space.s12)
+                    .semantics { heading() },
             )
             DuaIconButton(
                 onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
@@ -175,13 +181,18 @@ fun NotificationsInboxScreen(
 
             when {
                 error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                    Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                    DuaStatusMessage(
+                        text = error.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
+                    )
                     DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.notifications_retry))
                     }
                 }
                 list == null -> Box(Modifier.fillMaxWidth().padding(space.lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
                 }
                 else -> {
                     val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
@@ -202,7 +213,9 @@ fun NotificationsInboxScreen(
                                     stringResource(label).uppercase(),
                                     style = DuaGenAITextStyles.eyebrow,
                                     color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = space.xs),
+                                    modifier = Modifier
+                                        .padding(horizontal = space.xs)
+                                        .semantics { heading() },
                                 )
                                 DuaCard(Modifier.fillMaxWidth()) {
                                     Column {

@@ -106,6 +106,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -197,11 +198,13 @@ internal fun HomeFilterSheetContent(
                 text = stringResource(R.string.home_filter_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = spacing.gutter,
-                    end = spacing.gutter,
-                    bottom = spacing.sm,
-                ),
+                modifier = Modifier
+                    .padding(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        bottom = spacing.sm,
+                    )
+                    .semantics { heading() },
             )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -294,7 +297,7 @@ private fun HomeNoMatch(
  * The ONE filled card on Agent home: the official Dua AI agent.
  *
  * As the the Chats screen screen: a flat `cardHeroColor` tint with the 20dp
- * card corners, no shadow and no border, and the 0.97 press scale. A fixed
+ * card corners, no shadow and no border, and the 0.97 press scale. At least
  * 75dp tall, 8dp from each screen edge. The 40dp avatar is the default mark
  * with the verified badge.
  */
@@ -315,8 +318,8 @@ internal fun DuaAiHeroCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // A fixed 75dp; this stops the fill growing.
-            .heightIn(min = sizes.heroMin, max = sizes.heroMax)
+            // At least 75dp; grows vertically when font scale increases.
+            .heightIn(min = sizes.heroMin)
             .testTag("home_hero_card")
             .teamilyPressScale(interactionSource, rememberReduceMotion())
             .clip(heroShape)
@@ -356,8 +359,6 @@ internal fun DuaAiHeroCard(
                         text = heroTitle,
                         style = DuaGenAITextStyles.heroTitle,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).testTag("home_hero_title"),
                     )
                     Spacer(Modifier.width(spacing.xs))
@@ -368,8 +369,6 @@ internal fun DuaAiHeroCard(
                     text = heroSubtitle,
                     style = DuaGenAITextStyles.supportingText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // No timestamp: the card has no real last-message time yet, and a
@@ -515,6 +514,7 @@ private fun SectionHeader(
             .sizeIn(minHeight = sizes.touchTarget)
             .padding(horizontal = spacing.sm)
             .semantics(mergeDescendants = true) {
+                heading()
                 stateDescription = if (expanded) expandedState else collapsedState
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -734,7 +734,7 @@ internal fun AgentHomeList(
                         val item = regularChats[index]
                         ListedConversationRow(
                             item = item,
-                            subtitle = homeChatRowSubtitle(item, tapToOpen),
+                            emptyText = tapToOpen,
                             onOpen = { onOpenListedChat(item.id, item.title) },
                             onTogglePin = { onTogglePinConversation(item) },
                             onRequestDelete = { onRequestDeleteConversation(item) },
@@ -750,7 +750,7 @@ internal fun AgentHomeList(
 @Composable
 private fun ListedConversationRow(
     item: ConversationItem,
-    subtitle: String,
+    emptyText: String,
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -760,18 +760,23 @@ private fun ListedConversationRow(
     val palette = teamilyPalette()
     val context = LocalContext.current
     val shareChooserTitle = stringResource(R.string.home_chat_share_chooser)
-    val shareTitle = homeChatRowTitle(item)
+    val failed = item.id in LocalFailedChatIds.current
+    val failedText = stringResource(R.string.home_last_message_failed)
+    val (title, subtitle) = remember(item.title, item.isGroup, item.lastMessagePreview, failed, failedText, emptyText) {
+        homeChatRowText(item, failed = failed, failedText = failedText, emptyText = emptyText)
+    }
+    val time = remember(item.lastMessageAt) { formatChatTime(item.lastMessageAt) }
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         CanvasChatRow(
-            title = homeChatRowTitle(item),
+            title = title,
             subtitle = subtitle,
-            time = formatChatTime(item.lastMessageAt),
+            time = time,
             onClick = onOpen,
             onLongClick = { menuOpen = true },
         ) {
             DuaBadgedAvatar(
-                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                ring = TeamilyMarks.paper,
                 miniBadge = false,
                 size = sizes.avatarList,
             ) {
@@ -803,7 +808,7 @@ private fun ListedConversationRow(
                 onClick = {
                     menuOpen = false
                     // The platform share sheet: the chat's title and its latest line.
-                    val body = if (subtitle.isBlank()) shareTitle else "$shareTitle\n\n$subtitle"
+                    val body = if (subtitle.isBlank()) title else "$title\n\n$subtitle"
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, body)
@@ -880,7 +885,7 @@ private fun AgentHomeHeaderBlock(
                 pinnedChats.forEach { item ->
                     ListedConversationRow(
                         item = item,
-                        subtitle = homeChatRowSubtitle(item, tapToOpen),
+                        emptyText = tapToOpen,
                         onOpen = { onOpenListedChat(item.id, item.title) },
                         onTogglePin = { onTogglePinConversation(item) },
                         onRequestDelete = { onRequestDeleteConversation(item) },
@@ -941,12 +946,3 @@ internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText
 @Composable
 internal fun homeChatRowTitle(item: ConversationItem): String =
     homeChatRowText(item, item.id in LocalFailedChatIds.current, "", "").first
-
-@Composable
-private fun homeChatRowSubtitle(item: ConversationItem, emptyText: String): String =
-    homeChatRowText(
-        item,
-        failed = item.id in LocalFailedChatIds.current,
-        failedText = stringResource(R.string.home_last_message_failed),
-        emptyText = emptyText,
-    ).second

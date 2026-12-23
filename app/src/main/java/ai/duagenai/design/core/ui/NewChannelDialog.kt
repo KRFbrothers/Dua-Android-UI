@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,9 +53,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -118,6 +119,7 @@ fun NewChannelDialog(
                     text = stringResource(R.string.new_channel_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
 
                 // Icon preview + Change icon
@@ -152,17 +154,17 @@ fun NewChannelDialog(
                         OutlinedButton(
                             onClick = { pickerOpen = true },
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                            border = BorderStroke(1.dp, palette.borderStrong),
                             modifier = Modifier
                                 .padding(start = spacing.s14)
-                                .height(sizes.touchTarget)
+                                .heightIn(min = sizes.touchTarget)
                                 .testTag("new_channel_change_icon_button"),
                         ) {
                             Text(
                                 text = stringResource(R.string.new_channel_change_icon),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = scheme.onSurface,
-                                maxLines = 1,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -258,15 +260,14 @@ fun NewChannelDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
-                        modifier = Modifier.height(sizes.touchTarget).testTag("new_channel_cancel_button"),
+                        border = BorderStroke(1.dp, palette.borderStrong),
+                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_cancel_button"),
                     ) {
                         Text(
                             text = stringResource(R.string.new_channel_cancel),
                             style = MaterialTheme.typography.titleSmall,
                             color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
                     Button(
@@ -287,13 +288,12 @@ fun NewChannelDialog(
                             containerColor = scheme.primary,
                             contentColor = scheme.onPrimary,
                         ),
-                        modifier = Modifier.height(sizes.touchTarget).testTag("new_channel_create_button"),
+                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_create_button"),
                     ) {
                         Text(
                             text = stringResource(R.string.new_channel_create),
                             style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -355,7 +355,7 @@ private fun PickerCell(
                 .size(PickerRingSize)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) MaterialTheme.colorScheme.primary else teamilyPalette().border,
+                    color = if (selected) teamilyPalette().accentText else teamilyPalette().border,
                     shape = shape,
                 ),
             contentAlignment = Alignment.Center,
