@@ -1145,7 +1145,7 @@ fun ChatScreen(
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // What the bars' glass blurs. Given to the bars only: the list must not hold glass of its own.
-    val glassSource = rememberHazeState()
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
     // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
     val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
         onOpenSpaceSave?.let { open -> { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) } }
