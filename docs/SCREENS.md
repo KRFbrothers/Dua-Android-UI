@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-193 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+195 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -15,7 +15,7 @@ Shared code:
 - 16 in `core/model/`: data classes.
 - 3 in `core/network/`: HTTP and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
-- 31 in `core/ui/`: composables that more than one feature uses.
+- 33 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
 Features, 100 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):

@@ -24,9 +24,9 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 `core/common/DuaFeatures.kt` still hides two parts, `mentionPickerEverywhere` and `agentKindBadge`.
 
-`FACT:` `DuaFeatures.websiteTile` defaults to `true` (`core/common/DuaFeatures.kt`); the Website tile in `QuickActionSheetContent` (`core/ui/ComposerSheets.kt`) uses that flag, and `createWebsite` in `ArtifactsRepository` (`core/data/ArtifactsRepository.kt`) makes one private page.
+`FACT:` `DuaFeatures.websiteTile` defaults to `true` (`core/common/DuaFeatures.kt`); the Website tile in `QuickActionSheetContent` (`core/ui/QuickActionSheetContent.kt`) uses that flag, and `createWebsite` in `ArtifactsRepository` (`core/data/ArtifactsRepository.kt`) makes one private page.
 
-`FACT:` `DuaFeatures.slidesTile` defaults to `true` (`core/common/DuaFeatures.kt`); the Slides tile in `QuickActionSheetContent` (`core/ui/ComposerSheets.kt`) uses that flag, and `createSlides` in `ArtifactsRepository` (`core/data/ArtifactsRepository.kt`) makes one private slide deck.
+`FACT:` `DuaFeatures.slidesTile` defaults to `true` (`core/common/DuaFeatures.kt`); the Slides tile in `QuickActionSheetContent` (`core/ui/QuickActionSheetContent.kt`) uses that flag, and `createSlides` in `ArtifactsRepository` (`core/data/ArtifactsRepository.kt`) makes one private slide deck.
 
 The Space viewer presents HTML artifacts with JavaScript, file and content access disabled through `lockDownArtifactWebView` (`feature/artifacts/ui/ArtifactsScreen.kt`).
 

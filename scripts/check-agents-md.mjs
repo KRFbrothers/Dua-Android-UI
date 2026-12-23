@@ -1210,7 +1210,9 @@ claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Cod
   const codeEntries = read("app/src/main/java/ai/duagenai/design/feature/code/navigation/CodeEntries.kt");
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
-  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt")
+    + "\n"
+    + read("app/src/main/java/ai/duagenai/design/core/ui/QuickActionSheetContent.kt");
   const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/code/ui/DuaCodeScreen.kt");
   const ok = gone
@@ -1633,7 +1635,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
   const bodyEnd = setAll.indexOf("\n    }");
   const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
-  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/QuickActionSheetContent.kt");
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = readRules();
   const ok = features.includes("var websiteTile: Boolean = true")
