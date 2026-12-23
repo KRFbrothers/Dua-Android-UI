@@ -367,7 +367,7 @@ object DuaGenAITextStyles {
     val statNumber: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
             fontSize = 20.sp,
-        )
+        ).withTabularNumbers()
 
     /* ------------------------------------------------------------------
      * The steps the 6-role scale above does not cover.

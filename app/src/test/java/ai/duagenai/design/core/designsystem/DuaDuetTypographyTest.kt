@@ -1,14 +1,26 @@
 package ai.duagenai.design.core.designsystem
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /** Pins the type roles of the "Dua app design (Dua Warm)" system: Lato everywhere, JetBrains Mono for code, no serif. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class DuaDuetTypographyTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val t = TeamilyTypography
 
@@ -36,6 +48,18 @@ class DuaDuetTypographyTest {
         assertEquals(t.bodyLarge.fontSize, code.fontSize)
         assertEquals(t.bodyLarge.lineHeight, code.lineHeight)
         assertEquals(t.bodyLarge.copy(fontFeatureSettings = "tnum"), t.bodyLarge.withTabularNumbers())
+    }
+
+    @Test
+    fun statNumber_usesTabularNumbers() {
+        var statStyle: TextStyle? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                statStyle = DuaGenAITextStyles.statNumber
+            }
+        }
+        assertEquals("tnum", statStyle?.fontFeatureSettings)
+        assertEquals(20.sp, statStyle?.fontSize)
     }
 
     @Test

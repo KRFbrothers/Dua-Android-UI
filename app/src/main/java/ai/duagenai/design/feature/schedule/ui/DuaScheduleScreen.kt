@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
@@ -340,6 +341,7 @@ private fun ScheduleTriggerEditor(
             DuaTextField(
                 value = cron,
                 onValueChange = onCron,
+                textStyle = MaterialTheme.typography.bodyLarge.merge(TeamilyMonoStyle),
                 singleLine = true,
                 isError = cron.isNotBlank() && !isValidCronShape(cron),
                 label = { Text(stringResource(R.string.automation_cron_label)) },
