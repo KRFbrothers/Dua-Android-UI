@@ -27,12 +27,17 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Agents roster, sub-tab, search/sort, refresh, and skills. Activity-scoped so
@@ -386,7 +391,16 @@ class AgentsViewModel(
         }
         triggersJob = viewModelScope.launch {
             try {
-                val all = ids.flatMap { repo.fetchTriggers(it) }
+                val all = coroutineScope {
+                    val semaphore = Semaphore(MAX_CONCURRENT_TRIGGER_FETCHES)
+                    ids.map { id ->
+                        async {
+                            semaphore.withPermit {
+                                repo.fetchTriggers(id)
+                            }
+                        }
+                    }.awaitAll().flatten()
+                }
                 schedulePendingIds = null
                 scheduleLoadIds = ids
                 _uiState.update { it.copy(allTriggers = all, allTriggersLoading = false) }
@@ -603,6 +617,7 @@ class AgentsViewModel(
     }
 
     companion object {
+        private const val MAX_CONCURRENT_TRIGGER_FETCHES = 4
         private const val KEY_TAB = "agents_tab"
         private const val KEY_QUERY = "agents_query"
         private const val KEY_SORT = "agents_sort"
