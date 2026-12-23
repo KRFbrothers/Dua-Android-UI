@@ -4,6 +4,7 @@ package ai.duagenai.design.feature.memory.ui
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.MoreVert
+import ai.duagenai.design.core.common.ISO_FRACTIONAL_SECONDS_REGEX
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
@@ -633,23 +634,36 @@ internal fun memoryProvenanceSummary(
     return if (date.isNotEmpty()) "$source \u00b7 $date" else source
 }
 
+private val MEMORY_UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
+private val MEMORY_ISO_PARSER = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+}
+private val MEMORY_DATE_ONLY_PARSER = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+}
+private val MEMORY_DATE_OUTPUT_FORMAT = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("d MMM yyyy", Locale.US)
+}
+
 private fun formatMemoryProvenanceDate(iso: String?, epochMs: Long): String {
+    val defaultZone = TimeZone.getDefault()
     val date: Date? = when {
         !iso.isNullOrBlank() -> {
+            val trimmed = iso.trim()
             // minSdk 24 SimpleDateFormat cannot parse fractional seconds, so strip them.
-            val normalized = iso.trim().replace(Regex("\\.\\d+"), "").let {
+            val normalized = trimmed.replace(ISO_FRACTIONAL_SECONDS_REGEX, "").let {
                 if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
             }
             runCatching {
-                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                }.parse(normalized)
+                MEMORY_ISO_PARSER.get()!!.apply { timeZone = MEMORY_UTC_TIME_ZONE }.parse(normalized)
             }.getOrNull() ?: runCatching {
-                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso.trim().take(10))
+                MEMORY_DATE_ONLY_PARSER.get()!!.apply { timeZone = defaultZone }.parse(trimmed.take(10))
             }.getOrNull()
         }
         epochMs > 0L -> Date(epochMs)
         else -> null
     }
-    return date?.let { SimpleDateFormat("d MMM yyyy", Locale.US).format(it) }.orEmpty()
+    return date?.let {
+        MEMORY_DATE_OUTPUT_FORMAT.get()!!.apply { timeZone = defaultZone }.format(it)
+    }.orEmpty()
 }

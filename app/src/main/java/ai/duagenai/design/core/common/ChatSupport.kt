@@ -57,7 +57,21 @@ internal fun formatChatMarkdown(
     onOpenChannel: ((String) -> Unit)? = null,
     onOpenLink: ((String) -> Unit)? = null,
 ): AnnotatedString {
-    val normalized = raw.lineSequence().joinToString("\n") { line ->
+    val normalized = normalizeChatBullets(raw)
+    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas, onOpenChannel) }
+}
+
+/**
+ * Plain-text equivalent of [formatChatMarkdown] without allocating Compose
+ * [AnnotatedString], [SpanStyle], or [LinkAnnotation] objects.
+ */
+internal fun stripChatMarkdown(raw: String): String {
+    val normalized = normalizeChatBullets(raw)
+    return buildString(normalized.length) { appendChatInlinePlain(normalized) }
+}
+
+private fun normalizeChatBullets(raw: String): String =
+    raw.lineSequence().joinToString("\n") { line ->
         val lead = line.takeWhile { it == ' ' || it == '\t' }
         val body = line.substring(lead.length)
         when {
@@ -66,7 +80,46 @@ internal fun formatChatMarkdown(
             else -> line
         }
     }
-    return buildAnnotatedString { appendChatInline(normalized, linkColor, onOpenLink, onOpenCanvas, onOpenChannel) }
+
+private fun StringBuilder.appendChatInlinePlain(text: String) {
+    var index = 0
+    while (index < text.length) {
+        if (text.startsWith("**", index)) {
+            val end = text.indexOf("**", startIndex = index + 2)
+            if (end != -1) {
+                appendChatInlinePlain(text.substring(index + 2, end))
+                index = end + 2
+                continue
+            }
+        }
+        if (text[index] == '*') {
+            val end = italicEnd(text, index)
+            if (end != -1) {
+                appendChatInlinePlain(text.substring(index + 1, end))
+                index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '`') {
+            val end = text.indexOf('`', startIndex = index + 1)
+            if (end != -1) {
+                append(text, index + 1, end)
+                index = end + 1
+                continue
+            }
+        }
+        if (text[index] == '[') {
+            val match = MARKDOWN_LINK.find(text, index)?.takeIf { it.range.first == index }
+            val url = match?.groupValues?.get(2)
+            if (match != null && url != null && (canvasIdOf(url) != null || channelIdOf(url) != null)) {
+                append(match.groupValues[1])
+                index = match.range.last + 1
+                continue
+            }
+        }
+        append(text[index])
+        index++
+    }
 }
 
 private fun AnnotatedString.Builder.appendChatInline(
