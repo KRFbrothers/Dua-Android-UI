@@ -67,7 +67,7 @@ class MemoryReadOnlyBodyTest {
     fun aBlankNextActionsPageShowsTheEmptyCard() {
         page(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "", "", "next_actions"))
         compose.onNodeWithTag("memory_page_empty").assertExists()
-        compose.onNodeWithText("Abhi is page par kuch nahi hai").assertExists()
+        compose.onNodeWithText("This page is empty").assertExists()
     }
 
     @Test

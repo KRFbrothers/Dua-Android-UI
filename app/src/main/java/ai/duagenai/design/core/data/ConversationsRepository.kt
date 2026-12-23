@@ -415,7 +415,7 @@ class ConversationsRepository(
     override fun errorState(message: String, retryable: Boolean): ConversationsUiState = ConversationsUiState.Error(message, retryable)
     override fun itemsOf(state: ConversationsUiState): List<ConversationItem>? = (state as? ConversationsUiState.Loaded)?.conversations
     override fun withId(item: ConversationItem, id: String): ConversationItem = item.copy(id = id)
-    override val errorFallback: String = "Conversations load nahi ho paye."
+    override val errorFallback: String = "Could not load conversations."
 
     val conversationsSource: ConversationsDataSource get() = source as ConversationsDataSource
 
@@ -469,7 +469,7 @@ class ConversationsRepository(
     }
 
     private companion object {
-        const val PIN_FAILURE_FALLBACK = "Pin update nahi ho paya. Dobara try karein."
+        const val PIN_FAILURE_FALLBACK = "Could not update the pin. Try again."
     }
 
     suspend fun fetchMessages(id: String): List<SavedMessage> = conversationsSource.fetchMessages(id)

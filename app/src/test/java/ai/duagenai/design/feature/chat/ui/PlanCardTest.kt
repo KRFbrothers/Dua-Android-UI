@@ -67,7 +67,7 @@ class PlanCardTest {
             }
         }
         compose.onNodeWithText("Trip").assertIsDisplayed()
-        compose.onNodeWithText("Plan nahi bana").assertIsDisplayed()
+        compose.onNodeWithText("No plan was made").assertIsDisplayed()
         compose.onNodeWithTag("plan_card_start").assertIsEnabled().performClick()
         assertEquals(1, starts)
     }
@@ -113,8 +113,8 @@ class PlanCardTest {
                 }
             }
         }
-        compose.onNodeWithText("Chal raha hai").assertIsDisplayed()
-        compose.onNodeWithText("Cancel kiya").assertIsDisplayed()
+        compose.onNodeWithText("Running").assertIsDisplayed()
+        compose.onNodeWithText("Cancelled").assertIsDisplayed()
         compose.onNodeWithTag("plan_card_start").assertDoesNotExist()
     }
 }

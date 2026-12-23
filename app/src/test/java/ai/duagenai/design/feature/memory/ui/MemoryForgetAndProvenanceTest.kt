@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 /**
  * Unit tests for Unified Single Memory on Space > Memory:
  *   1. List shows the memory text plus the "how Dua knows" line (source + date).
- *   2. Forget opens confirmation ("Dua ye bhool jayega") and removes the row on confirm.
+ *   2. Forget opens confirmation ("Dua will forget") and removes the row on confirm.
  *   3. Empty state renders when there are no memories.
  *   4. Old-server fallback: missing source fields hide the source line, and 404/405 on
  *      `/forget` falls back to existing `DELETE /api/memories/:id`.
@@ -118,7 +118,7 @@ class MemoryForgetAndProvenanceTest {
         compose.onNodeWithTag("memory_more_mem_1").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Forget option Prefers Jetpack Compose for UI").performClick()
-        waitForText("Dua ye bhool jayega")
+        waitForText("Dua will forget")
 
         compose.onNode(hasText("Forget") and !hasContentDescription("Forget option Prefers Jetpack Compose for UI"))
             .performClick()
@@ -127,7 +127,7 @@ class MemoryForgetAndProvenanceTest {
             compose.onAllNodes(hasText("Prefers Jetpack Compose for UI")).fetchSemanticsNodes().isEmpty()
         }
         assertEquals(1, server.calls.count { it.method == "POST" && it.url.endsWith("/api/memories/mem_1/forget") })
-        waitForText("Abhi koi memory nahi hai")
+        waitForText("No memories yet")
     }
 
     @Test
@@ -136,7 +136,7 @@ class MemoryForgetAndProvenanceTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
-        waitForText("Abhi koi memory nahi hai")
+        waitForText("No memories yet")
     }
 
     @Test

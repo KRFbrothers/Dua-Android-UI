@@ -183,7 +183,7 @@ class MemoryPagesUiTest {
         // Counts, Reorganize and the generated pages sit in the Overview view.
         compose.onNodeWithContentDescription("Overview").performClick()
         waitForText("Pages: 2 · Topics: 2")
-        assertEquals(1, count("Reorganize dabao: aapki global memories se profile aur next actions banenge. Group ki baatein isme nahi aati."))
+        assertEquals(1, count("Tap Reorganize to build your profile and next actions from your global memories. Group chats are not included."))
 
         compose.onNodeWithTag("memory_reorganize").performClick()
         waitForText("Memory reorganized. Duplicates merged: 1, topics fixed: 1.")
@@ -215,7 +215,7 @@ class MemoryPagesUiTest {
 
         // A page with no edits yet has an empty history.
         compose.onNodeWithTag("memory_page_history").performClick()
-        waitForText("Abhi koi purana version nahi hai. Page edit karne par pichla version yahan dikhega.")
+        waitForText("No earlier versions yet. When you edit the page, the previous version will show up here.")
         compose.onNodeWithContentDescription("Back to page").performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("memory_page_body")).fetchSemanticsNodes().isNotEmpty()
@@ -241,14 +241,14 @@ class MemoryPagesUiTest {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("memory_page_history").performClick()
-        waitForText("(khaali page)")
+        waitForText("(empty page)")
         compose.onNodeWithTag("memory_history_restore_1").assertIsEnabled()
         compose.onNodeWithTag("memory_history_restore_1").performClick()
 
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
-        waitForText("Purana version wapas aa gaya")
+        waitForText("Earlier version restored")
         val stored = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "h1" }
         assertEquals("", stored.body)
         assertEquals("Health", stored.topic)

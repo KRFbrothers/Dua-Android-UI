@@ -849,11 +849,11 @@ private fun AgentsLoadingDark() = DuaGenAITheme(darkTheme = true) {
 @Preview(name = "Agents — error — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun AgentsErrorLight() = DuaGenAITheme(darkTheme = false) {
-    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+    AgentsScreen(agentsState = AgentsUiState.Error("Could not load agents."))
 }
 
 @Preview(name = "Agents — error — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun AgentsErrorDark() = DuaGenAITheme(darkTheme = true) {
-    AgentsScreen(agentsState = AgentsUiState.Error("Agents load nahi ho paye."))
+    AgentsScreen(agentsState = AgentsUiState.Error("Could not load agents."))
 }

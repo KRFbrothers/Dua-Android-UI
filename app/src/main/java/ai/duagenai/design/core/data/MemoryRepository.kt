@@ -312,22 +312,22 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
      * A source with no page support says so rather than pretending to save.
      */
     suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): MemoryItem =
-        throw ApiError(status = 503, retryable = false, userMessage = "Memory pages yahan available nahi hain.")
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory pages are not available here.")
 
     /**
      * One reorganize pass on the server: duplicates merged, topics regrouped, and the Profile and
      * Next actions pages rewritten. A source without a server says so rather than pretending.
      */
     suspend fun reorganize(): MemoryReorganizeResult =
-        throw ApiError(status = 503, retryable = false, userMessage = "Memory reorganize yahan available nahi hai.")
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory reorganize is not available here.")
 
     /** Earlier versions of the page [id], newest first. A source without history says so. */
     suspend fun versions(id: String): List<MemoryVersion> =
-        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history is not available here.")
 
     /** Puts version [versionId] of page [id] back and returns the stored memory. */
     suspend fun restoreVersion(id: String, versionId: Long): MemoryItem =
-        throw ApiError(status = 503, retryable = false, userMessage = "Memory history yahan available nahi hai.")
+        throw ApiError(status = 503, retryable = false, userMessage = "Memory history is not available here.")
 
     /** True when [getMemories] searches and filters on the server, so a query change reloads page 1. */
     val supportsServerQuery: Boolean get() = false
@@ -391,7 +391,7 @@ class InMemoryMemoryDataSource(
 
     override suspend fun fetch(): List<MemoryItem> {
         if (loadDelayMs > 0) delay(loadDelayMs)
-        if (failOnLoad) throw IllegalStateException("Memories load nahi ho paye.")
+        if (failOnLoad) throw IllegalStateException("Could not load memories.")
         return items.toList()
     }
 
@@ -406,7 +406,7 @@ class InMemoryMemoryDataSource(
 
     override suspend fun updatePage(id: String, body: String?, tags: List<String>?, topic: String?): MemoryItem {
         val at = items.indexOfFirst { it.id == id }
-        if (at < 0) throw ApiError(status = 404, retryable = false, userMessage = "Ye memory nahi mili.")
+        if (at < 0) throw ApiError(status = 404, retryable = false, userMessage = "Memory not found.")
         val current = items[at]
         val updated = current.copy(
             body = body ?: current.body,
@@ -424,7 +424,7 @@ class InMemoryMemoryDataSource(
     override suspend fun restoreVersion(id: String, versionId: Long): MemoryItem {
         val at = items.indexOfFirst { it.id == id }
         val version = history[id]?.firstOrNull { it.id == versionId }
-        if (at < 0 || version == null) throw ApiError(status = 404, retryable = false, userMessage = "Ye version nahi mila.")
+        if (at < 0 || version == null) throw ApiError(status = 404, retryable = false, userMessage = "Version not found.")
         val current = items[at]
         keep(current)
         val restored = current.copy(
@@ -530,7 +530,7 @@ class RemoteMemoryDataSource(
         }.toString()
         val response = client.requestOrThrow("PUT", "$baseUrl/${encodePathSegment(id)}", payload, label = "Memory page update")
         val root = runCatching { JSONObject(response.trim()) }.getOrNull()
-        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory page save ka jawab samajh nahi aaya. Dobara try karo.")
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Could not read the answer to the page save. Try again.")
         parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
     }
 
@@ -607,7 +607,7 @@ class RemoteMemoryDataSource(
         val payload = JSONObject().put("versionId", versionId).toString()
         val response = client.requestOrThrow("POST", "$baseUrl/${encodePathSegment(id)}/restore", payload, label = "Memory restore")
         val root = runCatching { JSONObject(response.trim()) }.getOrNull()
-        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Memory restore ka jawab samajh nahi aaya. Dobara try karo.")
+        val o = root?.optJSONObject("memory") ?: throw ApiError(status = 502, retryable = true, userMessage = "Could not read the answer to the restore. Try again.")
         parseMemoryOrFallback(o.toString(), MemoryItem(id, "Memory", "", "", "Note"))
     }
 
@@ -743,13 +743,13 @@ class MemoryRepository(
     override fun withId(item: MemoryItem, id: String): MemoryItem = item.copy(id = id)
 
     /** The message used when an exception carries none of its own. */
-    override val errorFallback: String = "Memories load nahi ho paye."
+    override val errorFallback: String = "Could not load memories."
 
     /** Shown when a new memory could not be saved. */
-    override val addFailureFallback: String = "Memory save nahi ho payi."
+    override val addFailureFallback: String = "Could not save the memory."
 
     /** Shown when a memory could not be deleted. */
-    override val deleteFailureFallback: String = "Memory delete nahi ho payi."
+    override val deleteFailureFallback: String = "Could not delete the memory."
 
     /**
      * Forgets the memory with [id] via [MemoryDataSource.forget] (`POST /api/memories/:id/forget`,
@@ -833,7 +833,7 @@ class MemoryRepository(
     }
 
     /** Shown when marking memories read failed and the error carries no message of its own. */
-    val markReadFailureFallback: String = "Memories read mark nahi ho payi."
+    val markReadFailureFallback: String = "Could not mark memories as read."
 
     /**
      * Opening a memory: `isNew` clears and the unread count drops at once, then
@@ -893,7 +893,7 @@ class MemoryRepository(
     }
 
     /** Shown when a memory page could not be saved and the error carries no message of its own. */
-    val pageSaveFailureFallback: String = "Memory page save nahi ho payi."
+    val pageSaveFailureFallback: String = "Could not save the memory page."
 
     /**
      * Saves the memory page ([body], [tags], [topic]; null leaves a field unchanged) and replaces
@@ -902,13 +902,13 @@ class MemoryRepository(
      */
     suspend fun updatePage(id: String, body: String? = null, tags: List<String>? = null, topic: String? = null): WriteResult {
         if (body != null && body.length > MemoryPageRules.BODY_MAX) {
-            return WriteResult.Failure("Page ${MemoryPageRules.BODY_MAX} characters se lambi nahi ho sakti.")
+            return WriteResult.Failure("A page can have at most ${MemoryPageRules.BODY_MAX} characters.")
         }
         if (tags != null && (tags.size > MemoryPageRules.TAGS_MAX || tags.any { !MemoryPageRules.TAG.matches(it) })) {
-            return WriteResult.Failure("Tags theek nahi hain: max ${MemoryPageRules.TAGS_MAX}, har tag ${MemoryPageRules.TAG_MAX} characters tak.")
+            return WriteResult.Failure("Check the tags: at most ${MemoryPageRules.TAGS_MAX}, up to ${MemoryPageRules.TAG_MAX} characters each.")
         }
         if (topic != null && topic.trim().length > MemoryPageRules.TOPIC_MAX) {
-            return WriteResult.Failure("Topic ${MemoryPageRules.TOPIC_MAX} characters tak rakho.")
+            return WriteResult.Failure("Keep the topic within ${MemoryPageRules.TOPIC_MAX} characters.")
         }
         return try {
             val updated = (source as MemoryDataSource).updatePage(id, body, tags, topic?.let(::cleanMemoryTopic))
@@ -925,7 +925,7 @@ class MemoryRepository(
     }
 
     /** Shown when a reorganize pass failed and the error carries no message of its own. */
-    val reorganizeFailureFallback: String = "Memory reorganize nahi ho paya."
+    val reorganizeFailureFallback: String = "Could not reorganize memory."
 
     /**
      * Runs one reorganize pass, then reloads the list so merged, regrouped and generated pages
@@ -944,8 +944,8 @@ class MemoryRepository(
     }
 
     /** Shown when the page history could not be loaded or a version could not be restored. */
-    val historyFailureFallback: String = "Memory history load nahi ho payi."
-    val restoreFailureFallback: String = "Purana version wapas nahi aa paya."
+    val historyFailureFallback: String = "Could not load memory history."
+    val restoreFailureFallback: String = "Could not restore the earlier version."
 
     /** Earlier versions of page [id], newest first, or a [WriteResult.Failure] with the reason. */
     suspend fun versions(id: String): Pair<List<MemoryVersion>?, WriteResult> = try {

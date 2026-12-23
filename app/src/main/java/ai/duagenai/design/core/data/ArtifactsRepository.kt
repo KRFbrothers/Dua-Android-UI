@@ -217,14 +217,14 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
 
     /** `GET /api/artifacts/:id/file`: a short-lived link to the artifact's stored file. Throws on failure. */
     suspend fun fileUrl(artifactId: String): String =
-        throw ApiError(status = 404, retryable = false, userMessage = "File abhi available nahi hai.")
+        throw ApiError(status = 404, retryable = false, userMessage = "The file is not available right now.")
 
     /**
      * Renames and/or bookmarks one artifact (`PUT /api/artifacts/:id`) and
      * returns the stored row. A null field is left unchanged. Throws on failure.
      */
     suspend fun update(id: String, title: String? = null, saved: Boolean? = null): ArtifactItem =
-        throw ApiError(status = 503, retryable = true, userMessage = "Canvas update abhi available nahi hai.")
+        throw ApiError(status = 503, retryable = true, userMessage = "Canvas updates are not available right now.")
 
     /** True when [getArtifacts] searches and filters on the server, so a filter change reloads page 1. */
     val supportsServerQuery: Boolean get() = false
@@ -307,7 +307,7 @@ class InMemoryArtifactsDataSource(
 
     override suspend fun fetch(): List<ArtifactItem> {
         if (loadDelayMs > 0) delay(loadDelayMs)
-        if (failOnLoad) throw IllegalStateException("Canvases load nahi ho paye.")
+        if (failOnLoad) throw IllegalStateException("Could not load canvases.")
         return items.toList()
     }
 
@@ -326,7 +326,7 @@ class InMemoryArtifactsDataSource(
 
     override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem {
         val index = items.indexOfFirst { it.id == id }
-        if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Canvas nahi mila.")
+        if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Canvas not found.")
         val current = items[index]
         val next = current.copy(title = title ?: current.title, saved = saved ?: current.saved)
         items[index] = next
@@ -399,7 +399,7 @@ class InMemoryArtifactsDataSource(
  * The JSON shape it expects is the obvious one:
  * ```json
  * [ { "id": "...", "title": "...", "type": "Image",
- *     "timestamp": "Aaj", "sizeBytes": 1887437 } ]
+ *     "timestamp": "Today", "sizeBytes": 1887437 } ]
  * ```
  * A non-2xx response, a network failure or malformed JSON all throw, which the
  * repository surfaces as [ArtifactsUiState.Error] with a Retry action.
@@ -791,16 +791,16 @@ class ArtifactsRepository(
     override fun withId(item: ArtifactItem, id: String): ArtifactItem = item.copy(id = id)
 
     /** The message used when an exception carries none of its own. */
-    override val errorFallback: String = "Canvases load nahi ho paye."
+    override val errorFallback: String = "Could not load canvases."
 
     /** Shown when a new artifact could not be saved. */
-    override val addFailureFallback: String = "Canvas save nahi ho paya."
+    override val addFailureFallback: String = "Could not save the canvas."
 
     /** Shown when an artifact could not be deleted. */
-    override val deleteFailureFallback: String = "Canvas delete nahi ho paya."
+    override val deleteFailureFallback: String = "Could not delete the canvas."
 
     /** Shown when a rename or bookmark could not be saved. */
-    val updateFailureFallback: String = "Canvas update nahi ho paya."
+    val updateFailureFallback: String = "Could not update the canvas."
 
     private val _pendingOpenId = MutableStateFlow<String?>(null)
 
@@ -825,7 +825,7 @@ class ArtifactsRepository(
     suspend fun update(id: String, title: String? = null, saved: Boolean? = null): WriteResult {
         val trimmed = title?.trim()
         if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
-            return WriteResult.Failure("Naam 1 se 200 characters ka rakho.")
+            return WriteResult.Failure("Use a name of 1 to 200 characters.")
         }
         return try {
             val stored = (source as ArtifactsDataSource).update(id, trimmed, saved)
@@ -924,7 +924,7 @@ class ArtifactsRepository(
     suspend fun patch(id: String, title: String? = null, tags: List<String>? = null): WriteResult {
         val trimmed = title?.trim()
         if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
-            return WriteResult.Failure("Naam 1 se 200 characters ka rakho.")
+            return WriteResult.Failure("Use a name of 1 to 200 characters.")
         }
         return try {
             val stored = (source as ArtifactsDataSource).patchArtifact(id, title = trimmed, tags = tags)
@@ -980,8 +980,8 @@ class ArtifactsRepository(
      */
     suspend fun createDocument(prompt: String): WriteResult {
         val instruction = prompt.trim()
-        if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
-        if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
+        if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
+        if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
         if (itemsOf(_state.value) == null) load(showLoading = false)
         if (itemsOf(_state.value) == null) {
             val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
@@ -1007,7 +1007,7 @@ class ArtifactsRepository(
             val revised = reviseArtifact(stored.id, instruction)
             if (revised == null || revised.second.content.isBlank()) {
                 delete(stored.id)
-                WriteResult.Failure("Document likha nahi gaya.")
+                WriteResult.Failure("Could not write the document.")
             } else {
                 WriteResult.Success
             }
@@ -1029,8 +1029,8 @@ class ArtifactsRepository(
      */
     suspend fun createWebsite(prompt: String, notWritten: String): WriteResult {
         val instruction = prompt.trim()
-        if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
-        if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
+        if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
+        if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
         val title = instruction
             .lineSequence()
             .map { it.trim() }
@@ -1051,8 +1051,8 @@ class ArtifactsRepository(
      */
     suspend fun createSlides(prompt: String, notWritten: String): WriteResult {
         val instruction = prompt.trim()
-        if (instruction.isEmpty()) return WriteResult.Failure("Topic likho.")
-        if (instruction.length > 5000) return WriteResult.Failure("Topic 5000 characters se chhota rakho.")
+        if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
+        if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
         val title = instruction
             .lineSequence()
             .map { it.trim() }

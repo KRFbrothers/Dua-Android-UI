@@ -184,7 +184,7 @@ class HomeScreenTest {
         assertEquals(Intent.ACTION_SEND, send.action)
         assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Trip plan"))
 
-        // Rename: no backend route yet, so it says "Jaldi aa raha hai".
+        // Rename: no backend route yet, so it says "Coming soon".
         compose.onNodeWithText("Trip plan").performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithText(compose.activity.getString(R.string.drawer_soon_tag)).assertIsDisplayed()

@@ -743,7 +743,7 @@ fun MemoryScreen(
                         // The ONE delete + undo + failure flow, shared with
                         // Artifacts: the ViewModel deletes and the route shows
                         // the snackbar, with Undo only when the delete worked.
-                        onDelete(memory, "Memory deleted", "Memory restore nahi ho payi.")
+                        onDelete(memory, "Memory deleted", "Could not restore the memory.")
                     },
                 ) {
                     Text(stringResource(R.string.action_delete))

@@ -678,7 +678,7 @@ private fun ChatBarLightIdleEmptyPreview() = DuaGenAITheme(darkTheme = false) {
 @Composable
 private fun ChatBarLightTypingSingleLinePreview() = DuaGenAITheme(darkTheme = false) {
     Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "P1+P2+P3 ek hi PR me fix karo", hasMessages = true)
+        ChatBar(value = "Fix P1, P2 and P3 in one PR", hasMessages = true)
     }
 }
 
