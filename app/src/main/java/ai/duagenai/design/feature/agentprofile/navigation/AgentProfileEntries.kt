@@ -203,8 +203,12 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
         val filteredArtifacts = remember(artifactsLoad, owner) {
             (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner }
         }
+        // Only this agent's own chats, on the hub and on Overview.
+        val ownConversations = remember(homeState.conversations, owner) {
+            homeState.conversations.filter { it.agentId == owner }
+        }
         DuaAgentWorkspaceScreen(
-            conversations = homeState.conversations,
+            conversations = ownConversations,
             onOpenConversation = { chatId, title -> navigator.openChat(chatId, title) },
             agentId = id,
             agentName = name,

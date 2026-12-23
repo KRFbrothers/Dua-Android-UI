@@ -107,7 +107,7 @@ Recent shows at most 8 chats, agents and artifacts (`RECENT_ROWS`), never single
 
 The Agents screen (`AgentsScreen` in `feature/agents/ui/AgentsScreen.kt`) follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026): `AgentsTopBar` (a Back circle to the screen it was opened from, as this screen has no dock (owner decision 23 Dec 2026), the tab's title, the search circle that opens Global search and the green "+"), `AgentsUnderlineTabs` and the "Search agents" field with the filter circle, on the flat canvas; the layered sheet and the collapsing title are gone.
 
-Each agent is a Dua-Duet `AgentCard` (muted 22dp card, avatar, name, two lines of description, a Manage circle that opens the agent's workspace hub through `onManageAgent`, and a Chat pill).
+Each agent is a Dua-Duet `AgentCard` (muted 22dp card, avatar, name, two lines of description, a Manage circle that opens the agent's workspace hub through `onManageAgent`, and a Chat pill). The hub and its Overview list only that agent's own chats (23 Dec 2026).
 
 The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard` in `feature/agentcatalog/ui/AgentCatalogScreen.kt`, owner decision 20 Dec 2026): a muted 22dp card with the category in accent small capitals, the name, an outlined "Use template" pill, two lines of description, the avatar stack and an "N agents" pill that shows the team's agents in order, and outlined tag pills. Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`) has "All teams" and one pill per template category, which filters the cards. Duet's "Room live" badge, Manage circle and dashboard header are not ported.
 
