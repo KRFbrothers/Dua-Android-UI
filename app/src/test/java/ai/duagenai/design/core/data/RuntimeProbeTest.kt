@@ -105,7 +105,7 @@ class RuntimeProbeTest {
     fun aTimeoutIsReportedAsATimeout() = runBlocking {
         val status = probe { throw SocketTimeoutException("read timed out") }.probeApi()
         assertTrue(status is RuntimeStatus.Unreachable)
-        assertTrue((status as RuntimeStatus.Unreachable).detail.contains("time out"))
+        assertTrue((status as RuntimeStatus.Unreachable).detail.contains("request timed out"))
     }
 
     /** The readiness route is asked, not the liveness one. */
