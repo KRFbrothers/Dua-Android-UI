@@ -99,6 +99,13 @@ class ChatTranscriptStore : ViewModel() {
         _failedChats.value = if (failed) _failedChats.value + ids else _failedChats.value - ids
     }
 
+    private val hiddenServerIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Server rows a regenerated reply replaced. The server keeps them, so a refresh must not add them back. */
+    fun hideServerRows(ids: Collection<String>) {
+        hiddenServerIds.update { it + ids }
+    }
+
     /**
      * The messages of [chatId], seeded with [seed] the first time the thread is
      * opened.
@@ -164,6 +171,7 @@ class ChatTranscriptStore : ViewModel() {
                         remoteIdx !in usedFetched &&
                             remote.who == local.who &&
                             !remote.serverId.isNullOrBlank() &&
+                            remote.serverId !in hiddenServerIds.value &&
                             remote.text.trim() == local.text.trim()
                     } ?: -1
                     if (matchIndex >= 0) {
@@ -189,7 +197,7 @@ class ChatTranscriptStore : ViewModel() {
             val seenIds = existing.mapNotNull { it.serverId }.toSet()
             val additions = fetched.filter { msg ->
                 val id = msg.serverId
-                !id.isNullOrBlank() && id !in seenIds
+                !id.isNullOrBlank() && id !in seenIds && id !in hiddenServerIds.value
             }
             if (additions.isEmpty()) current else current + (chatId to (existing + additions))
         }

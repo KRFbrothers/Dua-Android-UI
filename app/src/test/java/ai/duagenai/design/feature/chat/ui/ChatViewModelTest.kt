@@ -11,6 +11,7 @@ import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.AgentItem
@@ -356,6 +357,7 @@ class ChatViewModelTest {
         private val chosenAgents: List<Pair<String, String>?> = emptyList(),
     ) : ChatDataSource {
         val autoTurns = mutableListOf<AutoAgentTurn?>()
+        val histories = mutableListOf<List<String>>()
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
         val thinkingLevels = mutableListOf<String?>()
@@ -396,6 +398,7 @@ class ChatViewModelTest {
             modes += agentMode
             thinkingLevels += thinkingLevel
             replyLanguages += replyLanguage
+            histories += history.map { it.text }
             sentFiles += listOf(files)
             viaApiSends += viaApi
             actions += contextActions
@@ -625,6 +628,79 @@ class ChatViewModelTest {
         assertEquals("hello @CodeHelper " to 18, applyAgentMention("hello @Co", 9, "CodeHelper"))
         assertEquals("@CodeHelper  tail" to 12, applyAgentMention("@Co tail", 3, "CodeHelper"))
         assertNull(applyAgentMention("plain", 5, "CodeHelper"))
+    }
+
+    @Test
+    fun `a regenerated reply takes the old one's place only once its text starts`() = runTest(dispatcher) {
+        lateinit var vm: ChatViewModel
+        val shownBeforeText = mutableListOf<String>()
+        var call = 0
+        val source = ModeRecordingSource(
+            streamOverride = { onChunk, _ ->
+                call++
+                if (call == 2) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+                shownBeforeText += vm.uiState.value.messages.last().text
+                onChunk(null, null, "Reply $call ")
+                onChunk(null, null, "done")
+            },
+        )
+        vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.send("plan my day", emptySet())
+        advanceUntilIdle()
+
+        // Nothing came back: the old reply is still there, and Retry replaces it.
+        vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("plan my day", "Reply 1 done"), vm.uiState.value.messages.map { it.text })
+        vm.retryLastFailed(emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf("plan my day", "Reply 3 done"), vm.uiState.value.messages.map { it.text })
+        assertEquals("Reply 1 done", shownBeforeText.last())
+        // The model is asked again without its old answer or a second copy of the prompt.
+        assertEquals(listOf<List<String>>(emptyList(), emptyList(), emptyList()), source.histories)
+    }
+
+    @Test
+    fun `a refresh does not bring back the reply Regenerate replaced`() = runTest(dispatcher) {
+        val convId = "11111111-1111-4111-8111-111111111121"
+        fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
+        var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
+        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetchMessages(id: String, limit: Int, before: String?) = rows
+        }
+        val source = ModeRecordingSource(
+            streamOverride = { onChunk, _ ->
+                // The server keeps the old reply and saves the prompt again.
+                rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
+                onChunk(null, null, "New")
+            },
+        )
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    chatDataSource = source,
+                    conversationsSource = conversations,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-regen-${created++}", ChatViewModel::class.java]
+        vm.start(emptySet())
+        advanceUntilIdle()
+
+        vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
+        advanceUntilIdle()
+        rows = rows + row(SavedMessage.USER, "From the website", "u3")
+        vm.refreshFromRealtime(convId)
+        advanceUntilIdle()
+
+        assertEquals(listOf("u1", "a2", "u3"), vm.uiState.value.messages.map { it.serverId })
     }
 
     @Test
