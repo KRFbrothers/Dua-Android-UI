@@ -1176,7 +1176,7 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
     && !shell.includes("DuaCollapsingLargeTitle")
     && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("private fun ArtifactTypeTile(")
     && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
-    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
+    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryCards.kt").includes("Dua-Duet `MemorySpaceItemCard`")
     && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
     && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
   return {
@@ -1541,8 +1541,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
 
 claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () => {
   const memory = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemorySheets.kt");
   const agents = readRules();
-  const ok = memory.includes("internal fun MemoryCreateSheetContent(")
+  const ok = sheets.includes("internal fun MemoryCreateSheetContent(")
     && /MemoryCreateSheetContent\(\s*onCancel/.test(memory)
     && !memory.includes("title = { Text(stringResource(R.string.memory_create_title)) }");
   const docs = agents.includes("Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent`");
