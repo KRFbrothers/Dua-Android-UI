@@ -482,6 +482,28 @@ class ChatViewModel(
         }
     }
 
+    /** "Save to Memory" action from a reply's More sheet: saves [text] through `POST /api/memories`. */
+    fun saveMessageToMemory(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        if (sessionToken() == null) {
+            if (strings.signInRequired.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(strings.signInRequired))
+            return
+        }
+        viewModelScope.launch {
+            val saved = try {
+                withContext(ioDispatcher) { saveMemory(trimmed) }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            val message = if (saved) strings.memorySaved else strings.memorySaveFailed
+            if (message.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(message))
+        }
+    }
+
     /**
      * Dua AI already saved something to Space in this reply: show its "Saved to
      * Artifacts/Memory" chip once (by id). A "Save to Memory?" card for the same

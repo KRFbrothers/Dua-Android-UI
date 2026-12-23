@@ -250,6 +250,7 @@ fun ChatRoute(
         onRejectAction = { id -> viewModel.reviewApproval(id, approve = false) },
         onAddContextChip = viewModel::addContextChip,
         onSaveMemoryFact = viewModel::saveMemoryFact,
+        onSaveMessageToMemory = viewModel::saveMessageToMemory,
         onDismissMemoryFact = viewModel::dismissMemoryFact,
         onAddAttachment = viewModel::addAttachment,
         onRemoveContextChip = viewModel::removeContextChip,

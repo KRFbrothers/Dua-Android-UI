@@ -50,6 +50,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -102,6 +103,7 @@ import ai.duagenai.design.feature.voice.ui.AudioNoteRecorder
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.material.icons.outlined.AddTask
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -749,6 +751,8 @@ fun ChatScreen(
     onAddContextChip: (String) -> Unit = {},
     /** "Save to Memory?" card: Save and Not now for one proposed fact. */
     onSaveMemoryFact: (String) -> Unit = {},
+    /** "Save to Memory" action inside a reply's More actions sheet. */
+    onSaveMessageToMemory: (String) -> Unit = {},
     onDismissMemoryFact: (String) -> Unit = {},
     onAddAttachment: (ChatAttachment) -> Unit = {},
     onRemoveContextChip: (String) -> Unit = {},
@@ -1785,6 +1789,25 @@ fun ChatScreen(
                 onSaveMessagesToSpace(listOf(sheetTarget), savedToSpaceMsg, saveSpaceFailedMsg)
                 actionMessage = null
             },
+            onSaveToMemory = if (
+                sheetTarget.who == SavedMessage.AGENT && sheetTarget.text.isNotBlank() && sheetTarget.text != AGENT_REPLY
+            ) {
+                {
+                    val fact = chatPreviewText(sheetTarget.text)
+                    actionMessage = null
+                    if (fact.isNotBlank()) onSaveMessageToMemory(fact)
+                }
+            } else null,
+            onCreateTask = if (
+                uiState.isOfficialAgent && sheetTarget.who == SavedMessage.AGENT &&
+                sheetTarget.text.isNotBlank() && sheetTarget.text != AGENT_REPLY
+            ) {
+                {
+                    val taskPrompt = chatPreviewText(sheetTarget.text)
+                    actionMessage = null
+                    if (taskPrompt.isNotBlank()) onStartNewTask(taskPrompt)
+                }
+            } else null,
             onForward = {
                 actionMessage = null
                 openForwardPicker(listOf(sheetTarget))
@@ -2615,8 +2638,8 @@ private fun AgentBubble(
  * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but plain muted icons so the
  * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
  * copied), Helpful, Not helpful, Regenerate and More; an older one only [ChatMoreAction], here when
- * it has no name row to hold it. Colour marks a choice only. Duet's Create task and Save to Memory
- * pills are not ported here; Save to Space stays in More.
+ * it has no name row to hold it. Colour marks a choice only. Save to Space, Save to Memory and
+ * Create task live inside the More sheet.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -3855,6 +3878,8 @@ private fun MessageActionsSheet(
     feedbackBusy: Boolean,
     onFeedback: ((String) -> Unit)?,
     onSaveToSpace: () -> Unit,
+    onSaveToMemory: (() -> Unit)? = null,
+    onCreateTask: (() -> Unit)? = null,
     onForward: () -> Unit,
     onSelect: (() -> Unit)?,
     onDelete: () -> Unit,
@@ -3865,6 +3890,7 @@ private fun MessageActionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
                 .windowInsetsPadding(WindowInsets.navigationBars),
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -3911,6 +3937,20 @@ private fun MessageActionsSheet(
                 label = stringResource(R.string.chat_action_save_space),
                 onClick = onSaveToSpace,
             )
+            if (onSaveToMemory != null) {
+                MessageActionRow(
+                    icon = Icons.Outlined.Psychology,
+                    label = stringResource(R.string.chat_action_save_memory),
+                    onClick = onSaveToMemory,
+                )
+            }
+            if (onCreateTask != null) {
+                MessageActionRow(
+                    icon = Icons.Outlined.AddTask,
+                    label = stringResource(R.string.chat_action_create_task),
+                    onClick = onCreateTask,
+                )
+            }
             MessageActionRow(
                 icon = DuaIcons.Send,
                 label = stringResource(R.string.chat_action_forward),
