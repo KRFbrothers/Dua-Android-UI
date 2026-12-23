@@ -145,32 +145,32 @@ fun DuaGenAINavHost(
     }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
 
-    val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-    val artifactsRepository = remember(sessionToken, signedOutArtifacts, container) {
+    val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+    val artifactsRepository = remember(sessionKey, signedOutArtifacts, container) {
         container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
-            dataSource = if (sessionToken != null) RemoteArtifactsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
             seed = signedOutArtifacts,
         )
     }
-    val memoryRepository = remember(sessionToken, signedOutMemories, container) {
+    val memoryRepository = remember(sessionKey, signedOutMemories, container) {
         container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
-            dataSource = if (sessionToken != null) RemoteMemoryDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteMemoryDataSource() else null,
             seed = signedOutMemories,
         )
     }
-    val conversationsRepository = conversationsRepositoryOverride ?: remember(sessionToken, container) {
+    val conversationsRepository = conversationsRepositoryOverride ?: remember(sessionKey, container) {
         container?.conversationsRepository ?: ConversationsRepository(
-            dataSource = if (sessionToken != null) RemoteConversationsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteConversationsDataSource() else null,
         )
     }
-    val agentsRepository = agentsRepositoryOverride ?: remember(sessionToken, container) {
+    val agentsRepository = agentsRepositoryOverride ?: remember(sessionKey, container) {
         container?.agentsRepository ?: AgentsRepository(
-            dataSource = if (sessionToken != null) RemoteAgentsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteAgentsDataSource() else null,
         )
     }
-    val skillsRepository = skillsRepositoryOverride ?: remember(sessionToken, container) {
+    val skillsRepository = skillsRepositoryOverride ?: remember(sessionKey, container) {
         container?.skillsRepository ?: SkillsRepository(
-            dataSource = if (sessionToken != null) RemoteSkillsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteSkillsDataSource() else null,
         )
     }
 
@@ -201,8 +201,8 @@ fun DuaGenAINavHost(
         )
     }
     // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
-    LaunchedEffect(sessionToken) {
-        if (sessionToken == null) {
+    LaunchedEffect(sessionKey) {
+        if (sessionKey == null) {
             TaskAttention.clear()
         } else {
             try {
@@ -272,9 +272,9 @@ fun DuaGenAINavHost(
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
-    val chatChannelsRepository = remember(sessionToken, chatChannelsRepositoryOverride, container) {
+    val chatChannelsRepository = remember(sessionKey, chatChannelsRepositoryOverride, container) {
         chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
-            dataSource = if (sessionToken != null) RemoteChatChannelsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteChatChannelsDataSource() else null,
         )
     }
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()

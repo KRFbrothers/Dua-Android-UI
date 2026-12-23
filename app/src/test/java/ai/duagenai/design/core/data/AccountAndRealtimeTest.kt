@@ -314,4 +314,62 @@ class AccountAndRealtimeTest {
         assertEquals(30_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(6, randomUnit = 0.5))
         assertEquals(30_000L, SupabaseRealtimeClient.defaultReconnectDelayMs(10, randomUnit = 0.99))
     }
+
+    @Test
+    fun `SupabaseRealtimeClient updateAccessToken sends Phoenix access_token frame without reconnecting and uses updated token on reconnect`() {
+        val sockets = mutableListOf<Pair<LiveSocketListener, MutableList<String>>>()
+        val factory = LiveSocketFactory { _, listener ->
+            val sent = mutableListOf<String>()
+            sockets += listener to sent
+            object : LiveSocket {
+                override fun send(text: String): Boolean {
+                    sent += text
+                    return true
+                }
+                override fun close(code: Int) {}
+            }
+        }
+        val scheduled = mutableListOf<Runnable>()
+        val scheduler = RealtimeScheduler { _, task ->
+            scheduled += task
+            {}
+        }
+        val client = SupabaseRealtimeClient(socketFactory = factory, scheduler = scheduler)
+
+        client.connect("https://proj.supabase.co", "anon-1", "jwt-old", listOf("dua_messages")) {}
+        assertEquals(1, sockets.size)
+        val sock0 = object : LiveSocket {
+            override fun send(text: String) = sockets[0].second.add(text)
+            override fun close(code: Int) {}
+        }
+        sockets[0].first.onOpen(sock0)
+        assertEquals(1, sockets[0].second.size)
+        assertEquals("jwt-old", JSONObject(sockets[0].second[0]).getJSONObject("payload").getString("access_token"))
+
+        // Update token in place: sends one Phoenix access_token frame on the existing socket, zero new sockets.
+        assertTrue(client.updateAccessToken("jwt-new"))
+        assertEquals(1, sockets.size)
+        assertEquals(2, sockets[0].second.size)
+        val accessFrame = JSONObject(sockets[0].second[1])
+        assertEquals("realtime:public", accessFrame.getString("topic"))
+        assertEquals("access_token", accessFrame.getString("event"))
+        assertEquals("jwt-new", accessFrame.getJSONObject("payload").getString("access_token"))
+
+        // If the socket later drops and reconnects, the new phx_join must use the updated token.
+        sockets[0].first.onClosed(1006)
+        assertEquals(1, scheduled.size)
+        scheduled[0].run()
+        assertEquals(2, sockets.size)
+        val sock1 = object : LiveSocket {
+            override fun send(text: String) = sockets[1].second.add(text)
+            override fun close(code: Int) {}
+        }
+        sockets[1].first.onOpen(sock1)
+        assertEquals(1, sockets[1].second.size)
+        val rejoinFrame = JSONObject(sockets[1].second[0])
+        assertEquals("phx_join", rejoinFrame.getString("event"))
+        assertEquals("jwt-new", rejoinFrame.getJSONObject("payload").getString("access_token"))
+
+        client.disconnect()
+    }
 }
