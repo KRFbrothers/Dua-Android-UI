@@ -21,6 +21,7 @@ import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.isGeneratedPage
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
+import ai.duagenai.design.core.data.MemoryPageRules
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
@@ -1866,16 +1867,19 @@ private class SavedValues(private val handle: SavedStateHandle?) {
 
 /**
  * The memory row a confirmed "Save to Memory?" fact becomes: the same shape as
- * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global).
+ * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global). A
+ * longer text, such as a whole reply, is kept in full on the memory's page.
  */
 internal fun memoryItemFromFact(fact: String): MemoryItem {
-    val text = fact.trim().take(200)
+    val full = fact.trim()
+    val text = full.take(200)
     return MemoryItem(
         id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
         title = text,
         summary = text,
         timestamp = "Just now",
         category = "fact",
+        body = if (full.length > text.length) full.take(MemoryPageRules.BODY_MAX) else "",
     )
 }
 

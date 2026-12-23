@@ -1032,6 +1032,28 @@ class ChatViewModelTest {
         assertEquals("Likes chai", item.title)
         assertEquals("fact", item.category)
         assertEquals("global", item.scope)
+        assertEquals("a short fact needs no page", "", item.body)
+    }
+
+    @Test
+    fun `a long reply saved to Memory keeps its whole text`() {
+        val reply = "word ".repeat(400).trim()
+        val item = memoryItemFromFact(reply)
+        assertEquals(200, item.title.length)
+        assertEquals(reply, item.body)
+    }
+
+    @Test
+    fun `Save to Memory on a reply saves it and says so`() = runTest(dispatcher) {
+        val saved = mutableListOf<String>()
+        val vm = viewModel(saveMemory = { saved += it }, sessionToken = { "tok" })
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+        vm.saveMessageToMemory("  Book flights  ")
+        advanceUntilIdle()
+        assertEquals(listOf("Book flights"), saved)
+        assertEquals(ChatUiEvent.ShowSnackbar("saved sentence"), events.last())
+        collector.cancel()
     }
 
     @Test
