@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -80,6 +81,17 @@ class ChatEdgesTest {
     fun theThoughtCardIsAsWideAsTheReply() {
         assertDp(tagged("chat_agent_bubble").left.value, tagged("chat_thought_card").left)
         assertDp(tagged("chat_agent_bubble").right.value, tagged("chat_thought_card").right)
+    }
+
+    /** At 1px per dp an odd leftover pixel alone makes the gaps differ by 1dp, so this runs at a phone's density. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun aShortNamePillHasTheSameGapOnBothSides() {
+        val pill = tagged("chat_name_pill")
+        val before = pill.left - described(R.string.back).right
+        val after = described(R.string.chat_search_cd).left - pill.right
+        assertDp(before.value, after)
+        assertTrue(before.value >= 8f)
     }
 
     @Test

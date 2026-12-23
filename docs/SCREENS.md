@@ -69,7 +69,7 @@ The clean home canvas (22 Dec 2026) has no Workspace Pulse and no prompt chips; 
 
 ## Chat thread
 
-Every chat screen uses the same ChatTopBar (Back, name pill, Search, More), for Dua AI and every other agent; in a Dua thread More is a menu with Task history and the workspace, so the name is not cut on a narrow phone (22 Dec 2026).
+Every chat screen uses the same ChatTopBar (Back, name pill, Search, More), for Dua AI and every other agent; in a Dua thread More is a menu with Task history and the workspace, so the name is not cut on a narrow phone (22 Dec 2026). A short name's pill is centred between Back and Search, and the top bar and the composer each sit on a solid canvas band that fades out just past its edge (`chatBarScrim`), so scrolled text never reads through the clock, the buttons, the chips or the field, with the keyboard open or closed (owner decision 23 Dec 2026). The list's end follows the composer when the keyboard or a longer draft raises it, and the reply chips rest above it.
 
 In a chat with an agent the owner made, the name pill and the replies show that agent's own avatar and the empty composer says "Message <agent>" (`LocalThreadAgent` and `ThreadMark` in `core/ui/AgentProfileShared.kt`); Dua AI's chats keep the Dua mark and "Ask Dua...". A chat with no name of its own is saved as "Dua" (`DUA_THREAD_TITLE`, which Home uses to find unnamed chats) but every screen shows it as "Dua Gen AI" (`shownChatTitle` in `core/common/HomeSupport.kt`).
 
@@ -77,7 +77,9 @@ The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner 
 
 While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small spinner and the status in the shimmer, `DuaTextShimmer`, with no card), and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
-Under a reply, `MessageFeedbackBar` is Duet's action row: plain muted icons in 48dp targets (`ChatActionPill`, no circle and no text, so the reply stays the focus; owner decision 23 Dec 2026). The latest reply has Copy (a tick once copied), Helpful, Not helpful, Regenerate and More; an older one only More, which shows the pin on a pinned reply and whose menu (`MessageActionsSheet`) also has Copy, Helpful and Not helpful; Duet's Create task and Save to Memory pills are not ported. Regenerate keeps the old reply until the new text starts, then the new one takes its place; the server keeps both rows, so a chat loaded again from the server shows both.
+A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and lines are 24sp apart (`DuaGenAITextStyles.chatReply`).
+
+Under a reply, `MessageFeedbackBar` is Duet's action row: plain muted icons in 48dp targets (`ChatActionPill`, no circle and no text, so the reply stays the focus; owner decision 23 Dec 2026). The latest reply has Copy (a tick once copied), Helpful, Not helpful, Regenerate and More; an older one only More (`ChatMoreAction`), at the end of the agent's name row or under the reply when it has no name row, which shows the pin on a pinned reply and whose menu (`MessageActionsSheet`) also has Copy, Helpful and Not helpful; Duet's Create task and Save to Memory pills are not ported. Regenerate keeps the old reply until the new text starts, then the new one takes its place; the server keeps both rows, so a chat loaded again from the server shows both.
 
 An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`): a muted 22dp card with the green sparkle and "No messages yet" (the thread's name stays in the top bar), a hint, and outlined prompt pills ("Ask for next steps →" and three starters) that send on a tap; Duet's Thinking High / Low pill is not ported.
 
