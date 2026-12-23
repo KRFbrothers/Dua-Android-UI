@@ -16,6 +16,7 @@ import ai.duagenai.design.R
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,15 +139,6 @@ import ai.duagenai.design.core.ui.DuaIcons
  *  Sign in / Sign out still live here, once.
  * ==========================================================================*/
 
-/** The label of the account-edit control (opens Profile). */
-const val SETTINGS_EDIT_PROFILE_LABEL = "Edit profile"
-
-/** The label of the sign-in control. */
-const val SETTINGS_SIGN_IN_LABEL = "Sign in"
-
-/** The label of the one sign-out control (Settings → Profile & Device). */
-const val SETTINGS_SIGN_OUT_LABEL = "Sign out"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -155,8 +147,8 @@ fun SettingsScreen(
     photoVersion: Long = 0L,
     displayName: String = "",
     accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
-    themeModeLabel: String = "System default",
-    notificationsLabel: String = "5 of 7 on",
+    themeModeLabel: String = stringResource(R.string.settings_theme_system_default),
+    notificationsLabel: String = stringResource(R.string.notifications_summary, 5, 7),
     onOpenProfile: () -> Unit = {},
     onOpenLogin: (() -> Unit)? = null,
     onBack: () -> Unit = {},
@@ -328,14 +320,14 @@ fun SettingsScreen(
                             }
                             if (!signedIn) {
                                 SettingsRow(
-                                    title = SETTINGS_SIGN_IN_LABEL,
+                                    title = stringResource(R.string.settings_sign_in_label),
                                     subtitle = stringResource(R.string.settings_sign_in_subtitle),
                                     icon = Icons.AutoMirrored.Outlined.Login,
                                     onClick = { showSignIn = true },
                                 )
                                 DuaDivider()
                                 SettingsRow(
-                                    title = SETTINGS_EDIT_PROFILE_LABEL,
+                                    title = stringResource(R.string.settings_edit_profile_label),
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
@@ -350,7 +342,7 @@ fun SettingsScreen(
                                 )
                             } else {
                                 SettingsRow(
-                                    title = SETTINGS_EDIT_PROFILE_LABEL,
+                                    title = stringResource(R.string.settings_edit_profile_label),
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
@@ -665,9 +657,20 @@ private fun ThemeRow(
 // ---------------------------------------------------------------------------
 
 /** `"5 of 7 on"`-style summary, derived from the SAME map the switches read. */
-fun notificationSummary(state: Map<NotificationSetting, Boolean>): String {
+fun notificationSummary(
+    state: Map<NotificationSetting, Boolean>,
+    resources: Resources? = DuaGenAIApplication.appResources,
+): String {
     val on = NotificationSetting.values().count { state[it] == true }
-    return "$on of ${NotificationSetting.values().size} on"
+    val total = NotificationSetting.values().size
+    return requireNotNull(resources) { "Application resources not initialized" }
+        .getString(R.string.notifications_summary, on, total)
+}
+
+@Composable
+internal fun notificationSummaryText(state: Map<NotificationSetting, Boolean>): String {
+    val on = NotificationSetting.values().count { state[it] == true }
+    return stringResource(R.string.notifications_summary, on, NotificationSetting.values().size)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -746,7 +749,7 @@ fun NotificationsScreen(
             }
             item {
                 Text(
-                    text = notificationSummary(enabled),
+                    text = notificationSummaryText(enabled),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -108,9 +108,6 @@ import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.feature.settings.ui.ProfileScreen
-import ai.duagenai.design.feature.settings.ui.SETTINGS_EDIT_PROFILE_LABEL
-import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_IN_LABEL
-import ai.duagenai.design.feature.settings.ui.SETTINGS_SIGN_OUT_LABEL
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
 import ai.duagenai.design.core.ui.demoArtifacts
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
@@ -528,6 +525,9 @@ private const val SHARED_OPENER_URL = "https://static.teamily.ai/sites/demo/q3-l
 /** The Profile screen's two inert controls and the reason shown for one. */
 private const val EDIT_PROFILE_LABEL = "Edit profile"
 private const val SIGN_IN_LABEL = "Sign in"
+private const val SETTINGS_EDIT_PROFILE_LABEL = "Edit profile"
+private const val SETTINGS_SIGN_IN_LABEL = "Sign in"
+private const val SETTINGS_SIGN_OUT_LABEL = "Sign out"
 /** The raw token field Profile used to show. It must not exist any more. */
 private const val SESSION_TOKEN_LABEL = "Session token"
 private const val EDIT_PROFILE_HELPER = "Profile editing is not available in this build."

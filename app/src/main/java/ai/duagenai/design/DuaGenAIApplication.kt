@@ -5,6 +5,7 @@ import ai.duagenai.design.core.di.DefaultAppContainer
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import android.app.Activity
 import android.app.Application
+import android.content.res.Resources
 import android.os.Bundle
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -37,6 +38,7 @@ class DuaGenAIApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        appResources = resources
         container = DefaultAppContainer(this)
         DuaNotificationManager.ensureChannels(this)
         registerActivityLifecycleCallbacks(
@@ -54,5 +56,11 @@ class DuaGenAIApplication : Application() {
                 override fun onActivityDestroyed(activity: Activity) = Unit
             },
         )
+    }
+
+    companion object {
+        @Volatile
+        internal var appResources: Resources? = null
+            private set
     }
 }
