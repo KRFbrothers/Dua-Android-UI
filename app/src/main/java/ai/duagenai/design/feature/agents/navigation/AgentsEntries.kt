@@ -30,6 +30,10 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onBack = navigator::popBack,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onOpenReadyMadeChat = { chatId, title ->
+                scope.launch { conversationsRepository.refresh() }
+                navigator.openChat(chatId, title)
+            },
             onManageAgent = { agentId, name ->
                 navigator.navigate(DuaNavKey.AgentWorkspace(agentId, name, WorkspaceTabs.HUB))
             },

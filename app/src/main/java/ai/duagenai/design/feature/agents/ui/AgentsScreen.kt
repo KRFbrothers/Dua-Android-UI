@@ -132,6 +132,9 @@ fun AgentsScreen(
     sort: AgentsSort? = null,
     onSortChange: ((AgentsSort) -> Unit)? = null,
     visibleAgents: List<AgentItem>? = null,
+    /** Non-null shows the "My agents" and "Ready-made" pills on the Agents sub-tab. */
+    readyMade: ReadyMadeAgentsState? = null,
+    readyMadeActions: ReadyMadeActions = ReadyMadeActions(),
     /** Non-null shows one agent's schedules in place of the tab. The list is read-only. */
     automations: AgentAutomationsUi? = null,
     /**
@@ -201,11 +204,13 @@ fun AgentsScreen(
             }
         }
         when (sortState) {
-            AgentsSort.Newest -> matched
+            // This local copy has no chat times; the ViewModel sorts by them.
+            AgentsSort.Recent, AgentsSort.Newest -> matched
             AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
         }
     }
     val visible = visibleAgents ?: computedVisible
+    val showReadyMade = selectedTabState == AgentsTab.Agents && readyMade?.showing == true
     val listPadding = PaddingValues(
         start = spacing.lg,
         end = spacing.lg,
@@ -266,11 +271,14 @@ fun AgentsScreen(
                 AgentsInlineSearchRow(
                     query = queryState,
                     onQueryChange = changeQuery,
-                    showFilter = selectedTabState == AgentsTab.Agents,
+                    showFilter = selectedTabState == AgentsTab.Agents && !showReadyMade,
                     filterOpen = filterOpen,
                     onToggleFilter = { filterOpen = !filterOpen },
                 )
-                if (filterOpen && selectedTabState == AgentsTab.Agents) {
+                if (readyMade != null && selectedTabState == AgentsTab.Agents) {
+                    AgentsListPills(readyMade = showReadyMade, onShow = readyMadeActions.onShow)
+                }
+                if (filterOpen && selectedTabState == AgentsTab.Agents && !showReadyMade) {
                     Box(Modifier.padding(bottom = spacing.smd)) {
                         AgentsSortChips(
                             selected = sortState,
@@ -303,6 +311,16 @@ fun AgentsScreen(
                             Box(Modifier.weight(1f).fillMaxWidth()) {
                                 teamsPane(queryState, listPadding)
                             }
+                        } else if (showReadyMade && readyMade != null) {
+                            ReadyMadeAgentsPane(
+                                state = readyMade,
+                                myAgents = agents,
+                                query = queryState,
+                                contentPadding = listPadding,
+                                actions = readyMadeActions,
+                                onSignIn = onSignIn,
+                                modifier = Modifier.weight(1f),
+                            )
                         } else when (val load = effectiveAgentsState) {
                             is AgentsUiState.Loading -> if (selectedTabState == AgentsTab.Agents) {
                                 ListLoadingState(
@@ -626,12 +644,15 @@ private fun AgentsSortChips(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // Three chips do not fit a narrow screen, so the row scrolls sideways.
+            .horizontalScroll(rememberScrollState())
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.smd),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
         AgentsSort.entries.forEach { option ->
             DuaChip(
                 label = when (option) {
+                    AgentsSort.Recent -> stringResource(R.string.agents_sort_recent)
                     AgentsSort.Newest -> stringResource(R.string.agents_sort_newest)
                     AgentsSort.Name -> stringResource(R.string.agents_sort_name)
                 },

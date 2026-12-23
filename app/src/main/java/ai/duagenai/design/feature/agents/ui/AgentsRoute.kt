@@ -22,6 +22,8 @@ fun AgentsRoute(
     /** A card's Manage circle: opens that agent's workspace. */
     onManageAgent: (agentId: String, name: String) -> Unit = { _, _ -> },
     onSignIn: () -> Unit = {},
+    /** Chat on a ready-made agent that is in My agents. */
+    onOpenReadyMadeChat: (chatId: String, title: String) -> Unit = onOpenChat,
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
@@ -48,6 +50,19 @@ fun AgentsRoute(
         sort = uiState.sort,
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
+        readyMade = uiState.readyMade,
+        readyMadeActions = ReadyMadeActions(
+            onShow = viewModel::showReadyMade,
+            onRetry = viewModel::loadReadyMade,
+            onOpenDetail = viewModel::openReadyMadeDetail,
+            onCloseDetail = viewModel::closeReadyMadeDetail,
+            onAdd = viewModel::addReadyMade,
+            onChat = { agentId, name ->
+                viewModel.closeReadyMadeDetail()
+                // The owner may have renamed the agent after adding it.
+                onOpenReadyMadeChat(agentId, uiState.agents.firstOrNull { it.id == agentId }?.name ?: name)
+            },
+        ),
         automations = uiState.automationsAgentId?.let { id ->
             uiState.agents.firstOrNull { it.id == id }?.let { agent ->
                 AgentAutomationsUi(

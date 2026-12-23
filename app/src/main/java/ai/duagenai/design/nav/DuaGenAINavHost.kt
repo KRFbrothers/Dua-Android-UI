@@ -216,6 +216,7 @@ fun DuaGenAINavHost(
     }
     LaunchedEffect(conversationsRepository) {
         homeViewModel.bind(conversationsRepository)
+        agentsViewModel.bindConversations(conversationsRepository)
         conversationsRepository.load()
     }
     LaunchedEffect(agentsRepository) {

@@ -1085,6 +1085,20 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
   };
 });
 
+claim("6.19", "ready-made agents are a list in the Agents tab with no categories, and an added agent is not installed again", () => {
+  const pane = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/ReadyMadeAgents.kt");
+  const vm = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt");
+  const ok = pane.includes("fun AgentsListPills(")
+    && !pane.includes("category =")
+    && vm.includes("isInMyAgents(current, now.agents)) return")
+    && readRules().includes("ready-made agents are back as a list in the Agents tab, not as a screen");
+  return {
+    ok,
+    expected: "AgentsListPills, no category filter, and the isInMyAgents guard in addReadyMade",
+    actual: ok ? "holds" : "the pills, the guard or the decision text drifted",
+  };
+});
+
 claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDrawerSheet", () => {
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
   const host = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");

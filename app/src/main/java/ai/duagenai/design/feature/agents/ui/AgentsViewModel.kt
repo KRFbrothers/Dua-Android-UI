@@ -1,7 +1,11 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
@@ -50,14 +54,19 @@ class AgentsViewModel(
             searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
             sort = saved.get<String>(KEY_SORT)?.let { name ->
                 AgentsSort.entries.firstOrNull { it.name == name }
-            } ?: AgentsSort.Newest,
+            } ?: AgentsSort.Recent,
+            readyMade = ReadyMadeAgentsState(showing = saved.get<Boolean>(KEY_READY_MADE) ?: false),
         ),
     )
     val uiState: StateFlow<AgentsUiState> = _uiState.asStateFlow()
 
     private var boundAgents: AgentsRepository? = null
     private var boundSkills: SkillsRepository? = null
+    private var boundConversations: ConversationsRepository? = null
     private var agentsJob: Job? = null
+    private var conversationsJob: Job? = null
+    private var catalogJob: Job? = null
+    private var detailJob: Job? = null
     private var skillsJob: Job? = null
     private var triggersJob: Job? = null
     /** Agent ids of the last successful shared schedule load. Null until that load succeeds. */
@@ -76,7 +85,15 @@ class AgentsViewModel(
         triggersJob?.cancel()
         scheduleLoadIds = null
         schedulePendingIds = null
-        _uiState.update { it.copy(allTriggers = null, allTriggersLoading = false, allTriggersError = null) }
+        _uiState.update {
+            it.copy(
+                allTriggers = null, allTriggersLoading = false, allTriggersError = null,
+                readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing),
+            )
+        }
+        catalogJob?.cancel()
+        detailJob?.cancel()
+        if (_uiState.value.readyMade.showing) loadReadyMade()
         agentsJob?.cancel()
         agentsJob = viewModelScope.launch {
             combine(repository.state, repository.isRefreshing) { state, refreshing ->
@@ -84,15 +101,141 @@ class AgentsViewModel(
             }.collect { (state, refreshing) ->
                 val agents = (state as? AgentsLoadState.Loaded)?.agents.orEmpty()
                 _uiState.update {
+                    // An agent that left the list (deleted) can be added from Ready-made again.
+                    val gone = if (state is AgentsLoadState.Loaded) {
+                        it.agents.map { agent -> agent.id }.toSet() - agents.map { agent -> agent.id }.toSet()
+                    } else {
+                        emptySet()
+                    }
                     it.copy(
                         loadState = state,
                         agents = agents,
-                        visibleAgents = visibleAgents(agents, it.searchQuery, it.sort),
+                        visibleAgents = visibleAgents(agents, it.searchQuery, it.sort, it.lastChatAt),
                         isRefreshing = refreshing,
+                        readyMade = if (gone.isEmpty()) it.readyMade else it.readyMade.withInstalled(gone, false),
                     )
                 }
             }
         }
+    }
+
+    /** Follows the chat list, so the agents chatted with last come first ([AgentsSort.Recent]). */
+    fun bindConversations(repository: ConversationsRepository) {
+        if (repository === boundConversations) return
+        boundConversations = repository
+        conversationsJob?.cancel()
+        conversationsJob = viewModelScope.launch {
+            repository.state.collect { state ->
+                val times = lastChatTimes((state as? ConversationsUiState.Loaded)?.conversations.orEmpty())
+                _uiState.update {
+                    it.copy(
+                        lastChatAt = times,
+                        visibleAgents = visibleAgents(it.agents, it.searchQuery, it.sort, times),
+                    )
+                }
+            }
+        }
+    }
+
+    /** The "My agents" / "Ready-made" pills. Ready-made loads each time it opens. */
+    fun showReadyMade(show: Boolean) {
+        if (show == _uiState.value.readyMade.showing) return
+        saved[KEY_READY_MADE] = show
+        _uiState.update { it.copy(readyMade = it.readyMade.copy(showing = show)) }
+        if (show) loadReadyMade()
+    }
+
+    /** Loads the whole ready-made list. A list already on screen stays until the new one is here. */
+    fun loadReadyMade() {
+        val repo = boundAgents ?: return
+        catalogJob?.cancel()
+        _uiState.update { it.copy(readyMade = it.readyMade.copy(error = null)) }
+        catalogJob = viewModelScope.launch {
+            try {
+                val all = mutableListOf<AgentCatalogItem>()
+                do {
+                    val page = repo.fetchCatalog(query = "", category = null, offset = all.size)
+                    all += page.agents
+                } while (page.agents.isNotEmpty() && all.size < page.total)
+                _uiState.update { it.copy(readyMade = it.readyMade.copy(items = all.distinctBy { item -> item.slug })) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        readyMade = it.readyMade.copy(
+                            items = null,
+                            error = triggerErrorText(e, "Could not load ready-made agents."),
+                            retryable = (e as? ApiError)?.retryable ?: true,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Opens the details of [item] and loads its instructions. Also the sheet's Retry. */
+    fun openReadyMadeDetail(item: AgentCatalogItem) {
+        val repo = boundAgents ?: return
+        detailJob?.cancel()
+        _uiState.update { it.copy(readyMade = it.readyMade.copy(detail = ReadyMadeDetail(item))) }
+        detailJob = viewModelScope.launch {
+            val loaded = try {
+                ReadyMadeDetail(item, instructions = repo.fetchCatalogAgent(item.slug).systemPrompt.orEmpty())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ReadyMadeDetail(item, error = triggerErrorText(e, "Could not load the agent's details."))
+            }
+            _uiState.update {
+                // The sheet may show the agent as added by now, so keep its item.
+                val open = it.readyMade.detail ?: return@update it
+                it.copy(readyMade = it.readyMade.copy(detail = loaded.copy(item = open.item)))
+            }
+        }
+    }
+
+    fun closeReadyMadeDetail() {
+        detailJob?.cancel()
+        _uiState.update { it.copy(readyMade = it.readyMade.copy(detail = null)) }
+    }
+
+    /**
+     * Adds a ready-made agent to My agents. An agent that is already there is never installed
+     * again: the server would overwrite the owner's name, description, mode and instructions.
+     */
+    fun addReadyMade(item: AgentCatalogItem) {
+        val repo = boundAgents ?: return
+        val slug = item.slug
+        val now = _uiState.value
+        val current = now.readyMade.items?.firstOrNull { it.slug == slug } ?: item
+        if (slug in now.readyMade.busySlugs || isInMyAgents(current, now.agents)) return
+        _uiState.update {
+            it.copy(
+                readyMade = it.readyMade.copy(
+                    busySlugs = it.readyMade.busySlugs + slug,
+                    addErrors = it.readyMade.addErrors - slug,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            val (_, result) = repo.install(slug)
+            if (repo !== boundAgents) return@launch
+            _uiState.update {
+                val ready = it.readyMade.copy(busySlugs = it.readyMade.busySlugs - slug)
+                it.copy(
+                    readyMade = when (result) {
+                        is WriteResult.Success -> ready.withInstalled(setOf(slug), true)
+                        is WriteResult.Failure -> ready.copy(addErrors = ready.addErrors + (slug to result.message))
+                    },
+                )
+            }
+        }
+    }
+
+    private fun ReadyMadeAgentsState.withInstalled(slugs: Set<String>, installed: Boolean): ReadyMadeAgentsState {
+        fun mark(item: AgentCatalogItem) = if (item.slug in slugs) item.copy(installed = installed) else item
+        return copy(items = items?.map(::mark), detail = detail?.let { it.copy(item = mark(it.item)) })
     }
 
     fun bindSkills(repository: SkillsRepository) {
@@ -121,7 +264,7 @@ class AgentsViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleAgents = visibleAgents(it.agents, query, it.sort),
+                visibleAgents = visibleAgents(it.agents, query, it.sort, it.lastChatAt),
             )
         }
     }
@@ -131,7 +274,7 @@ class AgentsViewModel(
         _uiState.update {
             it.copy(
                 sort = sort,
-                visibleAgents = visibleAgents(it.agents, it.searchQuery, sort),
+                visibleAgents = visibleAgents(it.agents, it.searchQuery, sort, it.lastChatAt),
             )
         }
     }
@@ -439,6 +582,7 @@ class AgentsViewModel(
     fun refresh() {
         val repo = boundAgents ?: return
         viewModelScope.launch { repo.refresh() }
+        if (_uiState.value.readyMade.showing) loadReadyMade()
     }
 
     fun retry() {
@@ -458,6 +602,7 @@ class AgentsViewModel(
         private const val KEY_TAB = "agents_tab"
         private const val KEY_QUERY = "agents_query"
         private const val KEY_SORT = "agents_sort"
+        private const val KEY_READY_MADE = "agents_ready_made"
         val AGENTS_REPOSITORY_KEY = object : CreationExtras.Key<AgentsRepository> {}
         val SKILLS_REPOSITORY_KEY = object : CreationExtras.Key<SkillsRepository> {}
 
