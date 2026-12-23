@@ -781,17 +781,13 @@ fun CreateAgentScreen(
             Spacer(Modifier.height(spacing.md))
 
             DuaProfileCard {
-                Text(
-                    text = stringResource(R.string.create_agent_name_label),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
                 DuaTextField(
                     value = name,
                     onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
                     modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                     singleLine = true,
-                    placeholder = { Text(stringResource(R.string.create_agent_name_hint)) },
+                    isRequired = true,
+                    label = { Text(stringResource(R.string.create_agent_name_hint)) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done,
@@ -808,7 +804,9 @@ fun CreateAgentScreen(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
                         minLines = 2,
-                        placeholder = { Text(stringResource(R.string.create_agent_describe_label)) },
+                        label = { Text(stringResource(R.string.create_agent_describe_label)) },
+                        errorText = if (generateFailed) stringResource(R.string.create_agent_generate_failed) else null,
+                        errorTestTag = "create_agent_generate_failed",
                     )
                     Spacer(Modifier.height(spacing.xs))
                     DuaButton(
@@ -834,14 +832,6 @@ fun CreateAgentScreen(
                         Text(
                             stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
                             style = DuaGenAITextStyles.button,
-                        )
-                    }
-                    if (generateFailed) {
-                        Text(
-                            text = stringResource(R.string.create_agent_generate_failed),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.testTag("create_agent_generate_failed"),
                         )
                     }
                     if (prompt.isNotEmpty()) {

@@ -15,7 +15,6 @@
     <string name="create_agent_title">Create Agent</string>
     <string name="create_agent_name_hint">Name your Agent</string>
     <string name="create_agent_action">Create</string>
-    <string name="create_agent_name_label">Name</string>
     <string name="create_agent_team_title">Team agent</string>
     <string name="create_agent_team_summary">Only you can edit a team agent. Its prompt and model stay private.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
@@ -1518,4 +1517,11 @@
     <string name="artifacts_filter_link">Link</string>
     <string name="artifacts_filter_code">Code</string>
     <string name="profile_agent_fallback_subtitle">Your agent</string>
+    <!-- Input accessibility labels and required state -->
+    <string name="input_required_state">Required</string>
+    <string name="input_required_indicator">*</string>
+    <string name="chat_input_cd">Message</string>
+    <string name="tasks_add_field_cd">New task</string>
+    <string name="artifacts_edit_label">Artifact content</string>
+    <string name="artifacts_revise_label">Revision instructions</string>
 </resources>

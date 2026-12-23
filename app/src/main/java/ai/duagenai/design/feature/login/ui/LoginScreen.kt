@@ -279,7 +279,9 @@ fun LoginScreen(
                             .fillMaxWidth()
                             .testTag("login_token_input"),
                         singleLine = true,
-                        isError = validationError != null,
+                        errorText = validationError,
+                        errorTestTag = "login_error_text",
+                        isRequired = true,
                         visualTransformation = if (showTokenPlaintext) {
                             VisualTransformation.None
                         } else {
@@ -320,16 +322,6 @@ fun LoginScreen(
                             }
                         },
                     )
-
-                    val currentError = validationError
-                    if (currentError != null) {
-                        Text(
-                            text = currentError,
-                            style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.testTag("login_error_text"),
-                        )
-                    }
 
                     DuaButton(
                         onClick = {
@@ -637,7 +629,72 @@ internal fun AccountSignInDialog(
  * screen with the reason.
  */
 @Composable
-private fun SignInDialog(
+internal fun SignInDialogFields(
+    email: String,
+    onEmailChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    error: String?,
+    infoMessage: String?,
+    busy: Boolean,
+    onGoogle: (() -> Unit)? = null,
+    onResetPassword: (() -> Unit)? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        DuaTextField(
+            value = email,
+            onValueChange = onEmailChange,
+            modifier = Modifier.fillMaxWidth().testTag("sign_in_email_input"),
+            enabled = !busy,
+            singleLine = true,
+            isError = error != null,
+            isRequired = true,
+            label = { Text(stringResource(R.string.sign_in_email_label)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        )
+        DuaTextField(
+            value = password,
+            onValueChange = onPasswordChange,
+            modifier = Modifier.fillMaxWidth().testTag("sign_in_password_input"),
+            enabled = !busy,
+            singleLine = true,
+            errorText = error,
+            isRequired = true,
+            label = { Text(stringResource(R.string.sign_in_password_label)) },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        if (onGoogle != null) {
+            OutlinedButton(
+                onClick = onGoogle,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("sign_in_google"),
+            ) {
+                Text(stringResource(R.string.sign_in_google))
+            }
+        }
+        if (onResetPassword != null && email.isNotBlank()) {
+            DuaTextButton(
+                onClick = onResetPassword,
+                enabled = !busy,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(stringResource(R.string.sign_in_forgot_password), style = DuaGenAITextStyles.meta)
+            }
+        }
+        if (infoMessage != null) {
+            Text(
+                text = infoMessage,
+                style = DuaGenAITextStyles.meta,
+                color = teamilyPalette().accentText,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SignInDialog(
     onDismiss: () -> Unit,
     onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
     onResetPassword: ((email: String, onResult: (String?) -> Unit) -> Unit)? = null,
@@ -647,7 +704,6 @@ private fun SignInDialog(
      */
     onGoogle: (((String?) -> Unit) -> Unit)? = null,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -657,85 +713,45 @@ private fun SignInDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.sign_in_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                DuaTextField(
-                    value = email,
-                    onValueChange = {
-                        email = it
+            SignInDialogFields(
+                email = email,
+                onEmailChange = {
+                    email = it
+                    error = null
+                    infoMessage = null
+                },
+                password = password,
+                onPasswordChange = {
+                    password = it
+                    error = null
+                    infoMessage = null
+                },
+                error = error,
+                infoMessage = infoMessage,
+                busy = busy,
+                onGoogle = onGoogle?.let { googleAction ->
+                    {
+                        busy = true
                         error = null
                         infoMessage = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.sign_in_email_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                )
-                DuaTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
+                        googleAction { failure ->
+                            busy = false
+                            error = failure
+                        }
+                    }
+                },
+                onResetPassword = onResetPassword?.let { resetAction ->
+                    {
+                        busy = true
                         error = null
                         infoMessage = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy,
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.sign_in_password_label)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                )
-                if (onGoogle != null) {
-                    OutlinedButton(
-                        onClick = {
-                            busy = true
-                            error = null
-                            infoMessage = null
-                            onGoogle { failure ->
-                                busy = false
-                                error = failure
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().testTag("sign_in_google"),
-                    ) {
-                        Text(stringResource(R.string.sign_in_google))
+                        resetAction(email) { res ->
+                            busy = false
+                            infoMessage = res
+                        }
                     }
-                }
-                if (onResetPassword != null && email.isNotBlank()) {
-                    DuaTextButton(
-                        onClick = {
-                            busy = true
-                            error = null
-                            infoMessage = null
-                            onResetPassword(email) { res ->
-                                busy = false
-                                infoMessage = res
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.align(Alignment.End),
-                    ) {
-                        Text(stringResource(R.string.sign_in_forgot_password), style = DuaGenAITextStyles.meta)
-                    }
-                }
-                val info = infoMessage
-                if (info != null) {
-                    Text(
-                        text = info,
-                        style = DuaGenAITextStyles.meta,
-                        color = teamilyPalette().accentText,
-                    )
-                }
-                val message = error
-                if (message != null) {
-                    Text(
-                        text = message,
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+                },
+            )
         },
         confirmButton = {
             DuaButton(

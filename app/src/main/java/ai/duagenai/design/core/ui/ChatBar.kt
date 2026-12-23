@@ -171,6 +171,7 @@ fun ChatBar(
     val scrollState = rememberScrollState()
     var isFocused by remember { mutableStateOf(false) }
 
+    val inputCd = placeholder.ifBlank { stringResource(R.string.chat_input_cd) }
     val resolvedPlaceholder = when {
         placeholder.isNotBlank() -> placeholder
         !hasMessages && !sending && isFocused -> stringResource(R.string.chat_placeholder_empty_focused)
@@ -192,6 +193,7 @@ fun ChatBar(
             BasicTextField(
                 state = state,
                 modifier = fieldModifier
+                    .semantics { contentDescription = inputCd }
                     .onFocusChanged { isFocused = it.isFocused },
                 enabled = enabled,
                 scrollState = scrollState,

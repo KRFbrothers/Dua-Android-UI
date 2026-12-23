@@ -18,7 +18,11 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -583,8 +587,10 @@ fun DuaCard(
 
 /**
  * The shared text box: a surface fill, a strong outline that becomes a 2dp brand ring on
- * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in [supportingText].
- * Every screen uses this instead of a raw `OutlinedTextField`; the colours are not parameters.
+ * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in
+ * [supportingText] or [errorText]. Every screen uses this instead of a raw `OutlinedTextField`;
+ * the colours are not parameters. A programmatic [label] is required so assistive technologies
+ * announce the field purpose both when empty and when populated.
  */
 @Composable
 fun DuaTextField(
@@ -593,12 +599,15 @@ fun DuaTextField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     textStyle: TextStyle = LocalTextStyle.current,
-    label: @Composable (() -> Unit)? = null,
+    label: @Composable () -> Unit,
     placeholder: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     supportingText: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
+    errorText: String? = null,
+    errorTestTag: String? = null,
+    isRequired: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -609,18 +618,59 @@ fun DuaTextField(
     shape: Shape = DuagenAIShapeTokens.field,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val resolvedError = errorText?.takeIf { it.isNotBlank() }
+    val effectiveIsError = isError || resolvedError != null
+    val requiredState = if (isRequired) stringResource(R.string.input_required_state) else null
+    val requiredIndicator = if (isRequired) stringResource(R.string.input_required_indicator) else null
+    val effectiveLabel: @Composable () -> Unit = if (requiredIndicator != null) {
+        {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                label()
+                Text(
+                    text = requiredIndicator,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    } else {
+        label
+    }
+    val effectiveSupportingText: (@Composable () -> Unit)? = when {
+        resolvedError != null -> {
+            {
+                val errorModifier = if (errorTestTag != null) {
+                    Modifier.semantics(mergeDescendants = true) {}.testTag(errorTestTag)
+                } else {
+                    Modifier
+                }
+                Text(text = resolvedError, modifier = errorModifier)
+            }
+        }
+        else -> supportingText
+    }
+    val semanticsModifier = if (resolvedError != null || requiredState != null) {
+        Modifier.semantics {
+            if (resolvedError != null) error(resolvedError)
+            if (requiredState != null) stateDescription = requiredState
+        }
+    } else {
+        Modifier
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.then(semanticsModifier),
         enabled = enabled,
         textStyle = textStyle,
-        label = label,
+        label = effectiveLabel,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
-        supportingText = supportingText,
-        isError = isError,
+        supportingText = effectiveSupportingText,
+        isError = effectiveIsError,
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
