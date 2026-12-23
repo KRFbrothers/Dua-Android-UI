@@ -139,7 +139,11 @@ class ChatTransparentBarsTest {
         compose.mainClock.autoAdvance = false
         val plan = PlanCardUi(key = "k", taskId = null, title = "Trip", steps = emptyList(), phase = PlanCardPhase.Planning)
         compose.runOnIdle { state = state.copy(planCards = listOf(plan)) }
-        compose.mainClock.advanceTimeBy(2_000)
+        // Each stop delivers the new state and lays the list out, as every frame does on a phone.
+        repeat(20) {
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(100)
+        }
         assertTrue(tagged("plan_card").bottom <= modeChip().top)
 
         compose.runOnIdle {
