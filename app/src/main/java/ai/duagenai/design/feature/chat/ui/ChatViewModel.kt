@@ -1430,7 +1430,10 @@ class ChatViewModel(
                             throw e
                         } catch (_: Exception) {
                         } finally {
-                            replayPendingRealtimeRefresh(coroutineContext[Job])
+                            // This backfill is done: stop counting it as active before replaying.
+                            val self = coroutineContext[Job]
+                            if (postStreamBackfillJob === self) postStreamBackfillJob = null
+                            replayPendingRealtimeRefresh(self)
                         }
                     }
                 }
