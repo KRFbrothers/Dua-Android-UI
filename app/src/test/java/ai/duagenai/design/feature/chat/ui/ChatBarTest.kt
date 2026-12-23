@@ -351,6 +351,27 @@ class ChatBarTest {
     }
 
     @Test
+    fun underReducedMotion_streamingIndicatorIsStaticAndSettlesInsideCapsule() {
+        android.provider.Settings.Global.putFloat(
+            compose.activity.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(state = rememberTextFieldState(""), sending = true)
+            }
+        }
+        // waitForIdle() succeeds only when the wavy infinite animation is replaced by a static bar.
+        compose.waitForIdle()
+        val capsule = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val line = compose.onNodeWithTag("chat_bar_streaming_line", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(line.top > capsule.top)
+        assertTrue(line.right > line.left)
+        assertTrue(line.bottom > line.top)
+    }
+
+    @Test
     fun readChatAttachmentFromUri_readsTextFileAndFormatsMetadata() {
         val tempFile = java.io.File.createTempFile("dua_attach_", ".md", compose.activity.cacheDir)
         try {

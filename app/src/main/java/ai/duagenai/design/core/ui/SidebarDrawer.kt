@@ -19,6 +19,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -56,9 +57,12 @@ import androidx.compose.material3.DismissibleDrawerSheet
 import androidx.compose.material3.DismissibleNavigationDrawer
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +76,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -80,6 +88,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -87,7 +100,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,6 +185,9 @@ fun SidebarHost(
     val hairline = MaterialTheme.colorScheme.outline
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var sheetWidth by remember { mutableIntStateOf(0) }
+    val drawerFocusRequester = remember { FocusRequester() }
+    val contentFocusRequester = remember { FocusRequester() }
+    var wasOpen by remember { mutableStateOf(drawerState.isOpen) }
 
     // 0 closed, 1 open. Read only while drawing, so a drag does not recompose the screen.
     fun openFraction(): Float {
@@ -176,8 +195,37 @@ fun SidebarHost(
         return if (sheetWidth == 0 || offset.isNaN()) 0f else (1f + offset / sheetWidth).coerceIn(0f, 1f)
     }
 
+    // Derived boolean so dragging flips gating once at drag start/end without per-frame recomposition.
+    val drawerHidden by remember(drawerState) {
+        derivedStateOf {
+            drawerState.isClosed &&
+                drawerState.targetValue == DrawerValue.Closed &&
+                !drawerState.isAnimationRunning &&
+                openFraction() <= 0.001f
+        }
+    }
+
+    LaunchedEffect(drawerState.isOpen) {
+        if (drawerState.isOpen) {
+            drawerFocusRequester.requestFocus()
+        } else if (wasOpen) {
+            contentFocusRequester.requestFocus()
+        }
+        wasOpen = drawerState.isOpen
+    }
+
     DismissibleNavigationDrawer(
-        modifier = modifier.fillMaxSize().background(palette.bgCanvas),
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.bgCanvas)
+            .onPreviewKeyEvent { event ->
+                if (drawerState.isOpen && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                    scope.launch { drawerState.close() }
+                    true
+                } else {
+                    false
+                }
+            },
         drawerState = drawerState,
         gesturesEnabled = gesturesEnabled,
         drawerContent = {
@@ -191,7 +239,22 @@ fun SidebarHost(
                             val shift = -offset - SidebarParallax.toPx() * (1f - openFraction())
                             translationX = if (rtl) -shift else shift
                         }
-                    },
+                    }
+                    .then(
+                        if (drawerHidden) {
+                            Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .focusRequester(drawerFocusRequester)
+                    .focusProperties {
+                        if (drawerHidden) {
+                            canFocus = false
+                            onEnter = { cancelFocusChange() }
+                        }
+                    }
+                    .focusGroup(),
             ) {
                 drawerContent()
             }
@@ -223,9 +286,31 @@ fun SidebarHost(
                                 style = Stroke(sizes.strokeThin.toPx() * 2),
                             )
                         }
-                    },
+                    }
+                    .then(
+                        if (drawerState.isOpen) {
+                            Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .focusProperties {
+                        if (drawerState.isOpen) {
+                            canFocus = false
+                            onEnter = { cancelFocusChange() }
+                        }
+                    }
+                    .focusGroup(),
             ) {
-                content()
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .focusRequester(contentFocusRequester)
+                        .focusRestorer()
+                        .focusGroup(),
+                ) {
+                    content()
+                }
             }
             if (drawerState.isOpen) {
                 val closeCd = stringResource(R.string.drawer_close_cd)
@@ -321,7 +406,10 @@ fun SidebarDrawer(
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag("drawer_title"),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                            .testTag("drawer_title"),
                     )
                 }
 
@@ -603,6 +691,7 @@ private fun ChannelGroupLabel(group: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .padding(start = spacing.md, top = spacing.smd, bottom = spacing.xs)
+                .semantics { heading() }
                 .testTag("drawer_channel_group_$group"),
         )
     }

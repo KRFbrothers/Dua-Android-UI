@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.R
 import ai.duagenai.design.feature.chat.ui.ChatReplyLanguages
@@ -344,6 +346,7 @@ fun ComposerAgentModeSheet(
                         text = stringResource(R.string.chat_thinking_level_cd),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
                 AgentModeOptionRows(
@@ -459,7 +462,9 @@ private fun SheetColumn(title: String, content: @Composable () -> Unit) {
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.sm),
+                modifier = Modifier
+                    .padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.sm)
+                    .semantics { heading() },
             )
             content()
         }
@@ -473,12 +478,14 @@ private fun SheetSectionLabel(text: String) {
         text = text,
         style = DuaGenAITextStyles.eyebrow,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(
-            start = spacing.gutter,
-            end = spacing.gutter,
-            top = spacing.md,
-            bottom = spacing.xs,
-        ),
+        modifier = Modifier
+            .padding(
+                start = spacing.gutter,
+                end = spacing.gutter,
+                top = spacing.md,
+                bottom = spacing.xs,
+            )
+            .semantics { heading() },
     )
 }
 

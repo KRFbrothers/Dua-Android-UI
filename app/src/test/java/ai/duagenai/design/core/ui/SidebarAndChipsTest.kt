@@ -8,24 +8,49 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.data.ChatChannel
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -194,5 +219,178 @@ class SidebarAndChipsTest {
         compose.onNodeWithTag("parent").assertWidthIsEqualTo(20.dp).assertHeightIsEqualTo(20.dp)
         // ...while the tappable node is at least 48 x 48.
         compose.onNodeWithTag("tap").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `closed SidebarHost hides drawer from semantics and blocks Tab focus into drawer`() {
+        val firstRequester = FocusRequester()
+        lateinit var focusManager: FocusManager
+        var drawerHasFocus = false
+
+        compose.setContent {
+            focusManager = LocalFocusManager.current
+            val drawerState = rememberDrawerState(DrawerValue.Closed)
+            DuaGenAITheme(darkTheme = false) {
+                SidebarHost(
+                    drawerState = drawerState,
+                    gesturesEnabled = true,
+                    drawerContent = {
+                        Box(Modifier.onFocusChanged { drawerHasFocus = it.hasFocus }) {
+                            SidebarDrawer(
+                                signedIn = true,
+                                onSelect = {},
+                                onOpenProfile = {},
+                                userName = "Asha",
+                            )
+                        }
+                    },
+                ) {
+                    Column {
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.testTag("main_first").focusRequester(firstRequester),
+                        ) { Text("First") }
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.testTag("main_second"),
+                        ) { Text("Second") }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        // Closed drawer subtree is hidden from the active accessibility semantics tree.
+        assertTrue(compose.onAllNodesWithTag("drawer_title").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("drawer_me").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithContentDescription("Start a new chat").fetchSemanticsNodes().isEmpty())
+
+        // Tabbing through main content never enters the closed drawer.
+        compose.runOnIdle { firstRequester.requestFocus() }
+        compose.onNodeWithTag("main_first").assertIsFocused()
+        repeat(6) {
+            compose.runOnIdle { focusManager.moveFocus(FocusDirection.Next) }
+            assertFalse("Closed drawer must never receive keyboard focus", drawerHasFocus)
+        }
+    }
+
+    @Test
+    fun `open SidebarHost hides background content, focuses drawer, and confines Tab focus`() {
+        val triggerRequester = FocusRequester()
+        lateinit var focusManager: FocusManager
+        lateinit var scope: CoroutineScope
+        lateinit var drawerState: androidx.compose.material3.DrawerState
+        var drawerHasFocus = false
+        var mainHasFocus = false
+
+        compose.setContent {
+            focusManager = LocalFocusManager.current
+            scope = rememberCoroutineScope()
+            drawerState = rememberDrawerState(DrawerValue.Closed)
+            DuaGenAITheme(darkTheme = false) {
+                SidebarHost(
+                    drawerState = drawerState,
+                    gesturesEnabled = true,
+                    drawerContent = {
+                        Box(Modifier.onFocusChanged { drawerHasFocus = it.hasFocus }) {
+                            SidebarDrawer(
+                                signedIn = true,
+                                onSelect = {},
+                                onOpenProfile = {},
+                                userName = "Asha",
+                            )
+                        }
+                    },
+                ) {
+                    Column(Modifier.onFocusChanged { mainHasFocus = it.hasFocus }) {
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.testTag("main_trigger").focusRequester(triggerRequester),
+                        ) { Text("Open") }
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.testTag("main_other"),
+                        ) { Text("Other") }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { triggerRequester.requestFocus() }
+        compose.onNodeWithTag("main_trigger").assertIsFocused()
+
+        compose.runOnIdle { scope.launch { drawerState.open() } }
+        compose.waitForIdle()
+
+        assertTrue(drawerState.isOpen)
+        // Background content is hidden from the active semantics tree while drawer & close strip remain reachable.
+        assertTrue(compose.onAllNodesWithTag("main_trigger").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("main_other").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("drawer_title").assertExists()
+        compose.onNodeWithTag("drawer_me").assertExists()
+        compose.onNodeWithContentDescription("Close navigation menu").assertExists()
+
+        // Focus moved into the drawer and never leaks back to background content on Tab.
+        assertTrue("Opening SidebarHost must move focus into drawer", drawerHasFocus)
+        assertFalse("Background content must not hold focus while drawer is open", mainHasFocus)
+        repeat(8) {
+            compose.runOnIdle { focusManager.moveFocus(FocusDirection.Next) }
+            assertFalse("Background content must never receive Tab focus while drawer is open", mainHasFocus)
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `SidebarHost Back and Escape close the drawer and restore focus to main content`() {
+        val triggerRequester = FocusRequester()
+        lateinit var scope: CoroutineScope
+        lateinit var drawerState: androidx.compose.material3.DrawerState
+
+        compose.setContent {
+            scope = rememberCoroutineScope()
+            drawerState = rememberDrawerState(DrawerValue.Closed)
+            DuaGenAITheme(darkTheme = false) {
+                SidebarHost(
+                    drawerState = drawerState,
+                    gesturesEnabled = true,
+                    drawerContent = {
+                        SidebarDrawer(
+                            signedIn = true,
+                            onSelect = {},
+                            onOpenProfile = {},
+                            userName = "Asha",
+                        )
+                    },
+                ) {
+                    Column {
+                        Button(
+                            onClick = {},
+                            modifier = Modifier.testTag("main_trigger").focusRequester(triggerRequester),
+                        ) { Text("Open") }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { triggerRequester.requestFocus() }
+        compose.onNodeWithTag("main_trigger").assertIsFocused()
+
+        // Open, then dismiss with system Back -> focus restores to main_trigger.
+        compose.runOnIdle { scope.launch { drawerState.open() } }
+        compose.waitForIdle()
+        assertTrue(drawerState.isOpen)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertTrue(drawerState.isClosed)
+        compose.onNodeWithTag("main_trigger").assertIsFocused()
+
+        // Open again, then dismiss with Escape -> focus restores to main_trigger.
+        compose.runOnIdle { scope.launch { drawerState.open() } }
+        compose.waitForIdle()
+        assertTrue(drawerState.isOpen)
+        compose.onRoot().performKeyInput { pressKey(Key.Escape) }
+        compose.waitForIdle()
+        assertTrue(drawerState.isClosed)
+        compose.onNodeWithTag("main_trigger").assertIsFocused()
     }
 }

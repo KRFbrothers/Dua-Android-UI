@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -134,7 +135,10 @@ fun NotificationsInboxScreen(
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = space.s12),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = space.s12)
+                    .semantics { heading() },
             )
             DuaIconButton(
                 onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
@@ -209,7 +213,9 @@ fun NotificationsInboxScreen(
                                     stringResource(label).uppercase(),
                                     style = DuaGenAITextStyles.eyebrow,
                                     color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = space.xs),
+                                    modifier = Modifier
+                                        .padding(horizontal = space.xs)
+                                        .semantics { heading() },
                                 )
                                 DuaCard(Modifier.fillMaxWidth()) {
                                     Column {

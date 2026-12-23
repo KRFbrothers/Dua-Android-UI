@@ -106,6 +106,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -197,11 +198,13 @@ internal fun HomeFilterSheetContent(
                 text = stringResource(R.string.home_filter_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(
-                    start = spacing.gutter,
-                    end = spacing.gutter,
-                    bottom = spacing.sm,
-                ),
+                modifier = Modifier
+                    .padding(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        bottom = spacing.sm,
+                    )
+                    .semantics { heading() },
             )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -511,6 +514,7 @@ private fun SectionHeader(
             .sizeIn(minHeight = sizes.touchTarget)
             .padding(horizontal = spacing.sm)
             .semantics(mergeDescendants = true) {
+                heading()
                 stateDescription = if (expanded) expandedState else collapsedState
             },
         verticalAlignment = Alignment.CenterVertically,

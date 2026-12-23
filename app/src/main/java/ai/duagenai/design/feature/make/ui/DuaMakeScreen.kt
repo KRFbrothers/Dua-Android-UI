@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.ui.DuaIcons
@@ -75,7 +77,10 @@ fun DuaMakeScreen(
                     stringResource(R.string.make_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onBackground,
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp)
+                        .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onNewArtifact,
@@ -94,7 +99,12 @@ fun DuaMakeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(stringResource(R.string.make_templates), style = DuaGenAITextStyles.innerTitle, color = scheme.onBackground)
+                    Text(
+                        stringResource(R.string.make_templates),
+                        style = DuaGenAITextStyles.innerTitle,
+                        color = scheme.onBackground,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,7 +116,9 @@ fun DuaMakeScreen(
                         stringResource(R.string.make_artifacts),
                         style = DuaGenAITextStyles.innerTitle,
                         color = scheme.onBackground,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .semantics { heading() },
                     )
                 }
                 if (load != ListLoad.Loaded) {

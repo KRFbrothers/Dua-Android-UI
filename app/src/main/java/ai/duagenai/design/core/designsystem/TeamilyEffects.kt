@@ -1,20 +1,32 @@
 package ai.duagenai.design.core.designsystem
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -32,13 +44,13 @@ import dev.chrisbanes.haze.hazeEffect
  * Press/tap lift: scale 1f -> 0.98f (zip `active:scale-[0.98]`) while [interactionSource] is pressed,
  * on the zip's standard UI spring,
  * (Compose equivalent of the web hover lift). When [reduceMotion] is true the
- * element stays at 1f. Pass [rememberReduceMotion] here so the platform's
- * "Remove animations" setting is honoured.
+ * element stays at 1f. Defaults to [rememberReduceMotion] so the platform's
+ * "Remove animations" setting is honoured automatically.
  */
 @Composable
 fun Modifier.teamilyPressScale(
     interactionSource: InteractionSource,
-    reduceMotion: Boolean = false,
+    reduceMotion: Boolean = rememberReduceMotion(),
     targetScale: Float = 0.98f,
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
@@ -46,7 +58,7 @@ fun Modifier.teamilyPressScale(
     // `--nv-spring-standard-ui`: stiffness 300, damping 32 (ratio 0.9238).
     val scale by animateFloatAsState(
         targetValue = target,
-        animationSpec = TeamilyMotion.standardSpring(),
+        animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
         label = "teamilyPressScale",
     )
     return this.graphicsLayer {
@@ -80,13 +92,24 @@ fun DemoBadge(modifier: Modifier = Modifier) {
     )
 }
 
+private fun readReduceMotion(context: Context): Boolean =
+    try {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    } catch (_: Throwable) {
+        false
+    }
+
 /**
  * True when the user has asked the system to reduce motion.
  *
- * Reads the platform's animator duration scale, which is what "Remove
- * animations" in Developer options and the accessibility settings both set to
- * 0. Compose's own `LocalMotionDurationScale` is not public API, so the scale
- * is read from the settings provider instead.
+ * Observes the platform's animator duration scale live via a [ContentObserver],
+ * which is what "Remove animations" in Developer options and the accessibility
+ * settings both set to 0. Compose's own `LocalMotionDurationScale` is not public
+ * API, so the scale is read from the settings provider instead.
  *
  * Callers use it to skip a looping animation entirely rather than to shorten
  * it: a 1.2s loop that runs forever is the thing WCAG 2.2.2 is about, and a
@@ -94,14 +117,30 @@ fun DemoBadge(modifier: Modifier = Modifier) {
  */
 @Composable
 fun rememberReduceMotion(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) {
-        android.provider.Settings.Global.getFloat(
-            context.contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) == 0f
+    if (LocalInspectionMode.current) return false
+    val context = LocalContext.current
+    var reduceMotion by remember(context) {
+        mutableStateOf(readReduceMotion(context))
     }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduceMotion = readReduceMotion(context)
+            }
+        }
+        reduceMotion = readReduceMotion(context)
+        if (uri != null && resolver != null) {
+            resolver.registerContentObserver(uri, false, observer)
+        }
+        onDispose {
+            if (uri != null && resolver != null) {
+                resolver.unregisterContentObserver(observer)
+            }
+        }
+    }
+    return reduceMotion
 }
 
 /**

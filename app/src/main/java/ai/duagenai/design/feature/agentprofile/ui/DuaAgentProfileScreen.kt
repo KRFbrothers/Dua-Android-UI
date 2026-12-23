@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.SkillItem
@@ -28,10 +29,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberModalBottomSheetState
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import ai.duagenai.design.core.ui.AgentAvatar
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +94,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
  * Mute / Pin are hoisted when the caller passes their handlers (the nav host
  * keeps them per agent); otherwise the screen keeps its own copy (previews).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuaAgentProfileScreen(
     modifier: Modifier = Modifier,
@@ -186,7 +191,7 @@ fun DuaAgentProfileScreen(
                     AgentIcon("back", 24.dp, titleInk)
                 }
                 Spacer(Modifier.width(8.dp))
-                DuaTitlePill(modifier = Modifier.weight(1f, fill = false)) {
+                DuaTitlePill(modifier = Modifier.weight(1f, fill = false), isHeading = true) {
                     Text(
                         text = agentName,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -226,7 +231,9 @@ fun DuaAgentProfileScreen(
                             color = titleInk,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .semantics { heading() },
                         )
                         Text(
                             stringResource(R.string.agent_ai_badge),
@@ -454,51 +461,53 @@ fun DuaAgentProfileScreen(
             }
         }
         if (sheet) {
-            Box(Modifier.fillMaxSize().background(c.scrim).clickable { sheet = false })
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .clip(TeamilyShapes.actionSheetTop).background(c.sheet)
-                    .navigationBarsPadding()
-                    .padding(bottom = 24.dp),
+            DuaSheet(
+                onDismissRequest = { sheet = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = c.sheet,
             ) {
-                Box(Modifier.fillMaxWidth().height(32.dp)) {
-                    Box(
-                        Modifier.align(Alignment.TopCenter).offset(y = 10.dp).size(36.dp, 4.dp)
-                            .clip(TeamilyShapes.capsule).background(c.handle),
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 24.dp),
+                ) {
+                    val items = listOf<Triple<String, String, Color>>(
+                        Triple("share", stringResource(R.string.agent_share), c.ink),
+                        Triple("eraser", stringResource(R.string.agent_clear_history), c.dangerInk),
+                        Triple("trash", stringResource(R.string.agent_delete), c.dangerInk),
                     )
-                }
-                val items = listOf<Triple<String, String, Color>>(
-                    Triple("share", stringResource(R.string.agent_share), c.ink),
-                    Triple("eraser", stringResource(R.string.agent_clear_history), c.dangerInk),
-                    Triple("trash", stringResource(R.string.agent_delete), c.dangerInk),
-                )
-                items.forEachIndexed { i, (icon, label, ink) ->
-                    // Built-in agents cannot be deleted: their Delete row is
-                    // shown dimmed and disabled instead of answering a tap.
-                    val enabled = i != 2 || canDelete
-                    val rowInk = if (enabled) ink else ink.copy(alpha = 0.38f)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button) {
-                            if (!enabled) return@clickable
-                            sheet = false
-                            when (i) {
-                                0 -> launchAgentShare(
-                                    context = context,
-                                    shareTitle = shareTitle,
-                                    shareText = shareText,
-                                    shareFailedMsg = shareFailedMsg,
-                                    onError = ::toast,
-                                )
-                                1 -> confirm = "clear"
-                                else -> confirm = "delete"
-                            }
+                    items.forEachIndexed { i, (icon, label, ink) ->
+                        // Built-in agents cannot be deleted: their Delete row is
+                        // shown dimmed and disabled instead of answering a tap.
+                        val enabled = i != 2 || canDelete
+                        val rowInk = if (enabled) ink else ink.copy(alpha = 0.38f)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .clickable(enabled = enabled, role = Role.Button) {
+                                    if (!enabled) return@clickable
+                                    sheet = false
+                                    when (i) {
+                                        0 -> launchAgentShare(
+                                            context = context,
+                                            shareTitle = shareTitle,
+                                            shareText = shareText,
+                                            shareFailedMsg = shareFailedMsg,
+                                            onError = ::toast,
+                                        )
+                                        1 -> confirm = "clear"
+                                        else -> confirm = "delete"
+                                    }
+                                }
+                                .padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            AgentIcon(icon, 24.dp, rowInk)
+                            Text(label, style = DuaGenAITextStyles.chatRowTitle, color = rowInk)
                         }
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        AgentIcon(icon, 24.dp, rowInk)
-                        Text(label, style = DuaGenAITextStyles.chatRowTitle, color = rowInk)
                     }
                 }
             }
