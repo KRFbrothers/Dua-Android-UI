@@ -17,6 +17,7 @@ import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.feature.tasks.ui.TaskStateGlyph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,6 +40,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -532,6 +535,7 @@ private fun SearchScopePills(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
+            .selectableGroup()
             .padding(horizontal = space.lg, vertical = space.xs)
             .testTag("search_tabs"),
         horizontalArrangement = Arrangement.spacedBy(space.sm),
@@ -541,13 +545,18 @@ private fun SearchScopePills(
             val isSelected = option == selected
             val count = counts[option]?.takeIf { option != SearchScope.All && it > 0 }
             Surface(
-                onClick = { onSelect(option) },
                 shape = CircleShape,
                 color = if (isSelected) palette.textPrimary else scheme.surface,
                 border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else palette.borderStrong),
                 modifier = Modifier
+                    .minTouchTarget()
                     .heightIn(min = sizes.chipHeight)
-                    .semantics { this.selected = isSelected }
+                    .clip(CircleShape)
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onSelect(option) },
+                    )
                     .testTag("global_search_scope_${option.name.lowercase()}"),
             ) {
                 Row(

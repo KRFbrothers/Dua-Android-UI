@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.Button
@@ -171,13 +172,18 @@ private fun ArtifactFilterPill(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
+    val interactionModifier = if (role == Role.Checkbox) {
+        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+    } else {
+        Modifier.selectable(selected = selected, role = role, onClick = onClick)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = sizes.touchTarget)
             .clip(CircleShape)
             .background(if (selected) scheme.onSurface else scheme.surfaceVariant)
-            .selectable(selected = selected, role = role, onClick = onClick)
+            .then(interactionModifier)
             .semantics { this.contentDescription = contentDescription }
             .padding(horizontal = spacing.s14),
     ) {

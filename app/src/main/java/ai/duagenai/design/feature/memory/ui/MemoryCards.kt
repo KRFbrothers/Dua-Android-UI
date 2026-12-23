@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -311,6 +312,7 @@ internal fun MemoryCard(
     val palette = teamilyPalette()
     val displayTitle = memory.text.ifBlank { memory.title }
     val cardCd = stringResource(R.string.memory_card_cd, memory.title)
+    val optionsLongClickLabel = stringResource(R.string.memory_options_long_click_label)
     val moreCd = stringResource(R.string.memory_more_cd, displayTitle)
     val menuExpandedState = stringResource(R.string.memory_menu_expanded)
     val menuCollapsedState = stringResource(R.string.memory_menu_collapsed)
@@ -338,6 +340,8 @@ internal fun MemoryCard(
             .fillMaxWidth()
             .clip(DuaGenAITheme.shapes.card)
             .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = optionsLongClickLabel,
                 onClick = onClick,
                 onLongClick = onOpenMenu,
             )

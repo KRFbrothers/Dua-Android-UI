@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +110,7 @@ internal fun ArtifactRow(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val rowCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
+    val optionsLongClickLabel = stringResource(R.string.artifacts_options_long_click_label)
 
     // Dua-Duet `ArtifactListRow` (owner, 19 Dec 2026): a plain row on the canvas with a hairline
     // under it, the 44dp type tile, the title, the meta line and the bookmark circle.
@@ -120,7 +122,12 @@ internal fun ArtifactRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = optionsLongClickLabel,
+                onClick = onOpen,
+                onLongClick = onLongPress,
+            )
             .semantics {
                 contentDescription = rowCd
             }
@@ -308,6 +315,7 @@ internal fun ArtifactCard(
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     val cardCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
+    val optionsLongClickLabel = stringResource(R.string.artifacts_options_long_click_label)
     val hairline = BorderStroke(sizes.strokeThin, palette.border)
 
     // Dua Warm 5 grid card: 20dp surface card with 1dp hairline border, 120dp top with type tile
@@ -316,7 +324,12 @@ internal fun ArtifactCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(DuagenAIShapeTokens.card)
-            .combinedClickable(onClick = onOpen, onLongClick = onLongPress)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = optionsLongClickLabel,
+                onClick = onOpen,
+                onLongClick = onLongPress,
+            )
             .semantics {
                 contentDescription = cardCd
             },

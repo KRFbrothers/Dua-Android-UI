@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.R
@@ -407,13 +408,19 @@ internal fun ArtifactRevisionSheet(
                         }
                     }
                     Spacer(modifier = Modifier.height(spacing.sm))
+                    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
                     versions.forEachIndexed { idx, version ->
+                        val isShown = version.id == shown.id
                         val showCd = stringResource(R.string.artifacts_show_version_cd, version.versionNum)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minTouchTarget()
-                                .clickable { shownVersionId = version.id }
+                                .selectable(
+                                    selected = isShown,
+                                    role = Role.RadioButton,
+                                    onClick = { shownVersionId = version.id },
+                                )
                                 .semantics { contentDescription = showCd }
                                 .padding(vertical = spacing.xs),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -472,6 +479,7 @@ internal fun ArtifactRevisionSheet(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

@@ -537,7 +537,7 @@ private fun TaskRow(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .clickable(onClickLabel = openCd, onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = openCd, onClick = onOpen)
             .testTag("task_row_${task.id}")
             .padding(vertical = spacing.sm),
     ) {

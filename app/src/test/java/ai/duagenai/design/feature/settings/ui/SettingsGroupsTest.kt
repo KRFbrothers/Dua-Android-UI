@@ -4,8 +4,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -48,7 +48,7 @@ class SettingsGroupsTest {
             DuaGenAITheme(darkTheme = false) { SettingsScreen(onToggleAutoAgent = { asked += it }) }
         }
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Choose agents automatically").performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithText("Choose agents automatically").performScrollTo().assertIsOn().performClick()
         compose.waitForIdle()
         assertEquals(listOf(false), asked)
     }

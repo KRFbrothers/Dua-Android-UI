@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,7 @@ internal fun ImportantTaskItem(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp)
             .testTag("channel_hub_task_${task.id}"),
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
@@ -165,7 +166,7 @@ internal fun ArtifactMiniCard(
     Column(
         modifier = Modifier
             .width(156.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .testTag("channel_hub_artifact_${artifact.id}"),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
