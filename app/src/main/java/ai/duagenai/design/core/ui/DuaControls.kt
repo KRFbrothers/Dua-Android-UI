@@ -104,6 +104,8 @@ import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.selected
 
 // ===========================================================================
@@ -684,6 +686,7 @@ fun DuaTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    textStyle: TextStyle = LocalTextStyle.current,
     label: @Composable (() -> Unit)? = null,
     placeholder: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -705,6 +708,7 @@ fun DuaTextField(
         onValueChange = onValueChange,
         modifier = modifier,
         enabled = enabled,
+        textStyle = textStyle,
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Checklist
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaProfileMonogram
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
@@ -556,7 +557,7 @@ private fun TaskRow(
                     )
                     Text(
                         taskAge(task.createdAtMs, nowMs),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
                         color = palette.textSecondary,
                         modifier = Modifier.padding(start = spacing.md),
                     )

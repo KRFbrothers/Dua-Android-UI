@@ -5,7 +5,9 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -180,7 +182,7 @@ private fun ReadOnlyTriggerRow(trigger: AgentTriggerItem, onOpen: () -> Unit) {
             )
             Text(
                 text = schedule,
-                style = DuaGenAITextStyles.snippet,
+                style = if (presetRes == null) DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle) else DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -443,7 +445,7 @@ private fun MyAutomationRow(
                     Spacer(Modifier.width(spacing.xs))
                     Text(
                         text = meta,
-                        style = DuaGenAITextStyles.cardBody,
+                        style = if (presetRes == null) DuaGenAITextStyles.cardBody.merge(TeamilyMonoStyle) else DuaGenAITextStyles.cardBody,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -453,7 +455,7 @@ private fun MyAutomationRow(
                 if (nextRun != null) {
                     Text(
                         text = stringResource(R.string.automations_next_run, nextRun),
-                        style = DuaGenAITextStyles.meta,
+                        style = DuaGenAITextStyles.meta.withTabularNumbers(),
                         color = teamilyPalette().accentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -462,7 +464,7 @@ private fun MyAutomationRow(
                 trigger.lastRunAt?.let(::formatLastRunAt)?.let { lastRun ->
                     Text(
                         text = stringResource(R.string.automations_last_run, lastRun),
-                        style = DuaGenAITextStyles.meta,
+                        style = DuaGenAITextStyles.meta.withTabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
