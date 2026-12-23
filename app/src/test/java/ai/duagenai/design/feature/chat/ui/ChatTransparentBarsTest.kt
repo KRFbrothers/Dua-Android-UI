@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.SavedMessage
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.chrisbanes.haze.HazeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,6 +52,7 @@ class ChatTransparentBarsTest {
 
     private val draft = TextFieldState()
     private var state by mutableStateOf(ChatUiState(chatId = "dua-bars", chatTitle = "Dua AI", isOfficialAgent = true))
+    private val plainGlass = HazeState(initialBlurEnabled = false)
     private var canvas = Color.Unspecified
 
     private fun open(messages: List<SavedMessage>, dark: Boolean = false, streaming: Boolean = false) {
@@ -55,14 +60,21 @@ class ChatTransparentBarsTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = dark) {
                 canvas = MaterialTheme.colorScheme.background
-                ChatScreen(
-                    uiState = state,
-                    draftState = draft,
-                    snackbarHostState = SnackbarHostState(),
-                )
+                Chat()
             }
         }
         compose.waitForIdle()
+    }
+
+    /**
+     * The chat with the glass's plain fill, as below Android 12. [strongestInk] draws on a software canvas, where
+     * the blur has no hardware layer to run on; every place it measures lies outside the glass.
+     */
+    @Composable
+    private fun Chat() {
+        CompositionLocalProvider(LocalGlassSource provides plainGlass) {
+            ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+        }
     }
 
     /** The mode chip these tests measure from shows only while there is text. */
@@ -163,12 +175,13 @@ class ChatTransparentBarsTest {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(keyboard)) {
                 DuaGenAITheme(darkTheme = false) {
-                    ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+                    Chat()
                 }
             }
         }
         compose.waitForIdle()
-        val gap = compose.onRoot().getUnclippedBoundsInRoot().bottom - tagged("chat_bar_capsule").bottom
+        // The list fills the screen, so its bottom is the screen's. The override adds a second root.
+        val gap = tagged("chat_list").bottom - tagged("chat_bar_capsule").bottom
         assertTrue("capsule is $gap from the bottom", gap >= KEYBOARD.dp && gap <= (KEYBOARD + 16).dp)
         val last = compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(last.bottom <= tagged("chat_bottom_bar").top)
@@ -207,7 +220,7 @@ class ChatTransparentBarsTest {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(statusBar)) {
                 DuaGenAITheme(darkTheme = dark) {
                     canvas = MaterialTheme.colorScheme.background
-                    ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+                    Chat()
                 }
             }
         }
