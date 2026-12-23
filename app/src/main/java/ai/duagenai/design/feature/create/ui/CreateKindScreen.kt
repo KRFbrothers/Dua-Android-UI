@@ -1,8 +1,10 @@
 package ai.duagenai.design.feature.create.ui
 
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.ui.imageAltText
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -20,7 +22,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -251,15 +255,21 @@ internal fun CreateKindScreen(
                     ) {
                         Text(stringResource(if (busy) R.string.create_document_writing else R.string.create_document_banao))
                     }
-                    Text(
-                        text = error ?: stringResource(R.string.create_document_save_hint),
-                        style = DuaGenAITextStyles.meta,
-                        color = if (error == null) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                    )
+                    val docError = error
+                    if (docError != null) {
+                        DuaStatusMessage(
+                            text = docError,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.create_document_save_hint),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             } else if (kind == "build" && build != null) {
                 BuildStudioPanel(
@@ -408,11 +418,21 @@ private fun BuildStudioPanel(
             }
         }
     }
-    Text(
-        text = error ?: stringResource(R.string.build_hint),
-        style = DuaGenAITextStyles.meta,
-        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-    )
+    val buildError = error
+    if (buildError != null) {
+        DuaStatusMessage(
+            text = buildError,
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.error,
+            liveRegionMode = LiveRegionMode.Assertive,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.build_hint),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** Imagine Studio: one tap generates an image; the server also saves it to Artifacts. */
@@ -452,11 +472,13 @@ private fun ImagineStudioPanel(
                 try {
                     val image = imagine.generateImage(text.take(ImagineApi.MAX_PROMPT_CHARS))
                     val bytes = imagine.download(image.url)
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bitmap == null) {
+                    val decoded = withContext(Dispatchers.Default) {
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }
+                    if (decoded == null) {
                         error = failed
                     } else {
-                        picture = bitmap.asImageBitmap()
+                        picture = decoded
                         picturePrompt = text.take(ImagineApi.MAX_PROMPT_CHARS)
                     }
                 } catch (e: CancellationException) {
@@ -489,11 +511,21 @@ private fun ImagineStudioPanel(
             Text(stringResource(R.string.imagine_open_library))
         }
     }
-    Text(
-        text = error ?: stringResource(R.string.imagine_save_hint),
-        style = DuaGenAITextStyles.meta,
-        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-    )
+    val imagineError = error
+    if (imagineError != null) {
+        DuaStatusMessage(
+            text = imagineError,
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.error,
+            liveRegionMode = LiveRegionMode.Assertive,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.imagine_save_hint),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** Imagine Video Studio: queues video generation via POST /api/imagine/video and polls status. */
@@ -578,10 +610,11 @@ private fun ImagineVideoStudioPanel(
         Text(label)
     }
     videoUrl?.let { url ->
-        Text(
+        DuaStatusMessage(
             text = stringResource(R.string.create_video_ready),
             style = DuaGenAITextStyles.rowTitle,
             color = teamilyPalette().accentText,
+            liveRegionMode = LiveRegionMode.Polite,
         )
         DuaButton(
             onClick = { opener.open(url) },
@@ -593,11 +626,21 @@ private fun ImagineVideoStudioPanel(
             Text(stringResource(R.string.imagine_open_library))
         }
     }
-    Text(
-        text = error ?: stringResource(R.string.imagine_save_hint),
-        style = DuaGenAITextStyles.meta,
-        color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-    )
+    val videoError = error
+    if (videoError != null) {
+        DuaStatusMessage(
+            text = videoError,
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.error,
+            liveRegionMode = LiveRegionMode.Assertive,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.imagine_save_hint),
+            style = DuaGenAITextStyles.meta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Preview(name = "Create — light", showBackground = true, widthDp = 390, heightDp = 844)

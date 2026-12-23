@@ -65,71 +65,182 @@ private fun tableCells(line: String): List<String> {
     return cells.map { it.toString().trim() }
 }
 
+private data class LineSlice(
+    val text: String,
+    val startOffset: Int,
+    val nextLineOffset: Int,
+    val hasNewline: Boolean,
+)
+
+private fun splitLinesWithOffsets(text: String): List<LineSlice> {
+    val result = ArrayList<LineSlice>()
+    var pos = 0
+    while (true) {
+        val nl = text.indexOf('\n', pos)
+        if (nl == -1) {
+            result.add(LineSlice(text.substring(pos), pos, text.length, hasNewline = false))
+            break
+        }
+        val lineEnd = if (nl > pos && text[nl - 1] == '\r') nl - 1 else nl
+        result.add(LineSlice(text.substring(pos, lineEnd), pos, nl + 1, hasNewline = true))
+        pos = nl + 1
+    }
+    return result
+}
+
+private fun firstNonSpaceChar(line: String): Char? {
+    for (ch in line) {
+        if (ch != ' ' && ch != '\t') return ch
+    }
+    return null
+}
+
+/**
+ * Caches finalized leading [ChatBlock]s across streaming appends so only the active
+ * trailing block is re-parsed as new tokens arrive.
+ */
+internal class ChatBlockCache {
+    private var cachedRaw: String? = null
+    private var committedLength: Int = 0
+    private var committedBlocks: List<ChatBlock> = emptyList()
+    private var lastBlocks: List<ChatBlock> = emptyList()
+
+    fun parse(raw: String): List<ChatBlock> {
+        val previousRaw = cachedRaw
+        if (previousRaw != null && raw == previousRaw) return lastBlocks
+
+        val canReuse = previousRaw != null &&
+            committedLength > 0 &&
+            raw.length >= committedLength &&
+            raw.regionMatches(0, previousRaw, 0, committedLength)
+
+        if (!canReuse) {
+            committedLength = 0
+            committedBlocks = emptyList()
+        }
+
+        val tail = if (committedLength == 0) raw else raw.substring(committedLength)
+        val hasCommitted = committedBlocks.isNotEmpty()
+        val lines = splitLinesWithOffsets(tail)
+        val newCommitted = mutableListOf<ChatBlock>()
+        var newCommittedOffset = 0
+        val trailing = mutableListOf<ChatBlock>()
+        val pending = mutableListOf<String>()
+
+        fun flushPending(target: MutableList<ChatBlock>) {
+            val text = pending.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
+            if (text.isNotEmpty()) target += ChatBlock.Text(text)
+            pending.clear()
+        }
+
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            val lineText = line.text
+            val leadChar = firstNonSpaceChar(lineText)
+            val fence = if (leadChar == '`' || leadChar == '~') MARKDOWN_FENCE.matchEntire(lineText) else null
+            val heading = if (fence == null && leadChar == '#') MARKDOWN_HEADING.matchEntire(lineText) else null
+            val header = if (fence == null && heading == null && '|' in lineText) tableCells(lineText) else emptyList()
+            val divider = if (header.isNotEmpty()) {
+                lines.getOrNull(i + 1)?.text?.takeIf { '|' in it }?.let(::tableCells).orEmpty()
+            } else {
+                emptyList()
+            }
+            when {
+                fence != null -> {
+                    val marker = fence.groupValues[1]
+                    val body = mutableListOf<String>()
+                    var j = i + 1
+                    while (j < lines.size) {
+                        val close = lines[j].text.trim()
+                        if (close.length >= marker.length && close.all { it == marker[0] }) break
+                        body += lines[j++].text
+                    }
+                    val finalized = j < lines.size && lines[j].hasNewline
+                    if (finalized && trailing.isEmpty()) {
+                        flushPending(newCommitted)
+                        newCommitted += ChatBlock.Code(body.joinToString("\n"))
+                        newCommittedOffset = lines[j].nextLineOffset
+                    } else {
+                        flushPending(trailing)
+                        trailing += ChatBlock.Code(body.joinToString("\n"))
+                    }
+                    i = j + 1
+                }
+                heading != null -> {
+                    val block = ChatBlock.Heading(heading.groupValues[1].length, heading.groupValues[2])
+                    if (line.hasNewline && trailing.isEmpty()) {
+                        flushPending(newCommitted)
+                        newCommitted += block
+                        newCommittedOffset = line.nextLineOffset
+                    } else {
+                        flushPending(trailing)
+                        trailing += block
+                    }
+                    i++
+                }
+                header.isNotEmpty() && header.size == divider.size && divider.all(MARKDOWN_TABLE_CELL::matches) -> {
+                    var j = i + 2
+                    val rows = mutableListOf<List<String>>()
+                    while (j < lines.size && lines[j].text.isNotBlank() && '|' in lines[j].text) {
+                        val cells = tableCells(lines[j++].text)
+                        rows += List(header.size) { cells.getOrElse(it) { "" } }
+                    }
+                    val finalized = j < lines.size && lines[j].hasNewline
+                    val block = ChatBlock.Table(header, rows)
+                    if (finalized && trailing.isEmpty()) {
+                        flushPending(newCommitted)
+                        newCommitted += block
+                        newCommittedOffset = lines[j].startOffset
+                    } else {
+                        flushPending(trailing)
+                        trailing += block
+                    }
+                    i = j
+                }
+                (leadChar == '-' || leadChar == '*' || leadChar == '_') && MARKDOWN_RULE.matches(lineText) -> {
+                    if (line.hasNewline && trailing.isEmpty()) {
+                        flushPending(newCommitted)
+                        newCommitted += ChatBlock.Rule
+                        newCommittedOffset = line.nextLineOffset
+                    } else {
+                        flushPending(trailing)
+                        trailing += ChatBlock.Rule
+                    }
+                    i++
+                }
+                else -> {
+                    pending += lineText
+                    i++
+                }
+            }
+        }
+
+        // Nothing but text: show it exactly as it came.
+        if (!hasCommitted && newCommitted.isEmpty() && trailing.isEmpty()) {
+            val single = listOf(ChatBlock.Text(raw))
+            cachedRaw = raw
+            lastBlocks = single
+            return single
+        }
+
+        flushPending(trailing)
+        if (newCommitted.isNotEmpty()) {
+            committedBlocks = committedBlocks + newCommitted
+            committedLength += newCommittedOffset
+        }
+        val combined = if (trailing.isEmpty()) committedBlocks else committedBlocks + trailing
+        cachedRaw = raw
+        lastBlocks = combined
+        return combined
+    }
+}
+
 /**
  * Splits a reply into blocks. Safe on half-streamed text: an unclosed fence
  * runs to the end, and a table stays text until its `|---|` line has arrived.
  */
-internal fun parseChatBlocks(raw: String): List<ChatBlock> {
-    val lines = raw.replace("\r\n", "\n").split("\n")
-    val blocks = mutableListOf<ChatBlock>()
-    val pending = mutableListOf<String>()
-    fun flush() {
-        val text = pending.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
-        if (text.isNotEmpty()) blocks += ChatBlock.Text(text)
-        pending.clear()
-    }
-    var i = 0
-    while (i < lines.size) {
-        val line = lines[i]
-        val fence = MARKDOWN_FENCE.matchEntire(line)
-        val heading = MARKDOWN_HEADING.matchEntire(line)
-        val header = if ('|' in line) tableCells(line) else emptyList()
-        val divider = lines.getOrNull(i + 1)?.takeIf { '|' in it }?.let(::tableCells).orEmpty()
-        when {
-            fence != null -> {
-                flush()
-                val marker = fence.groupValues[1]
-                val body = mutableListOf<String>()
-                i++
-                while (i < lines.size) {
-                    val close = lines[i].trim()
-                    if (close.length >= marker.length && close.all { it == marker[0] }) break
-                    body += lines[i++]
-                }
-                i++
-                blocks += ChatBlock.Code(body.joinToString("\n"))
-            }
-            heading != null -> {
-                flush()
-                blocks += ChatBlock.Heading(heading.groupValues[1].length, heading.groupValues[2])
-                i++
-            }
-            header.isNotEmpty() && header.size == divider.size && divider.all(MARKDOWN_TABLE_CELL::matches) -> {
-                flush()
-                i += 2
-                val rows = mutableListOf<List<String>>()
-                while (i < lines.size && lines[i].isNotBlank() && '|' in lines[i]) {
-                    val cells = tableCells(lines[i++])
-                    rows += List(header.size) { cells.getOrElse(it) { "" } }
-                }
-                blocks += ChatBlock.Table(header, rows)
-            }
-            MARKDOWN_RULE.matches(line) -> {
-                flush()
-                blocks += ChatBlock.Rule
-                i++
-            }
-            else -> {
-                pending += line
-                i++
-            }
-        }
-    }
-    // Nothing but text: show it exactly as it came.
-    if (blocks.isEmpty()) return listOf(ChatBlock.Text(raw))
-    flush()
-    return blocks
-}
+internal fun parseChatBlocks(raw: String): List<ChatBlock> = ChatBlockCache().parse(raw)
 
 /** A paragraph ([level] 0, no [marker]) or one list item of a [ChatBlock.Text]; [level] 1 is the outer list. */
 internal data class ChatTextPart(val level: Int, val marker: String?, val text: String)
@@ -198,7 +309,8 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val linkColor = teamilyPalette().accentText
     val ink = MaterialTheme.colorScheme.onSurface
     val body = DuaGenAITextStyles.chatReply
-    val blocks = remember(raw) { parseChatBlocks(raw) }
+    val blockCache = remember { ChatBlockCache() }
+    val blocks = remember(raw) { blockCache.parse(raw) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
     fun inline(text: String) =
@@ -210,7 +322,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     remember(block) { chatTextParts(block.raw) }.forEach { part ->
                         val text: @Composable (Modifier) -> Unit = { partModifier ->
                             Text(
-                                text = remember(part, linkColor, urlOpener, openCanvas) { inline(part.text) },
+                                text = remember(part, linkColor, urlOpener, openCanvas, openChannel) { inline(part.text) },
                                 style = body,
                                 color = ink,
                                 modifier = partModifier,
@@ -236,7 +348,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     }
                 }
                 is ChatBlock.Heading -> Text(
-                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
+                    text = remember(block, linkColor, urlOpener, openCanvas, openChannel) { inline(block.raw) },
                     style = if (block.level <= 2) {
                         MaterialTheme.typography.titleMedium
                     } else {

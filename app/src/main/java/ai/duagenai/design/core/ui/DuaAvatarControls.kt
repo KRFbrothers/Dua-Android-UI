@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -53,7 +54,37 @@ fun DuaAvatar(
 ) {
     val look = remember(avatar) { AgentLook.parse(avatar) }
     val shapeKey = remember(avatar) { agentShapeKey(avatar) }
-    val picture = remember(avatar) { if (AgentLook.isPicture(avatar)) decodeAvatarPicture(avatar) else null }
+    val isPicture = remember(avatar) { AgentLook.isPicture(avatar) }
+    val cachedPicture = remember(avatar, isPicture) {
+        if (isPicture && avatar != null) avatarPictureCache.get(avatar) else null
+    }
+    // Decoded off the main thread and downsampled, keyed on avatar so cache hits render immediately.
+    val decodedPicture by produceState<Pair<String, ImageBitmap>?>(
+        initialValue = if (cachedPicture != null && avatar != null) avatar to cachedPicture else null,
+        avatar,
+        isPicture,
+    ) {
+        if (!isPicture || avatar == null) {
+            value = null
+            return@produceState
+        }
+        val cached = avatarPictureCache.get(avatar)
+        if (cached != null) {
+            value = avatar to cached
+            return@produceState
+        }
+        value = null
+        val decoded = withContext(Dispatchers.Default) { decodeAvatarPicture(avatar) }
+        if (decoded != null) {
+            avatarPictureCache.put(avatar, decoded)
+            value = avatar to decoded
+        }
+    }
+    val picture = if (isPicture && avatar != null) {
+        cachedPicture ?: decodedPicture?.takeIf { it.first == avatar }?.second
+    } else {
+        null
+    }
     // Decoded off the main thread and downsampled, keyed on path AND version so a new photo always reloads.
     val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
         value = photoPath?.let { path -> withContext(Dispatchers.IO) { SettingsStore.decodeSampledFile(path) } }
@@ -96,10 +127,36 @@ fun DuaAvatar(
     }
 }
 
-/** The picture inside a `data:image/...;base64,...` avatar value, or null when it cannot be read. */
-private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
-    val bytes = Base64.decode(value.orEmpty().substringAfter("base64,"), Base64.DEFAULT)
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+/** Target longest side, in px, for decoded `data:image/` avatar bitmaps. */
+internal const val AVATAR_PICTURE_MAX_SIDE_PX = 256
+
+/** Decoded `data:image/` avatar bitmaps keyed by raw avatar string, bounded to keep memory in check. */
+private val avatarPictureCache = LruCache<String, ImageBitmap>(48)
+
+/** Clears the in-memory decoded avatar cache. Intended for unit tests. */
+internal fun clearAvatarPictureCache() {
+    avatarPictureCache.evictAll()
+}
+
+/** Returns the cached bitmap for [avatar], or null if not cached. Intended for unit tests. */
+internal fun cachedAvatarPicture(avatar: String): ImageBitmap? = avatarPictureCache.get(avatar)
+
+/** The downsampled picture inside a `data:image/...;base64,...` avatar value, or null when it cannot be read. */
+internal fun decodeAvatarPicture(
+    value: String?,
+    maxSide: Int = AVATAR_PICTURE_MAX_SIDE_PX,
+): ImageBitmap? = runCatching {
+    val encoded = value.orEmpty().substringAfter("base64,", missingDelimiterValue = "")
+    if (encoded.isEmpty()) return null
+    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+    if (bytes.isEmpty()) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = SettingsStore.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSide)
+    }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
 }.getOrNull()
 
 /**

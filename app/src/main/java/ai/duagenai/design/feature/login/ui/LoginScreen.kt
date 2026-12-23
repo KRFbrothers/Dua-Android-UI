@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.login.ui
 
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -52,6 +55,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +85,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
@@ -104,9 +109,15 @@ fun LoginScreen(
     val clipboard = LocalClipboardManager.current
     val spacing = LocalDuaGenAISpacing.current
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
-    val storedEncryptedToken = remember(sessionToken) {
-        EncryptedTokenStore.readToken(context) ?: sessionToken
+    var fallbackPersistedToken by remember(sessionToken) { mutableStateOf<String?>(null) }
+    LaunchedEffect(context, sessionToken) {
+        if (sessionToken == null) {
+            fallbackPersistedToken = withContext(TokenStore.ioDispatcher) {
+                EncryptedTokenStore.readToken(context.applicationContext)
+            }
+        }
     }
+    val storedEncryptedToken = sessionToken ?: fallbackPersistedToken
 
     var tokenInput by rememberSaveable { mutableStateOf("") }
     var showTokenPlaintext by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +126,7 @@ fun LoginScreen(
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     var googleBusy by remember { mutableStateOf(false) }
     var googleError by rememberSaveable { mutableStateOf<String?>(null) }
+    var tokenActionBusy by remember { mutableStateOf(false) }
     val signInWithGoogle = rememberGoogleSignIn(accountDataSource, onSignedIn = onAuthenticated)
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -206,28 +218,37 @@ fun LoginScreen(
                             enabled = !googleBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("login_google_button"),
                         ) {
-                            Text(text = stringResource(R.string.sign_in_google), style = DuaGenAITextStyles.cardTitle)
+                            Text(
+                                text = stringResource(R.string.sign_in_google),
+                                style = DuaGenAITextStyles.cardTitle,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = { showEmailDialog = true },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("login_email_button"),
                         ) {
-                            Text(text = stringResource(R.string.login_email_action), style = DuaGenAITextStyles.cardTitle)
+                            Text(
+                                text = stringResource(R.string.login_email_action),
+                                style = DuaGenAITextStyles.cardTitle,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                         val googleFailure = googleError
                         if (googleFailure != null) {
-                            Text(
+                            DuaStatusMessage(
                                 text = googleFailure,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
+                                liveRegionMode = LiveRegionMode.Assertive,
                                 modifier = Modifier.testTag("login_google_error"),
                             )
                         }
@@ -324,7 +345,9 @@ fun LoginScreen(
                     )
 
                     DuaButton(
+                        enabled = !tokenActionBusy,
                         onClick = {
+                            if (tokenActionBusy) return@DuaButton
                             val trimmed = tokenInput.trim()
                             if (trimmed.isEmpty()) {
                                 validationError = emptyErrorText
@@ -334,14 +357,23 @@ fun LoginScreen(
                                 validationError = invalidErrorText
                                 return@DuaButton
                             }
-                            val saved = TokenStore.saveEncryptedToken(context, trimmed)
-                            if (saved == null) {
-                                validationError = emptyErrorText
-                                return@DuaButton
+                            tokenActionBusy = true
+                            scope.launch {
+                                try {
+                                    val saved = TokenStore.saveEncryptedToken(context, trimmed)
+                                    if (saved == null) {
+                                        validationError = emptyErrorText
+                                    } else {
+                                        tokenInput = ""
+                                        validationError = null
+                                        onAuthenticated()
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } finally {
+                                    tokenActionBusy = false
+                                }
                             }
-                            tokenInput = ""
-                            validationError = null
-                            onAuthenticated()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -476,9 +508,18 @@ fun LoginScreen(
 
                             DuaButton(
                                 variant = DuaButtonVariant.Outline,
+                                enabled = !tokenActionBusy,
                                 onClick = {
-                                    TokenStore.clearEncryptedToken(context)
+                                    if (tokenActionBusy) return@DuaButton
+                                    tokenActionBusy = true
                                     scope.launch {
+                                        try {
+                                            TokenStore.clearEncryptedToken(context)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } finally {
+                                            tokenActionBusy = false
+                                        }
                                         snackbarHostState.currentSnackbarData?.dismiss()
                                         snackbarHostState.showSnackbar(clearedToastText)
                                     }
@@ -684,10 +725,11 @@ internal fun SignInDialogFields(
             }
         }
         if (infoMessage != null) {
-            Text(
+            DuaStatusMessage(
                 text = infoMessage,
                 style = DuaGenAITextStyles.meta,
                 color = teamilyPalette().accentText,
+                liveRegionMode = LiveRegionMode.Polite,
             )
         }
     }

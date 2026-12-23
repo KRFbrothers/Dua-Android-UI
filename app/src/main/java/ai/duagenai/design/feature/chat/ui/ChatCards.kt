@@ -15,9 +15,12 @@ import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,7 +58,6 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -145,7 +147,7 @@ internal fun ChatTaskHistorySheet(
             }
             when {
                 loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    DuaLoadingIndicator(contentDescription = stringResource(R.string.chat_tasks_loading_cd))
                 }
                 tasks.isEmpty() -> Text(
                     text = stringResource(R.string.chat_task_history_empty),
@@ -579,17 +581,19 @@ internal fun PlanCard(
                 overflow = TextOverflow.Ellipsis,
             )
             if (card.phase == PlanCardPhase.Planning) {
-                CircularProgressIndicator(
+                DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.plan_card_planning_cd),
                     modifier = Modifier.size(24.dp).testTag("plan_card_planning"),
                     color = scheme.primary,
                     strokeWidth = 2.dp,
                 )
             }
             if (statusRes != null) {
-                Text(
+                DuaStatusMessage(
                     text = stringResource(statusRes),
                     style = DuaGenAITextStyles.snippet,
                     color = scheme.onSurfaceVariant,
+                    liveRegionMode = LiveRegionMode.Polite,
                     modifier = Modifier.testTag("plan_card_status"),
                 )
             }

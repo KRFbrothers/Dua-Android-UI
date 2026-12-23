@@ -77,7 +77,7 @@ data class TeamilyPalette(
     val templateIconFill: Color,
     /** Surface fill for the selected Artifact | Memory segment. */
     val segmentOn: Color,
-    /** A saved (bookmarked) artifact's filled bookmark. Same in both themes. */
+    /** A saved (bookmarked) artifact's filled bookmark. High-contrast amber in light mode. */
     val bookmarkOn: Color,
     /** Tonal track behind the active surface pill in segmented controls. */
     val segmentTrack: Color,
@@ -92,7 +92,7 @@ data class TeamilyPalette(
     val textSecondary: Color,
     val border: Color,
     /** Strong divider and component border. */
-    val borderStrong: Color?,
+    val borderStrong: Color,
     val chromeFill: Color,
     val plusFill: Color,
     val plusIcon: Color,
@@ -270,7 +270,7 @@ val TeamilyLightPalette = TeamilyPalette(
     templateIconFill = DuagenAIGreenSoft,
     segmentOn = DuagenAISurface,
     segmentTrack = DuagenAILayerBase,
-    bookmarkOn = Color(0xFFF5B200),
+    bookmarkOn = DuagenAIWarning,
     memoryCanvas = DuagenAICanvas,
     memoryTileProfile = Color(0xFF3EC0EA),
     memoryTileActions = Color(0xFFF6C945),
