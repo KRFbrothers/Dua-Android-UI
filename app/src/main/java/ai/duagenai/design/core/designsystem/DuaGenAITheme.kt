@@ -344,6 +344,10 @@ object DuaGenAITextStyles {
             lineHeight = 22.sp,
         )
 
+    /** An agent reply: [chatBody] with 24sp lines, so long text and lists read easily. */
+    val chatReply: TextStyle
+        @Composable @ReadOnlyComposable get() = chatBody.copy(lineHeight = 24.sp)
+
     /** Button / chip label. */
     val button: TextStyle
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(

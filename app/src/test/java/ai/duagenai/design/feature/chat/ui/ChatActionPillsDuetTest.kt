@@ -113,6 +113,38 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
+    fun anOlderReplysMoreSitsOnItsNameRowAndItsMenuShowsPlainText() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "dua-actions",
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.AGENT, "**TL;DR:** use `GROUP BY`", "10:00", serverId = "m-1"),
+                            SavedMessage(SavedMessage.USER, "And now?", "10:01"),
+                        ),
+                        isOfficialAgent = true,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        val more = compose.onAllNodes(hasTestTag("chat_message_more"))[0]
+        val card = compose.onNodeWithTag("chat_agent_bubble").fetchSemanticsNode().boundsInRoot
+        val target = more.fetchSemanticsNode()
+        assertTrue("More is on the name row", target.boundsInRoot.center.y < card.top)
+        assertEquals(48f, target.size.height / compose.density.density, 0.5f)
+
+        more.performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("**", substring = true).fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodesWithText("TL;DR: use GROUP BY").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
     fun aChatSavedAsDuaShowsTheAppName() {
         showUnnamedChat()
         assertEquals(0, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)

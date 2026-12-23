@@ -67,6 +67,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
@@ -157,9 +158,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -176,7 +178,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatFilePayload
@@ -219,6 +223,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.Message
@@ -401,6 +406,60 @@ internal fun parseChatBlocks(raw: String): List<ChatBlock> {
     return blocks
 }
 
+/** A paragraph ([level] 0, no [marker]) or one list item of a [ChatBlock.Text]; [level] 1 is the outer list. */
+internal data class ChatTextPart(val level: Int, val marker: String?, val text: String)
+
+private val LIST_ITEM = Regex("""^([ \t]*)([*\-•]|\d{1,3}[.)])[ \t]+(.*)$""")
+
+/**
+ * Splits a text block into paragraphs and list items, so each item is drawn at its own depth. An item is nested
+ * when it is at least two spaces deeper than the one above. Text without a list stays one untouched part.
+ */
+internal fun chatTextParts(raw: String): List<ChatTextPart> {
+    val parts = mutableListOf<ChatTextPart>()
+    val paragraph = mutableListOf<String>()
+    val indents = mutableListOf<Int>()
+    var afterItem = false
+    fun flush() {
+        val text = paragraph.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
+        if (text.isNotEmpty()) parts += ChatTextPart(0, null, text)
+        paragraph.clear()
+    }
+    raw.lineSequence().forEach { line ->
+        val item = LIST_ITEM.matchEntire(line)
+        when {
+            item != null -> {
+                flush()
+                val indent = item.groupValues[1].replace("\t", "    ").length
+                while (indents.isNotEmpty() && indent < indents.last() + 2) indents.removeAt(indents.lastIndex)
+                indents += indent
+                val glyph = item.groupValues[2]
+                val marker = when {
+                    glyph[0].isDigit() -> glyph
+                    indents.size == 1 -> "•"
+                    indents.size == 2 -> "◦"
+                    else -> "▪"
+                }
+                parts += ChatTextPart(indents.size, marker, item.groupValues[3])
+                afterItem = true
+            }
+            // An indented line right under an item is the rest of that item.
+            afterItem && line.isNotBlank() && line[0].isWhitespace() -> {
+                val last = parts.removeAt(parts.lastIndex)
+                parts += last.copy(text = last.text + "\n" + line.trim())
+            }
+            else -> {
+                paragraph += line
+                afterItem = false
+                if (line.isNotBlank()) indents.clear()
+            }
+        }
+    }
+    if (parts.isEmpty()) return listOf(ChatTextPart(0, null, raw))
+    flush()
+    return parts
+}
+
 /** Opens a canvas by id for a `dua://canvas/<id>` link in a reply; null where nothing can open it. */
 internal val LocalOpenCanvas = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
@@ -413,20 +472,44 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val spacing = LocalDuaGenAISpacing.current
     val linkColor = teamilyPalette().accentText
     val ink = MaterialTheme.colorScheme.onSurface
-    val body = DuaGenAITextStyles.chatBody
+    val body = DuaGenAITextStyles.chatReply
     val blocks = remember(raw) { parseChatBlocks(raw) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
     fun inline(text: String) =
         formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) { urlOpener.open(it) }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
         blocks.forEach { block ->
             when (block) {
-                is ChatBlock.Text -> Text(
-                    text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
-                    style = body,
-                    color = ink,
-                )
+                is ChatBlock.Text -> Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    remember(block) { chatTextParts(block.raw) }.forEach { part ->
+                        val text: @Composable (Modifier) -> Unit = { partModifier ->
+                            Text(
+                                text = remember(part, linkColor, urlOpener, openCanvas) { inline(part.text) },
+                                style = body,
+                                color = ink,
+                                modifier = partModifier,
+                            )
+                        }
+                        if (part.marker == null) {
+                            text(Modifier)
+                        } else {
+                            // One 16dp step per level, up to four, so deep items keep room for their text.
+                            Row(Modifier.padding(start = spacing.lg * (part.level.coerceAtMost(4) - 1))) {
+                                Text(
+                                    text = part.marker,
+                                    style = body,
+                                    color = ink,
+                                    modifier = Modifier
+                                        .widthIn(min = spacing.lg)
+                                        .padding(end = spacing.xs)
+                                        .alignByBaseline(),
+                                )
+                                text(Modifier.weight(1f).alignByBaseline())
+                            }
+                        }
+                    }
+                }
                 is ChatBlock.Heading -> Text(
                     text = remember(block, linkColor, urlOpener, openCanvas) { inline(block.raw) },
                     style = if (block.level <= 2) {
@@ -1013,7 +1096,9 @@ fun ChatScreen(
 
     // Keep the newest message in view, but only while the reader is already at
     // the bottom. Keyed on the row count so it fires when a message is added
-    // (and when the typing row or the error bubble appears). A person who
+    // (and when the typing row or the error bubble appears), and on the end of a
+    // reply, where the chips can take the typing row's place and leave the count
+    // the same. A person who
     // scrolled up stays there until they send, retry, regenerate, or tap the
     // scroll-down button.
     var followBottom by remember(chatId) { mutableStateOf(true) }
@@ -1026,7 +1111,7 @@ fun ChatScreen(
         snapshotFlow { !listState.isScrollInProgress && !listState.canScrollForward }
             .collect { atBottom -> if (atBottom) followBottom = true }
     }
-    LaunchedEffect(rows, errorText) {
+    LaunchedEffect(rows, errorText, agentTyping, uiState.replySuggestions, uiState.agentSuggestion) {
         if (rows > 0 && followBottom && highlightText.isNullOrBlank()) {
             listState.animateScrollToItem(rows - 1)
             listState.scrollBy(SCROLL_TO_END_PX)
@@ -1047,10 +1132,9 @@ fun ChatScreen(
     }
 
     // The chat page: the plain M3 background. Messages scroll behind the glass
-    // top bar and composer, each over a soft fade of the same colour.
+    // top bar and composer, each over a solid band of the same colour with a soft edge.
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
-    val statusBarPx = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
     val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
@@ -1066,11 +1150,16 @@ fun ChatScreen(
         topBar = {
             // Every thread (Dua AI, agents, people, groups) uses the same
             // ChatTopBar: Back, name pill, More. Only the name changes. The
-            // band is a fade, solid only while the search row's bare text is open.
+            // band is solid, so no message reads through it, and fades out just below.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (searchOpen) SolidColor(canvas) else chatTopFade(canvas, statusBarPx))
+                    .chatBarScrim(
+                        canvas = canvas,
+                        // The search row's bare text reaches the band's edge, so it stays on solid colour.
+                        fadeInside = if (searchOpen) 0.dp else spacing.smd,
+                        fadeOutside = spacing.md,
+                    )
                     .testTag("chat_top_bar"),
             ) {
                 if (selectedIndices.isNotEmpty()) {
@@ -1155,12 +1244,18 @@ fun ChatScreen(
                 }
             }
         },
-        // The composer card, over a fade that lets messages show behind it.
+        // The composer card, over a solid band that reaches the screen or keyboard edge, so
+        // no message reads through the chips or the field.
         bottomBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(chatBottomFade(canvas))
+                    .chatBarScrim(
+                        canvas = canvas,
+                        fadeInside = spacing.smd,
+                        fadeOutside = spacing.md,
+                        atBottom = true,
+                    )
                     .testTag("chat_bottom_bar")
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.union(WindowInsets.ime),
@@ -1289,6 +1384,10 @@ fun ChatScreen(
         // The list fills the screen and only its content is inset by the bars, so
         // messages scroll behind them but rest clear of them.
         val layoutDirection = LocalLayoutDirection.current
+        // The keyboard or a longer draft raises the composer: the end of the thread rises with it.
+        LaunchedEffect(inner.calculateBottomPadding()) {
+            if (rows > 0 && followBottom && highlightText.isNullOrBlank()) listState.scrollBy(SCROLL_TO_END_PX)
+        }
         Box(
             modifier = Modifier
                 .padding(
@@ -1489,7 +1588,10 @@ fun ChatScreen(
                 ScrollToBottomButton(
                     onClick = {
                         followBottom = true
-                        attachmentScope.launch { listState.animateScrollToItem(rows - 1) }
+                        attachmentScope.launch {
+                            listState.animateScrollToItem(rows - 1)
+                            listState.scrollBy(SCROLL_TO_END_PX)
+                        }
                     },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -2359,7 +2461,8 @@ private fun ChatErrorBubble(
  * An agent message, following the approved Chat design: a 28dp avatar
  * and the agent's name on top, the message in an outlined surface card under the
  * name. Consecutive messages from the same agent drop the avatar and name
- * ([showHeader] false) and keep the card on the same left edge.
+ * ([showHeader] false) and keep the card on the same left edge. An older reply's More sits at
+ * the end of the name row, so it takes no row of its own.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -2385,6 +2488,7 @@ private fun AgentBubble(
             onLongClick = { onMoreClick?.invoke() },
         )
     } else Modifier
+    val moreInHeader = showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
     Row(
         modifier = rowClickModifier,
         verticalAlignment = Alignment.Top,
@@ -2400,14 +2504,25 @@ private fun AgentBubble(
         Spacer(Modifier.width(spacing.smd))
         Column {
             if (showHeader) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = spacing.xxs),
-                )
+                // Above the card, so all of More's 48dp target is tappable where it overlaps the edge.
+                Box(Modifier.fillMaxWidth().zIndex(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(
+                            top = spacing.xxs,
+                            end = if (moreInHeader) LocalDuaGenAISizes.current.touchTarget else 0.dp,
+                        ),
+                    )
+                    if (moreInHeader && onMoreClick != null) {
+                        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                            ChatMoreAction(pinned = msg.pinned, onClick = onMoreClick)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(spacing.sm))
             }
             // Dua AI's own reply, or its chosen agent's, keeps its thought summary, closed.
@@ -2444,7 +2559,7 @@ private fun AgentBubble(
                     )
                 }
             }
-            if ((onFeedback != null || onRegenerate != null || onMoreClick != null) && msg.text.isNotBlank()) {
+            if (!moreInHeader && (onFeedback != null || onRegenerate != null || onMoreClick != null) && msg.text.isNotBlank()) {
                 MessageFeedbackBar(
                     rating = feedbackRating,
                     busy = feedbackBusy,
@@ -2468,8 +2583,8 @@ private fun AgentBubble(
 /**
  * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but plain muted icons so the
  * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
- * copied), Helpful, Not helpful, Regenerate and More; an older one only More (the pin when it is
- * pinned, as in [UserBubble]). Colour marks a choice only. Duet's Create task and Save to Memory
+ * copied), Helpful, Not helpful, Regenerate and More; an older one only [ChatMoreAction], here when
+ * it has no name row to hold it. Colour marks a choice only. Duet's Create task and Save to Memory
  * pills are not ported here; Save to Space stays in More.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -2525,16 +2640,20 @@ private fun MessageFeedbackBar(
                 onClick = onRegenerate,
             )
         }
-        if (onMoreClick != null) {
-            ChatActionPill(
-                icon = if (pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
-                contentDescription = stringResource(R.string.chat_message_more_cd),
-                tag = "chat_message_more",
-                tint = if (pinned) teamilyPalette().accentText else scheme.onSurfaceVariant,
-                onClick = onMoreClick,
-            )
-        }
+        if (onMoreClick != null) ChatMoreAction(pinned = pinned, onClick = onMoreClick)
     }
+}
+
+/** A reply's More: the pin when it is pinned, as in [UserBubble]. */
+@Composable
+private fun ChatMoreAction(pinned: Boolean, onClick: () -> Unit) {
+    ChatActionPill(
+        icon = if (pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+        contentDescription = stringResource(R.string.chat_message_more_cd),
+        tag = "chat_message_more",
+        tint = if (pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = onClick,
+    )
 }
 
 /** One action under a reply: an 18dp icon with no circle in a 48dp target. */
@@ -2553,7 +2672,7 @@ private fun ChatActionPill(
         shape = CircleShape,
         color = Color.Transparent,
         modifier = Modifier
-            .size(LocalDuaGenAISizes.current.touchTarget)
+            .requiredSize(LocalDuaGenAISizes.current.touchTarget)
             .testTag(tag)
             .semantics { this.contentDescription = contentDescription },
     ) {
@@ -2787,21 +2906,30 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** The fade behind the chat's top bar: solid down to [statusBarPx], so no message shows behind the clock, then clear at the bottom edge. */
-private fun chatTopFade(canvas: Color, statusBarPx: Float): Brush = Brush.verticalGradient(
-    0f to canvas,
-    0.35f to canvas.copy(alpha = 0.56f),
-    0.75f to canvas.copy(alpha = 0.14f),
-    1f to Color.Transparent,
-    startY = statusBarPx,
-)
-
-/** The fade behind the composer, as on Dua home: clear at the top edge, strong at the screen's bottom. */
-private fun chatBottomFade(canvas: Color): Brush = Brush.verticalGradient(
-    0f to Color.Transparent,
-    0.35f to canvas.copy(alpha = 0.30f),
-    1f to canvas.copy(alpha = 0.82f),
-)
+/**
+ * The scrim behind the chat's top bar, or its composer with [atBottom]: solid behind the controls out to the screen's
+ * edge. On the messages' side it fades from [fadeInside] within the band to clear [fadeOutside] past it, where the
+ * first or last message rests.
+ */
+private fun Modifier.chatBarScrim(
+    canvas: Color,
+    fadeInside: Dp,
+    fadeOutside: Dp,
+    atBottom: Boolean = false,
+): Modifier = drawBehind {
+    val solid = if (atBottom) fadeInside.toPx() else size.height - fadeInside.toPx()
+    val clear = if (atBottom) -fadeOutside.toPx() else size.height + fadeOutside.toPx()
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to if (atBottom) canvas.copy(alpha = 0f) else canvas,
+            1f to if (atBottom) canvas else canvas.copy(alpha = 0f),
+            startY = minOf(solid, clear),
+            endY = maxOf(solid, clear),
+        ),
+        topLeft = Offset(0f, if (atBottom) clear else 0f),
+        size = Size(size.width, size.height + fadeOutside.toPx()),
+    )
+}
 
 @Composable
 private fun InChatSearchBar(
@@ -3692,7 +3820,7 @@ private fun MessageActionsSheet(
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
             Text(
-                text = msg.text.replace('\n', ' ').trim().take(80),
+                text = remember(msg.text) { chatPreviewText(msg.text) },
                 style = DuaGenAITextStyles.meta,
                 color = scheme.onSurfaceVariant,
                 maxLines = 2,

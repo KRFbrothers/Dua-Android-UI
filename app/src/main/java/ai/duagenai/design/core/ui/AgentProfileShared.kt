@@ -14,6 +14,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
@@ -110,9 +111,11 @@ fun AgentChatHeaderPill(
             Icon(DuaIcons.Back, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         // Name pill: one tap target that opens the agent's profile. It grows with the
-        // name up to the space left of the More button, so a long name is not cut early.
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        // name up to the space left of the buttons, so a long name is not cut early, and a
+        // short one sits centred with the same gap on both sides.
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
         DuaTitlePill(
+            modifier = Modifier.testTag("chat_name_pill"),
             onClick = onOpenProfile,
             onClickLabel = profileLabel,
         ) {

@@ -1474,6 +1474,10 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agents.includes("`TypingBubble` is Duet `StreamingAssistantCard`")
     && chat.includes("private fun ChatActionPill(") && chat.includes("tag = \"chat_feedback_copy\"")
     && agents.includes("`MessageFeedbackBar` is Duet's action row")
+    && chat.split(".chatBarScrim(").length === 4 && agents.includes("fades out just past its edge (`chatBarScrim`)")
+    && chat.includes("chatTextParts(block.raw)") && chat.includes("val body = DuaGenAITextStyles.chatReply")
+    && agents.includes("A reply's lists keep their depth (`chatTextParts`")
+    && agent.includes("ChatMoreAction(")
     && chat.includes("private fun ChatEmptyCard(") && !chat.includes("private fun ChatStarterChips(")
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)");
   return {

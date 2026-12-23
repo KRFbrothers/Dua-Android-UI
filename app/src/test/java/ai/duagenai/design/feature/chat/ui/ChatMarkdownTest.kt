@@ -5,6 +5,7 @@ import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +63,45 @@ class ChatMarkdownTest {
         }
         assertEquals(listOf(ChatBlock.Text("| a | b |")), parseChatBlocks("| a | b |"))
         assertEquals(listOf(ChatBlock.Code("half")), parseChatBlocks("```\nhalf"))
+    }
+
+    @Test
+    fun `list items keep their depth and get a bullet per level`() {
+        assertEquals(
+            listOf(
+                ChatTextPart(0, null, "Mumbai:"),
+                ChatTextPart(1, "•", "**Local & Dabbawale:**"),
+                ChatTextPart(2, "◦", "Trains\nevery day"),
+                ChatTextPart(3, "▪", "Fast"),
+                ChatTextPart(2, "◦", "Dabbawale"),
+                ChatTextPart(1, "•", "City"),
+                ChatTextPart(0, null, "Next\n\nstep"),
+                ChatTextPart(1, "1.", "Go"),
+                ChatTextPart(2, "◦", "By train"),
+            ),
+            chatTextParts(
+                "Mumbai:\n* **Local & Dabbawale:**\n  * Trains\n    every day\n    - Fast\n  * Dabbawale\n\n* City\n\n" +
+                    "Next\n\nstep\n1. Go\n   - By train",
+            ),
+        )
+    }
+
+    @Test
+    fun `text without a list stays one untouched part`() {
+        listOf("\nHello\n\nthere\n", "2026. was a year", "*italic* only", "-5 degrees").forEach {
+            assertEquals(listOf(ChatTextPart(0, null, it)), chatTextParts(it))
+        }
+    }
+
+    @Test
+    fun `a nested item is drawn 16dp further in`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { ChatMarkdown(raw = "* Parent\n  * Child\n    * Grandchild") }
+        }
+        fun left(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().left.value
+        assertEquals(16f, left("Child") - left("Parent"), 0.6f)
+        assertEquals(16f, left("Grandchild") - left("Child"), 0.6f)
+        listOf("•", "◦", "▪").forEach { compose.onNodeWithText(it).assertExists() }
     }
 
     @Test
