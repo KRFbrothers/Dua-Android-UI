@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -206,20 +207,28 @@ fun LoginScreen(
                             enabled = !googleBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("login_google_button"),
                         ) {
-                            Text(text = stringResource(R.string.sign_in_google), style = DuaGenAITextStyles.cardTitle)
+                            Text(
+                                text = stringResource(R.string.sign_in_google),
+                                style = DuaGenAITextStyles.cardTitle,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = { showEmailDialog = true },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("login_email_button"),
                         ) {
-                            Text(text = stringResource(R.string.login_email_action), style = DuaGenAITextStyles.cardTitle)
+                            Text(
+                                text = stringResource(R.string.login_email_action),
+                                style = DuaGenAITextStyles.cardTitle,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                         val googleFailure = googleError
                         if (googleFailure != null) {
