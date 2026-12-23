@@ -10,36 +10,20 @@ import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.core.data.SettingsStore
-import android.graphics.Bitmap
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import android.graphics.BitmapFactory
-import android.util.Base64
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,14 +43,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -83,7 +60,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,13 +71,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
-import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -574,74 +548,6 @@ fun DuaChip(
 }
 
 /**
- * The one avatar in the app, in two kinds. For an agent, pass its [seed]: its `look:` value (the Dua Bot) or a
- * small `data:image/` picture from [avatar] shows, and with neither the Dua Bot of that seed shows, so the same
- * agent always looks the same. For the user, leave [seed] out: the saved photo at [photoPath] shows, else the
- * silhouette chosen in Profile, else the default mark. [modifier] is applied last so a ring (`border`) draws over it.
- */
-@Composable
-fun DuaAvatar(
-    size: Dp,
-    modifier: Modifier = Modifier,
-    seed: String? = null,
-    avatar: String? = null,
-    photoPath: String? = null,
-    /** Bumped on every photo save/clear, so a replaced file always reloads. */
-    photoVersion: Long = 0L,
-    contentDescription: String? = null,
-) {
-    val look = remember(avatar) { AgentLook.parse(avatar) }
-    val shapeKey = remember(avatar) { agentShapeKey(avatar) }
-    val picture = remember(avatar) { if (AgentLook.isPicture(avatar)) decodeAvatarPicture(avatar) else null }
-    // Decoded off the main thread and downsampled, keyed on path AND version so a new photo always reloads.
-    val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
-        value = photoPath?.let { path -> withContext(Dispatchers.IO) { SettingsStore.decodeSampledFile(path) } }
-    }
-    val described = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
-    val bitmap = photo
-    val profileLook = LocalProfileLook.current
-    val parsedProfileLook = if (seed == null) AgentLook.parse(profileLook) else null
-    when {
-        bitmap != null -> Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-        )
-        parsedProfileLook != null -> Box(
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-        ) { DuaBotAvatar(look = parsedProfileLook, size = size) }
-        seed == null && profileLook != null ->
-            DuaProfileAvatar(look = profileLook, size = size, contentDescription = contentDescription, modifier = modifier)
-        seed == null ->
-            DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
-        shapeKey != null ->
-            DuaProfileAvatar(look = shapeKey, size = size, contentDescription = contentDescription, modifier = modifier)
-        else -> Box(
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (picture != null) {
-                Image(
-                    bitmap = picture,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(size),
-                )
-            } else {
-                DuaBotAvatar(look = look ?: AgentLook.fromSeed(seed), size = size)
-            }
-        }
-    }
-}
-
-/** The picture inside a `data:image/...;base64,...` avatar value, or null when it cannot be read. */
-private fun decodeAvatarPicture(value: String?): ImageBitmap? = runCatching {
-    val bytes = Base64.decode(value.orEmpty().substringAfter("base64,"), Base64.DEFAULT)
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-}.getOrNull()
-
-/**
  * The shared list card container: a
  * 22dp-rounded surface with a hairline edge ("My Profile"). It draws only the
  * container; the row or column inside is the caller's. With [onClick] the
@@ -792,189 +698,6 @@ fun DuaIconButton(
 }
 
 /**
- * A circular avatar with an optional status mini-badge at its bottom-end.
- * The badge is ringed in [ring] (the surface behind it) so it reads as a badge.
- */
-@Composable
-fun DuaBadgedAvatar(
-    ring: Color,
-    miniBadge: Boolean,
-    size: Dp,
-    mini: (@Composable () -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    // The default badge is resolved HERE, not in the parameter list: a default
-    // argument cannot read a composition local, so `sizes` is not in scope
-    // there. Null means "use the standard badge".
-    val badge: @Composable () -> Unit = mini ?: { DuaMark(size = sizes.avatarBadge) }
-    val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
-    Box(Modifier.size(size + spacing.xs)) {
-        Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
-        if (miniBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(badgeSize)
-                    .clip(CircleShape)
-                    .background(ring)
-                    .padding(spacing.xxxs),
-                contentAlignment = Alignment.Center,
-            ) {
-                badge()
-            }
-        }
-    }
-}
-
-/**
- * Shared empty state for a screen with no content: a 72dp accent-soft circle with
- * the glyph, a title, body text and, when [actionLabel] is given, the accent call to
- * action with an optional outlined second one. The one empty state for every list
- * screen; never show it while the list is still loading.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun DuaEmptyState(
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-    icon: (@Composable () -> Unit)? = null,
-    actionLabel: String? = null,
-    onAction: () -> Unit = {},
-    actionTestTag: String? = null,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: () -> Unit = {},
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(LocalDuaGenAISizes.current.emptyIconCircle)
-                    .clip(CircleShape)
-                    .background(teamilyPalette().accentSoft),
-                contentAlignment = Alignment.Center,
-            ) { icon() }
-            Spacer(Modifier.height(spacing.lg))
-        }
-        Text(
-            text = title,
-            style = DuaGenAITextStyles.innerTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.smd))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 270.dp),
-        )
-        if (actionLabel != null) {
-            Spacer(Modifier.height(spacing.xxl))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.s12, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(spacing.smd),
-            ) {
-                DuaButton(
-                    onClick = onAction,
-                    modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier,
-                ) {
-                    Text(text = actionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (secondaryActionLabel != null) {
-                    DuaButton(onClick = onSecondaryAction, variant = DuaButtonVariant.Outline) {
-                        Text(text = secondaryActionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The glyph slot of [DuaEmptyState] for a plain vector icon, tinted `accent-brand-text`. */
-@Composable
-fun DuaEmptyIcon(imageVector: ImageVector) {
-    Icon(
-        imageVector = imageVector,
-        contentDescription = null,
-        tint = teamilyPalette().accentText,
-        modifier = Modifier.size(28.dp),
-    )
-}
-
-/**
- * Shared dialog: a 28dp surface panel for one question that needs an answer,
- * with a `titleLarge` [title] and `bodyMedium` supporting [text]. One dialog for the whole app, so
- * every confirm, rename and sign-in box looks the same.
- */
-@Composable
-fun DuaAlertDialog(
-    onDismissRequest: () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    dismissButton: (@Composable () -> Unit)? = null,
-    title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null,
-) {
-    val scheme = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
-        modifier = modifier,
-        dismissButton = dismissButton,
-        title = title?.let { t ->
-            { ProvideTextStyle(MaterialTheme.typography.titleLarge) { t() } }
-        },
-        text = text?.let { body ->
-            { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { body() } }
-        },
-        shape = TeamilyShapes.dialog,
-        containerColor = scheme.surface,
-        tonalElevation = 0.dp,
-        titleContentColor = scheme.onSurface,
-        textContentColor = scheme.onSurfaceVariant,
-    )
-}
-
-/**
- * Shared modal bottom sheet with 28dp top corners and a tonal grabber. It has no border: one on
- * [modifier] stays at the top of the screen while the sheet slides down, a stray line over the page.
- * [containerColor] is only for the settings sheet, which sits on canvas.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DuaSheet(
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    dragHandle: (@Composable () -> Unit)? = {
-        BottomSheetDefaults.DragHandle(color = teamilyPalette().border)
-    },
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = sheetState,
-        shape = TeamilyShapes.sheetTop,
-        containerColor = containerColor,
-        dragHandle = dragHandle,
-        content = content,
-    )
-}
-
-/**
  * Shared 1dp hairline rule for card edges, pills, list rows, sheet sections and chat rules. The one
  * divider for list rows, sheet sections and chat rules, so no screen picks its own colour or thickness.
  */
@@ -985,29 +708,4 @@ fun DuaDivider(modifier: Modifier = Modifier) {
         thickness = LocalDuaGenAISizes.current.strokeThin,
         color = teamilyPalette().listCardEdge,
     )
-}
-
-/**
- * The user's own face at 32dp: the photo or chosen look when there is one,
- * otherwise the name's first letter on the mint tile.
- * Shared by the Dua home top bar and the Sidebar footer.
- */
-@Composable
-internal fun DuaMeAvatar(photoPath: String?, userName: String) {
-    val initial = Monogram.initial(userName)
-    if (photoPath == null && LocalProfileLook.current == null && initial != null) {
-        val palette = teamilyPalette()
-        Box(
-            modifier = Modifier.size(32.dp).clip(CircleShape).background(palette.tileMint),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = initial,
-                style = DuaGenAITextStyles.pillLabel,
-                color = palette.tileInk,
-            )
-        }
-        return
-    }
-    DuaAvatar(photoPath = photoPath, size = 32.dp, contentDescription = null)
 }
