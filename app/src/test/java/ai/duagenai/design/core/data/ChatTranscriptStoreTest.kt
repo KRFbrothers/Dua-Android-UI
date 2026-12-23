@@ -1221,6 +1221,32 @@ class ChatTranscriptStoreTest {
         assertEquals(live, store.threads.value["conv-2"])
     }
 
+    @Test
+    fun `missed server messages are added after the thread's last message`() {
+        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+        val server = listOf(user("hi", "u1"), agent("hello", "a1"), user("hi", "u2"), agent("hello again, friend", "a2"))
+        fun merged(vararg local: SavedMessage): List<Pair<String, String?>> {
+            val store = ChatTranscriptStore()
+            store.ensure("c", local.toList())
+            store.addMissedMessages("c", server)
+            return store.threads.value["c"].orEmpty().map { it.text to it.serverId }
+        }
+        val whole = server.map { it.text to it.serverId }
+
+        // Left before any text came; the repeated "hi" is the second one, not the first.
+        assertEquals(whole, merged(user("hi", "u1"), agent("hello", "a1"), user("hi")))
+        // Left part-way through the reply: it is completed, not shown twice.
+        assertEquals(whole, merged(user("hi", "u1"), agent("hello", "a1"), user("hi"), agent("hello again")))
+        // Nothing is missing.
+        assertEquals(whole, merged(*server.toTypedArray()))
+        // The last message never reached the server: nothing is put after it.
+        assertEquals(
+            listOf("hi" to "u1", "not sent" to null),
+            merged(user("hi", "u1"), user("not sent")),
+        )
+    }
+
     /**
      * Stop cancels the reply job. The blocking SSE read loop must notice and
      * end the stream, so no delta after the cancel reaches the thread.

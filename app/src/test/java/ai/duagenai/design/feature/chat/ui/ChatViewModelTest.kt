@@ -1898,12 +1898,17 @@ class ChatViewModelTest {
     }
 
     /** A signed-in thread whose history comes from [source]. */
-    private fun savedThread(chatId: String, source: ConversationsDataSource, isNewThread: Boolean = false): ChatViewModel {
+    private fun savedThread(
+        chatId: String,
+        source: ConversationsDataSource,
+        isNewThread: Boolean = false,
+        store: ChatTranscriptStore = ChatTranscriptStore(),
+    ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
                 ChatViewModel(
                     args = ChatArgs(chatId = chatId, chatTitle = "Planner", isNewThread = isNewThread),
-                    transcriptStore = ChatTranscriptStore(),
+                    transcriptStore = store,
                     strings = strings,
                     conversationsSource = source,
                     ioDispatcher = dispatcher,
@@ -1933,6 +1938,24 @@ class ChatViewModelTest {
         assertFalse(vm.uiState.value.isLoadingHistory)
         assertFalse(vm.uiState.value.historyLoadFailed)
         assertEquals(listOf("plan my day"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a reply that finished after the chat was left shows when it is opened again`() = runTest(dispatcher) {
+        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetchMessages(id: String, limit: Int, before: String?) = listOf(
+                SavedMessage(SavedMessage.USER, "write a story", "9:00", serverId = "u1"),
+                SavedMessage(SavedMessage.AGENT, "Once upon a time", "9:01", serverId = "a1"),
+            )
+        }
+        val chatId = "11111111-1111-4111-8111-111111111135"
+        // What the phone kept when the chat was left: the question alone.
+        val store = ChatTranscriptStore()
+        store.append(chatId, SavedMessage(SavedMessage.USER, "write a story", "9:00"))
+        val vm = savedThread(chatId, source, store = store)
+        vm.start(emptySet())
+        advanceUntilIdle()
+        assertEquals(listOf("write a story", "Once upon a time"), vm.uiState.value.messages.map { it.text })
     }
 
     @Test
