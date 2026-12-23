@@ -104,7 +104,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -112,7 +111,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyPalette
@@ -191,23 +190,6 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
 private fun rememberAgentColors(): AgentColors {
     val p = teamilyPalette()
     return remember(p) { agentColors(p, dark = p.textPrimary.luminance() > 0.5f) }
-}
-
-// ---------------------------------------------------------------------------
-// Type — Lato family from the theme, sizes / line heights from the SVGs
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun t(size: Int, line: Int, bold: Boolean = false): TextStyle {
-    val fontFamily = MaterialTheme.typography.bodyLarge.fontFamily
-    return remember(fontFamily, size, line, bold) {
-        TextStyle(
-            fontFamily = fontFamily,
-            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            fontSize = size.sp,
-            lineHeight = line.sp,
-        )
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -335,10 +317,10 @@ private fun AgentAppBar(
                         AgentIcon(icon, 18.dp, c.wellInk)
                     }
                 }
-                Text(title, style = t(18, 24, true), color = titleColor)
+                Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor)
             }
         } else {
-            Text(title, style = t(18, 24, true), color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
         }
         trailing?.invoke(this)
     }
@@ -360,7 +342,7 @@ private fun AgentTop(
         if (subtitle != null) {
             Box {
                 bar()
-                Text(subtitle, style = t(13, 18), color = c.ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp))
+                Text(subtitle, style = DuaGenAITextStyles.snippet, color = c.ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp))
             }
             Spacer(Modifier.height(10.dp))
         } else {
@@ -427,9 +409,9 @@ private fun ProfileRow(
             AgentIcon(icon, 24.dp, c.primaryInk)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = t(16, 24, true), color = c.ink)
-            if (subtitle != null) Text(subtitle, style = t(12, 16), color = c.ink2)
-            if (link != null) Text(link, style = t(13, 18, true), color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
+            Text(title, style = DuaGenAITextStyles.cardTitle, color = c.ink)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.ink2)
+            if (link != null) Text(link, style = DuaGenAITextStyles.button, color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
         }
         when (trail) {
             Trail.ChevRight, Trail.ChevDown, Trail.ChevUp -> AgentIcon(
@@ -650,14 +632,14 @@ fun DuaAgentProfileScreen(
                                     if (skillsList.isNotEmpty()) {
                                         for (item in skillsList) {
                                             Column {
-                                                Text(item.name, style = t(14, 20, true), color = c.ink)
-                                                Text(item.description, style = t(12, 16), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(item.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                                                Text(item.description, style = MaterialTheme.typography.bodySmall, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     } else {
                                         Column {
-                                            Text(stringResource(R.string.agent_skills_empty_title), style = t(14, 20, true), color = c.ink)
-                                            Text(stringResource(R.string.agent_skills_empty_body), style = t(12, 16), color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            Text(stringResource(R.string.agent_skills_empty_title), style = MaterialTheme.typography.titleSmall, color = c.ink)
+                                            Text(stringResource(R.string.agent_skills_empty_body), style = MaterialTheme.typography.bodySmall, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                     DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) }
@@ -696,14 +678,14 @@ fun DuaAgentProfileScreen(
                                     }
                                 }
                                 instructionsError != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(instructionsError, style = t(13, 18), color = c.dangerInk)
+                                    Text(instructionsError, style = DuaGenAITextStyles.snippet, color = c.dangerInk)
                                     DuaButton(onClick = onRetryInstructions, variant = DuaButtonVariant.Outline) {
                                         Text(stringResource(R.string.action_retry), maxLines = 1)
                                     }
                                 }
                                 instructionsList.isEmpty() -> Text(
                                     stringResource(R.string.agent_instructions_empty),
-                                    style = t(13, 18),
+                                    style = DuaGenAITextStyles.snippet,
                                     color = c.ink2,
                                 )
                                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -712,13 +694,13 @@ fun DuaAgentProfileScreen(
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 text = item.instruction,
-                                                style = t(14, 20, item.isActive),
+                                                style = if (item.isActive) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.bodyMedium,
                                                 color = if (item.isActive) c.ink else c.ink2,
                                             )
                                             if (!item.isActive) {
                                                 Text(
                                                     text = stringResource(R.string.agent_instruction_inactive),
-                                                    style = t(12, 16),
+                                                    style = MaterialTheme.typography.bodySmall,
                                                     color = c.ink2,
                                                 )
                                             }
@@ -750,14 +732,14 @@ fun DuaAgentProfileScreen(
                                     }
                                 }
                                 triggersError != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(triggersError, style = t(13, 18), color = c.dangerInk)
+                                    Text(triggersError, style = DuaGenAITextStyles.snippet, color = c.dangerInk)
                                     DuaButton(onClick = onRetryTriggers, variant = DuaButtonVariant.Outline) {
                                         Text(stringResource(R.string.action_retry), maxLines = 1)
                                     }
                                 }
                                 triggersList.isEmpty() -> Text(
                                     stringResource(R.string.agent_triggers_empty),
-                                    style = t(13, 18),
+                                    style = DuaGenAITextStyles.snippet,
                                     color = c.ink2,
                                 )
                                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -790,14 +772,14 @@ fun DuaAgentProfileScreen(
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Text(
                                                     text = title,
-                                                    style = t(14, 20, true),
+                                                    style = MaterialTheme.typography.titleSmall,
                                                     color = c.ink,
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Text(
                                                     text = subtitle,
-                                                    style = t(12, 16),
+                                                    style = MaterialTheme.typography.bodySmall,
                                                     color = c.ink2,
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis,
@@ -867,7 +849,7 @@ fun DuaAgentProfileScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         AgentIcon(icon, 24.dp, rowInk)
-                        Text(label, style = t(16, 24), color = rowInk)
+                        Text(label, style = DuaGenAITextStyles.chatRowTitle, color = rowInk)
                     }
                 }
             }
@@ -942,15 +924,15 @@ private fun ConversationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                title, style = t(14, 18, true), color = c.ink, maxLines = 1,
+                title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            Text(time, style = t(11, 14), color = c.ink2)
+            Text(time, style = DuaGenAITextStyles.meta, color = c.ink2)
         }
         Text(
             text = subtitle,
-            style = t(12, 16),
+            style = MaterialTheme.typography.bodySmall,
             color = c.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1045,7 +1027,7 @@ fun DuaAgentWorkspaceScreen(
                         text = {
                             Text(
                                 text = label,
-                                style = t(13, 18, selected),
+                                style = if (selected) DuaGenAITextStyles.filterChip.copy(fontWeight = FontWeight.SemiBold) else DuaGenAITextStyles.filterChip,
                             )
                         },
                     )
@@ -1092,7 +1074,7 @@ fun DuaAgentWorkspaceScreen(
             }
             Text(
                 stringResource(R.string.agent_workspace_title),
-                style = t(18, 24, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
             if (onOpenSettings != null) {
@@ -1122,20 +1104,20 @@ fun DuaAgentWorkspaceScreen(
                 ) {
                     AgentAvatar(agentId, avatar, size = 44.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
                     Column {
-                        Text(agentName, style = t(16, 22, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(agentName, style = DuaGenAITextStyles.heroTitle, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(
                             Modifier.minTouchTarget().clickable(role = Role.Button, onClick = onAgentHome),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(stringResource(R.string.agent_workspace_home_link), style = t(13, 18, true), color = c.primaryInk)
+                            Text(stringResource(R.string.agent_workspace_home_link), style = DuaGenAITextStyles.button, color = c.primaryInk)
                             AgentIcon("arrow_up_right", 14.dp, c.primaryInk)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.agent_workspace_manage), style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
+            Text(stringResource(R.string.agent_workspace_manage), style = DuaGenAITextStyles.kicker, color = c.ink2, modifier = Modifier.padding(start = 16.dp))
             Spacer(Modifier.height(5.dp))
             val tiles = listOf(
                 Triple("bars", stringResource(R.string.agent_overview_title), AgentWorkspaceDestination.Overview),
@@ -1153,7 +1135,7 @@ fun DuaAgentWorkspaceScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                                 ) {
                                     AgentIcon(icon, 24.dp, c.primaryInk)
-                                    Text(label, style = t(12, 16, true), color = c.ink, textAlign = TextAlign.Center, maxLines = 2)
+                                    Text(label, style = DuaGenAITextStyles.sectionLabel, color = c.ink, textAlign = TextAlign.Center, maxLines = 2)
                                 }
                             }
                         }
@@ -1164,9 +1146,9 @@ fun DuaAgentWorkspaceScreen(
             }
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.agent_workspace_chat), style = t(10, 14, true), color = c.ink2)
+                Text(stringResource(R.string.agent_workspace_chat), style = DuaGenAITextStyles.kicker, color = c.ink2)
                 Text(
-                    conversations.size.toString(), style = t(11, 14), color = c.ink2,
+                    conversations.size.toString(), style = DuaGenAITextStyles.meta, color = c.ink2,
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
             }
@@ -1183,7 +1165,7 @@ fun DuaAgentWorkspaceScreen(
             if (shown.isEmpty()) {
                 item(key = "workspace_empty") {
                     Text(
-                        stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                        stringResource(R.string.agent_no_conversations), style = MaterialTheme.typography.bodyMedium, color = c.ink2,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                     )
@@ -1291,17 +1273,17 @@ fun DuaAgentOverviewScreen(
                         .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
                 ) {
                     AgentAvatar(agentId, avatar, size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
-                    Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
+                    Text(stringResource(R.string.agent_overview_id_not_set), style = MaterialTheme.typography.bodySmall, color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
                     Text(
-                        agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        agentName, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
                     )
                     Text(
-                        description, style = t(14, 20), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        description, style = MaterialTheme.typography.bodyMedium, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
                     )
                     Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(viewUrl ?: stringResource(R.string.agent_overview_url_not_set), style = t(12, 16), color = c.ink2)
+                        Text(viewUrl ?: stringResource(R.string.agent_overview_url_not_set), style = MaterialTheme.typography.bodySmall, color = c.ink2)
                         AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
                     }
                     Box(
@@ -1316,7 +1298,7 @@ fun DuaAgentOverviewScreen(
                         ),
                     ) {
                         AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
-                        Text(stringResource(R.string.agent_share), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
+                        Text(stringResource(R.string.agent_share), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
                     }
                     Row(
                         Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
@@ -1335,7 +1317,7 @@ fun DuaAgentOverviewScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AgentIcon("pencil", 18.dp, c.buttonInk)
-                                Text(stringResource(R.string.agent_overview_edit_profile), style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.agent_overview_edit_profile), style = DuaGenAITextStyles.button, color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Box(Modifier.weight(170.64f)) {
@@ -1351,14 +1333,14 @@ fun DuaAgentOverviewScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AgentIcon("arrow_up_right", 16.dp, c.ink)
-                                Text(stringResource(R.string.agent_overview_view_public_profile), style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.agent_overview_view_public_profile), style = DuaGenAITextStyles.button, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    stringResource(R.string.agent_overview_pick_up, agentName), style = t(20, 26, true), color = c.ink,
+                    stringResource(R.string.agent_overview_pick_up, agentName), style = MaterialTheme.typography.titleLarge, color = c.ink,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1367,7 +1349,7 @@ fun DuaAgentOverviewScreen(
                 if (conversations.isEmpty()) {
                     item(key = "overview_empty") {
                         Text(
-                            stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
+                            stringResource(R.string.agent_no_conversations), style = MaterialTheme.typography.bodyMedium, color = c.ink2,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                         )
@@ -1807,7 +1789,7 @@ private fun Tap48Preview() = DuaGenAITheme(darkTheme = false) {
         ) {
             Text(
                 stringResource(R.string.create_agent_action),
-                style = t(16, 22, true),
+                style = DuaGenAITextStyles.heroTitle,
                 color = c.plusIcon,
             )
         }
