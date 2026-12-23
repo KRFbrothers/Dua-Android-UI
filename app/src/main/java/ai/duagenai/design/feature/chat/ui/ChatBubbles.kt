@@ -1,0 +1,958 @@
+package ai.duagenai.design.feature.chat.ui
+
+import ai.duagenai.design.R
+import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.designsystem.DemoBadge
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.DuaTextShimmer
+import ai.duagenai.design.core.ui.ThreadMark
+import ai.duagenai.design.core.ui.minTouchTarget
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+
+/** The agent avatar beside a message. */
+private val AGENT_AVATAR_SIZE = 28.dp
+
+/**
+ * The typing indicator: a small spinner beside the agent's mark and the status label in the
+ * shimmer, straight on the canvas.
+ */
+@Composable
+internal fun TypingBubble(
+    chatTitle: String,
+    statusLabel: String? = null,
+    thinking: String = "",
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val activeStatus = statusLabel?.takeIf { it.isNotBlank() }
+    val displayLabel = activeStatus ?: stringResource(R.string.chat_thinking)
+    val typingCd = if (activeStatus == null) {
+        stringResource(R.string.chat_typing_cd)
+    } else {
+        stringResource(R.string.chat_progress_cd, activeStatus)
+    }
+    Row(verticalAlignment = Alignment.Top) {
+        ThreadMark(
+            size = AGENT_AVATAR_SIZE,
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
+        )
+        Spacer(Modifier.width(spacing.smd))
+        Column {
+        // Dua AI's live thought summary sits above the typing pill, open.
+        if (thinking.isNotBlank()) {
+            ThoughtCard(thought = thinking, isThinkingActive = true)
+            Spacer(Modifier.height(spacing.sm))
+        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AGENT_AVATAR_SIZE)
+                    .testTag("chat_streaming_card")
+                    .semantics {
+                        contentDescription = typingCd
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 2.dp,
+                )
+                DuaTextShimmer(
+                    text = displayLabel,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Dua AI's thought summary (the `thinking` stream events) in the Dua-Duet
+ * `AssistantChatCard` "Thinking steps" look: a muted 22dp card with the Clay sparkle and
+ * label, open while Dua AI is thinking, closed once the answer starts, and a tap opens or
+ * closes it. The body renders through [ChatMarkdown] in a white card with a hairline.
+ */
+@Composable
+private fun ThoughtCard(
+    thought: String,
+    isThinkingActive: Boolean,
+) {
+    if (thought.isBlank()) return
+    val reduceMotion = rememberReduceMotion()
+    var expanded by rememberSaveable { mutableStateOf(isThinkingActive) }
+    var userToggled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isThinkingActive) {
+        if (!userToggled) expanded = isThinkingActive
+    }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 220),
+        label = "thoughtChevron",
+    )
+    val pulseAlpha = if (isThinkingActive && !reduceMotion) {
+        val pulse = rememberInfiniteTransition(label = "thoughtPulse")
+        val alpha by pulse.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
+            label = "thoughtPulseAlpha",
+        )
+        alpha
+    } else {
+        1f
+    }
+    Surface(
+        modifier = Modifier
+            // As wide as the reply card under it.
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .clickable(role = Role.Button) {
+                userToggled = true
+                expanded = !expanded
+            }
+            .testTag("chat_thought_card"),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.alpha(pulseAlpha),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = teamilyPalette().accentText,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (isThinkingActive) R.string.chat_thinking else R.string.chat_thought_process,
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = teamilyPalette().accentText,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = stringResource(
+                        if (expanded) R.string.chat_thoughts_collapse_cd else R.string.chat_thoughts_expand_cd,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .rotate(chevronRotation),
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(TeamilyMotion.tweenOrSnap(reduceMotion, 220)) +
+                    fadeIn(TeamilyMotion.tweenOrSnap(reduceMotion, 180)),
+                exit = shrinkVertically(TeamilyMotion.tweenOrSnap(reduceMotion, 200)) +
+                    fadeOut(TeamilyMotion.tweenOrSnap(reduceMotion, 150)),
+            ) {
+                Surface(
+                    shape = TeamilyShapes.lg,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, teamilyPalette().border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                ) {
+                    SelectionContainer {
+                        ChatMarkdown(
+                            raw = thought.trim(),
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .testTag("chat_thought_body"),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Inline approval card for an engine write-tool request (`type: "approval"` SSE event).
+ * Transitions cleanly from pending Approve/Reject buttons to the settled server outcome.
+ */
+@Composable
+internal fun AgentApprovalCard(
+    approval: PendingAgentApproval,
+    chatTitle: String,
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    var showDiff by rememberSaveable(approval.id) { mutableStateOf(false) }
+    val settled = approval.resolutionStatus != null
+    val statusLabel = when (approval.resolutionStatus) {
+        "done" -> stringResource(R.string.chat_approval_done)
+        "rejected" -> stringResource(R.string.chat_approval_rejected)
+        "failed" -> stringResource(R.string.chat_approval_failed)
+        else -> stringResource(R.string.chat_approval_badge)
+    }
+    val statusColor = when (approval.resolutionStatus) {
+        "failed" -> MaterialTheme.colorScheme.error
+        "rejected" -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> teamilyPalette().accentText
+    }
+    val border = if (settled) {
+        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+    }
+
+    Row(verticalAlignment = Alignment.Top) {
+        ThreadMark(
+            size = AGENT_AVATAR_SIZE,
+            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
+        )
+        Spacer(Modifier.width(spacing.smd))
+        Surface(
+            shape = DuaGenAITheme.shapes.agentBubble,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = border,
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .testTag("chat_approval_card_${approval.id}")
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = statusColor,
+                    )
+                    if (!settled && approval.expiresInSeconds >= 60) {
+                        Text(
+                            text = stringResource(
+                                R.string.chat_approval_expires_min,
+                                approval.expiresInSeconds / 60,
+                            ),
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    text = approval.title,
+                    style = DuaGenAITextStyles.chatBody.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                approval.details.forEach { detail ->
+                    Text(
+                        text = detail,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!approval.diff.isNullOrBlank()) {
+                    DuaTextButton(
+                        onClick = { showDiff = !showDiff },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp)
+                            .testTag("chat_approval_diff_toggle_${approval.id}"),
+                    ) {
+                        Text(
+                            text = if (showDiff) {
+                                stringResource(R.string.chat_approval_hide_diff)
+                            } else {
+                                stringResource(R.string.chat_approval_show_diff)
+                            },
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+                    if (showDiff) {
+                        Surface(
+                            shape = TeamilyShapes.xs,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("chat_approval_diff_${approval.id}"),
+                        ) {
+                            Column(modifier = Modifier.padding(spacing.sm)) {
+                                Text(
+                                    text = approval.diff,
+                                    style = DuaGenAITextStyles.chatBody.merge(TeamilyMonoStyle),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    softWrap = false,
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                )
+                                if (approval.diffTruncated) {
+                                    Spacer(Modifier.height(spacing.xs))
+                                    Text(
+                                        text = stringResource(R.string.chat_approval_diff_truncated),
+                                        style = DuaGenAITextStyles.meta,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!approval.resolutionText.isNullOrBlank()) {
+                    Text(
+                        text = approval.resolutionText,
+                        style = DuaGenAITextStyles.chatBody,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    if (!approval.errorMessage.isNullOrBlank()) {
+                        Text(
+                            text = approval.errorMessage,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DuaButton(
+                            variant = DuaButtonVariant.Outline,
+                            onClick = onReject,
+                            enabled = !approval.submitting,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("chat_approval_reject_${approval.id}"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_approval_reject),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                        DuaButton(
+                            onClick = onApprove,
+                            enabled = !approval.submitting,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("chat_approval_approve_${approval.id}"),
+                        ) {
+                            Text(
+                                text = if (approval.submitting) {
+                                    stringResource(R.string.chat_approval_submitting)
+                                } else {
+                                    stringResource(R.string.chat_approval_approve)
+                                },
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A failed live turn: a full-width soft error banner with the reason. The retry sits on the
+ * message that failed; it moves here only when the thread has no message of the owner's.
+ */
+@Composable
+internal fun ChatErrorBubble(
+    message: String,
+    chatTitle: String,
+    onRetry: (() -> Unit)?,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val errorCd = stringResource(R.string.chat_bubble_cd, chatTitle)
+    Surface(
+        shape = TeamilyShapes.lg,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("chat_error_banner")
+            .semantics {
+                contentDescription = errorCd
+                liveRegion = LiveRegionMode.Polite
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.smd),
+            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(18.dp),
+            )
+            Column {
+                Text(
+                    text = message,
+                    style = DuaGenAITextStyles.snippet,
+                )
+                if (onRetry != null) {
+                    DuaTextButton(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp),
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.chat_retry),
+                            style = DuaGenAITextStyles.button,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * An agent message, following the approved Chat design: a 28dp avatar
+ * and the agent's name on top, the message in an outlined surface card under the
+ * name. Consecutive messages from the same agent drop the avatar and name
+ * ([showHeader] false) and keep the card on the same left edge. An older reply's More sits at
+ * the end of the name row, so it takes no row of its own.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AgentBubble(
+    msg: SavedMessage,
+    title: String,
+    isLatest: Boolean = false,
+    showHeader: Boolean = true,
+    searchHighlighted: Boolean = false,
+    selected: Boolean = false,
+    feedbackRating: String? = null,
+    feedbackBusy: Boolean = false,
+    onFeedback: ((String) -> Unit)? = null,
+    onRegenerate: (() -> Unit)? = null,
+    onMoreClick: (() -> Unit)? = null,
+    onRowClick: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val rowClickModifier = if (onRowClick != null || onMoreClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onRowClick?.invoke() },
+            onLongClick = { onMoreClick?.invoke() },
+        )
+    } else Modifier
+    val moreInHeader = showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
+    Row(
+        modifier = rowClickModifier,
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (showHeader) {
+            ThreadMark(
+                size = AGENT_AVATAR_SIZE,
+                contentDescription = stringResource(R.string.chat_bubble_cd, title),
+            )
+        } else {
+            Spacer(Modifier.width(AGENT_AVATAR_SIZE))
+        }
+        Spacer(Modifier.width(spacing.smd))
+        Column {
+            if (showHeader) {
+                // Above the card, so all of More's 48dp target is tappable where it overlaps the edge.
+                Box(Modifier.fillMaxWidth().zIndex(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(
+                            top = spacing.xxs,
+                            end = if (moreInHeader) LocalDuaGenAISizes.current.touchTarget else 0.dp,
+                        ),
+                    )
+                    if (moreInHeader && onMoreClick != null) {
+                        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
+                            ChatMoreAction(pinned = msg.pinned, onClick = onMoreClick)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(spacing.sm))
+            }
+            // Dua AI's own reply, or its chosen agent's, keeps its thought summary, closed.
+            if (msg.thinking.isNotBlank()) {
+                ThoughtCard(thought = msg.thinking, isThinkingActive = false)
+                Spacer(Modifier.height(spacing.sm))
+            }
+            // Dua Warm 5 (`08-chat-active`): 20dp surface card with 1dp hairline border.
+            val palette = teamilyPalette()
+            val sizes = LocalDuaGenAISizes.current
+            Surface(
+                shape = DuagenAIShapeTokens.chatBubble,
+                color = palette.bgSurface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = if (selected || searchHighlighted) {
+                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(sizes.strokeThin, palette.border)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("chat_agent_bubble")
+                    .then(
+                        if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        else Modifier,
+                    ),
+            ) {
+                // Parsed once per text, not on every recomposition; selectable
+                // so a long press offers the system Copy / Select all toolbar.
+                SelectionContainer {
+                    ChatMarkdown(
+                        raw = msg.text,
+                        modifier = Modifier.padding(spacing.lg),
+                    )
+                }
+            }
+            if (!moreInHeader && (onFeedback != null || onRegenerate != null || onMoreClick != null) && msg.text.isNotBlank()) {
+                MessageFeedbackBar(
+                    rating = feedbackRating,
+                    busy = feedbackBusy,
+                    pinned = msg.pinned,
+                    // An older reply keeps only More; its menu has the rest.
+                    onFeedback = if (isLatest && msg.text != AGENT_REPLY) onFeedback else null,
+                    onRegenerate = onRegenerate,
+                    onMoreClick = onMoreClick,
+                    onCopy = if (isLatest) onCopy else null,
+                )
+            }
+            // The offline canned reply is not a real answer: say so.
+            if (msg.text == AGENT_REPLY) {
+                Spacer(Modifier.height(spacing.xs))
+                DemoBadge()
+            }
+        }
+    }
+}
+
+/**
+ * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but plain muted icons so the
+ * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
+ * copied), Helpful, Not helpful, Regenerate and More; an older one only [ChatMoreAction], here when
+ * it has no name row to hold it. Colour marks a choice only. Save to Space, Save to Memory and
+ * Create task live inside the More sheet.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MessageFeedbackBar(
+    rating: String?,
+    busy: Boolean,
+    pinned: Boolean = false,
+    onFeedback: ((String) -> Unit)?,
+    onRegenerate: (() -> Unit)?,
+    onMoreClick: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var copied by remember { mutableStateOf(false) }
+    FlowRow {
+        if (onCopy != null) {
+            ChatActionPill(
+                icon = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
+                contentDescription = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy),
+                tag = "chat_feedback_copy",
+                tint = if (copied) teamilyPalette().accentText else scheme.onSurfaceVariant,
+                onClick = {
+                    onCopy()
+                    copied = true
+                },
+            )
+        }
+        if (onFeedback != null) {
+            ChatActionPill(
+                icon = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                contentDescription = stringResource(R.string.chat_feedback_up_cd),
+                tag = "chat_feedback_up",
+                enabled = !busy,
+                tint = if (rating == "up") teamilyPalette().accentText else scheme.onSurfaceVariant,
+                onClick = { onFeedback("up") },
+            )
+            ChatActionPill(
+                icon = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                contentDescription = stringResource(R.string.chat_feedback_down_cd),
+                tag = "chat_feedback_down",
+                enabled = !busy,
+                tint = if (rating == "down") scheme.error else scheme.onSurfaceVariant,
+                onClick = { onFeedback("down") },
+            )
+        }
+        if (onRegenerate != null) {
+            ChatActionPill(
+                icon = Icons.Outlined.Refresh,
+                contentDescription = stringResource(R.string.chat_feedback_regen_cd),
+                tag = "chat_feedback_regenerate",
+                enabled = !busy,
+                onClick = onRegenerate,
+            )
+        }
+        if (onMoreClick != null) ChatMoreAction(pinned = pinned, onClick = onMoreClick)
+    }
+}
+
+/** A reply's More: the pin when it is pinned, as in [UserBubble]. */
+@Composable
+private fun ChatMoreAction(pinned: Boolean, onClick: () -> Unit) {
+    ChatActionPill(
+        icon = if (pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+        contentDescription = stringResource(R.string.chat_message_more_cd),
+        tag = "chat_message_more",
+        tint = if (pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = onClick,
+    )
+}
+
+/** One action under a reply: an 18dp icon with no circle in a 48dp target. */
+@Composable
+private fun ChatActionPill(
+    icon: ImageVector,
+    contentDescription: String,
+    tag: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = Color.Transparent,
+        modifier = Modifier
+            .requiredSize(LocalDuaGenAISizes.current.touchTarget)
+            .testTag(tag)
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** Dua-Duet `UserChatBubble` keeps one line under this many characters as a capsule. */
+internal const val USER_PILL_MAX_CHARS = 44
+
+/**
+ * A user message, as Dua-Duet `UserChatBubble`: the Clay soft fill on the right, a capsule
+ * for one short line and a 22dp card for anything longer.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun UserBubble(
+    msg: SavedMessage,
+    isLatest: Boolean = false,
+    searchHighlighted: Boolean = false,
+    selected: Boolean = false,
+    isPlayingAudio: Boolean = false,
+    audioTranscript: String? = null,
+    transcribingAudio: Boolean = false,
+    onToggleAudio: (() -> Unit)? = null,
+    onTranscribeAudio: (() -> Unit)? = null,
+    onMoreClick: (() -> Unit)? = null,
+    onRowClick: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val interactionModifier = if (onRowClick != null || onMoreClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onRowClick?.invoke() },
+            onLongClick = { onMoreClick?.invoke() },
+        )
+    } else Modifier
+    Row(
+        modifier = Modifier.fillMaxWidth().then(interactionModifier),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        if (onMoreClick != null) {
+            IconButton(
+                onClick = onMoreClick,
+                modifier = Modifier.minTouchTarget().testTag("chat_user_message_more"),
+            ) {
+                Icon(
+                    imageVector = if (msg.pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.chat_message_more_cd),
+                    tint = if (msg.pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        // Dua Warm 5 (`08-chat-active`): user-bubble fill, capsule for one short line, else 20dp card.
+        val shortPill = msg.text.length < USER_PILL_MAX_CHARS && '\n' !in msg.text && msg.audioPath == null
+        Column(horizontalAlignment = Alignment.End) {
+        Surface(
+            shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            border = when {
+                selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                onRetry != null -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
+                else -> null
+            },
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .testTag(if (shortPill) "chat_user_pill" else "chat_user_card")
+                .then(
+                    if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    else Modifier,
+                ),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                if (msg.audioPath != null && onToggleAudio != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        IconButton(
+                            onClick = onToggleAudio,
+                            modifier = Modifier.minTouchTarget().testTag("voice_note_play_toggle"),
+                        ) {
+                            Icon(
+                                imageVector = if (isPlayingAudio) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(
+                                    if (isPlayingAudio) R.string.voice_note_pause else R.string.voice_note_play,
+                                ),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                        if (onTranscribeAudio != null && audioTranscript.isNullOrBlank()) {
+                            DuaTextButton(
+                                onClick = onTranscribeAudio,
+                                enabled = !transcribingAudio,
+                                modifier = Modifier.minTouchTarget(),
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (transcribingAudio) R.string.voice_note_transcribing else R.string.voice_note_transcribe,
+                                    ),
+                                    style = DuaGenAITextStyles.meta,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = msg.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
+                    Text(
+                        text = audioTranscript,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+            if (onRetry != null) {
+                DuaTextButton(
+                    onClick = onRetry,
+                    modifier = Modifier.minTouchTarget().testTag("chat_retry_failed"),
+                    contentColor = MaterialTheme.colorScheme.error,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    Text(
+                        text = stringResource(R.string.chat_not_sent_retry),
+                        style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatMessageRow(
+    msg: SavedMessage,
+    previous: SavedMessage?,
+    chatTitle: String,
+    agentNames: Map<String, String>,
+    isLatest: Boolean,
+    isSearchMatch: Boolean,
+    selectionActive: Boolean,
+    isSelected: Boolean,
+    uiState: ChatUiState,
+    voiceNote: ChatVoiceNoteController,
+    retryOnBubble: Boolean,
+    lastUserMessage: SavedMessage?,
+    onToggleSelected: () -> Unit,
+    onOpenActions: (SavedMessage) -> Unit,
+    onRateFeedback: (SavedMessage, String) -> Unit,
+    onRegenerate: (SavedMessage) -> Unit,
+    onCopyMessage: (SavedMessage) -> Unit,
+    onResolveAudioSource: suspend (String) -> String?,
+    onTranscribeVoiceNote: (String, String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val nameOf = { m: SavedMessage -> agentNames[m.agentId] ?: m.agentName }
+    when (msg.who) {
+        SavedMessage.AGENT -> {
+            // Teamily shows the avatar and name once per run of messages from the same agent.
+            val continues = previous != null &&
+                previous.who == SavedMessage.AGENT &&
+                nameOf(previous) == nameOf(msg)
+            val msgId = msg.serverId
+            AgentBubble(
+                msg,
+                nameOf(msg)?.takeIf { it.isNotBlank() } ?: chatTitle,
+                isLatest = isLatest && !uiState.isStreaming,
+                showHeader = !continues,
+                searchHighlighted = isSearchMatch,
+                selected = isSelected,
+                feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
+                feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
+                onFeedback = if (!msgId.isNullOrBlank()) { rating -> onRateFeedback(msg, rating) } else null,
+                onRegenerate = if (isLatest && !uiState.isStreaming && msg.text != AGENT_REPLY) {
+                    { onRegenerate(msg) }
+                } else null,
+                onMoreClick = { if (selectionActive) onToggleSelected() else onOpenActions(msg) },
+                onRowClick = if (selectionActive) onToggleSelected else null,
+                onCopy = if (selectionActive) null else { { onCopyMessage(msg) } },
+            )
+        }
+        else -> UserBubble(
+            msg = msg,
+            isLatest = isLatest,
+            searchHighlighted = isSearchMatch,
+            selected = isSelected,
+            isPlayingAudio = msg.audioPath != null && voiceNote.playingAudioPath == msg.audioPath,
+            audioTranscript = msg.audioPath?.let { uiState.audioTranscripts[it] },
+            transcribingAudio = msg.audioPath != null && msg.audioPath in uiState.transcribingAudioPaths,
+            onToggleAudio = msg.audioPath?.let { path ->
+                { voiceNote.toggleAudio(path, onResolveAudioSource) }
+            },
+            onTranscribeAudio = msg.audioPath?.let { path ->
+                { onTranscribeVoiceNote(path, voiceNote.voiceTranscribeFailedMsg) }
+            },
+            onMoreClick = { if (selectionActive) onToggleSelected() else onOpenActions(msg) },
+            onRowClick = if (selectionActive) onToggleSelected else null,
+            onRetry = if (retryOnBubble && msg === lastUserMessage) onRetry else null,
+        )
+    }
+}

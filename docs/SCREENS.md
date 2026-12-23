@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-196 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+206 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -18,9 +18,9 @@ Shared code:
 - 34 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 100 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
-- 5 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
-- 5 in `feature/chat/`: the chat thread.
+Features, 110 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+- 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
+- 11 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
@@ -53,7 +53,7 @@ Dua and Chats are both `DuaNavKey.Home`; `DuaGenAINavHost` sets `HomeMode` (Dua 
 
 ## Dua home
 
-Dua home follows Dua-Duet `HomeScreen` (owner decision 19 Dec 2026): `DuaHomeTopBar` (menu circle and a Plugins / profile capsule: Plugins (owner decision 23 Dec 2026, in place of Agents) opens `ComposerMcpSheet`, the same read-only list of connected servers and built-in tools as the chat's Connectors, and the profile opens Settings; the centre orb is removed, owner decision 22 Dec 2026) over the greeting and one line into the Everything Hub (`DuaHomeCenter`; the hub is `EverythingHubScreen` in `HomeScreen.kt`, its own dock tab with its entry in `feature/home/navigation/HomeEntries.kt`) and `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) above the floating dock at the bottom; the Morning brief, Jump back in, Today and Dua AI suggests sections are removed.
+Dua home follows Dua-Duet `HomeScreen` (owner decision 19 Dec 2026): `DuaHomeTopBar` (menu circle and a Plugins / profile capsule: Plugins (owner decision 23 Dec 2026, in place of Agents) opens `ComposerMcpSheet`, the same read-only list of connected servers and built-in tools as the chat's Connectors, and the profile opens Settings; the centre orb is removed, owner decision 22 Dec 2026) over the greeting and one line into the Everything Hub (`DuaHomeCenter`; the hub is `EverythingHubScreen` in `EverythingHubScreen.kt`, its own dock tab with its entry in `feature/home/navigation/HomeEntries.kt`) and `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) above the floating dock at the bottom; the Morning brief, Jump back in, Today and Dua AI suggests sections are removed.
 
 The full composer, with its chips, is for chat threads only. Dua home has one quick composer, `DuaHomeComposer` in `HomeScreen.kt` (owner decision 19 Dec 2026, Dua-Duet `HomeScreen`): the same `ChatBar`, whose Send starts a new Dua thread; `+` opens Dua AI and the empty-field Voice opens Voice Live.
 
@@ -73,7 +73,7 @@ Every chat screen uses the same ChatTopBar (Back, name pill, Search, More), for 
 
 In a chat with an agent the owner made, the name pill and the replies show that agent's own avatar and the empty composer says "Message <agent>" (`LocalThreadAgent` and `ThreadMark` in `core/ui/AgentProfileShared.kt`); Dua AI's chats keep the Dua mark and "Ask Dua...". A chat with no name of its own is saved as "Dua" (`DUA_THREAD_TITLE`, which Home uses to find unnamed chats) but every screen shows it as "Dua Gen AI" (`shownChatTitle` in `core/common/HomeSupport.kt`).
 
-The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner decision 20 Dec 2026): a user message is Duet `UserChatBubble` (the soft green fill, a capsule for one line under `USER_PILL_MAX_CHARS`, else a 20dp card, no sent tick; a failed send gets a red border and "Not sent · Tap to retry") and a reply is Duet `AssistantChatCard` (a white 20dp card with a hairline) under the agent's mark and name (`UserBubble` and `AgentBubble` in `feature/chat/ui/ChatScreen.kt`).
+The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner decision 20 Dec 2026): a user message is Duet `UserChatBubble` (the soft green fill, a capsule for one line under `USER_PILL_MAX_CHARS`, else a 20dp card, no sent tick; a failed send gets a red border and "Not sent · Tap to retry") and a reply is Duet `AssistantChatCard` (a white 20dp card with a hairline) under the agent's mark and name (`UserBubble` and `AgentBubble` in `feature/chat/ui/ChatBubbles.kt`).
 
 While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small spinner and the status in the shimmer, `DuaTextShimmer`, with no card), and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
@@ -201,7 +201,7 @@ The session token is stored through `EncryptedTokenStore`, encrypted with an AES
 
 ## The official agent
 
-Its shown name is `Dua Gen AI` (owner decision 23 Dec 2026, `DUA_AI_TITLE` in `core/common/HomeSupport.kt` and `dua_ai_title` in `strings.xml`); the id stays `dua-ai`, and this file and code comments still say Dua AI. The server still names it `Dua AI`, so `agentFromJson` in `core/data/AgentsRepository.kt` shows the new name for that one and keeps a name the owner gave it. Never re-add it, never call it official, never add a second pinned agent without an owner decision recorded in the backend repo, and do not invent a skill list. `FACT:` `HomeScreen.kt` renders `DuaAiHeroCard` for `Dua AI` using `strings.xml` (`dua_ai_title`) and does not repeat Dua AI as a pinned row. `FACT:` `BaseRemoteRepository.kt` maps `isOfficialAgentId` (`dua-ai` only, no legacy alias) to `DUA_AI_TITLE` while blocking delete via `isOfficialAgentId`. `FACT:` 0 hardcoded skills in `app/src/main` (`DuaAgentSkills` is removed from `core/ui/ComposerSheets.kt`), and `InMemorySkillsDataSource` (`core/data/BaseRemoteRepository.kt`) defaults to an empty seed without starter delete blocks. 0 matches for the literal `personal-agent` id across `app/src`, and 0 for the display-name forms (`Personal Agent`, `PERSONAL_AGENT`). 0 matches for the retired official-agent and task names (`dua-work`, `dua-agent`, `Dua Work`, `/api/orhan`) across `app/src`.
+Its shown name is `Dua Gen AI` (owner decision 23 Dec 2026, `DUA_AI_TITLE` in `core/common/HomeSupport.kt` and `dua_ai_title` in `strings.xml`); the id stays `dua-ai`, and this file and code comments still say Dua AI. The server still names it `Dua AI`, so `agentFromJson` in `core/data/AgentsRepository.kt` shows the new name for that one and keeps a name the owner gave it. Never re-add it, never call it official, never add a second pinned agent without an owner decision recorded in the backend repo, and do not invent a skill list. `FACT:` `AgentHomeList.kt` renders `DuaAiHeroCard` for `Dua AI` using `strings.xml` (`dua_ai_title`) and does not repeat Dua AI as a pinned row. `FACT:` `BaseRemoteRepository.kt` maps `isOfficialAgentId` (`dua-ai` only, no legacy alias) to `DUA_AI_TITLE` while blocking delete via `isOfficialAgentId`. `FACT:` 0 hardcoded skills in `app/src/main` (`DuaAgentSkills` is removed from `core/ui/ComposerSheets.kt`), and `InMemorySkillsDataSource` (`core/data/BaseRemoteRepository.kt`) defaults to an empty seed without starter delete blocks. 0 matches for the literal `personal-agent` id across `app/src`, and 0 for the display-name forms (`Personal Agent`, `PERSONAL_AGENT`). 0 matches for the retired official-agent and task names (`dua-work`, `dua-agent`, `Dua Work`, `/api/orhan`) across `app/src`.
 
 ## Backend calls
 
