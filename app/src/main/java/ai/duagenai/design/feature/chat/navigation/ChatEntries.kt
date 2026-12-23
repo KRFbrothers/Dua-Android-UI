@@ -8,6 +8,7 @@ import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.ui.ChannelInfoSheet
 import ai.duagenai.design.core.ui.ChannelRulesState
+import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
@@ -88,17 +89,19 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 if ("dua-${target.id}" != chatId) navigator.openChat(chatId = "dua-${target.id}", title = target.title)
             }
         }
-        CompositionLocalProvider(LocalOpenChannel provides openChannel) {
+        val conversationAgentId = (conversationsState as? ConversationsUiState.Loaded)
+            ?.conversations?.firstOrNull { it.id == chatId }?.agentId
+        // An agent the owner made shows its own face and name here; Dua AI's chats keep the Dua mark.
+        val threadAgent = remoteAgents.firstOrNull { it.id == chatId || it.id == conversationAgentId }
+            ?.takeUnless { it.isOfficial || isOfficialAgentId(it.id) }
+        CompositionLocalProvider(LocalOpenChannel provides openChannel, LocalThreadAgent provides threadAgent) {
         ChatRoute(
             chatId = chatId,
             initialMessage = key.initialMessage?.ifBlank { null },
             onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
             // A new Dua thread from Dua home is a Dua AI chat
             // from its first message, before the list knows its agent.
-            isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(
-                (conversationsState as? ConversationsUiState.Loaded)
-                    ?.conversations?.firstOrNull { it.id == chatId }?.agentId,
-            ),
+            isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId),
             chatTitle = shownTitle,
             isGroup = isGroupChatId(chatId),
             onBack = navigator::popBack,

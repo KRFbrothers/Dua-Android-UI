@@ -92,6 +92,20 @@ class SearchScreenTest {
         compose.onNodeWithTag("search_empty").assertIsDisplayed()
     }
 
+    /** A document is in Artifacts, Files and Docs; the All tab still shows it once. */
+    @Test
+    fun theAllTabShowsACanvasOnce() {
+        val doc = SearchResult(
+            "d1", SearchKind.Space, "Notes",
+            scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+        )
+        compose.setContent { DuaGenAITheme(darkTheme = false) { SearchScreen(results = listOf(doc)) } }
+        compose.onNodeWithTag("search_field").performTextInput("not")
+        compose.onNodeWithTag("search_section_Artifacts").assertIsDisplayed()
+        compose.onNodeWithTag("search_section_Files").assertDoesNotExist()
+        compose.onNodeWithTag("search_section_Docs").assertDoesNotExist()
+    }
+
     @Test
     fun matchesChecksScopeAndText() {
         val chat = results[0]
