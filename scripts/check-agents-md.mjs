@@ -358,7 +358,7 @@ claim("1", "tab ViewModels bind the current repository instead of holding a stal
   };
 });
 
-claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and StorageRoute collect uiState with collectAsStateWithLifecycle", () => {
+claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute and NotificationsRoute collect uiState with collectAsStateWithLifecycle", () => {
   const files = [
     "app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsRoute.kt",
   ];
@@ -367,25 +367,23 @@ claim("1", "SettingsRoute, ProfileRoute, AppearanceRoute, NotificationsRoute and
     src.includes("fun ProfileRoute(") &&
     src.includes("fun AppearanceRoute(") &&
     src.includes("fun NotificationsRoute(") &&
-    src.includes("fun StorageRoute(") &&
-    (src.match(/collectAsStateWithLifecycle\(\)/g) || []).length >= 5;
+    (src.match(/collectAsStateWithLifecycle\(\)/g) || []).length >= 4;
   return {
     ok,
-    expected: "all five settings Routes call collectAsStateWithLifecycle()",
+    expected: "all four settings Routes call collectAsStateWithLifecycle()",
     actual: ok ? "present" : "missing",
   };
 });
 
-claim("1", "the SETTINGS, PROFILE, APPEARANCE, NOTIFICATIONS and STORAGE destinations render their Route composables", () => {
+claim("1", "the SETTINGS, PROFILE, APPEARANCE and NOTIFICATIONS destinations render their Route composables", () => {
   // The settings entries moved from feature/settings/navigation/SettingsScreenEntries.kt into feature/settings/navigation/.
   const navDir = "app/src/main/java/ai/duagenai/design/feature/settings/navigation";
   const src = [
     ...(existsSync(join(ROOT, navDir)) ? readdirSync(join(ROOT, navDir)).map((f) => read(navDir + "/" + f)) : []),
   ].join("\n");
   const ok = src.includes("SettingsRoute(") && src.includes("ProfileRoute(") &&
-    src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(") &&
-    src.includes("StorageRoute(");
-  return { ok, expected: "SettingsEntries delegates the five settings destinations to *Route", actual: ok ? "present" : "missing" };
+    src.includes("AppearanceRoute(") && src.includes("NotificationsRoute(");
+  return { ok, expected: "SettingsEntries delegates the four settings destinations to *Route", actual: ok ? "present" : "missing" };
 });
 
 claim("1", "AppContainer registers SettingsViewModel", () =>
@@ -401,7 +399,6 @@ claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-b
     src.includes("CancellationException");
   return { ok, expected: "SettingsViewModel with StateFlow, Channel events, CancellationException rethrow", actual: ok ? "present" : "missing" };
 });
-
 
 claim("1", "ChatViewModel exposes StateFlow<ChatUiState> and a Channel-backed event flow", () => {
   const src = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatViewModel.kt");
@@ -1335,7 +1332,7 @@ claim("1", "A task tapped in Global search opens its detail sheet", () => {
 claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () => {
   const sections = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsSections.kt");
   const agents = read("AGENTS.md");
-  const dir = sections.slice(sections.indexOf("internal fun SettingsDirectory("), sections.indexOf("internal fun ConnectorsScreen("));
+  const dir = sections.slice(sections.indexOf("internal fun SettingsDirectory("), sections.indexOf("internal fun RuntimesScreen("));
   const ok = dir.includes("DuaSearchField(") && dir.includes("SettingsDuetCard(") && !dir.includes("DuaTextField(")
     && !dir.includes("TeamilyShapes.sheet") && !dir.includes("\"Aap is device se sign out")
     && agents.includes("Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has the shared `DuaSearchField` pill");
@@ -1480,6 +1477,27 @@ claim("1", "Tasks quick-add opens the Duet CreateTaskBottomSheet look", () => {
   };
 });
 
+claim("6.19", "the hidden demo screens are deleted and only two parts stay hidden", () => {
+  const base = "app/src/main/java/ai/duagenai/design/";
+  const features = read(base + "core/common/DuaFeatures.kt");
+  const keys = read(base + "nav/DuaNavKeys.kt");
+  const agent = read(base + "feature/agentprofile/ui/DuaWorkScreens.kt");
+  const sections = read(base + "feature/settings/ui/SettingsSections.kt");
+  const settings = read(base + "feature/settings/ui/SettingsScreen.kt");
+  const hidden = (features.match(/var \w+: Boolean = false/g) || []).map((m) => m.split(/[ :]/)[1]).sort().join(",");
+  const ok = hidden === "agentKindBadge,mentionPickerEverywhere"
+    && !/AgentConnectApp|AgentNewGroup|STORAGE|CONNECTORS|CHANNELS|LANGUAGE|LIVE_SITES|MAIL/.test(keys)
+    && !/fun DuaAgent(Mail|Api|LiveSites|ConnectApp|NewGroup)Screen\(/.test(agent)
+    && !/fun (ConnectorsScreen|AddConnectorScreen|ChannelsScreen|LanguageScreen)\(/.test(sections)
+    && !settings.includes("fun StorageScreen(")
+    && read("AGENTS.md").includes("the hidden demo screens are deleted (agent Mail, Agent API, Live Sites, Connect App and New Group;");
+  return {
+    ok,
+    expected: "no demo screens or their nav keys; only mentionPickerEverywhere and agentKindBadge default to false",
+    actual: ok ? "holds" : "a demo screen is back, or the hidden flags drifted (" + hidden + ")",
+  };
+});
+
 claim("6.19", "websiteTile defaults to true and setAll does not clear it", () => {
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const setAllStart = features.indexOf("private fun setAll");
@@ -1490,7 +1508,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = read("AGENTS.md");
   const ok = features.includes("var websiteTile: Boolean = true")
-    && body.includes("agentMailApiSites = shown")
+    && body.includes("mentionPickerEverywhere = shown")
     && !body.includes("websiteTile")
     && sheets.includes("DuaFeatures.websiteTile")
     && agents.includes("`DuaFeatures.websiteTile` defaults to `true`")

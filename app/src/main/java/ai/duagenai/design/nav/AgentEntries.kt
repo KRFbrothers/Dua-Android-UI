@@ -24,9 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 internal fun EntryProviderScope<NavKey>.agentEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
-    agentTeamDefaultTitle: String,
     enabledSkillsState: MutableState<String>,
-    mcpEnabledState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,

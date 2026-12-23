@@ -5,80 +5,18 @@ import androidx.annotation.VisibleForTesting
 /* ============================================================================
  *  Dua Gen AI — parts of the app hidden for now (owner decision, 14 Dec 2026)
  *
- *  The keep/cut/add review ("Dua Gen AI: kya hatayein, kya rakhein, kya
- *  jodein") found screens that only show a demo, a "coming soon" note or
- *  numbers that are not real. The owner chose to HIDE them, not delete them:
- *  every flag below only removes the way IN (a Sidebar row, a tile, a button,
- *  a Settings row). The screens, their nav entries and the backend stay, so a
- *  part comes back by flipping its flag to `true`. The Code screen, the Sidebar
- *  "Soon" rows and the demo Spreadsheet / Music / 3D model tiles were deleted
- *  instead (owner, 19 Dec 2026, Dua-Duet audit group A), so they have no flag.
+ *  A flag only removes the way IN, so a part comes back by flipping its flag to
+ *  `true`. The demo-only screens (agent Mail, API, Live Sites, Connect App and
+ *  New Group; Settings Connectors, Channels, Language and Storage) and the other
+ *  demo parts were deleted instead (owner, 23 Dec 2026), so they have no flag.
  *
  *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
  *  and [agentTeamsTab], which are on. Unit tests that still exercise a hidden
- *  screen call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
+ *  part call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
-    /** Agent workspace Mail, API and Live Sites (coming soon or empty), and Settings "Agent API". */
-    var agentMailApiSites: Boolean = false
-        private set
-
-    /** Connectors kept only on the phone: Settings Connectors, agent "Connect app" and workspace Channels. */
-    var demoConnectors: Boolean = false
-        private set
-
-    /** Settings "Channels for Dua AI" (switches with nothing behind them). */
-    var channels: Boolean = false
-        private set
-
-    /** Settings Storage (fixed 3.2 GB / 15 GB numbers). */
-    var storage: Boolean = false
-        private set
-
-    /** Settings Language, Show Link Previews and Message folding (they change nothing). */
-    var noEffectSettings: Boolean = false
-        private set
-
-    /** Me: following, followers and likes counts, and the Posts / Favorites / Likes tabs (always 0 and empty). */
-    var socialProfile: Boolean = false
-        private set
-
-    /** The Profile plan pill and Demo badge; no plan is available from the backend. */
-    var profilePlanPill: Boolean = false
-        private set
-
-    /** The sandbox-runtimes section, whose version and capacity claims are not verified. */
-    var runtimeSandbox: Boolean = false
-        private set
-
-    /** Native Engine Tools switches; their state is not sent to the server. */
-    var engineToolSwitches: Boolean = false
-        private set
-
-    /** The local-only MCP Servers section and its add flow in Skill Configuration. */
-    var skillConfigMcp: Boolean = false
-        private set
-
-    /** The on/off switch in the chat MCP sheet (it never reaches the server). The tool list stays. */
-    var mcpToggle: Boolean = false
-        private set
-
     /** @mention suggestions in agent and team chats; the Dua AI picker remains available. */
     var mentionPickerEverywhere: Boolean = false
-        private set
-
-    /**
-     * The Connectors row on the agent profile. Hidden: it showed a fixed "2 apps connected" and
-     * GitHub/Agent switches that changed nothing.
-     */
-    var agentConnectorsRow: Boolean = false
-        private set
-
-    /**
-     * The "New Group" entry point (the agent profile action). Hidden: the screen
-     * it opens lists a fixed set of agents, not the owner's real ones.
-     */
-    var createGroup: Boolean = false
         private set
 
     /**
@@ -146,20 +84,7 @@ object DuaFeatures {
     }
 
     private fun setAll(shown: Boolean) {
-        agentMailApiSites = shown
-        demoConnectors = shown
-        channels = shown
-        storage = shown
-        noEffectSettings = shown
-        socialProfile = shown
-        profilePlanPill = shown
-        runtimeSandbox = shown
-        engineToolSwitches = shown
-        skillConfigMcp = shown
-        mcpToggle = shown
         mentionPickerEverywhere = shown
-        agentConnectorsRow = shown
-        createGroup = shown
         agentTeamsTab = shown
         agentKindBadge = shown
     }

@@ -19,19 +19,12 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
     accountDataSource: RemoteAccountDataSource? = null,
-    connectorSummary: String = "2/5",
-    languageLabel: String = "English",
     onOpenProfile: () -> Unit = {},
     onOpenLogin: (() -> Unit)? = null,
     onBack: () -> Unit = {},
-    onOpenConnectors: () -> Unit = {},
     onOpenRuntimes: () -> Unit = {},
     onOpenSkills: () -> Unit = {},
-    onOpenLanguage: () -> Unit = {},
-    onOpenChannels: () -> Unit = {},
-    onOpenAgentApi: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
-    onOpenStorage: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,22 +35,14 @@ fun SettingsRoute(
         photoVersion = uiState.profilePhotoVersion,
         displayName = uiState.profileName,
         accountDataSource = accountDataSource ?: RemoteAccountDataSource(),
-        connectorSummary = connectorSummary,
-        languageLabel = languageLabel,
         themeModeLabel = uiState.themeModeLabel,
-        storageLabel = uiState.storageLabel,
         notificationsLabel = uiState.notificationsLabel,
         onOpenProfile = onOpenProfile,
         onOpenLogin = onOpenLogin,
         onBack = onBack,
-        onOpenConnectors = onOpenConnectors,
         onOpenRuntimes = onOpenRuntimes,
         onOpenSkills = onOpenSkills,
-        onOpenLanguage = onOpenLanguage,
-        onOpenChannels = onOpenChannels,
-        onOpenAgentApi = onOpenAgentApi,
         onOpenAppearance = onOpenAppearance,
-        onOpenStorage = onOpenStorage,
         onOpenNotifications = onOpenNotifications,
         onPerformSignOut = { viewModel.signOut() },
         onReplayOnboarding = viewModel::replayOnboarding,
@@ -95,22 +80,6 @@ fun NotificationsRoute(
         modifier = modifier,
         enabled = uiState.notifications,
         onToggle = viewModel::setNotification,
-        onBack = onBack,
-    )
-}
-
-@Composable
-fun StorageRoute(
-    viewModel: SettingsViewModel,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    StorageScreen(
-        modifier = modifier,
-        usedGb = uiState.storageUsedGb,
-        totalGb = uiState.storageTotalGb,
-        onClearCache = viewModel::clearCache,
         onBack = onBack,
     )
 }

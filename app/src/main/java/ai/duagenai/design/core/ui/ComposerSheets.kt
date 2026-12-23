@@ -63,7 +63,6 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -740,9 +739,8 @@ fun ComposerSkillsSheet(
 }
 
 /**
- * The MCP sheet: the master "MCP Tools" switch, then read-only status chips for
- * the configured external servers ([ADK_MCP_SERVERS]) and the built-in tools.
- * The chips dim when MCP is off — they are status, not controls.
+ * The MCP sheet: read-only status chips for the configured external servers
+ * ([ADK_MCP_SERVERS]) and the built-in tools. They are status, not controls.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -751,8 +749,6 @@ fun ComposerMcpSheet(
     connectors: List<String> = ADK_MCP_SERVERS,
     /** Shown in place of the server chips when [connectors] is empty. */
     emptyNote: String = stringResource(R.string.mcp_none_configured),
-    mcpEnabled: Boolean,
-    onToggleMcp: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -765,19 +761,8 @@ fun ComposerMcpSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = title) {
-            // The switch changes nothing on the server yet, so it is hidden for now and the
-            // chips show at full strength (DuaFeatures.mcpToggle, owner decision 14 Dec 2026).
-            val showToggle = DuaFeatures.mcpToggle
-            if (showToggle) {
-                DuaSwitchRow(
-                    title = "MCP Tools",
-                    checked = mcpEnabled,
-                    onCheckedChange = onToggleMcp,
-                    contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.sm),
-                )
-            }
             SheetSectionLabel("Server & MCP Capabilities")
-            Column(Modifier.alpha(if (mcpEnabled || !showToggle) 1f else 0.45f)) {
+            Column {
                 Text(
                     text = stringResource(R.string.mcp_servers_label),
                     style = DuaGenAITextStyles.meta,

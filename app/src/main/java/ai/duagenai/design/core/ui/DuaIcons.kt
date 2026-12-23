@@ -52,15 +52,4 @@ object DuaIcons {
     @DrawableRes val topicMusic: Int = R.drawable.ic_dua_topic_music
     @DrawableRes val topicPalette: Int = R.drawable.ic_dua_topic_palette
     @DrawableRes val topicPlane: Int = R.drawable.ic_dua_topic_plane
-
-    // --- Connector Logos (9; preserve brand colors with Color.Unspecified; tint Linear/Notion in dark mode) ---
-    @DrawableRes val connectorChrome: Int = R.drawable.ic_dua_connector_chrome
-    @DrawableRes val connectorGmail: Int = R.drawable.ic_dua_connector_gmail
-    @DrawableRes val connectorGoogleCalendar: Int = R.drawable.ic_dua_connector_google_calendar
-    @DrawableRes val connectorGoogleDrive: Int = R.drawable.ic_dua_connector_google_drive
-    @DrawableRes val connectorLinear: Int = R.drawable.ic_dua_connector_linear
-    @DrawableRes val connectorSalesforce: Int = R.drawable.ic_dua_connector_salesforce
-    @DrawableRes val connectorNotion: Int = R.drawable.ic_dua_connector_notion
-    @DrawableRes val connectorOutlook: Int = R.drawable.ic_dua_connector_outlook
-    @DrawableRes val connectorSlack: Int = R.drawable.ic_dua_connector_slack
 }

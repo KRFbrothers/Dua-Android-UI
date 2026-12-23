@@ -1,9 +1,7 @@
 package ai.duagenai.design.feature.me.ui
 
 import ai.duagenai.design.core.common.artifactTime
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
@@ -40,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +48,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,21 +64,13 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.PathEffect
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DUA_AI_PINNED_SUBTITLE
-import ai.duagenai.design.core.ui.FilterTabs
 import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 
 internal data class ProfileListRow(
@@ -265,8 +253,7 @@ internal fun ProfileListScreen(
 
 /**
  * Me: the signed-in user's public profile (Dua Warm MeScreen). It opens on top
- * of another screen, so it has a Back button ([onBack]) and no dock. Followers, likes and posts have no backend
- * source yet, so the counts read 0 and the tabs show their empty card.
+ * of another screen, so it has a Back button ([onBack]) and no dock.
  */
 @Composable
 internal fun PublicProfileScreen(
@@ -285,17 +272,6 @@ internal fun PublicProfileScreen(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val tabs = listOf(
-        stringResource(R.string.public_profile_tab_posts),
-        stringResource(R.string.public_profile_tab_favorites),
-        stringResource(R.string.public_profile_tab_likes),
-    )
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val empty = when (tab) {
-        1 -> stringResource(R.string.public_profile_empty_favorites)
-        2 -> stringResource(R.string.public_profile_empty_likes)
-        else -> stringResource(R.string.public_profile_empty_posts)
-    }
     val profileHandle = displayName.ifBlank { username.ifBlank { stringResource(R.string.app_name) } }
     val shareTitle = stringResource(R.string.public_profile_share)
     val editCd = stringResource(R.string.public_profile_edit_cd)
@@ -420,24 +396,6 @@ internal fun PublicProfileScreen(
                     )
                 }
             }
-            // Follower counts and post tabs are a demo with no real data, hidden for now
-            // (DuaFeatures.socialProfile, owner decision 14 Dec 2026).
-            if (DuaFeatures.socialProfile) {
-                Spacer(Modifier.height(spacing.lg))
-                Row(Modifier.fillMaxWidth().padding(horizontal = spacing.lg)) {
-                    PublicStat("0", stringResource(R.string.public_profile_following), Modifier.weight(1f))
-                    PublicStat("0", stringResource(R.string.public_profile_followers), Modifier.weight(1f))
-                    PublicStat("0", stringResource(R.string.public_profile_likes_saves), Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(spacing.smd))
-                FilterTabs(labels = tabs, selectedIndex = tab, onSelect = { tab = it }, fillWidth = true)
-                DuaDivider()
-                PublicEmptyCard(
-                    text = empty,
-                    modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.lg + spacing.smd),
-                )
-                DuaDivider(modifier = Modifier.padding(horizontal = spacing.lg))
-            }
             Text(
                 text = stringResource(R.string.public_profile_agents_heading),
                 modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd),
@@ -459,60 +417,6 @@ internal fun PublicProfileScreen(
         }
     }
 }
-
-@Composable
-private fun PublicStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = label,
-            style = DuaGenAITextStyles.snippet,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-    }
-}
-
-/**
- * The profile tab's empty state: a 24dp rounded surface card
- * with a dashed outlineVariant edge.
- */
-@Composable
-private fun PublicEmptyCard(text: String, modifier: Modifier = Modifier) {
-    val sizes = LocalDuaGenAISizes.current
-    val shape = TeamilyShapes.sheet
-    val edge = MaterialTheme.colorScheme.outlineVariant
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(PublicEmptyCardHeight)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .drawBehind {
-                val stroke = sizes.strokeThin.toPx()
-                val radius = shape.topStart.toPx(size, this)
-                drawRoundRect(
-                    color = edge,
-                    topLeft = Offset(stroke / 2, stroke / 2),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius(radius, radius),
-                    style = Stroke(
-                        width = stroke,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
-                    ),
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = text, style = DuaGenAITextStyles.snippet, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-private val PublicEmptyCardHeight = 200.dp
 
 @Composable
 private fun PublicAgentRow(name: String) {

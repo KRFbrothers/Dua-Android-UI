@@ -47,7 +47,6 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
     enabledSkillsState: MutableState<String>,
-    mcpEnabledState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
@@ -68,7 +67,6 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val enabledSkills = remoteSkills?.filter { it.enabled }?.map { it.id }
             ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
-        val mcpEnabled = mcpEnabledState.value == "1"
         // A channel chat (`dua-<conversation id>` of one of the owner's channels): the name pill opens Channel info.
         val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
         val channel = chatChannels.firstOrNull { "dua-${it.id}" == chatId }
@@ -114,8 +112,6 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                     enabledSkillsState.value = next.joinToString(",")
                 }
             },
-            mcpEnabled = mcpEnabled,
-            onToggleMcp = { mcpEnabledState.value = if (it) "1" else "0" },
             dynamicSkills = remoteSkills,
             transcriptStore = transcriptStore,
             onOpenAgentProfile = when {

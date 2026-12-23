@@ -4,7 +4,6 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.auth.GoogleSignIn
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
@@ -29,7 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings, Profile, Appearance, Notifications and Storage business logic.
+ * Settings, Profile, Appearance and Notifications business logic.
  *
  * [bind] attaches the current [SettingsRepository] and account source so a
  * test override or a Preview-built store is what this ViewModel talks to, not
@@ -95,8 +94,6 @@ class SettingsViewModel(
         collectJob?.cancel()
         collectJob = viewModelScope.launch {
             launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
-            launch { store.storageUsedGb.collect { v -> _uiState.update { it.copy(storageUsedGb = v) } } }
-            launch { store.storageTotalGb.collect { v -> _uiState.update { it.copy(storageTotalGb = v) } } }
             launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
             launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
             launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
@@ -139,8 +136,6 @@ class SettingsViewModel(
 
     fun setNotification(setting: NotificationSetting, enabled: Boolean) =
         launchWrite { it.setNotification(setting, enabled) }
-
-    fun clearCache() = launchWrite { it.setStorageUsedGb(SettingsStore.CLEARED_STORAGE_USED_GB) }
 
     fun setProfileName(value: String, nameSyncFailedMessage: String) {
         viewModelScope.launch {
@@ -270,7 +265,6 @@ class SettingsViewModel(
     }
 
     fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
-
 
     fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
 

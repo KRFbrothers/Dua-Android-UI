@@ -40,8 +40,6 @@ import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
 import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
 import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.feature.settings.ui.DEFAULT_CHANNEL_STATE
-import ai.duagenai.design.feature.settings.ui.DEFAULT_CONNECTOR_STATE
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
@@ -146,7 +144,6 @@ fun DuaGenAINavHost(
         accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
     }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
-    val agentTeamDefaultTitle = stringResource(R.string.agent_team_default_title)
 
     val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
     val artifactsRepository = remember(sessionToken, signedOutArtifacts, container) {
@@ -288,11 +285,6 @@ fun DuaGenAINavHost(
         if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
     }
     val enabledSkillsState = rememberPersistedString("enabled_skills", "")
-    val mcpEnabledState = rememberPersistedString("mcp_enabled", "1")
-    val connectorState = rememberPersistedString("connector_state", DEFAULT_CONNECTOR_STATE)
-    val recentConnectorsState = rememberPersistedString("recent_connectors", "")
-    val channelState = rememberPersistedString("channel_state", DEFAULT_CHANNEL_STATE)
-    val languageIdState = rememberPersistedString("language_id", "en")
 
     // Dua and Chats share the Home route; the mode tells them apart, so the dock
     // and the Dua top bar set it before they navigate.
@@ -326,9 +318,8 @@ fun DuaGenAINavHost(
     val reduceMotion = rememberReduceMotion()
 
     DuaGenAITheme(darkTheme = isDark) {
-        val layoutDirection = if (languageIdState.value == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(
-            LocalLayoutDirection provides layoutDirection,
+            LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalProfileLook provides settingsState.profileLook,
         ) {
             SidebarHost(
@@ -505,9 +496,7 @@ fun DuaGenAINavHost(
                             agentEntries(
                                 navigator = navigator,
                                 scope = scope,
-                                agentTeamDefaultTitle = agentTeamDefaultTitle,
                                 enabledSkillsState = enabledSkillsState,
-                                mcpEnabledState = mcpEnabledState,
                                 transcriptStore = transcriptStore,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
@@ -521,7 +510,6 @@ fun DuaGenAINavHost(
                                 navigator = navigator,
                                 scope = scope,
                                 enabledSkillsState = enabledSkillsState,
-                                mcpEnabledState = mcpEnabledState,
                                 transcriptStore = transcriptStore,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
@@ -538,7 +526,6 @@ fun DuaGenAINavHost(
                             agentProfileEntries(
                                 navigator = navigator,
                                 scope = scope,
-                                agentTeamDefaultTitle = agentTeamDefaultTitle,
                                 transcriptStore = transcriptStore,
                                 homeViewModel = homeViewModel,
                                 agentsViewModel = agentsViewModel,
@@ -562,8 +549,6 @@ fun DuaGenAINavHost(
                                 settingsViewModel = settingsViewModel,
                                 accountDataSource = accountDataSource,
                                 nameSyncFailedText = nameSyncFailedText,
-                                connectorState = connectorState,
-                                languageIdState = languageIdState,
                             )
                             loginEntries(
                                 navigator = navigator,
@@ -573,10 +558,6 @@ fun DuaGenAINavHost(
                                 agentsViewModel = agentsViewModel,
                                 settingsViewModel = settingsViewModel,
                                 skillsRepository = skillsRepository,
-                                connectorState = connectorState,
-                                recentConnectorsState = recentConnectorsState,
-                                channelState = channelState,
-                                languageIdState = languageIdState,
                                 enabledSkillsState = enabledSkillsState,
                             )
                             profileListEntries(

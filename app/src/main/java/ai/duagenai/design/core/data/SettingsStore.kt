@@ -12,7 +12,6 @@ import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -30,7 +29,7 @@ import java.io.InputStream
 /* ============================================================================
  *  Dua Gen AI — Profile settings persistence
  *
- *  The three Profile rows (Appearance / Storage / Notifications) each need a
+ *  The Appearance and Notifications rows each need a
  *  value that survives a restart, so they live in DataStore (Preferences) —
  *  the SAME store and the SAME pattern `CubeStore` already uses. One file, a
  *  handful of keys, no migration, no new library.
@@ -64,8 +63,6 @@ private val Context.settingsDataStore: DataStore<Preferences> by
  */
 interface SettingsRepository {
     val themeMode: Flow<ThemeMode>
-    val storageUsedGb: Flow<Double>
-    val storageTotalGb: Flow<Double>
     val notifications: Flow<Map<NotificationSetting, Boolean>>
     val profilePhotoPath: Flow<String?>
 
@@ -91,7 +88,6 @@ interface SettingsRepository {
     val postedNotificationIds: Flow<Set<String>>
         get() = emptyFlow()
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setStorageUsedGb(value: Double)
     suspend fun setNotification(setting: NotificationSetting, enabled: Boolean)
     suspend fun setProfileName(value: String)
     suspend fun setProfileAbout(value: String)
@@ -123,8 +119,6 @@ interface SettingsRepository {
 class SettingsStore(private val context: Context) : SettingsRepository {
 
     private val themeKey = stringPreferencesKey("theme_mode")
-    private val storageUsedKey = doublePreferencesKey("storage_used_gb")
-    private val storageTotalKey = doublePreferencesKey("storage_total_gb")
     private val photoPathKey = stringPreferencesKey("profile_photo_path")
     private val nameKey = stringPreferencesKey("profile_name")
     private val aboutKey = stringPreferencesKey("profile_about")
@@ -181,16 +175,6 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         ThemeMode.values().firstOrNull { it.name == raw } ?: ThemeMode.System
     }
 
-    /** Used storage in GB. Defaults to the demo value the kit ships with. */
-    override val storageUsedGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
-        prefs[storageUsedKey] ?: DEFAULT_STORAGE_USED_GB
-    }
-
-    /** Total storage in GB. */
-    override val storageTotalGb: Flow<Double> = context.settingsDataStore.data.map { prefs ->
-        prefs[storageTotalKey] ?: DEFAULT_STORAGE_TOTAL_GB
-    }
-
     /**
      * The notification switches, as a map keyed by [NotificationSetting].
      *
@@ -208,11 +192,6 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     /** Persists the theme mode. */
     override suspend fun setThemeMode(mode: ThemeMode) {
         context.settingsDataStore.edit { prefs -> prefs[themeKey] = mode.name }
-    }
-
-    /** Persists the used-storage value (called after "Clear cache"). */
-    override suspend fun setStorageUsedGb(value: Double) {
-        context.settingsDataStore.edit { prefs -> prefs[storageUsedKey] = value }
     }
 
     /** Persists one notification switch. */
@@ -517,13 +496,6 @@ class SettingsStore(private val context: Context) : SettingsRepository {
                 (bitmap.height * ratio).toInt().coerceAtLeast(1),
             )
         }
-
-        /** The demo values the kit ships with, so the first frame matches. */
-        const val DEFAULT_STORAGE_USED_GB = 3.2
-        const val DEFAULT_STORAGE_TOTAL_GB = 15.0
-
-        /** What "Clear cache" leaves behind — the demo's post-clear value. */
-        const val CLEARED_STORAGE_USED_GB = 0.4
 
         private const val MAX_POSTED_NOTIFICATION_IDS = 500
     }

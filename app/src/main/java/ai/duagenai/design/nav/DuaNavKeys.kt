@@ -19,9 +19,6 @@ object WorkspaceTabs {
     const val HUB = "hub"
     const val OVERVIEW = "overview"
     const val ARTIFACTS = "artifacts"
-    const val API = "api"
-    const val LIVE_SITES = "live_sites"
-    const val MAIL = "mail"
 }
 
 /** List kinds for [DuaNavKey.ProfileList]. */
@@ -34,13 +31,8 @@ object ProfileListKinds {
 /** Sub-page sections for [DuaNavKey.SettingsSection]. */
 object SettingsSections {
     const val APPEARANCE = "appearance"
-    const val STORAGE = "storage"
     const val NOTIFICATIONS = "notifications"
-    const val CONNECTORS = "connectors"
-    const val ADD_CONNECTOR = "add_connector"
     const val RUNTIMES = "runtimes"
-    const val LANGUAGE = "language"
-    const val CHANNELS = "channels"
     const val SKILLS = "skills"
 }
 
@@ -111,19 +103,7 @@ sealed interface DuaNavKey : NavKey {
     ) : DuaNavKey
 
     @Serializable
-    data class AgentConnectApp(
-        val agentId: String = AGENT_CHAT_ID,
-        val name: String = DUA_AI_TITLE,
-    ) : DuaNavKey
-
-    @Serializable
     data class AgentSettings(
-        val agentId: String = AGENT_CHAT_ID,
-        val name: String = DUA_AI_TITLE,
-    ) : DuaNavKey
-
-    @Serializable
-    data class AgentNewGroup(
         val agentId: String = AGENT_CHAT_ID,
         val name: String = DUA_AI_TITLE,
     ) : DuaNavKey

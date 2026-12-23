@@ -5,7 +5,6 @@ import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
@@ -118,18 +117,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun clearCacheWritesThePostClearValue() = runTest(dispatcher) {
-        val repo = FakeSettingsRepository(used = 3.2)
-        val vm = SettingsViewModel(initialSettings = repo)
-        advanceUntilIdle()
-        assertEquals("3.2 GB of 15 GB", vm.uiState.value.storageLabel)
-        vm.clearCache()
-        advanceUntilIdle()
-        assertEquals(SettingsStore.CLEARED_STORAGE_USED_GB, vm.uiState.value.storageUsedGb, 0.0)
-        assertEquals("0.4 GB of 15 GB", vm.uiState.value.storageLabel)
-    }
-
-    @Test
     fun profileFieldsHydrateFromRemoteAndSyncOnEdit() = runTest(dispatcher) {
         ApiConfig.overrideBaseUrl = "https://api.example"
         val requests = mutableListOf<Triple<String, String, String?>>()
@@ -184,17 +171,12 @@ class SettingsViewModelTest {
     }
 }
 
-private class FakeSettingsRepository(
-    used: Double = SettingsStore.DEFAULT_STORAGE_USED_GB,
-    total: Double = SettingsStore.DEFAULT_STORAGE_TOTAL_GB,
-) : SettingsRepository {
+private class FakeSettingsRepository : SettingsRepository {
     var failNextWrite: Throwable? = null
     var failPhoto: Throwable? = null
     val writes = AtomicInteger(0)
 
     override val themeMode = MutableStateFlow(ThemeMode.System)
-    override val storageUsedGb = MutableStateFlow(used)
-    override val storageTotalGb = MutableStateFlow(total)
     override val notifications = MutableStateFlow(defaultNotificationState)
     override val profilePhotoPath = MutableStateFlow<String?>(null)
     override val profilePhotoVersion = MutableStateFlow(0L)
@@ -219,10 +201,6 @@ private class FakeSettingsRepository(
     override suspend fun setThemeMode(mode: ThemeMode) {
         throwIfNeeded()
         themeMode.value = mode
-    }
-    override suspend fun setStorageUsedGb(value: Double) {
-        throwIfNeeded()
-        storageUsedGb.value = value
     }
     override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
         throwIfNeeded()

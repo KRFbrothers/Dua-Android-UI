@@ -116,8 +116,6 @@
     <string name="agent_delete_confirm">Delete</string>
     <!-- Profile / Settings photo + labels moved out of code -->
     <string name="profile_avatar_cd">Your avatar</string>
-    <string name="profile_plan_pro">DUA GEN AI PRO</string>
-    <string name="profile_plan_free">DUA GEN AI FREE</string>
     <string name="profile_stat_chats">CHATS</string>
     <string name="profile_stat_agents">AGENTS</string>
     <string name="profile_stat_artifacts">CANVASES</string>
@@ -131,7 +129,6 @@
     <string name="agent_open_profile">Open %1$s profile</string>
     <string name="agent_action_workspace">Open agent workspace</string>
     <string name="agent_action_full_profile">View full profile</string>
-    <string name="agent_action_new_group">Create New Group</string>
     <string name="agent_action_more">More</string>
     <string name="agent_overview_description">%1$s — your AI agent</string>
     <string name="agent_share_failed">Couldn\'t open share</string>
@@ -440,19 +437,6 @@
     </plurals>
     <string name="capability_engine_body">Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua Gen AI.</string>
     <string name="capability_active">Active</string>
-    <plurals name="mcp_tool_count">
-        <item quantity="one">%1$d tool</item>
-        <item quantity="other">%1$d tools</item>
-    </plurals>
-    <string name="mcp_server_command">%1$s • %2$s</string>
-    <string name="mcp_add_server">Add MCP server</string>
-    <string name="mcp_none_configured_hint">No MCP servers are set up. Add one below.</string>
-    <string name="mcp_discover_tools">Discover tools</string>
-    <string name="mcp_probing">Asking for tools…</string>
-    <string name="mcp_probe_unsupported">The app cannot check a stdio server, because this device does not run child processes.</string>
-    <string name="mcp_tools_none">The server did not list any tools.</string>
-    <string name="connectors_none_connected">No apps connected yet.</string>
-    <string name="channels_none_connected">No channels are on yet.</string>
     <string name="create_how_it_works">HOW IT WORKS</string>
     <string name="create_step">%1$d. %2$s</string>
     <string name="create_document_sign_in">Sign in first to save the document.</string>
@@ -460,11 +444,6 @@
     <string name="appearance_title">Appearance</string>
     <string name="appearance_system_hint">System default follows your device\'s light / dark setting.</string>
     <string name="notifications_title">Notifications</string>
-    <string name="storage_title">Storage</string>
-    <string name="storage_used_label">USED</string>
-    <string name="storage_used_of_total">%1$s of %2$s</string>
-    <string name="storage_percent_used">%1$d%% used</string>
-    <string name="storage_clear_cache_body">Clearing the cache removes temporary files. Your chats, memories and canvases are not affected.</string>
     <string name="home_tap_to_open">Tap to open chat</string>
     <string name="home_last_message_failed">Last message failed. Tap to retry.</string>
     <string name="home_section_expanded">Expanded</string>
@@ -474,10 +453,7 @@
     <string name="runtimes_title">Runtimes</string>
     <string name="runtimes_settings_subtitle">Backend status</string>
     <string name="runtimes_intro">Checks the live status of the backend services Dua uses.</string>
-    <string name="runtimes_sandbox_note">Each run gets 1 CPU, 2 GB RAM and 4 GB disk, for up to 90 minutes.</string>
-    <string name="runtimes_sandbox_versions_note">These versions belong to the sandbox image. The app cannot look inside it, so no status is shown next to them.</string>
     <string name="runtimes_backends_label">Backends</string>
-    <string name="runtimes_sandbox_label">Sandbox runtimes</string>
     <string name="runtimes_backends_note">The app calls these two services directly. Each status is the answer the service itself gave.</string>
     <string name="runtimes_checking">Checking…</string>
     <string name="runtimes_ready">Ready</string>
@@ -489,12 +465,6 @@
     <string name="runtimes_api_subtitle">Chats, agents, canvases, memory</string>
     <string name="runtimes_engine_title">Python engine</string>
     <string name="runtimes_engine_subtitle">Dua Gen AI agent chat</string>
-    <string name="runtimes_python_title">Python</string>
-    <string name="runtimes_python_subtitle">Scripts, data processing, ML</string>
-    <string name="runtimes_node_title">Node.js</string>
-    <string name="runtimes_node_subtitle">Builds, tooling, web apps</string>
-    <string name="runtimes_chromium_title">Chromium</string>
-    <string name="runtimes_chromium_subtitle">Browser automation, screenshots</string>
     <!-- Token Login & EncryptedSharedPreferences UI -->
     <string name="login_screen_title">Sign in</string>
     <string name="login_screen_heading">Sign in to Dua</string>
@@ -545,24 +515,9 @@
     <string name="memory_action_close">Close</string>
     <string name="memory_copied_toast">Copied</string>
     <!-- Public profile, Skill config & CreateKind -->
-    <string name="public_profile_following">Following</string>
-    <string name="public_profile_followers">Followers</string>
-    <string name="public_profile_likes_saves">Likes &amp; Saves</string>
     <string name="public_profile_edit_cd">Edit your profile</string>
     <string name="public_profile_agents_heading">Agents</string>
     <string name="public_profile_share">Share</string>
-    <string name="public_profile_tab_posts">Posts</string>
-    <string name="public_profile_tab_favorites">Favorites</string>
-    <string name="public_profile_tab_likes">Likes</string>
-    <string name="public_profile_empty_posts">No posts yet.</string>
-    <string name="public_profile_empty_favorites">No favorites yet.</string>
-    <string name="public_profile_empty_likes">No likes yet.</string>
-    <string name="mcp_configured_note">Configured tools &amp; MCP servers are automatically exposed to Dua Gen AI in Agent Engine mode.</string>
-    <string name="mcp_dialog_title">Add MCP Server</string>
-    <string name="mcp_dialog_name_label">Server Name</string>
-    <string name="mcp_dialog_command_label">Command / URL</string>
-    <string name="mcp_dialog_command_placeholder">e.g. npx -y @modelcontextprotocol/server-postgres</string>
-    <string name="mcp_dialog_confirm">Add Server</string>
     <string name="create_document_banao">Create</string>
     <string name="create_document_writing">Writing…</string>
     <string name="create_document_save_hint">Tap Create to make it and save it in Canvases.</string>
@@ -579,15 +534,11 @@
     <!-- Dua AI Agent Screens -->
 
     <string name="agent_voice_call">Voice call</string>
-    <string name="agent_channels">Channels</string>
-    <string name="agent_channels_zero_connected">0 connected</string>
     <string name="agent_skills">Skills</string>
     <plurals name="agent_skills_active">
         <item quantity="one">%1$d active skill</item>
         <item quantity="other">%1$d active skills</item>
     </plurals>
-    <string name="agent_calendar_day_mark">31</string>
-    <string name="agent_team_default_title">Agent Team</string>
     <string name="agent_skills_empty_title">No skills yet</string>
     <string name="agent_skills_empty_body">Add a skill to teach this agent something new.</string>
     <string name="agent_add_skill">+  Add Skill</string>
@@ -613,16 +564,7 @@
     <string name="agent_trigger_run_cd">Run %1$s</string>
     <string name="agent_trigger_run_success">Trigger started.</string>
     <string name="agent_trigger_run_failed">Could not run trigger. Try again.</string>
-    <string name="agent_connectors">Connectors</string>
-    <string name="agent_connectors_connected">2 apps connected</string>
-    <string name="agent_connect_app_button">+  Connect App</string>
-    <string name="agent_add_mcp_server_button">+  Add MCP server</string>
-    <string name="agent_connect_app_title">Connect App</string>
-    <string name="agent_connect_app_search">Search apps…</string>
-    <string name="agent_connect_action">Connect</string>
-    <string name="agent_manage_in_settings">Manage in Settings</string>
     <string name="agent_workspace_title">Agent workspace</string>
-    <string name="agent_workspace_tab_api">API</string>
     <string name="agent_workspace_home_link">Agent home</string>
     <string name="agent_workspace_manage">MANAGE</string>
     <string name="agent_workspace_chat">CHAT</string>
@@ -649,41 +591,6 @@
         <item quantity="one">%1$d canvas by %2$s</item>
         <item quantity="other">%1$d canvases by %2$s</item>
     </plurals>
-    <string name="agent_api_title">Agent API</string>
-    <string name="agent_api_subtitle">How websites, programs and other agents reach %1$s, and what happened there</string>
-    <string name="agent_api_status_on">On</string>
-    <string name="agent_api_status_off">Off</string>
-    <string name="agent_api_tab_setup">Setup</string>
-    <string name="agent_api_tab_conversations">Conversations</string>
-    <string name="agent_api_tab_call_log">Call log</string>
-    <string name="agent_api_tab_keys">Keys</string>
-    <string name="agent_api_tab_site_access">Site access</string>
-    <string name="agent_api_section_website_title">On a website</string>
-    <string name="agent_api_section_website_subtitle">A chat bubble on your own site, answered by %1$s.</string>
-    <string name="agent_api_card_widget_title">Website Widget</string>
-    <string name="agent_api_card_widget_body">Embed a chat bubble on any website</string>
-    <string name="agent_api_section_programs_title">From programs and other agents</string>
-    <string name="agent_api_section_programs_subtitle">Your backend over REST or the OpenAI SDK, and AI clients such as Claude Code over MCP.</string>
-    <string name="agent_api_card_rest_title">RESTful API for servers</string>
-    <string name="agent_api_card_rest_body">Call %1$s over HTTPS from your own backend.</string>
-    <string name="agent_api_card_mcp_title">API for other Agents</string>
-    <string name="agent_api_card_mcp_body">Let Codex, Claude Code and other Agents discover and call %1$s over MCP.</string>
-    <string name="agent_live_sites_title">Live Sites</string>
-    <string name="agent_live_sites_subtitle">Built, connected, and operated by %1$s\'s Agent Team</string>
-    <string name="agent_live_sites_empty_title">No live sites yet</string>
-    <string name="agent_live_sites_empty_body">Sites %1$s builds and publishes appear here, each with its Web admin one click away.</string>
-    <string name="agent_mail_title">Mail</string>
-    <string name="agent_mail_coming_soon">Coming soon</string>
-    <string name="agent_mail_subtitle">Agent email, drafts, and replies</string>
-    <string name="agent_mail_mobile_note">This section is coming soon on mobile.</string>
-    <string name="agent_new_group_title">New Group</string>
-    <string name="agent_new_group_create">Create</string>
-    <string name="agent_new_group_custom">Custom Group</string>
-    <string name="agent_new_group_ai_team">AI Agent Team</string>
-    <string name="agent_new_group_name_label">Group Name</string>
-    <string name="agent_new_group_name_hint">Enter group name (Optional)</string>
-    <string name="agent_new_group_selected_one">Selected 1</string>
-    <string name="agent_new_group_tab_agents">Agents</string>
     <string name="action_retry">Retry</string>
     <string name="action_sign_in">Sign in</string>
     <string name="conversations_loading_cd">Loading your chats…</string>
@@ -696,7 +603,6 @@
     <!-- Generic actions -->
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
-    <string name="undo">Undo</string>
     <string name="filter">Filter</string>
     <!-- Home dock tabs and TalkBack labels -->
     <string name="home_tab_dua">Chats</string>
@@ -848,30 +754,6 @@
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
     <string name="create_agent_avatar_cd">Agent avatar</string>
     <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->
-    <string name="connectors_title">App Connectors</string>
-    <string name="connectors_intro">Third-party accounts your agents can use. A connected account lets an agent read and act in that service.</string>
-    <string name="connectors_connected">Connected</string>
-    <string name="connectors_connect">Connect</string>
-    <string name="connectors_add">Add connector</string>
-    <string name="connectors_add_subtitle">Connect a new app</string>
-    <string name="connectors_disconnect_all">Disconnect all</string>
-    <string name="connectors_disconnect_all_title">Disconnect all?</string>
-    <string name="connectors_disconnected_snackbar">All apps disconnected</string>
-    <string name="connectors_device_note">This list stays on this device. No real OAuth takes place.</string>
-    <plurals name="connectors_apps_connected">
-        <item quantity="one">%1$d app connected</item>
-        <item quantity="other">%1$d apps connected</item>
-    </plurals>
-    <plurals name="connectors_disconnect_all_body">
-        <item quantity="one">%1$d app will be removed. You can connect it again later.</item>
-        <item quantity="other">%1$d apps will be removed. You can connect them again later.</item>
-    </plurals>
-    <string name="connectors_add_pick_note">Choose an app to add it to your App Connectors list.</string>
-    <string name="connectors_search_apps">Search apps</string>
-    <string name="connectors_recently_used">Recently used</string>
-    <string name="connectors_suggested_apps">Suggested apps</string>
-    <string name="connectors_all_apps">All apps</string>
-    <string name="connectors_oauth_note">No real OAuth takes place. The app is only added to the list.</string>
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_body">You will be signed out of Dua Gen AI. Your chats, memories and canvases stay safe and will be here when you sign in again.</string>
     <string name="skills_config_title">Tool &amp; Skill Configuration</string>
@@ -891,7 +773,6 @@
     <string name="skills_loading">Loading skills</string>
     <string name="skills_retry_cd">Retry loading skills</string>
     <string name="skills_persona_cd">%1$s persona</string>
-    <string name="skills_tool_cd">%1$s tool</string>
 
     <!-- Strings moved out of screens/ (AGENTS.md 6.14). English text unchanged. -->
     <string name="cd_avatar">%1$s avatar</string>
@@ -913,7 +794,6 @@
     <string name="artifacts_bookmark_sync_failed">Bookmark saved on this phone only.</string>
     <string name="artifacts_share_cd">Share %1$s</string>
     <string name="artifacts_delete_cd">Delete %1$s</string>
-    <string name="flows_reorder_cd">Reorder %1$s</string>
     <string name="create_prompt_cd">%1$s prompt</string>
     <string name="memory_search_placeholder">Search topics</string>
     <string name="memory_filters_cd">Filter memories</string>
@@ -925,12 +805,6 @@
     <string name="memory_card_actions">Next Actions</string>
     <string name="memory_card_actions_sub">What to do next</string>
     <string name="memory_delete_body">\"%1$s\" will be deleted permanently.</string>
-    <string name="language_title">Language</string>
-    <string name="language_note_replies">The app and agent replies will use this language.</string>
-    <string name="language_note_rtl">Choosing Arabic switches the layout to right-to-left. Chats are not translated.</string>
-    <string name="channels_title">Channels for Dua Gen AI</string>
-    <string name="channels_note_intro">The places where messages can reach Dua Gen AI.</string>
-    <string name="channels_note_unverified">A switch only changes the state on this device. No real channel is verified.</string>
     <string name="memory_delete_title">Delete memory?</string>
     <plurals name="memory_card_actions_open">
         <item quantity="one">%1$d open</item>
@@ -949,10 +823,6 @@
     <string name="memory_how_dua_knows">How Dua knows: %1$s</string>
     <string name="memory_open">Open</string>
     <string name="memory_clear_filters">Clear filters</string>
-    <string name="settings_clear_cache">Clear cache</string>
-    <string name="settings_clear_cache_title">Clear cache?</string>
-    <string name="settings_clear_cache_body">This frees up temporary files. Your chats, memories and canvases stay put.</string>
-    <string name="settings_clear">Clear</string>
     <string name="chat_bubble_cd">%1$s bubble</string>
     <string name="chat_typing_cd">Agent is typing</string>
     <!-- Skill Library: Quick Skills sheet, full library, details preview -->

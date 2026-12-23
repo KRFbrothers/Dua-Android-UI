@@ -91,7 +91,7 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 | `app/src/main/java/ai/duagenai/design/feature/agents/` | Agents tab MVVM: `AgentsViewModel`, `AgentsUiState`, `AgentsRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/memory/` | Memory view inside the Space tab, MVVM: `MemoryViewModel`, `MemoryUiState`, `MemoryRoute` |
 | `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Space tab (artifacts) MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/settings/` | Settings/Profile/Appearance/Notifications/Storage MVVM: `SettingsViewModel`, `SettingsUiState`, `SettingsRoute` |
+| `app/src/main/java/ai/duagenai/design/feature/settings/` | Settings/Profile/Appearance/Notifications MVVM: `SettingsViewModel`, `SettingsUiState`, `SettingsRoute` |
 | `app/src/main/res/values/strings.xml` | The one copy source |
 
 ## License

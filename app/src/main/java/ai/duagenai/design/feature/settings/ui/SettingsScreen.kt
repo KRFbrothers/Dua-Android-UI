@@ -8,7 +8,6 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -67,7 +65,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -87,7 +84,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -106,7 +102,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.core.designsystem.DemoBadge
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -160,22 +155,14 @@ fun SettingsScreen(
     photoVersion: Long = 0L,
     displayName: String = "",
     accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
-    connectorSummary: String = "2/5",
-    languageLabel: String = "English",
     themeModeLabel: String = "System default",
-    storageLabel: String = "3.2 GB of 15 GB",
     notificationsLabel: String = "5 of 7 on",
     onOpenProfile: () -> Unit = {},
     onOpenLogin: (() -> Unit)? = null,
     onBack: () -> Unit = {},
-    onOpenConnectors: () -> Unit = {},
     onOpenRuntimes: () -> Unit = {},
     onOpenSkills: () -> Unit = {},
-    onOpenLanguage: () -> Unit = {},
-    onOpenChannels: () -> Unit = {},
-    onOpenAgentApi: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
-    onOpenStorage: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     /**
      * Fired after Profile & Device → Sign out is confirmed and
@@ -416,19 +403,11 @@ fun SettingsScreen(
                         }
 
                         SettingsDirectory(
-                            connectorSummary = connectorSummary,
-                            languageLabel = languageLabel,
                             themeLabel = themeModeLabel,
-                            storageLabel = storageLabel,
                             notificationsLabel = notificationsLabel,
-                            onOpenConnectors = onOpenConnectors,
                             onOpenRuntimes = onOpenRuntimes,
                             onOpenSkills = onOpenSkills,
-                            onOpenLanguage = onOpenLanguage,
-                            onOpenChannels = onOpenChannels,
-                            onOpenAgentApi = onOpenAgentApi,
                             onOpenAppearance = onOpenAppearance,
-                            onOpenStorage = onOpenStorage,
                             onOpenNotifications = onOpenNotifications,
                             signedIn = signedIn,
                             taskCompletionAlerts = taskCompletionAlerts,
@@ -814,144 +793,6 @@ fun NotificationsScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Storage
-// ---------------------------------------------------------------------------
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun StorageScreen(
-    modifier: Modifier = Modifier,
-    usedGb: Double = 3.2,
-    totalGb: Double = 15.0,
-    onClearCache: () -> Unit = {},
-    onBack: () -> Unit = {},
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val colors = DuaGenAITheme.colors
-
-    // Confirmation dialog: rememberSaveable so a rotation or resize keeps it open.
-    var confirming by rememberSaveable { mutableStateOf(false) }
-
-    val fraction = if (totalGb > 0) (usedGb / totalGb).toFloat().coerceIn(0f, 1f) else 0f
-
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            DuaSubScreenTopBar(
-                title = stringResource(R.string.storage_title),
-                onBack = onBack,
-            )
-        },
-    ) { inner ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = spacing.gutter,
-                end = spacing.gutter,
-                top = spacing.sm,
-                bottom = spacing.xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DuaGenAITheme.shapes.card,
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    Column(Modifier.padding(spacing.lg)) {
-                        Text(
-                            text = stringResource(R.string.storage_used_label),
-                            style = DuaGenAITextStyles.eyebrow,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(spacing.xxs))
-                        Text(
-                            text = stringResource(R.string.storage_used_of_total, formatGb(usedGb), formatGb(totalGb)),
-                            style = DuaGenAITextStyles.statNumber,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(spacing.md))
-                        LinearProgressIndicator(
-                            progress = { fraction },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(DuaGenAITheme.shapes.pill),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = colors.brandSoft,
-                        )
-                        Spacer(Modifier.height(spacing.sm))
-                        Text(
-                            text = stringResource(R.string.storage_percent_used, (fraction * 100).toInt()),
-                            style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            item {
-                DuaButton(
-                    variant = DuaButtonVariant.Outline,
-                    onClick = { confirming = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.settings_clear_cache), style = DuaGenAITextStyles.button)
-                }
-            }
-            item {
-                Text(
-                    text = stringResource(R.string.storage_clear_cache_body),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        }
-    }
-
-    if (confirming) {
-        DuaAlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.settings_clear_cache_title)) },
-            text = {
-                Text(stringResource(R.string.settings_clear_cache_body))
-            },
-            confirmButton = {
-                DuaButton(
-                    onClick = {
-                        confirming = false
-                        onClearCache()
-                    },
-                ) {
-                    Text(stringResource(R.string.settings_clear))
-                }
-            },
-            dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirming = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
-}
-
-/** `3.2` -> `"3.2 GB"`, `15.0` -> `"15 GB"` — the same shape the row subtitle uses. */
-private fun formatGb(value: Double): String {
-    val rounded = Math.round(value * 10) / 10.0
-    return if (rounded % 1.0 == 0.0) "${rounded.toInt()} GB" else "$rounded GB"
-}
-
-// ---------------------------------------------------------------------------
 // Profile & shared Settings rows
 // ---------------------------------------------------------------------------
 
@@ -1185,26 +1026,6 @@ fun ProfileScreen(
                         onClick = { editing = "tags" },
                         position = SegmentedItemPosition.Last,
                     )
-                }
-            }
-            if (DuaFeatures.profilePlanPill) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .clip(DuaGenAITheme.shapes.pill)
-                                .background(colors.logoMint)
-                                .padding(horizontal = 10.dp, vertical = 3.dp),
-                        ) {
-                            Text(
-                                text = stringResource(if (signedIn) R.string.profile_plan_pro else R.string.profile_plan_free),
-                                style = DuaGenAITextStyles.eyebrow,
-                                color = colors.onLogoMint,
-                            )
-                        }
-                        Spacer(Modifier.width(spacing.xs))
-                        DemoBadge()
-                    }
                 }
             }
             item {
@@ -1465,11 +1286,3 @@ private fun NotificationsLight() = DuaGenAITheme(darkTheme = false) { Notificati
 @Preview(name = "Notifications — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun NotificationsDark() = DuaGenAITheme(darkTheme = true) { NotificationsScreen() }
-
-@Preview(name = "Storage — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun StorageLight() = DuaGenAITheme(darkTheme = false) { StorageScreen() }
-
-@Preview(name = "Storage — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun StorageDark() = DuaGenAITheme(darkTheme = true) { StorageScreen() }

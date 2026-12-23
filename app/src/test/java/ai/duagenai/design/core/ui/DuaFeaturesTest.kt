@@ -20,20 +20,8 @@ class DuaFeaturesTest {
 
     @Test
     fun everyPartIsHiddenByDefault() {
-        assertFalse(DuaFeatures.agentMailApiSites)
-        assertFalse(DuaFeatures.demoConnectors)
-        assertFalse(DuaFeatures.channels)
-        assertFalse(DuaFeatures.storage)
-        assertFalse(DuaFeatures.noEffectSettings)
-        assertFalse(DuaFeatures.socialProfile)
-        assertFalse(DuaFeatures.profilePlanPill)
-        assertFalse(DuaFeatures.runtimeSandbox)
-        assertFalse(DuaFeatures.engineToolSwitches)
-        assertFalse(DuaFeatures.skillConfigMcp)
-        assertFalse(DuaFeatures.mcpToggle)
         assertFalse(DuaFeatures.mentionPickerEverywhere)
-        assertFalse(DuaFeatures.agentConnectorsRow)
-        assertFalse(DuaFeatures.createGroup)
+        assertFalse(DuaFeatures.agentKindBadge)
         assertTrue(DuaFeatures.websiteTile)
         assertTrue(DuaFeatures.slidesTile)
     }
@@ -78,30 +66,9 @@ class DuaFeaturesTest {
     @Test
     fun showAllForTestsBringsEveryPartBack() {
         DuaFeatures.showAllForTests()
-        assertTrue(DuaFeatures.profilePlanPill)
-        assertTrue(DuaFeatures.runtimeSandbox)
-        assertTrue(DuaFeatures.engineToolSwitches)
-        assertTrue(DuaFeatures.skillConfigMcp)
         assertTrue(DuaFeatures.mentionPickerEverywhere)
         DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.profilePlanPill)
-        assertFalse(DuaFeatures.runtimeSandbox)
-        assertFalse(DuaFeatures.engineToolSwitches)
-        assertFalse(DuaFeatures.skillConfigMcp)
         assertFalse(DuaFeatures.mentionPickerEverywhere)
-        assertTrue(DuaFeatures.websiteTile)
-    }
-
-    @Test
-    fun `the fake connectors row and the New Group entry are hidden by default`() {
-        assertFalse(DuaFeatures.agentConnectorsRow)
-        assertFalse(DuaFeatures.createGroup)
-        DuaFeatures.showAllForTests()
-        assertTrue(DuaFeatures.agentConnectorsRow)
-        assertTrue(DuaFeatures.createGroup)
-        DuaFeatures.resetForTests()
-        assertFalse(DuaFeatures.agentConnectorsRow)
-        assertFalse(DuaFeatures.createGroup)
         assertTrue(DuaFeatures.websiteTile)
     }
 

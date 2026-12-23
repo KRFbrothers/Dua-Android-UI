@@ -1,21 +1,17 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
 import androidx.compose.runtime.Immutable
-import kotlin.math.round
 
 /**
- * Immutable snapshot of Settings, Profile, Appearance, Notifications and
- * Storage — plus the agent mute/pin sets the agent-profile screen reads.
+ * Immutable snapshot of Settings, Profile, Appearance and
+ * Notifications — plus the agent mute/pin sets the agent-profile screen reads.
  */
 @Immutable
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.System,
-    val storageUsedGb: Double = SettingsStore.DEFAULT_STORAGE_USED_GB,
-    val storageTotalGb: Double = SettingsStore.DEFAULT_STORAGE_TOTAL_GB,
     val notifications: Map<NotificationSetting, Boolean> = defaultNotificationState,
     val profilePhotoPath: String? = null,
     val profilePhotoVersion: Long = 0L,
@@ -34,7 +30,6 @@ data class SettingsUiState(
     val signedIn: Boolean = false,
 ) {
     val themeModeLabel: String get() = themeMode.label
-    val storageLabel: String get() = settingsStorageLabel(storageUsedGb, storageTotalGb)
     val notificationsLabel: String get() = notificationSummary(notifications)
 }
 
@@ -43,17 +38,4 @@ sealed interface SettingsUiEvent {
     data class ShowMessage(val message: String) : SettingsUiEvent
     data object SignedOut : SettingsUiEvent
     data object AccountDeleted : SettingsUiEvent
-}
-
-/**
- * `3.2` / `15.0` -> `"3.2 GB of 15 GB"` — the Settings row's Storage subtitle.
- * Moved out of [ai.duagenai.design.nav.DuaGenAINavHost] so the ViewModel can
- * expose the same label the row already showed.
- */
-internal fun settingsStorageLabel(usedGb: Double, totalGb: Double): String {
-    fun fmt(v: Double): String {
-        val r = round(v * 10) / 10.0
-        return if (r % 1.0 == 0.0) "${r.toInt()} GB" else "$r GB"
-    }
-    return "${fmt(usedGb)} of ${fmt(totalGb)}"
 }

@@ -296,8 +296,6 @@ class DuaNotificationManagerTest {
 
 private class FakeNotificationSettingsRepository : SettingsRepository {
     override val themeMode: Flow<ThemeMode> = MutableStateFlow(ThemeMode.System)
-    override val storageUsedGb: Flow<Double> = MutableStateFlow(3.2)
-    override val storageTotalGb: Flow<Double> = MutableStateFlow(15.0)
     override val notifications: Flow<Map<NotificationSetting, Boolean>> = MutableStateFlow(defaultNotificationState)
     override val profilePhotoPath: Flow<String?> = MutableStateFlow(null)
     override val profilePhotoVersion: Flow<Long> = MutableStateFlow(0L)
@@ -312,7 +310,6 @@ private class FakeNotificationSettingsRepository : SettingsRepository {
     override val postedNotificationIds: Flow<Set<String>> = postedIds
 
     override suspend fun setThemeMode(mode: ThemeMode) = Unit
-    override suspend fun setStorageUsedGb(value: Double) = Unit
     override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) = Unit
     override suspend fun setProfileName(value: String) = Unit
     override suspend fun setProfileAbout(value: String) = Unit

@@ -1,7 +1,6 @@
 package ai.duagenai.design.feature.agentprofile.navigation
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -9,15 +8,12 @@ import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
-import ai.duagenai.design.feature.agentprofile.ui.DuaAgentConnectAppScreen
-import ai.duagenai.design.feature.agentprofile.ui.DuaAgentNewGroupScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentProfileScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
@@ -49,7 +45,6 @@ import kotlinx.coroutines.launch
 internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
-    agentTeamDefaultTitle: String,
     transcriptStore: ChatTranscriptStore,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
@@ -119,8 +114,6 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onBack = navigator::popBack,
             onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.HUB)) },
             onOpenOverview = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW)) },
-            onOpenNewGroup = { navigator.navigate(DuaNavKey.AgentNewGroup(id, name)) },
-            onOpenConnectApp = { navigator.navigate(DuaNavKey.AgentConnectApp(id, name)) },
             onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
             muted = id in settingsState.mutedAgents,
             onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
@@ -195,12 +188,6 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             },
         )
     }
-    entry<DuaNavKey.AgentConnectApp> {
-        DuaAgentConnectAppScreen(
-            onClose = navigator::popBack,
-            onConnect = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.CONNECTORS)) },
-        )
-    }
     entry<DuaNavKey.AgentWorkspace> { key ->
         val id = key.agentId
         val name = key.name
@@ -237,14 +224,6 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW))
                     AgentWorkspaceDestination.Artifacts ->
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.ARTIFACTS))
-                    AgentWorkspaceDestination.AgentApi ->
-                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.API))
-                    AgentWorkspaceDestination.LiveSites ->
-                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.LIVE_SITES))
-                    AgentWorkspaceDestination.Mail ->
-                        navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.MAIL))
-                    AgentWorkspaceDestination.Channels ->
-                        navigator.navigate(DuaNavKey.AgentConnectApp(id, name))
                     AgentWorkspaceDestination.NextActions ->
                         navigator.navigate(DuaNavKey.NextActions(id, name))
                 }
@@ -263,27 +242,6 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onSave = { name, description, look ->
                 agent != null &&
                     agentsRepository.update(agent.copy(name = name, description = description, avatar = look)) is WriteResult.Success
-            },
-        )
-    }
-    entry<DuaNavKey.AgentNewGroup> { key ->
-        DuaAgentNewGroupScreen(
-            agentId = key.agentId,
-            agentName = key.name,
-            onClose = navigator::popBack,
-            onCreate = { typedName ->
-                val title = typedName.ifBlank { agentTeamDefaultTitle }
-                val newGroupId = GROUP_CHAT_PREFIX + java.util.UUID.randomUUID().toString()
-                scope.launch {
-                    conversationsRepository.add(
-                        ConversationItem(
-                            id = newGroupId,
-                            title = title,
-                            isGroup = true,
-                        ),
-                    )
-                }
-                navigator.replaceTop(DuaNavKey.Chat(newGroupId, title))
             },
         )
     }
