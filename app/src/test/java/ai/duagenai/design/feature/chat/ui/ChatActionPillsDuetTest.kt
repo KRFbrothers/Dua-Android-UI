@@ -152,7 +152,7 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
-    fun officialReplyMoreSheetOffersSaveToMemoryAndCreateTaskWithPlainText() {
+    fun officialReplyMoreSheetOffersSaveToMemoryAndCreateTaskWithTheReplyAsWritten() {
         val savedMemories = mutableListOf<String>()
         val createdTasks = mutableListOf<String>()
         compose.setContent {
@@ -184,8 +184,8 @@ class ChatActionPillsDuetTest {
         compose.onNodeWithText("Create task").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 
-        assertEquals(listOf("Book flights before Friday"), savedMemories)
-        assertEquals(listOf("Book flights before Friday"), createdTasks)
+        assertEquals(listOf("**Book flights** before Friday"), savedMemories)
+        assertEquals(listOf("**Book flights** before Friday"), createdTasks)
     }
 
     @Test
