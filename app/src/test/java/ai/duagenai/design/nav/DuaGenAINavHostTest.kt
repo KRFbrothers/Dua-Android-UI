@@ -4197,11 +4197,11 @@ class DuaGenAINavHostTest {
 
         val titles = listOf("Skill Alpha", "Skill Beta")
         for (title in titles) {
-            compose.onNode(hasContentDescription(title) and isOn()).assertExists()
+            compose.onNode(hasText(title) and isOn()).assertExists()
         }
-        compose.onNode(hasContentDescription(titles.first())).performClick()
+        compose.onNode(hasText(titles.first())).performClick()
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(titles.first()) and isOff())
+        compose.onNode(hasText(titles.first()) and isOff())
             .assertExists()
     }
 

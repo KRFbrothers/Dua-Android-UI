@@ -140,7 +140,7 @@ private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(24.dp))
-                Icon(DuaIcons.Add, contentDescription = stringResource(R.string.make_template_use_cd, title), tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(DuaIcons.Add, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

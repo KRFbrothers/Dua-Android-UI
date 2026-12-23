@@ -356,7 +356,7 @@ fun ChannelInfoContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = sizes.touchTarget)
-                        .clickable(enabled = onOpenTasks != null) { onOpenTasks?.invoke() }
+                        .clickable(enabled = onOpenTasks != null, role = Role.Button) { onOpenTasks?.invoke() }
                         .testTag("channel_hub_all_tasks"),
                 ) {
                     Row(
@@ -683,7 +683,7 @@ fun ChannelInfoContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = sizes.touchTarget)
-                    .clickable(enabled = onAskChannel != null) { onAskChannel?.invoke() }
+                    .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
                     .testTag("channel_hub_ask_composer"),
             ) {
                 Row(

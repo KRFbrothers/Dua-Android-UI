@@ -367,7 +367,7 @@ internal fun ConversationRow(
     onClick: () -> Unit,
     avatar: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().height(54.dp).clickable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().height(54.dp).clickable(role = Role.Button, onClick = onClick)) {
         Box(Modifier.offset(16.dp, 6.dp)) { avatar() }
         Row(
             modifier = Modifier

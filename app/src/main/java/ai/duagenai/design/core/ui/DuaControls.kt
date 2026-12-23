@@ -277,7 +277,6 @@ fun DuaSwitchRow(
             .fillMaxWidth()
             .heightIn(min = sizes.touchTarget)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { contentDescription = title }
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -505,6 +504,7 @@ fun DuaChip(
     val interaction = when {
         onClick == null -> Modifier
         role == Role.Button -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).clickable(role = role, onClick = onClick)
+        role == Role.Checkbox -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
         else -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).selectable(selected = selected, role = role, onClick = onClick)
     }
     val palette = teamilyPalette()

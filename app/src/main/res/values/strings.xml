@@ -1125,7 +1125,6 @@
     <string name="make_artifacts_loading">Loading your canvases</string>
     <string name="make_artifacts_retry_cd">Retry loading canvases</string>
     <string name="make_new_artifact_cd">Make something new</string>
-    <string name="make_template_use_cd">Use template: %1$s</string>
     <string name="make_template_weekly_title">Weekly plan</string>
     <string name="make_template_weekly_body">Turn your calendar and tasks into a plan for the week.</string>
     <string name="make_template_weekly_prompt">Help me make a weekly plan from my calendar and tasks.</string>
@@ -1517,5 +1516,8 @@
     <string name="artifacts_filter_video">Video</string>
     <string name="artifacts_filter_link">Link</string>
     <string name="artifacts_filter_code">Code</string>
+    <string name="artifacts_options_long_click_label">Open artifact options</string>
+    <string name="memory_options_long_click_label">Open memory options</string>
+    <string name="chat_message_options_long_click_label">Open message options</string>
     <string name="profile_agent_fallback_subtitle">Your agent</string>
 </resources>

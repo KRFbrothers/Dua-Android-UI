@@ -155,7 +155,7 @@ internal fun HubResolvedSection(
             )
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = toggleLabel,
+                contentDescription = null,
                 tint = palette.textSecondary,
                 modifier = Modifier.size(sizes.iconBase),
             )
@@ -191,7 +191,7 @@ private fun HubResolvedTaskRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.s12),
         verticalAlignment = Alignment.Top,

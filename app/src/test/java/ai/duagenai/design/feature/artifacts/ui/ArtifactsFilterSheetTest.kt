@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,10 +41,10 @@ class ArtifactsFilterSheetTest {
                 )
             }
         }
-        compose.onNodeWithContentDescription("Filter: All").assertIsSelected()
+        compose.onNodeWithContentDescription("Filter: All").assertIsOn()
         compose.onNodeWithContentDescription("Filter: Image").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Filter: Image").assertIsSelected()
+        compose.onNodeWithContentDescription("Filter: Image").assertIsOn()
         compose.onNodeWithTag("artifacts_filter_done").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, done)

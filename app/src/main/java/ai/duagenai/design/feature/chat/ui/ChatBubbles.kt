@@ -546,10 +546,13 @@ internal fun AgentBubble(
     onCopy: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val optionsLongClickLabel = stringResource(R.string.chat_message_options_long_click_label)
     val rowClickModifier = if (onRowClick != null || onMoreClick != null) {
         Modifier.combinedClickable(
+            role = Role.Button,
+            onLongClickLabel = if (onMoreClick != null) optionsLongClickLabel else null,
             onClick = { onRowClick?.invoke() },
-            onLongClick = { onMoreClick?.invoke() },
+            onLongClick = if (onMoreClick != null) ({ onMoreClick() }) else null,
         )
     } else Modifier
     val moreInHeader = showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
@@ -770,10 +773,13 @@ internal fun UserBubble(
     onRetry: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val optionsLongClickLabel = stringResource(R.string.chat_message_options_long_click_label)
     val interactionModifier = if (onRowClick != null || onMoreClick != null) {
         Modifier.combinedClickable(
+            role = Role.Button,
+            onLongClickLabel = if (onMoreClick != null) optionsLongClickLabel else null,
             onClick = { onRowClick?.invoke() },
-            onLongClick = { onMoreClick?.invoke() },
+            onLongClick = if (onMoreClick != null) ({ onMoreClick() }) else null,
         )
     } else Modifier
     Row(

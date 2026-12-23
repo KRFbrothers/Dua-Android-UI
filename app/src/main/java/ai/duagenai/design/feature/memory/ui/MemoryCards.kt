@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
@@ -306,6 +307,7 @@ internal fun MemoryCard(
     val palette = teamilyPalette()
     val displayTitle = memory.text.ifBlank { memory.title }
     val cardCd = stringResource(R.string.memory_card_cd, memory.title)
+    val optionsLongClickLabel = stringResource(R.string.memory_options_long_click_label)
     val moreCd = stringResource(R.string.memory_more_cd, displayTitle)
     val chatSourceLabel = stringResource(R.string.memory_source_chat)
     val taskSourceLabel = stringResource(R.string.memory_source_task)
@@ -323,6 +325,8 @@ internal fun MemoryCard(
             .fillMaxWidth()
             .clip(DuaGenAITheme.shapes.card)
             .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = optionsLongClickLabel,
                 onClick = onClick,
                 onLongClick = onLongPress,
             )

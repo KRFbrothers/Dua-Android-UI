@@ -299,7 +299,7 @@ internal fun EverythingHubScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = sizes.touchTarget)
-                    .clickable(onClick = onOpenTasks),
+                    .clickable(role = Role.Button, onClick = onOpenTasks),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -334,7 +334,7 @@ internal fun EverythingHubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = sizes.touchTarget)
-                        .clickable(onClick = onOpenSpace),
+                        .clickable(role = Role.Button, onClick = onOpenSpace),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -375,7 +375,7 @@ internal fun EverythingHubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .clickable(onClick = onOpenAgents)
+                        .clickable(role = Role.Button, onClick = onOpenAgents)
                         .padding(horizontal = spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -609,7 +609,7 @@ private fun EverythingHubTaskRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         verticalAlignment = Alignment.Top,
@@ -687,7 +687,7 @@ private fun EverythingHubArtifactCard(
     Column(
         modifier = Modifier
             .width(156.dp)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Surface(
             shape = TeamilyShapes.md,
