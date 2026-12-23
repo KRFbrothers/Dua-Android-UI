@@ -283,7 +283,7 @@ internal fun TaskDetailSheet(
                             )
                             DuaTextShimmer(
                                 text = stringResource(R.string.tasks_detail_working),
-                                style = DuaShimmerStyle.WarmClaySweep,
+                                style = DuaShimmerStyle.WarmAccentSweep,
                                 textStyle = MaterialTheme.typography.labelLarge,
                             )
                         }

@@ -2,7 +2,6 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.DuagenAISuccess
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -52,7 +51,7 @@ import kotlin.math.abs
  */
 enum class DuaShimmerStyle {
     /** Muted base ink with a narrow accent sweep from the active Dua Warm 5 palette. */
-    WarmClaySweep,
+    WarmAccentSweep,
 
     /** Muted base ink with a crisp high-contrast ink sweep. */
     EditorialGhost,
@@ -123,14 +122,14 @@ fun Modifier.duaTextShimmer(
 
 /**
  * A status label with a [DuaShimmerStyle] effect. Base ink defaults to
- * `onSurfaceVariant`; the light-mode Clay sweep defaults to the success ink, as
- * in Dua-Duet, to keep AA legibility. The label is a polite live region.
+ * `onSurfaceVariant`; the accent sweep defaults to `teamilyPalette().accentText`
+ * to keep AA legibility in both light and dark modes. The label is a polite live region.
  */
 @Composable
 fun DuaTextShimmer(
     text: String,
     modifier: Modifier = Modifier,
-    style: DuaShimmerStyle = DuaShimmerStyle.WarmClaySweep,
+    style: DuaShimmerStyle = DuaShimmerStyle.WarmAccentSweep,
     pace: DuaShimmerPace = DuaShimmerPace.BALANCED,
     textStyle: TextStyle = MaterialTheme.typography.bodySmall,
     baseColor: Color? = null,
@@ -146,7 +145,7 @@ fun DuaTextShimmer(
 
     val resolvedBaseColor = baseColor ?: colorScheme.onSurfaceVariant
     val resolvedHighlightColor = highlightColor ?: when (style) {
-        DuaShimmerStyle.WarmClaySweep -> if (isDark) teamilyPalette().accentText else DuagenAISuccess
+        DuaShimmerStyle.WarmAccentSweep -> teamilyPalette().accentText
         DuaShimmerStyle.EditorialGhost -> colorScheme.onBackground
         DuaShimmerStyle.CrossFadeWhisper -> resolvedBaseColor
     }

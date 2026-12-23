@@ -7,8 +7,10 @@ import ai.duagenai.design.core.data.CHANNEL_SUBTITLE_MAX
 import ai.duagenai.design.core.data.CHANNEL_TITLE_MAX
 import ai.duagenai.design.core.data.NewChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -29,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,8 +66,6 @@ private val PreviewTileSize = 52.dp
 private val PickerCellSize = 48.dp
 private val PickerRingSize = 44.dp
 private val SwatchSize = 34.dp
-private val DialogShape = RoundedCornerShape(28.dp)
-private val FieldShape = RoundedCornerShape(14.dp)
 private val DialogMaxWidth = 420.dp
 
 /**
@@ -98,7 +97,7 @@ fun NewChannelDialog(
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            shape = DialogShape,
+            shape = TeamilyShapes.dialog,
             color = scheme.surface,
             border = BorderStroke(1.dp, palette.border),
             modifier = Modifier
@@ -135,8 +134,8 @@ fun NewChannelDialog(
                     Box(
                         modifier = Modifier
                             .size(PreviewTileSize)
-                            .clip(FieldShape)
-                            .border(1.dp, palette.border, FieldShape)
+                            .clip(DuagenAIShapeTokens.field)
+                            .border(1.dp, palette.border, DuagenAIShapeTokens.field)
                             .clickable(role = Role.Button) { pickerOpen = !pickerOpen }
                             .semantics { contentDescription = previewCd }
                             .testTag("new_channel_icon_preview"),
@@ -192,7 +191,7 @@ fun NewChannelDialog(
                                 val label = stringResource(R.string.new_channel_icon_cd, stringResource(channelIconLabel(key)))
                                 PickerCell(
                                     selected = key == iconKey,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = DuagenAIShapeTokens.iconTile,
                                     contentDescription = label,
                                     tag = "channel_icon_$key",
                                     onClick = { iconKey = key },
@@ -323,7 +322,7 @@ private fun LabeledField(
             singleLine = singleLine,
             minLines = if (singleLine) 1 else 3,
             maxLines = if (singleLine) 1 else 4,
-            shape = FieldShape,
+            shape = DuagenAIShapeTokens.field,
             modifier = Modifier.fillMaxWidth().testTag(tag),
         )
     }

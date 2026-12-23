@@ -61,4 +61,15 @@ class DuaDuetSchemeTest {
         assertEquals(Color(0xFFE7E5DE).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
         assertEquals(Color(0xFF323B36).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
     }
+
+    @Test
+    fun teamilyShapes_pinCentralizedComponentRadii() {
+        assertEquals(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), TeamilyShapes.actionSheetTop)
+        assertEquals(RoundedCornerShape(36.dp), TeamilyShapes.voiceDock)
+    }
+
+    @Test
+    fun lightAccentText_matchesSuccessInk() {
+        assertEquals(DuagenAISuccess, TeamilyLightPalette.accentText)
+    }
 }
