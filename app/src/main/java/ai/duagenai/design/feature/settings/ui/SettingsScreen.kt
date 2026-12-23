@@ -2,7 +2,9 @@ package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextField
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
@@ -405,7 +407,12 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth().testTag("delete_account_confirm_field"),
                     )
                     deleteAccountError?.let {
-                        Text(it, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.error)
+                        DuaStatusMessage(
+                            text = it,
+                            style = DuaGenAITextStyles.meta,
+                            color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
+                        )
                     }
                 }
             },
