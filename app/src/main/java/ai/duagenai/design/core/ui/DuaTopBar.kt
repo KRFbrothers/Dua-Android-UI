@@ -84,7 +84,7 @@ fun DuaTitlePill(
     ) {
         Surface(
             modifier = Modifier
-                .height(if (floating) 48.dp else 46.dp)
+                .heightIn(min = if (floating) 48.dp else 46.dp)
                 .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
                 .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
             shape = CircleShape,
@@ -92,7 +92,12 @@ fun DuaTitlePill(
             border = if (floating) frostedGlassBorder() else BorderStroke(1.dp, palette.border),
         ) {
             Row(
-                modifier = Modifier.padding(start = if (fillWidth) 16.dp else 8.dp, end = 16.dp),
+                modifier = Modifier.padding(
+                    start = if (fillWidth) 16.dp else 8.dp,
+                    end = 16.dp,
+                    top = 6.dp,
+                    bottom = 6.dp,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )

@@ -20,6 +20,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -54,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -333,21 +335,20 @@ fun DuaSegmentedControl(
     val track = palette.segmentTrack
     val iconOnly = segments.all { it.icon != null }
     Box(
-        modifier = modifier.height(sizes.touchTarget),
+        modifier = modifier.heightIn(min = sizes.touchTarget),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .matchParentSize()
-                .wrapContentHeight(Alignment.CenterVertically, unbounded = true)
-                .height(sizes.segmentTrack)
+                .padding(vertical = 2.dp)
                 .clip(CircleShape)
                 .background(track),
         )
         Row(
             modifier = Modifier
-                .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
-                .height(sizes.touchTarget)
+                .then(if (iconOnly) Modifier else Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+                .heightIn(min = sizes.touchTarget)
                 .padding(horizontal = spacing.xs)
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
@@ -380,18 +381,21 @@ fun DuaSegmentedControl(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = sizes.touchTarget)
                             .fillMaxHeight()
-                            .then(cell),
+                            .then(cell)
+                            .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(sizes.segmentPill)
+                                .heightIn(min = sizes.segmentPill)
+                                .fillMaxHeight()
                                 .activePill(active)
                                 .clip(CircleShape)
                                 .background(if (active) palette.segmentOn else track)
-                                .padding(horizontal = spacing.smd),
+                                .padding(horizontal = spacing.smd, vertical = spacing.xs),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -400,8 +404,7 @@ fun DuaSegmentedControl(
                                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 ),
                                 color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }

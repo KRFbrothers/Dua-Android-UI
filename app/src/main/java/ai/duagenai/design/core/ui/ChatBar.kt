@@ -531,7 +531,7 @@ private fun ComposerChip(
     val ink = if (accent) teamilyPalette().accentText else scheme.onSurface
     Box(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
@@ -539,17 +539,17 @@ private fun ComposerChip(
     ) {
         Row(
             modifier = Modifier
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .background(scheme.surface, CircleShape)
                 .border(1.dp, scheme.outline, CircleShape)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
-            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1)
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink)
             if (trailingIcon != null) {
                 Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
