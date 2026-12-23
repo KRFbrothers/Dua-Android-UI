@@ -39,6 +39,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -206,7 +208,10 @@ fun DuaAgentOverviewScreen(
                 Spacer(Modifier.height(20.dp))
                 Text(
                     stringResource(R.string.agent_overview_pick_up, agentName), style = MaterialTheme.typography.titleLarge, color = c.ink,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .semantics { heading() },
                 )
                 Spacer(Modifier.height(8.dp))
                 }

@@ -159,7 +159,10 @@ fun DuaScheduleScreen(
                     stringResource(R.string.schedule_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onBackground,
-                    modifier = Modifier.weight(1f).padding(horizontal = spacing.s12),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = spacing.s12)
+                        .semantics { heading() },
                 )
                 if (editing.isEmpty()) {
                     DuaIconButton(

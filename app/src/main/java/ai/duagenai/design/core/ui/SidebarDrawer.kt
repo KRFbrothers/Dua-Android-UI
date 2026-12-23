@@ -88,6 +88,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -321,7 +322,10 @@ fun SidebarDrawer(
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag("drawer_title"),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
+                            .testTag("drawer_title"),
                     )
                 }
 
@@ -603,6 +607,7 @@ private fun ChannelGroupLabel(group: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .padding(start = spacing.md, top = spacing.smd, bottom = spacing.xs)
+                .semantics { heading() }
                 .testTag("drawer_channel_group_$group"),
         )
     }

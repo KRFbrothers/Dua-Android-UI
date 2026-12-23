@@ -299,7 +299,8 @@ internal fun EverythingHubScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = sizes.touchTarget)
-                    .clickable(onClick = onOpenTasks),
+                    .clickable(role = Role.Button, onClick = onOpenTasks)
+                    .semantics { heading() },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -334,7 +335,8 @@ internal fun EverythingHubScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = sizes.touchTarget)
-                        .clickable(onClick = onOpenSpace),
+                        .clickable(role = Role.Button, onClick = onOpenSpace)
+                        .semantics { heading() },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -539,6 +541,7 @@ internal fun EverythingHubScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 132.dp)
+                    .semantics { heading() }
                     .graphicsLayer {
                         translationX = titleTxPx
                         translationY = titleTyPx

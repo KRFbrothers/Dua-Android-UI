@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -186,7 +187,7 @@ fun DuaAgentProfileScreen(
                     AgentIcon("back", 24.dp, titleInk)
                 }
                 Spacer(Modifier.width(8.dp))
-                DuaTitlePill(modifier = Modifier.weight(1f, fill = false)) {
+                DuaTitlePill(modifier = Modifier.weight(1f, fill = false), isHeading = true) {
                     Text(
                         text = agentName,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -226,7 +227,9 @@ fun DuaAgentProfileScreen(
                             color = titleInk,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .semantics { heading() },
                         )
                         Text(
                             stringResource(R.string.agent_ai_badge),
