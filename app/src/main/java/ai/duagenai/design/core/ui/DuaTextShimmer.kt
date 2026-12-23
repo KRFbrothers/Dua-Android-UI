@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlin.math.abs
 
 /**
  * Text shimmer for AI status labels, ported from Dua-Duet
@@ -69,10 +68,13 @@ enum class DuaShimmerPace(val durationMillis: Int) {
 /** The sweep band is at least this wide, so short labels still show it. */
 private val MIN_BAND_WIDTH = 48.dp
 
+/** Minimum opacity preserved under reduced motion so secondary text stays above WCAG AA contrast. */
+internal const val SHIMMER_REDUCE_MOTION_MIN_ALPHA = 1.0f
+
 /**
  * Draw-phase shimmer. [progress] is read only while drawing, so streaming text
  * never recomposes per frame. Under reduced motion the sweep is dropped and the
- * text breathes between 60% and 100% opacity instead.
+ * text stays at full opacity ([SHIMMER_REDUCE_MOTION_MIN_ALPHA]) to preserve contrast.
  */
 fun Modifier.duaTextShimmer(
     progress: State<Float>,
@@ -84,10 +86,7 @@ fun Modifier.duaTextShimmer(
     if (!enabled) return this
 
     if (reduceMotion) {
-        return this.graphicsLayer {
-            val wave = 1f - abs(progress.value * 2f - 1f)
-            alpha = 0.6f + 0.4f * wave
-        }
+        return this
     }
 
     return this
