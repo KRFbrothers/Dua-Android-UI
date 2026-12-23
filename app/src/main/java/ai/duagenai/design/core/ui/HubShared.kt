@@ -4,7 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyPalette
-import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
@@ -34,6 +33,7 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 // Shared building blocks of the two Everything Hubs: the Home Everything Hub (EverythingHubScreen in
 // feature/home/ui/HomeScreen.kt) and the Channel Hub (ChannelInfoContent in core/ui/ChannelInfoSheet.kt).
@@ -65,11 +64,6 @@ internal const val HUB_ARTIFACT_LIMIT = 10
 
 /** How many resolved tasks a hub's Resolved section lists. */
 private const val HUB_RESOLVED_LIMIT = 3
-
-// The Channel Hub's 7-step size scale (12 / 13 / 14 / 15 / 16 / 17 / 26.sp), shared with the resolved rows.
-internal val HubSize12 = 12.sp
-internal val HubSize14 = 14.sp
-internal val HubSize15 = 15.sp
 
 /** A hub's open tasks: not Completed or Stopped, Failed or Timed out first, then Running, then the rest; newest first. */
 internal fun hubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
@@ -156,8 +150,7 @@ internal fun HubResolvedSection(
                         append(tasks.size.toString())
                     }
                 },
-                fontFamily = TeamilySansFontFamily,
-                fontSize = HubSize15,
+                style = MaterialTheme.typography.bodyLarge,
             )
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -211,9 +204,7 @@ private fun HubResolvedTaskRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = task.title,
-                fontFamily = TeamilySansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = HubSize14,
+                style = MaterialTheme.typography.titleSmall,
                 color = palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -221,8 +212,7 @@ private fun HubResolvedTaskRow(
             if (meta.isNotBlank()) {
                 Text(
                     text = meta,
-                    fontFamily = TeamilySansFontFamily,
-                    fontSize = HubSize12,
+                    style = MaterialTheme.typography.bodySmall,
                     color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

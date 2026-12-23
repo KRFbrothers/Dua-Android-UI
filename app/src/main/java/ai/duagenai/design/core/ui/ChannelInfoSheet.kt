@@ -5,10 +5,10 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -94,7 +94,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -104,12 +103,6 @@ sealed interface ChannelRulesState {
     data object Failed : ChannelRulesState
     data class Loaded(val rules: List<ChannelRule>) : ChannelRulesState
 }
-
-// Strict 7-step size scale for the Everything Channel Hub (12 / 13 / 14 / 15 / 16 / 17 / 26.sp).
-private val HubSize13 = 13.sp
-private val HubSize16 = 16.sp
-private val HubSize17 = 17.sp
-private val HubSize26 = 26.sp
 
 private val TopBarHeight = 52.dp
 private val MorphThresholdDp = 84.dp
@@ -282,8 +275,7 @@ fun ChannelInfoContent(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta.joinToString(stringResource(R.string.meta_separator)),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize13,
+                            style = DuaGenAITextStyles.snippet,
                             color = palette.textSecondary,
                             textAlign = TextAlign.Center,
                         )
@@ -291,8 +283,7 @@ fun ChannelInfoContent(
                     if (channel.everything) {
                         Text(
                             text = stringResource(R.string.channel_info_everything_note),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize13,
+                            style = DuaGenAITextStyles.snippet,
                             color = palette.textSecondary,
                             textAlign = TextAlign.Center,
                         )
@@ -328,8 +319,7 @@ fun ChannelInfoContent(
                                     append(openTasks.size.toString())
                                 }
                             },
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize15,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                         Icon(
                             imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -349,8 +339,7 @@ fun ChannelInfoContent(
                         if (openTasks.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.channel_hub_important_empty),
-                                fontFamily = TeamilySansFontFamily,
-                                fontSize = HubSize14,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = palette.textSecondary,
                                 modifier = Modifier.padding(vertical = spacing.xs).testTag("channel_hub_important_empty"),
                             )
@@ -384,9 +373,8 @@ fun ChannelInfoContent(
                     ) {
                         Text(
                             text = stringResource(R.string.channel_hub_all_tasks),
-                            fontFamily = TeamilySansFontFamily,
+                            style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
-                            fontSize = HubSize15,
                             color = palette.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
@@ -415,9 +403,8 @@ fun ChannelInfoContent(
                 ) {
                     Text(
                         text = stringResource(R.string.channel_hub_artifacts),
-                        fontFamily = TeamilySansFontFamily,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = HubSize17,
                         color = palette.textPrimary,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
@@ -428,9 +415,7 @@ fun ChannelInfoContent(
                         ) {
                             Text(
                                 text = stringResource(R.string.channel_hub_see_all, artifacts.size),
-                                fontFamily = TeamilySansFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = HubSize14,
+                                style = MaterialTheme.typography.labelLarge,
                                 color = palette.textSecondary,
                             )
                         }
@@ -445,8 +430,7 @@ fun ChannelInfoContent(
                     ) {
                         Text(
                             text = stringResource(R.string.channel_hub_artifacts_empty),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize14,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = palette.textSecondary,
                             modifier = Modifier.padding(spacing.lg),
                         )
@@ -480,8 +464,7 @@ fun ChannelInfoContent(
                     ChannelRulesState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.channel_info_rules_failed),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize14,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = scheme.error,
                             modifier = Modifier.weight(1f),
                         )
@@ -492,8 +475,7 @@ fun ChannelInfoContent(
                     is ChannelRulesState.Loaded -> if (rules.rules.isEmpty()) {
                         Text(
                             text = stringResource(R.string.channel_info_rules_empty),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize14,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = palette.textSecondary,
                             modifier = Modifier.testTag("channel_info_rules_empty"),
                         )
@@ -509,8 +491,7 @@ fun ChannelInfoContent(
                 if (deleteFailed) {
                     Text(
                         text = stringResource(R.string.channel_info_delete_failed),
-                        fontFamily = TeamilySansFontFamily,
-                        fontSize = HubSize14,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = scheme.error,
                         modifier = Modifier.testTag("channel_info_delete_failed"),
                     )
@@ -530,8 +511,7 @@ fun ChannelInfoContent(
                         }
                         schedules.isEmpty() -> Text(
                             text = stringResource(R.string.channel_info_schedules_empty),
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize14,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = palette.textSecondary,
                             modifier = Modifier.testTag("channel_info_schedules_empty"),
                         )
@@ -553,9 +533,7 @@ fun ChannelInfoContent(
                     ) {
                         Text(
                             text = stringResource(R.string.channel_info_manage_schedules),
-                            fontFamily = TeamilySansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = HubSize14,
+                            style = MaterialTheme.typography.labelLarge,
                             color = palette.textPrimary,
                         )
                     }
@@ -565,7 +543,7 @@ fun ChannelInfoContent(
 
         // Fixed top chrome + single shared-element morphing hero Orb
         val heroOrbCurrentSize = lerp(HeroOrbSize, MiniOrbSize, progress)
-        val heroTitleSize = lerp(HubSize26, HubSize15, progress)
+        val heroTitleSize = lerp(DuaGenAITextStyles.heroHeading.fontSize, MaterialTheme.typography.bodyLarge.fontSize, progress)
         val orbTopOffset = lerp(52.dp, 18.dp, progress)
         val collapsedPillAlpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
         val expandedTitleAlpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
@@ -624,9 +602,8 @@ fun ChannelInfoContent(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 34.dp, end = 12.dp)) {
                         Text(
                             text = channelTitle,
-                            fontFamily = TeamilySansFontFamily,
+                            style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = HubSize15,
                             color = palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -678,8 +655,7 @@ fun ChannelInfoContent(
             if (expandedTitleAlpha > 0.02f) {
                 Text(
                     text = channelTitle,
-                    fontFamily = TeamilySansFontFamily,
-                    fontWeight = FontWeight.Bold,
+                    style = DuaGenAITextStyles.heroHeading,
                     fontSize = heroTitleSize,
                     color = palette.textPrimary,
                     textAlign = TextAlign.Center,
@@ -731,8 +707,7 @@ fun ChannelInfoContent(
                     )
                     Text(
                         text = stringResource(R.string.channel_hub_ask_hint, channelTitle),
-                        fontFamily = TeamilySansFontFamily,
-                        fontSize = HubSize15,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = palette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -780,9 +755,7 @@ private fun ImportantTaskItem(
         ) {
             Text(
                 text = task.title,
-                fontFamily = TeamilySansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = HubSize14,
+                style = MaterialTheme.typography.titleSmall,
                 color = palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -807,9 +780,8 @@ private fun ImportantTaskItem(
                         )
                         Text(
                             text = stringResource(statusRes),
-                            fontFamily = TeamilySansFontFamily,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = HubSize12,
                             color = status.ink,
                         )
                     }
@@ -817,8 +789,7 @@ private fun ImportantTaskItem(
                 if (task.steps.isNotEmpty()) {
                     Text(
                         text = task.steps.first(),
-                        fontFamily = TeamilySansFontFamily,
-                        fontSize = HubSize12,
+                        style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -838,17 +809,15 @@ private fun ImportantTaskItem(
                     ) {
                         Text(
                             text = task.title,
-                            fontFamily = TeamilySansFontFamily,
+                            style = DuaGenAITextStyles.snippet,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = HubSize13,
                             color = palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = caption,
-                            fontFamily = TeamilySansFontFamily,
-                            fontSize = HubSize12,
+                            style = MaterialTheme.typography.bodySmall,
                             color = palette.textSecondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -891,9 +860,9 @@ private fun ArtifactMiniCard(
                 ) {
                     Text(
                         text = tag,
+                        style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = HubSize12,
                         color = palette.accentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -903,9 +872,8 @@ private fun ArtifactMiniCard(
                 if (artifact.preview.isNotBlank()) {
                     Text(
                         text = artifact.preview,
-                        fontFamily = TeamilySansFontFamily,
+                        style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        fontSize = HubSize12,
                         color = palette.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -916,9 +884,7 @@ private fun ArtifactMiniCard(
         Spacer(Modifier.height(4.dp))
         Text(
             text = artifact.title,
-            fontFamily = TeamilySansFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = HubSize14,
+            style = MaterialTheme.typography.titleSmall,
             color = palette.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -926,8 +892,7 @@ private fun ArtifactMiniCard(
         Text(
             text = listOf(artifact.type, artifactTime(artifact)).filter { it.isNotBlank() }
                 .joinToString(stringResource(R.string.meta_separator)),
-            fontFamily = TeamilySansFontFamily,
-            fontSize = HubSize12,
+            style = MaterialTheme.typography.bodySmall,
             color = palette.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -940,9 +905,8 @@ private fun ArtifactMiniCard(
 private fun ChannelInfoSectionTitle(title: String, count: Int?) {
     Text(
         text = if (count != null) title + stringResource(R.string.meta_separator) + count else title,
-        fontFamily = TeamilySansFontFamily,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        fontSize = HubSize16,
         color = teamilyPalette().textPrimary,
         modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.sm).semantics { heading() },
     )
@@ -975,17 +939,14 @@ private fun ScheduleRow(trigger: AgentTriggerItem) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
-                fontFamily = TeamilySansFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = HubSize14,
+                style = MaterialTheme.typography.titleSmall,
                 color = palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = cronSummaryText(trigger.cronExpr),
-                fontFamily = TeamilySansFontFamily,
-                fontSize = HubSize12,
+                style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary,
             )
         }
@@ -995,9 +956,8 @@ private fun ScheduleRow(trigger: AgentTriggerItem) {
             ) {
                 Text(
                     text = stringResource(if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused),
-                    fontFamily = TeamilySansFontFamily,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = HubSize12,
                     color = if (trigger.enabled) palette.accentText else palette.textSecondary,
                     modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xxs),
                 )
@@ -1018,8 +978,7 @@ private fun RuleRow(rule: ChannelRule, onDelete: () -> Unit) {
         ) {
             Text(
                 text = rule.rule,
-                fontFamily = TeamilySansFontFamily,
-                fontSize = HubSize14,
+                style = MaterialTheme.typography.bodyMedium,
                 color = palette.textPrimary,
                 modifier = Modifier.weight(1f).padding(vertical = spacing.smd),
             )

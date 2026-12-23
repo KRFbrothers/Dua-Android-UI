@@ -76,7 +76,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import ai.duagenai.design.R
 import ai.duagenai.design.feature.chat.ui.ChatReplyLanguages
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -249,7 +248,7 @@ fun QuickActionSheetContent(
                 .widthIn(max = MaxContentWidth)
                 .fillMaxWidth(),
         ) {
-            // Header (sticky at top of sheet): Centered "Quick Actions" title (18.sp, bold, onSurface) + far-right ✕ close IconButton (48.dp)
+            // Header (sticky at top of sheet): Centered "Quick Actions" title (titleLarge, onSurface) + far-right ✕ close IconButton (48.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -257,10 +256,7 @@ fun QuickActionSheetContent(
             ) {
                 Text(
                     text = stringResource(R.string.quick_actions_title),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -653,10 +649,7 @@ private fun QuickActionCreateTile(
                 ) {
                     Text(
                         text = stringResource(R.string.quick_actions_pro),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                        style = DuaGenAITextStyles.kicker,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                     )
