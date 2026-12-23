@@ -1414,7 +1414,7 @@ claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
 claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsScreen.kt");
   const agents = readRules();
-  const settings = screen.slice(screen.indexOf("fun SettingsScreen("), screen.indexOf("fun AppearanceScreen("));
+  const settings = screen.slice(screen.indexOf("fun SettingsScreen("));
   const ok = screen.includes("private fun SettingsHeaderCircle(") && screen.includes("internal fun SettingsDuetCard(")
     && settings.includes("settings_header_search_button") && settings.includes("settings_account_card")
     && !settings.includes("DuaSubScreenTopBar(") && !settings.includes("segmentedShape(")
@@ -1612,7 +1612,7 @@ claim("6.19", "the hidden demo screens are deleted and only two parts stay hidde
   const keys = read(base + "nav/DuaNavKeys.kt");
   const agent = walkFiles(base + "feature/agentprofile/ui", { exts: [".kt"] }).map(read).join("\n");
   const sections = read(base + "feature/settings/ui/SettingsSections.kt");
-  const settings = read(base + "feature/settings/ui/SettingsScreen.kt");
+  const settings = walkFiles(base + "feature/settings/ui", { exts: [".kt"] }).map(read).join("\n");
   const hidden = (features.match(/var \w+: Boolean = false/g) || []).map((m) => m.split(/[ :]/)[1]).sort().join(",");
   const ok = hidden === "agentKindBadge,mentionPickerEverywhere"
     && !/AgentConnectApp|AgentNewGroup|STORAGE|CONNECTORS|CHANNELS|LANGUAGE|LIVE_SITES|MAIL/.test(keys)
