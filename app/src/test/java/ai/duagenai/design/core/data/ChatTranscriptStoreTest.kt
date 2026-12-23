@@ -1927,6 +1927,39 @@ class ChatTranscriptStoreTest {
         assertEquals(range.maxValue(), range.value(), 0.5f)
     }
 
+    /** Contract: Dua-Backend `API_CONTRACT.md`, "Auto agent". */
+    @Test
+    fun `agentAuto goes only on an engine body that asks and agent_selected comes before the text`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "data: {\"type\":\"agent_selected\",\"agentId\":\"writer\",\"agentName\":\"Writer\",\"reason\":\"\"}\n\n" +
+                "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val order = mutableListOf<String>()
+        fun send(chatId: String, previous: String?, asks: Boolean) = runBlocking {
+            val turn = AutoAgentTurn(previous) { id, name -> order += "$id/$name" }
+            withContext(if (asks) turn else kotlin.coroutines.EmptyCoroutineContext) {
+                source.streamMessage(
+                    chatId = chatId, text = "hi", skills = emptySet(), history = emptyList(), conversationId = null,
+                    onChunk = { _, _, delta -> order += delta },
+                )
+            }
+        }
+        send(AGENT_CHAT_ID, previous = "writer", asks = true)
+        assertEquals(listOf("writer/Writer", "ok"), order)
+        send(AGENT_CHAT_ID, previous = null, asks = true)
+        send(AGENT_CHAT_ID, previous = null, asks = false)
+        send("chat_1", previous = "writer", asks = true)
+
+        val sent = bodies.map { JSONObject(it!!) }
+        assertEquals(listOf(true, true, false, false), sent.map { it.optBoolean("agentAuto") })
+        assertEquals("writer", sent[0].getString("previousAgentId"))
+        for (i in 1..3) assertFalse(sent[i].has("previousAgentId"))
+        for (i in 2..3) assertFalse(sent[i].has("agentAuto"))
+    }
+
     @Test
     fun `replyLanguage goes only on a Dua AI engine body and only when listed`() {
         val bodies = mutableListOf<String?>()

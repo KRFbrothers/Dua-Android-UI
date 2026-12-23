@@ -114,6 +114,9 @@ internal fun SettingsDirectory(
     /** Persisted task-completion notification toggle. */
     taskCompletionAlerts: Boolean = true,
     onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
+    /** Persisted "Choose agents automatically" toggle. */
+    autoAgent: Boolean = true,
+    onToggleAutoAgent: (Boolean) -> Unit = {},
     /** Confirmed sign-out: the caller ends the server session and goes Home. */
     onSignOut: () -> Unit,
     /** App-bar search icon focuses this field. */
@@ -130,6 +133,7 @@ internal fun SettingsDirectory(
     val rows = listOfNotNull(
         DirRow(groupAi, stringResource(R.string.runtimes_title), stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
         DirRow(groupAi, stringResource(R.string.settings_row_skill_config), stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
+        DirRow(groupAi, stringResource(R.string.settings_row_auto_agent), stringResource(R.string.settings_auto_agent_subtitle), checked = autoAgent, onClick = { onToggleAutoAgent(!autoAgent) }),
         DirRow(groupPreferences, stringResource(R.string.settings_row_task_alerts), checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
         DirRow(groupProfile, stringResource(R.string.appearance_title), trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
         DirRow(groupProfile, stringResource(R.string.notifications_title), trailing = notificationsLabel, icon = Icons.Outlined.Notifications, onClick = onOpenNotifications),
@@ -200,6 +204,7 @@ internal fun SettingsDirectory(
                     title = row.title,
                     checked = row.checked,
                     onCheckedChange = { row.onClick() },
+                    summary = row.subtitle.ifBlank { null },
                     contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.s12),
                 )
             } else {

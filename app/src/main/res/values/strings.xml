@@ -775,6 +775,8 @@
     <string name="settings_group_preferences">Preferences &amp; Security</string>
     <string name="settings_group_profile">Profile &amp; Device</string>
     <string name="settings_row_skill_config">Skill Configuration</string>
+    <string name="settings_row_auto_agent">Choose agents automatically</string>
+    <string name="settings_auto_agent_subtitle">Dua hands a message to one of your agents when it fits</string>
     <string name="settings_row_task_alerts">Task completion alerts</string>
     <string name="skills_tab_all">All</string>
     <string name="skills_tab_personas">Personas</string>

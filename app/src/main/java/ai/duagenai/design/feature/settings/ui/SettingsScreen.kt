@@ -180,6 +180,8 @@ fun SettingsScreen(
     onDeleteAccount: (() -> Unit)? = null,
     taskCompletionAlerts: Boolean = true,
     onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
+    autoAgent: Boolean = true,
+    onToggleAutoAgent: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -412,6 +414,8 @@ fun SettingsScreen(
                             signedIn = signedIn,
                             taskCompletionAlerts = taskCompletionAlerts,
                             onToggleTaskCompletionAlerts = onToggleTaskCompletionAlerts,
+                            autoAgent = autoAgent,
+                            onToggleAutoAgent = onToggleAutoAgent,
                             onSignOut = {
                                 if (onPerformSignOut != null) {
                                     onPerformSignOut()

@@ -51,6 +51,8 @@ fun SettingsRoute(
         onToggleTaskCompletionAlerts = { enabled ->
             viewModel.setNotification(NotificationSetting.TaskUpdates, enabled)
         },
+        autoAgent = uiState.autoAgent,
+        onToggleAutoAgent = viewModel::setAutoAgent,
     )
 }
 

@@ -850,6 +850,7 @@ fun ChatScreen(
             stringResource(R.string.chat_agent_mode_agentic_summary),
         ),
     )
+    val agentNames = remember(mentionAgents) { mentionAgents.associate { it.id to it.name } }
     val thinkingLevelOptions = listOf(
         AgentModeOption(
             "",
@@ -1324,6 +1325,8 @@ fun ChatScreen(
                         )
                     }
                 }
+                // A reloaded message carries only its agent's id, so the name comes from the owner's agent list.
+                val nameOf = { m: SavedMessage -> agentNames[m.agentId] ?: m.agentName }
                 itemsIndexed(messages, key = { _, m -> m.localId }) { index, msg ->
                     val isLatest = index == messages.lastIndex
                     val isSearchMatch = index == focusedMatchIndex
@@ -1339,11 +1342,11 @@ fun ChatScreen(
                             val previous = messages.getOrNull(index - 1)
                             val continues = previous != null &&
                                 previous.who == SavedMessage.AGENT &&
-                                previous.agentName == msg.agentName
+                                nameOf(previous) == nameOf(msg)
                             val msgId = msg.serverId
                             AgentBubble(
                                 msg,
-                                chatTitle,
+                                nameOf(msg)?.takeIf { it.isNotBlank() } ?: chatTitle,
                                 isLatest = isLatest && !agentTyping,
                                 showHeader = !continues,
                                 searchHighlighted = isSearchMatch,
@@ -2351,7 +2354,7 @@ private fun ChatErrorBubble(
 @Composable
 private fun AgentBubble(
     msg: SavedMessage,
-    chatTitle: String,
+    title: String,
     isLatest: Boolean = false,
     showHeader: Boolean = true,
     searchHighlighted: Boolean = false,
@@ -2365,7 +2368,6 @@ private fun AgentBubble(
     onCopy: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val effectiveTitle = msg.agentName?.takeIf { it.isNotBlank() } ?: chatTitle
     val rowClickModifier = if (onRowClick != null || onMoreClick != null) {
         Modifier.combinedClickable(
             onClick = { onRowClick?.invoke() },
@@ -2379,7 +2381,7 @@ private fun AgentBubble(
         if (showHeader) {
             ThreadMark(
                 size = AGENT_AVATAR_SIZE,
-                contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
+                contentDescription = stringResource(R.string.chat_bubble_cd, title),
             )
         } else {
             Spacer(Modifier.width(AGENT_AVATAR_SIZE))
@@ -2388,7 +2390,7 @@ private fun AgentBubble(
         Column {
             if (showHeader) {
                 Text(
-                    text = effectiveTitle,
+                    text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -2397,8 +2399,8 @@ private fun AgentBubble(
                 )
                 Spacer(Modifier.height(spacing.sm))
             }
-            // Dua AI's own reply keeps its thought summary, closed.
-            if (msg.agentId == null && msg.thinking.isNotBlank()) {
+            // Dua AI's own reply, or its chosen agent's, keeps its thought summary, closed.
+            if (msg.thinking.isNotBlank()) {
                 ThoughtCard(thought = msg.thinking, isThinkingActive = false)
                 Spacer(Modifier.height(spacing.sm))
             }

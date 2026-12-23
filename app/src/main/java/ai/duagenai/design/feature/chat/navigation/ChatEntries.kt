@@ -137,6 +137,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
             },
             replyLanguage = settingsState.replyLanguage,
+            autoAgent = settingsState.autoAgent,
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
             onOpenAutomations = {

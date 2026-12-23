@@ -72,6 +72,9 @@ interface SettingsRepository {
     /** Dua AI's reply language (one of the engine's fixed list); null follows the language the user writes in. */
     val replyLanguage: Flow<String?> get() = flowOf(null)
 
+    /** Whether Dua AI may hand a message to one of the owner's own agents. On until the owner turns it off. */
+    val autoAgent: Flow<Boolean> get() = flowOf(true)
+
     /** The Google picture URL the profile photo follows; null when the photo is not synced from Google. */
     val googlePhotoUrl: Flow<String?> get() = flowOf(null)
     val profilePhotoVersion: Flow<Long>
@@ -109,6 +112,9 @@ interface SettingsRepository {
 
     /** Saves Dua AI's reply language; null goes back to following the user's language. */
     suspend fun setReplyLanguage(value: String?) {}
+
+    /** Saves whether Dua AI may choose one of the owner's agents. */
+    suspend fun setAutoAgent(on: Boolean) {}
     suspend fun setAgentMuted(agentId: String, on: Boolean)
     suspend fun setAgentPinned(agentId: String, on: Boolean)
     suspend fun forgetAgent(agentId: String)
@@ -131,6 +137,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     private val photoVersionKey = longPreferencesKey("profile_photo_version")
     private val lookKey = stringPreferencesKey("profile_look")
     private val replyLanguageKey = stringPreferencesKey("reply_language")
+    private val autoAgentKey = booleanPreferencesKey("auto_agent")
     private val googlePhotoUrlKey = stringPreferencesKey("google_photo_url")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
@@ -232,6 +239,12 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         context.settingsDataStore.edit { prefs ->
             if (value.isNullOrBlank()) prefs.remove(replyLanguageKey) else prefs[replyLanguageKey] = value
         }
+    }
+
+    override val autoAgent: Flow<Boolean> = context.settingsDataStore.data.map { prefs -> prefs[autoAgentKey] != false }
+
+    override suspend fun setAutoAgent(on: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[autoAgentKey] = on }
     }
 
     /** User-entered profile name. Empty when it has never been set. */

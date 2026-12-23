@@ -98,6 +98,7 @@ class SettingsViewModel(
             launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
             launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
             launch { store.replyLanguage.collect { v -> _uiState.update { it.copy(replyLanguage = v) } } }
+            launch { store.autoAgent.collect { v -> _uiState.update { it.copy(autoAgent = v) } } }
             launch { store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } } }
             launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
             launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
@@ -267,6 +268,8 @@ class SettingsViewModel(
     fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
 
     fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
+
+    fun setAutoAgent(on: Boolean) = launchWrite { it.setAutoAgent(on) }
 
     fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
     fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
