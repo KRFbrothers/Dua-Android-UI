@@ -1,18 +1,25 @@
 package ai.duagenai.design.core.designsystem
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 
 /* ============================================================================
  *  Teamily 1:1 spec effects (sections 3 and 8): resting
@@ -131,5 +138,34 @@ fun Modifier.frostedChromeShadow(
         shape = shape,
         ambientColor = tint,
         spotColor = tint,
+    )
+}
+
+/**
+ * The scrolling content (`Modifier.hazeSource`) that [frostedGlass] blurs, or null for plain translucent glass.
+ * Provide it only around chrome that floats OVER that content: glass drawn inside its own source crashes.
+ */
+val LocalGlassSource = compositionLocalOf<HazeState?> { null }
+
+/**
+ * The fill of floating glass chrome: the `bgGlass` token over a blur of what [LocalGlassSource] scrolls behind it.
+ * Only the backdrop is blurred, never this element's own text or icons. Without a source, or below Android 12,
+ * it is the same translucent fill without the blur.
+ */
+@Composable
+fun Modifier.frostedGlass(
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
+): Modifier {
+    val fill = teamilyPalette().bgGlass
+    val source = LocalGlassSource.current ?: return this.background(fill, shape)
+    return this.clip(shape).hazeEffect(
+        state = source,
+        style = HazeStyle(
+            backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+            tint = HazeTint(fill),
+            blurRadius = LocalDuaGenAISizes.current.glassBlur,
+            noiseFactor = 0f,
+            fallbackTint = HazeTint(fill),
+        ),
     )
 }

@@ -327,6 +327,10 @@ dependencies {
     // Create Agent's shape morph (Morph + RoundedPolygon).
     implementation("androidx.graphics:graphics-shapes:1.0.1")
 
+    // Backdrop blur behind the chat's glass controls. 1.7.2 is the last release built with this
+    // project's Kotlin 2.2.21; 1.7.3 and later need Kotlin 2.3.
+    implementation("dev.chrisbanes.haze:haze:1.7.2")
+
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.11.1")
