@@ -33,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.model.AgentItem
 
@@ -120,6 +121,7 @@ class AgentAvatarTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `decodeAvatarPicture downsamples oversized base64 images to bounded dimensions`() {
         val dataUri = encodeTestPngDataUri(width = 1024, height = 1024)
 
@@ -143,6 +145,7 @@ class AgentAvatarTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `decodeAvatarPicture returns null for malformed or missing base64 payloads`() {
         assertNull(decodeAvatarPicture(null))
         assertNull(decodeAvatarPicture(""))
@@ -153,6 +156,7 @@ class AgentAvatarTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `DuaAvatar decodes base64 pictures off the main thread and reuses LruCache entries`() {
         val dataUri = encodeTestPngDataUri(width = 512, height = 512)
         val brokenUri = "data:image/png;base64,not-a-picture"
