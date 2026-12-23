@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -390,6 +391,12 @@ object TokenStore {
         val sessionKey: String?,
     )
 
+    /**
+     * Guards ONLY short in-memory state transitions ([sessionGeneration],
+     * [inFlightRefresh], [refreshToken], [_session], [_sessionKey],
+     * [_authState], [persistedByDirectApi]). Never held across network,
+     * keystore, or disk I/O.
+     */
     private val stateLock = Any()
     private val opaqueSessionCounter = AtomicLong(0L)
 
@@ -410,7 +417,26 @@ object TokenStore {
     @Volatile
     private var appContext: Context? = null
 
-    private val refreshLock = Any()
+    /**
+     * Monotonic counter incremented on every external session change
+     * ([token]/[setToken], [saveEncryptedToken], [clear], [clearEncryptedToken])
+     * and on refresh commit/clear. A refresh that finishes after the generation
+     * changed discards its stale result so sign-out or re-login is never overwritten.
+     */
+    private var sessionGeneration: Long = 0L
+
+    private class InFlightRefresh(
+        val generation: Long,
+        val deferred: CompletableDeferred<String?>,
+    )
+
+    private var inFlightRefresh: InFlightRefresh? = null
+
+    /**
+     * Detached scope for single-flight refresh I/O so cancelling one caller
+     * coroutine never aborts an in-progress refresh after token rotation.
+     */
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Sentinel marking that the current in-memory value was not persisted via a direct EncryptedTokenStore API. */
     private val UNSET_PERSISTED = Any()
@@ -472,10 +498,14 @@ object TokenStore {
         @JvmName("assignToken")
         set(value) {
             val normalized = normalizeToken(value)
-            // Signing out (null) ends the refresh token too.
-            if (normalized == null) refreshToken = null
-            persistedByDirectApi = UNSET_PERSISTED
-            updateSessionState(normalized, preserveOpaqueKey = false)
+            synchronized(stateLock) {
+                sessionGeneration++
+                inFlightRefresh = null
+                // Signing out (null) ends the refresh token too.
+                if (normalized == null) refreshToken = null
+                persistedByDirectApi = UNSET_PERSISTED
+                updateSessionState(normalized, preserveOpaqueKey = false)
+            }
         }
 
     /** True when a token is present. */
@@ -508,15 +538,23 @@ object TokenStore {
         val appCtx = context.applicationContext
         appContext = appCtx
         val normalized = normalizeToken(value)
-        val refreshToSave = if (normalized == null) null else refreshToken
+        val refreshToSave = synchronized(stateLock) {
+            sessionGeneration++
+            inFlightRefresh = null
+            if (normalized == null) {
+                refreshToken = null
+                null
+            } else {
+                refreshToken
+            }
+        }
         withContext(ioDispatcher) {
             EncryptedTokenStore.saveTokens(appCtx, normalized, refreshToSave)
         }
-        if (normalized == null) {
-            refreshToken = null
+        synchronized(stateLock) {
+            persistedByDirectApi = normalized
+            updateSessionState(normalized, preserveOpaqueKey = false)
         }
-        persistedByDirectApi = normalized
-        updateSessionState(normalized, preserveOpaqueKey = false)
         return normalized
     }
 
@@ -526,7 +564,9 @@ object TokenStore {
      */
     fun rememberRefreshToken(value: String?) {
         val normalized = normalizeToken(value)
-        refreshToken = normalized
+        synchronized(stateLock) {
+            refreshToken = normalized
+        }
         appContext?.let { EncryptedTokenStore.saveRefreshToken(it, normalized) }
     }
 
@@ -535,26 +575,96 @@ object TokenStore {
      * access token, or null when there is none to use.
      *
      * Called by [JsonHttpClient] after a `401`, with the token that request
-     * carried ([failedToken]). Only one refresh runs at a time; a request that
-     * failed with an already-replaced token just gets the current one.
+     * carried ([failedToken]). Concurrent callers coalesce onto one in-flight
+     * refresh without blocking threads; cancelling a caller exits immediately
+     * with [kotlinx.coroutines.CancellationException] while the detached
+     * refresh finishes safely on [refreshScope]. A request that failed with an
+     * already-replaced token returns the current one immediately.
      *
-     * - success: the new access and refresh tokens are kept and saved, and
-     *   [session] updates, so every later request carries the new token;
+     * - success: the new access and refresh tokens are kept and saved (unless
+     *   the session generation changed while I/O was in flight), and [session]
+     *   updates, so every later request carries the new token;
      * - the backend refuses the refresh token (401/403): the session is over,
-     *   it is cleared, and the app shows signed-out;
+     *   it is cleared (if still on the same generation), and the app shows signed-out;
      * - network trouble: nothing changes, and the caller reports its own 401.
      *
      * Uses its own [HttpTransport], never [JsonHttpClient], so a refresh can
      * never trigger another refresh.
      */
-    fun refreshSession(
+    suspend fun refreshSession(
         failedToken: String?,
         transport: HttpTransport = UrlConnectionTransport(),
-    ): String? = synchronized(refreshLock) {
-        val current = _session.value
-        if (current != null && current != failedToken) return current
-        val refresh = refreshToken
-            ?: appContext?.let { EncryptedTokenStore.readRefreshToken(it) }
+    ): String? {
+        val entryToLaunch: InFlightRefresh?
+        val expectedGeneration: Long
+        val initialRefreshToken: String?
+        val context: Context?
+        val targetDeferred: CompletableDeferred<String?>
+
+        synchronized(stateLock) {
+            val current = _session.value
+            if (current != null && current != failedToken) return current
+
+            val existing = inFlightRefresh
+            if (existing != null && existing.generation == sessionGeneration) {
+                entryToLaunch = null
+                expectedGeneration = existing.generation
+                initialRefreshToken = null
+                context = null
+                targetDeferred = existing.deferred
+            } else {
+                val memRefresh = refreshToken
+                val ctx = appContext
+                if (memRefresh == null && ctx == null) return null
+
+                val gen = sessionGeneration
+                val deferred = CompletableDeferred<String?>()
+                val entry = InFlightRefresh(gen, deferred)
+                inFlightRefresh = entry
+                entryToLaunch = entry
+                expectedGeneration = gen
+                initialRefreshToken = memRefresh
+                context = ctx
+                targetDeferred = deferred
+            }
+        }
+
+        if (entryToLaunch != null) {
+            refreshScope.launch {
+                try {
+                    val result = executeRefresh(
+                        expectedGeneration = expectedGeneration,
+                        initialRefreshToken = initialRefreshToken,
+                        context = context,
+                        transport = transport,
+                    )
+                    synchronized(stateLock) {
+                        if (inFlightRefresh === entryToLaunch) inFlightRefresh = null
+                    }
+                    entryToLaunch.deferred.complete(result)
+                } catch (t: Throwable) {
+                    synchronized(stateLock) {
+                        if (inFlightRefresh === entryToLaunch) inFlightRefresh = null
+                    }
+                    entryToLaunch.deferred.completeExceptionally(t)
+                }
+            }
+        }
+
+        return targetDeferred.await()
+    }
+
+    private fun isGeneration(expected: Long): Boolean =
+        synchronized(stateLock) { sessionGeneration == expected }
+
+    private fun executeRefresh(
+        expectedGeneration: Long,
+        initialRefreshToken: String?,
+        context: Context?,
+        transport: HttpTransport,
+    ): String? {
+        val refresh = initialRefreshToken
+            ?: context?.let { EncryptedTokenStore.readRefreshToken(it) }
             ?: return null
         val body = try {
             transport.execute(
@@ -565,10 +675,20 @@ object TokenStore {
             )
         } catch (e: HttpStatusException) {
             if (e.code == 401 || e.code == 403) {
-                refreshToken = null
-                appContext?.let { EncryptedTokenStore.clearToken(it) }
-                persistedByDirectApi = null
-                updateSessionState(null, preserveOpaqueKey = false)
+                val shouldClearDisk = synchronized(stateLock) {
+                    if (sessionGeneration == expectedGeneration) {
+                        sessionGeneration++
+                        refreshToken = null
+                        persistedByDirectApi = null
+                        updateSessionState(null, preserveOpaqueKey = false)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldClearDisk) {
+                    context?.let { EncryptedTokenStore.clearToken(it) }
+                }
             }
             return null
         } catch (e: java.io.IOException) {
@@ -579,13 +699,26 @@ object TokenStore {
         val access = normalizeToken(session.optString("accessToken"))
             ?: return null
         val newRefresh = normalizeToken(session.optString("refreshToken")) ?: refresh
-        refreshToken = newRefresh
-        appContext?.let {
-            EncryptedTokenStore.saveTokens(it, access, newRefresh)
+        val committedGeneration = synchronized(stateLock) {
+            if (sessionGeneration != expectedGeneration) {
+                null
+            } else {
+                sessionGeneration++
+                refreshToken = newRefresh
+                persistedByDirectApi = access
+                updateSessionState(access, preserveOpaqueKey = true)
+                sessionGeneration
+            }
+        } ?: return null
+        context?.let { ctx ->
+            if (isGeneration(committedGeneration)) {
+                EncryptedTokenStore.saveTokens(ctx, access, newRefresh)
+                if (!isGeneration(committedGeneration) && _session.value == null) {
+                    EncryptedTokenStore.clearToken(ctx)
+                }
+            }
         }
-        persistedByDirectApi = access
-        updateSessionState(access, preserveOpaqueKey = true)
-        access
+        return access
     }
 
     /** Clears the token from both [EncryptedTokenStore] on [ioDispatcher] and in-memory state. */
@@ -595,23 +728,33 @@ object TokenStore {
     ) {
         val appCtx = context.applicationContext
         appContext = appCtx
+        synchronized(stateLock) {
+            sessionGeneration++
+            inFlightRefresh = null
+            refreshToken = null
+            persistedByDirectApi = null
+            updateSessionState(null, preserveOpaqueKey = false)
+        }
         withContext(ioDispatcher) {
             EncryptedTokenStore.clearToken(appCtx)
         }
-        refreshToken = null
-        persistedByDirectApi = null
-        updateSessionState(null, preserveOpaqueKey = false)
     }
 
     /** Signs out: clears the token, so every request goes back to anonymous. */
     fun clear() {
-        refreshToken = null
-        persistedByDirectApi = UNSET_PERSISTED
-        updateSessionState(null, preserveOpaqueKey = false)
+        synchronized(stateLock) {
+            sessionGeneration++
+            inFlightRefresh = null
+            refreshToken = null
+            persistedByDirectApi = UNSET_PERSISTED
+            updateSessionState(null, preserveOpaqueKey = false)
+        }
     }
 
     private fun restoreSessionIfEmpty(saved: String): Boolean = synchronized(stateLock) {
         if (_session.value != null) return false
+        sessionGeneration++
+        inFlightRefresh = null
         persistedByDirectApi = saved
         updateSessionState(saved, preserveOpaqueKey = false)
         true
