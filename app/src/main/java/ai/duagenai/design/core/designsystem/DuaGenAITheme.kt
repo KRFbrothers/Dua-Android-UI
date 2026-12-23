@@ -247,6 +247,8 @@ data class DuaGenAISizes(
     val dockHeight: Dp = 58.dp,
     /** 4dp — the soft lift under floating glass chrome (dock, composer). */
     val chromeShadow: Dp = 4.dp,
+    /** 20dp — how far glass chrome blurs what scrolls behind it. */
+    val glassBlur: Dp = 20.dp,
     /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
     val pillShadow: Dp = 6.dp,
     val pillShadowDark: Dp = 10.dp,

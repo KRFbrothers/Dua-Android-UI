@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.model.AgentLook
@@ -753,7 +754,8 @@ fun DuaIconButton(
         primary -> scheme.primary to scheme.onPrimary
         selected -> palette.accentSoft to palette.accentText
         muted -> scheme.surfaceVariant to scheme.onSurface
-        else -> palette.bgGlass to scheme.onSurface
+        // The glass is drawn by frostedGlass below.
+        else -> Color.Transparent to scheme.onSurface
     }
     val useGlass = !primary && !selected && !muted
     Surface(
@@ -764,6 +766,7 @@ fun DuaIconButton(
             .size(sizes.controlButton)
             .then(if (useGlass) Modifier.frostedChromeShadow(CircleShape) else Modifier)
             .alpha(if (enabled) 1f else 0.38f)
+            .then(if (useGlass) Modifier.frostedGlass(CircleShape) else Modifier)
             .semantics {
                 this.contentDescription = contentDescription
                 if (selected) this.selected = true

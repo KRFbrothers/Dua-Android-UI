@@ -248,7 +248,7 @@ class ChatBarTest {
         assertTrue(recorded.first().text.endsWith("Summarize this file"))
     }
 
-    /** Dua-Duet composer: one row with `+`, the Skills sparkle, Dictate and Voice; no Emoji. */
+    /** Dua-Duet composer: one row with `+`, Dictate and Voice; no Emoji. The Skills sparkle comes with text. */
     @Test
     fun duetRow_showsSkillsSparkleAndNoEmoji() {
         var skillsOpened = 0
@@ -263,9 +263,50 @@ class ChatBarTest {
         compose.onNodeWithContentDescription("Attach").assertExists()
         compose.onNodeWithContentDescription("Dictate").assertExists()
         compose.onNodeWithContentDescription("Voice message").assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("Plan")
+        compose.waitForIdle()
         compose.onNodeWithContentDescription("Open skills").performClick()
         assertEquals(1, skillsOpened)
         assertEquals(0, compose.onAllNodesWithContentDescription("Emoji").fetchSemanticsNodes().size)
+    }
+
+    /** The mode and Prompts chips show only while there is text; an empty composer is the capsule alone. */
+    @Test
+    fun chipsShowOnlyWhileTheFieldHoldsText() {
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    onSend = { state.edit { replace(0, length, "") } },
+                    onSkillsClick = {},
+                    onAgentModeClick = {},
+                )
+            }
+        }
+        fun chips() = listOf("Agent mode", "Open skills")
+            .sumOf { compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size }
+        val field = compose.onNode(hasSetTextAction())
+        compose.waitForIdle()
+        assertEquals(0, chips())
+
+        field.performTextInput("   ")
+        compose.waitForIdle()
+        assertEquals("spaces are not text", 0, chips())
+
+        field.performTextInput("Plan")
+        compose.waitForIdle()
+        assertEquals(2, chips())
+
+        field.performTextClearance()
+        compose.waitForIdle()
+        assertEquals(0, chips())
+
+        field.performTextInput("Plan")
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Send message").performClick()
+        compose.waitForIdle()
+        assertEquals("sent", 0, chips())
     }
 
     @Test

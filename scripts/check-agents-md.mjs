@@ -1483,7 +1483,11 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && chat.includes("private fun ChatEmptyCard(") && !chat.includes("private fun ChatStarterChips(")
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
     && chat.includes("uiState.isLoadingHistory -> ListLoadingState(") && chat.includes("uiState.historyLoadFailed -> ListErrorState(")
-    && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)");
+    && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)")
+    && chat.split("LocalGlassSource provides glassSource").length === 3 && chat.includes(".hazeSource(glassSource)")
+    && agents.includes("`LocalGlassSource` is given to the two bars only")
+    && read("app/src/main/java/ai/duagenai/design/core/ui/ChatBar.kt").includes("visible = hasText && (onAgentModeClick != null || onSkillsClick != null)")
+    && agents.includes("in a row above it only while the field holds text");
   return {
     ok,
     expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is a white 20dp card",

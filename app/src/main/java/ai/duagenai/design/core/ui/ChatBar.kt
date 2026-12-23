@@ -15,6 +15,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.AnimatedContent
@@ -103,7 +104,8 @@ import androidx.compose.ui.unit.dp
  * Voice / Send / Stop. Send is the green accent circle; Voice and Stop are
  * action-ink circles.
  *
- * The agent-mode chip and the Prompts chip sit in a row above the capsule. Every
+ * The agent-mode chip and the Prompts chip sit in a row above the capsule, only
+ * while the field holds text; an empty composer is the capsule alone. Every
  * control keeps a 48dp target. While a reply streams, a wavy progress line runs
  * along the capsule's top.
  */
@@ -125,9 +127,9 @@ fun ChatBar(
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
     onDismissChip: (String) -> Unit = {},
-    /** Non-null shows the Prompts chip above the bar; it opens the Quick Skills sheet. */
+    /** Non-null shows the Prompts chip above the bar while there is text; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
-    /** Non-null shows the agent-mode chip above the bar. */
+    /** Non-null shows the agent-mode chip above the bar while there is text. */
     onAgentModeClick: (() -> Unit)? = null,
     /** Non-null shows the prompt-enhance wand when text is present and idle. */
     onEnhanceClick: (() -> Unit)? = null,
@@ -333,7 +335,11 @@ fun ChatBar(
     }
 
     Column(modifier = modifier.imePadding().fillMaxWidth()) {
-    if (onAgentModeClick != null || onSkillsClick != null) {
+    AnimatedVisibility(
+        visible = hasText && (onAgentModeClick != null || onSkillsClick != null),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -364,9 +370,10 @@ fun ChatBar(
             .fillMaxWidth()
             .padding(horizontal = LocalDuaGenAISpacing.current.gutter)
             .testTag("chat_bar_capsule")
-            .frostedChromeShadow(CircleShape),
+            .frostedChromeShadow(CircleShape)
+            .frostedGlass(CircleShape),
         shape = CircleShape,
-        color = palette.bgGlass,
+        color = Color.Transparent,
         border = frostedGlassBorder(LocalDuaGenAISizes.current.strokeThin),
         shadowElevation = 0.dp,
     ) {

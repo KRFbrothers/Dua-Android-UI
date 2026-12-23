@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.SavedMessage
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.chrisbanes.haze.HazeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,6 +52,7 @@ class ChatTransparentBarsTest {
 
     private val draft = TextFieldState()
     private var state by mutableStateOf(ChatUiState(chatId = "dua-bars", chatTitle = "Dua AI", isOfficialAgent = true))
+    private val plainGlass = HazeState(initialBlurEnabled = false)
     private var canvas = Color.Unspecified
 
     private fun open(messages: List<SavedMessage>, dark: Boolean = false, streaming: Boolean = false) {
@@ -55,15 +60,25 @@ class ChatTransparentBarsTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = dark) {
                 canvas = MaterialTheme.colorScheme.background
-                ChatScreen(
-                    uiState = state,
-                    draftState = draft,
-                    snackbarHostState = SnackbarHostState(),
-                )
+                Chat()
             }
         }
         compose.waitForIdle()
     }
+
+    /**
+     * The chat with the glass's plain fill, as below Android 12. [strongestInk] draws on a software canvas, where
+     * the blur has no hardware layer to run on; every place it measures lies outside the glass.
+     */
+    @Composable
+    private fun Chat() {
+        CompositionLocalProvider(LocalGlassSource provides plainGlass) {
+            ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+        }
+    }
+
+    /** The mode chip these tests measure from shows only while there is text. */
+    private fun type(text: String) = draft.edit { replace(0, length, text) }
 
     private fun tagged(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
@@ -97,6 +112,7 @@ class ChatTransparentBarsTest {
     fun theReplyChipsRestAboveTheComposer() {
         // The typing row shimmers without end, so the clock is stepped by hand while it shows.
         compose.mainClock.autoAdvance = false
+        type("Plan")
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), streaming = true)
         compose.mainClock.advanceTimeBy(1_000)
         compose.runOnIdle {
@@ -110,6 +126,7 @@ class ChatTransparentBarsTest {
     /** The keyboard raises the composer the same way a longer draft does. */
     @Test
     fun theLastMessageStaysAboveAComposerThatGrows() {
+        type("one")
         open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
         val before = modeChip().top
         compose.runOnIdle { draft.edit { replace(0, length, "one\ntwo\nthree\nfour") } }
@@ -121,8 +138,53 @@ class ChatTransparentBarsTest {
 
     @Test
     fun theLatestReplysActionsRestAboveTheComposer() {
+        type("Plan")
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
         assertTrue(tagged("chat_feedback_copy").bottom <= modeChip().top)
+    }
+
+    /** Clearing the draft takes the chips' row with it: no empty gap, and the thread's end follows. */
+    @Test
+    fun anEmptyComposerIsOneCapsuleWithNoGapAboveIt() {
+        open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
+        fun lastBottom() = compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
+        val barTop = tagged("chat_bottom_bar").top
+        val end = lastBottom()
+        assertTrue(tagged("chat_bar_capsule").top - barTop <= 8.dp)
+        assertTrue(end <= barTop)
+
+        compose.runOnIdle { type("Plan") }
+        compose.waitForIdle()
+        assertTrue(tagged("chat_bottom_bar").top < barTop)
+        assertTrue(lastBottom() <= tagged("chat_bottom_bar").top)
+
+        compose.runOnIdle { type("") }
+        compose.waitForIdle()
+        assertEquals(barTop.value, tagged("chat_bottom_bar").top.value, 0.6f)
+        assertEquals(end.value, lastBottom().value, 0.6f)
+    }
+
+    /** With the keyboard open the capsule sits on it, and the last message still rests above the bar. */
+    @Test
+    fun theComposerSitsOnTheKeyboard() {
+        state = state.copy(messages = (1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
+        val keyboard = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD))
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(keyboard)) {
+                DuaGenAITheme(darkTheme = false) {
+                    Chat()
+                }
+            }
+        }
+        compose.waitForIdle()
+        // The list fills the screen, so its bottom is the screen's. The override adds a second root.
+        val gap = tagged("chat_list").bottom - tagged("chat_bar_capsule").bottom
+        assertTrue("capsule is $gap from the bottom", gap >= KEYBOARD.dp && gap <= (KEYBOARD + 16).dp)
+        val last = compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(last.bottom <= tagged("chat_bottom_bar").top)
     }
 
     /** Clear where the messages rest, strong behind the controls' text, and never a solid slab. */
@@ -158,7 +220,7 @@ class ChatTransparentBarsTest {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(statusBar)) {
                 DuaGenAITheme(darkTheme = dark) {
                     canvas = MaterialTheme.colorScheme.background
-                    ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+                    Chat()
                 }
             }
         }
@@ -172,6 +234,7 @@ class ChatTransparentBarsTest {
     }
 
     private fun assertTextIsDimmedBehindTheBars(dark: Boolean) {
+        type("Plan")
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), dark = dark)
         // At the end of the thread the reply runs behind the top bar, at the start behind the composer.
         val bar = tagged("chat_top_bar")
@@ -205,5 +268,6 @@ class ChatTransparentBarsTest {
         const val DIMMED = 50
 
         const val STATUS_BAR = 40
+        const val KEYBOARD = 300
     }
 }

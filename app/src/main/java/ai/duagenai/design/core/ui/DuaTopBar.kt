@@ -4,6 +4,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -84,9 +85,10 @@ fun DuaTitlePill(
         Surface(
             modifier = Modifier
                 .height(if (floating) 48.dp else 46.dp)
-                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
             shape = CircleShape,
-            color = if (floating) palette.bgGlass else palette.bgSurface,
+            color = if (floating) Color.Transparent else palette.bgSurface,
             border = if (floating) frostedGlassBorder() else BorderStroke(1.dp, palette.border),
         ) {
             Row(

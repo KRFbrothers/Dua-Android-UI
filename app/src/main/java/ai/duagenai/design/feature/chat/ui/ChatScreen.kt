@@ -195,6 +195,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -1141,6 +1144,8 @@ fun ChatScreen(
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // What the bars' glass blurs. Given to the bars only: the list must not hold glass of its own.
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
     // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
     val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
         onOpenSpaceSave?.let { open -> { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) } }
@@ -1156,6 +1161,7 @@ fun ChatScreen(
             // Every thread (Dua AI, agents, people, groups) uses the same
             // ChatTopBar: Back, name pill, More. Only the name changes. The
             // band is a soft fade, so a message dims as it passes behind the glass.
+            CompositionLocalProvider(LocalGlassSource provides glassSource) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1249,9 +1255,11 @@ fun ChatScreen(
                     )
                 }
             }
+            }
         },
         // The composer card, over the same soft fade, strongest at the screen or keyboard edge.
         bottomBar = {
+            CompositionLocalProvider(LocalGlassSource provides glassSource) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1384,6 +1392,7 @@ fun ChatScreen(
                     ),
                 )
             }
+            }
         },
     ) { inner ->
         // The list fills the screen and only its content is inset by the bars, so
@@ -1406,6 +1415,7 @@ fun ChatScreen(
                 cacheWindow = cacheWindow,
                 modifier = Modifier
                     .fillMaxSize()
+                    .hazeSource(glassSource)
                     .testTag("chat_list"),
                 // The screen gutter, so avatars and bubbles line up with the
                 // top bar and the composer.
