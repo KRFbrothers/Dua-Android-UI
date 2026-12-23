@@ -47,7 +47,7 @@ class CreateDocumentWiringTest {
     @Test
     fun loginScreenStoresTokenInEncryptedPrefsForApiHeaders() {
         val context = compose.activity.applicationContext
-        TokenStore.clearEncryptedToken(context)
+        runBlocking { TokenStore.clearEncryptedToken(context) }
         var authenticatedCount = 0
 
         try {
@@ -68,6 +68,7 @@ class CreateDocumentWiringTest {
             compose.onNodeWithTag("login_submit_button")
                 .performScrollTo()
                 .performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { authenticatedCount == 1 }
             compose.waitForIdle()
 
             val rootBounds = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
@@ -86,12 +87,14 @@ class CreateDocumentWiringTest {
             compose.onNodeWithTag("login_clear_token_button")
                 .performScrollTo()
                 .performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { TokenStore.token == null }
+            compose.waitForIdle()
 
             assertNull(TokenStore.token)
             assertNull(EncryptedTokenStore.readToken(context))
             assertNull(HttpClientProvider.client.authToken())
         } finally {
-            TokenStore.clearEncryptedToken(context)
+            runBlocking { TokenStore.clearEncryptedToken(context) }
         }
     }
 
