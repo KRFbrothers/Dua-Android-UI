@@ -16,6 +16,7 @@ import ai.duagenai.design.feature.chat.ui.chatContextStatus
 import androidx.compose.ui.test.assertHasClickAction
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
@@ -29,7 +30,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -126,7 +126,7 @@ class ChatTranscriptStoreTest {
         assertFalse(styled.text.contains("`"))
         val bold = styled.spanStyles.first { it.item.fontWeight == FontWeight.Bold }
         assertEquals("Heading:", styled.text.substring(bold.start, bold.end))
-        val code = styled.spanStyles.first { it.item.fontFamily == FontFamily.Monospace }
+        val code = styled.spanStyles.first { it.item.fontFamily == TeamilyMonoFontFamily }
         assertEquals("code", styled.text.substring(code.start, code.end))
     }
 

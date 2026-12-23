@@ -12,18 +12,25 @@ import androidx.compose.ui.unit.sp
 
 /* ============================================================================
  * Typography of the "Dua app design (Dua Warm)" system: Lato for every role,
- * no serif. The design names six roles (headlineMedium, titleLarge,
- * titleMedium, bodyLarge, bodyMedium, labelMedium); the other M3 slots sit
- * between them. Lato 2.015 is licensed under the SIL Open Font License 1.1,
- * its text ships in `assets/licenses/lato-OFL.txt`.
+ * JetBrains Mono for code and tags, no serif. The design names six roles
+ * (headlineMedium, titleLarge, titleMedium, bodyLarge, bodyMedium,
+ * labelMedium); the other M3 slots sit between them. Lato 2.015 and JetBrains Mono 2.304 are licensed under the SIL
+ * Open Font License 1.1, their texts ship in `assets/licenses/`.
  * ==========================================================================*/
 
-/** Lato 400 / 500 / 700 / 900 from `res/font`. A 600 role draws with the 700 file. */
+/** Lato 400 / 500 / 600 / 700 / 900 from `res/font`. */
 val TeamilySansFontFamily: FontFamily = FontFamily(
     Font(R.font.lato_regular, FontWeight.Normal),
     Font(R.font.lato_medium, FontWeight.Medium),
+    Font(R.font.lato_semibold, FontWeight.SemiBold),
     Font(R.font.lato_bold, FontWeight.Bold),
     Font(R.font.lato_black, FontWeight.Black),
+)
+
+/** JetBrains Mono 400 / 500 from `res/font`: code, tags and commands. */
+val TeamilyMonoFontFamily: FontFamily = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
 )
 
 /**
@@ -41,6 +48,12 @@ private val LatoBase = TextStyle(
         trim = LineHeightStyle.Trim.None,
     ),
 )
+
+/** Turns any role into code text: `role.merge(TeamilyMonoStyle)` keeps the role's size and line height. */
+val TeamilyMonoStyle: TextStyle = LatoBase.copy(fontFamily = TeamilyMonoFontFamily)
+
+/** Digits of one width, so a timer or a count does not move the text beside it as it changes. */
+fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /** The M3 type scale. Roles the design names carry its exact numbers. */
 val TeamilyTypography: Typography = Typography(

@@ -27,6 +27,8 @@ import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.ThreadMark
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -179,7 +181,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -535,7 +536,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                 ) {
                     Text(
                         text = block.text,
-                        style = body.copy(fontFamily = FontFamily.Monospace),
+                        style = body.merge(TeamilyMonoStyle),
                         color = ink,
                         softWrap = false,
                         modifier = Modifier
@@ -2383,7 +2384,7 @@ private fun AgentApprovalCard(
                             Column(modifier = Modifier.padding(spacing.sm)) {
                                 Text(
                                     text = approval.diff,
-                                    style = DuaGenAITextStyles.chatBody.copy(fontFamily = FontFamily.Monospace),
+                                    style = DuaGenAITextStyles.chatBody.merge(TeamilyMonoStyle),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     softWrap = false,
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -2927,7 +2928,7 @@ private fun VoiceNoteRecorderBar(
                     readyToSend -> stringResource(R.string.voice_note_ready, formatted)
                     else -> stringResource(R.string.voice_note_recording, formatted)
                 },
-                style = DuaGenAITextStyles.rowTitle,
+                style = DuaGenAITextStyles.rowTitle.withTabularNumbers(),
                 color = scheme.onSurface,
             )
             DuaIconButton(
@@ -3041,7 +3042,7 @@ private fun InChatSearchBar(
                 } else {
                     stringResource(R.string.chat_search_count, activeIndex + 1, matchCount)
                 },
-                style = DuaGenAITextStyles.meta,
+                style = DuaGenAITextStyles.meta.withTabularNumbers(),
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
             )
@@ -3793,7 +3794,7 @@ private fun MultiSelectMessageBar(
                 }
                 Text(
                     text = androidx.compose.ui.res.pluralStringResource(R.plurals.chat_selected_count, count, count),
-                    style = DuaGenAITextStyles.rowTitle,
+                    style = DuaGenAITextStyles.rowTitle.withTabularNumbers(),
                     color = scheme.onSurface,
                 )
             }

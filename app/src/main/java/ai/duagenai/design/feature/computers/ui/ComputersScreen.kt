@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.computers.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -61,7 +62,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -203,7 +203,7 @@ fun ComputersScreen(
                     Text(stringResource(R.string.computers_pair_step), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         command,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                        style = MaterialTheme.typography.bodyMedium.merge(TeamilyMonoStyle),
                         color = scheme.onSurface,
                         modifier = Modifier.testTag("computers_pair_command"),
                     )

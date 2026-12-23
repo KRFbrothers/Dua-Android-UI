@@ -1,11 +1,13 @@
 package ai.duagenai.design.core.designsystem
 
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Pins the type roles of the "Dua app design (Dua Warm)" system: Lato everywhere, no serif. */
+/** Pins the type roles of the "Dua app design (Dua Warm)" system: Lato everywhere, JetBrains Mono for code, no serif. */
 class DuaDuetTypographyTest {
 
     private val t = TeamilyTypography
@@ -17,6 +19,23 @@ class DuaDuetTypographyTest {
             t.headlineMedium, t.headlineSmall, t.titleLarge, t.titleMedium, t.titleSmall,
             t.bodyLarge, t.bodyMedium, t.bodySmall, t.labelLarge, t.labelMedium, t.labelSmall,
         ).forEach { assertEquals(TeamilySansFontFamily, it.fontFamily) }
+    }
+
+    /** Without a 600 file a SemiBold role would silently draw with the Bold one. */
+    @Test
+    fun bundledWeights_coverTheRoles() {
+        fun weights(family: FontFamily) = (family as FontListFontFamily).fonts.map { it.weight.weight }
+        assertEquals(listOf(400, 500, 600, 700, 900), weights(TeamilySansFontFamily))
+        assertEquals(listOf(400, 500), weights(TeamilyMonoFontFamily))
+    }
+
+    @Test
+    fun monoAndTabularNumbers_keepTheRolesSize() {
+        val code = t.bodyLarge.merge(TeamilyMonoStyle)
+        assertEquals(TeamilyMonoFontFamily, code.fontFamily)
+        assertEquals(t.bodyLarge.fontSize, code.fontSize)
+        assertEquals(t.bodyLarge.lineHeight, code.lineHeight)
+        assertEquals(t.bodyLarge.copy(fontFeatureSettings = "tnum"), t.bodyLarge.withTabularNumbers())
     }
 
     @Test

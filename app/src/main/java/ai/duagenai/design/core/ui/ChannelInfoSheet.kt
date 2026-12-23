@@ -5,6 +5,8 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -86,7 +88,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -319,7 +320,7 @@ fun ChannelInfoContent(
                                     append(openTasks.size.toString())
                                 }
                             },
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
                         )
                         Icon(
                             imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -860,9 +861,8 @@ private fun ArtifactMiniCard(
                 ) {
                     Text(
                         text = tag,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall.merge(TeamilyMonoStyle),
+                        fontWeight = FontWeight.Medium,
                         color = palette.accentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
