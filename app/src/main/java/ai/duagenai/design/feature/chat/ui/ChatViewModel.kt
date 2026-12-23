@@ -45,6 +45,7 @@ import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.common.nowLabel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -1071,7 +1072,7 @@ class ChatViewModel(
                                 postedLiveUpdate = true
                                 handler.postLiveUpdate(
                                     runId = runId,
-                                    agentName = chatTitle,
+                                    agentName = shownChatTitle(chatTitle),
                                     stageLabel = displayedProgress.label,
                                     progressPercent = pct,
                                     isComplete = false,
@@ -1136,7 +1137,7 @@ class ChatViewModel(
                     }.ifBlank { chatTitle }
                     liveUpdateHandler?.postLiveUpdate(
                         runId = runId,
-                        agentName = chatTitle,
+                        agentName = shownChatTitle(chatTitle),
                         stageLabel = doneLabel,
                         progressPercent = 100,
                         isComplete = true,

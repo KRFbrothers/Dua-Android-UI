@@ -69,6 +69,7 @@ import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.common.DUA_AI_PINNED_SUBTITLE
 import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 
@@ -84,7 +85,7 @@ internal fun profileChatRows(conversations: List<ConversationItem>): List<Profil
     conversations.map { conversation ->
         ProfileListRow(
             id = conversation.id,
-            title = conversation.title,
+            title = shownChatTitle(conversation),
             subtitle = conversation.lastMessagePreview,
         )
     }

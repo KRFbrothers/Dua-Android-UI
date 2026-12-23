@@ -215,6 +215,7 @@ import ai.duagenai.design.core.ui.QuickSkillsSheet
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.formatChatMarkdown
@@ -705,7 +706,7 @@ fun ChatScreen(
     onEnhancePrompt: (draft: String, emptyMsg: String, failedMsg: String, appliedMsg: String, onApply: (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
-    val chatTitle = uiState.chatTitle
+    val chatTitle = shownChatTitle(uiState.chatTitle, uiState.isGroup)
     val isGroup = uiState.isGroup
     val isOfficialAgent = uiState.isOfficialAgent
     val messages = uiState.messages
@@ -2454,8 +2455,9 @@ private fun AgentBubble(
 }
 
 /**
- * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row: outlined capsule pills
- * (Copy, Helpful, Not helpful, Regenerate on the latest reply) and the More circle. Duet's
+ * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but icon circles only so all
+ * five stay on one line: Copy (a tick once copied), Helpful, Not helpful, Regenerate on the
+ * latest reply, and More (the pin when the reply is pinned, as in [UserBubble]). Duet's
  * Create task and Save to Memory pills are not ported here; Save to Space stays in More.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -2479,10 +2481,10 @@ private fun MessageFeedbackBar(
     ) {
         if (onCopy != null) {
             ChatActionPill(
-                icon = Icons.Outlined.ContentCopy,
-                label = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy),
-                contentDescription = stringResource(R.string.chat_action_copy),
+                icon = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
+                contentDescription = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy),
                 tag = "chat_feedback_copy",
+                tint = if (copied) teamilyPalette().accentText else scheme.onSurfaceVariant,
                 onClick = {
                     onCopy()
                     copied = true
@@ -2517,40 +2519,29 @@ private fun MessageFeedbackBar(
                 onClick = onRegenerate,
             )
         }
-        if (pinned) {
-            Box(Modifier.size(LocalDuaGenAISizes.current.touchTarget), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.PushPin,
-                    contentDescription = stringResource(R.string.chat_action_pin),
-                    tint = teamilyPalette().accentText,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
         if (onMoreClick != null) {
             ChatActionPill(
-                icon = Icons.Outlined.MoreVert,
+                icon = if (pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.chat_message_more_cd),
                 tag = "chat_message_more",
+                tint = if (pinned) teamilyPalette().accentText else scheme.onSurfaceVariant,
                 onClick = onMoreClick,
             )
         }
     }
 }
 
-/** One Dua-Duet action pill: outlined capsule, 48dp tall; a circle when it has no label. */
+/** One Dua-Duet action pill: an outlined 48dp circle around a 16dp icon. */
 @Composable
 private fun ChatActionPill(
     icon: ImageVector,
     contentDescription: String,
     tag: String,
     onClick: () -> Unit,
-    label: String? = null,
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -2558,27 +2549,12 @@ private fun ChatActionPill(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outline),
         modifier = Modifier
-            .heightIn(min = sizes.touchTarget)
-            .then(if (label == null) Modifier.size(sizes.touchTarget) else Modifier)
+            .size(sizes.touchTarget)
             .testTag(tag)
             .semantics { this.contentDescription = contentDescription },
     ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = sizes.touchTarget)
-                .padding(horizontal = if (label == null) 0.dp else spacing.s12),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-            if (label != null) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
         }
     }
 }
@@ -2807,10 +2783,11 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** The fade behind the chat's top bar, as on Dua home: strong under the status bar, clear at the bottom edge. */
+/** The fade behind the chat's top bar: near solid under the clock and battery so messages do not read through them, clear at the bottom edge. */
 private fun chatTopFade(canvas: Color): Brush = Brush.verticalGradient(
-    0f to canvas.copy(alpha = 0.90f),
-    0.52f to canvas.copy(alpha = 0.56f),
+    0f to canvas.copy(alpha = 0.97f),
+    0.36f to canvas.copy(alpha = 0.92f),
+    0.60f to canvas.copy(alpha = 0.50f),
     0.84f to canvas.copy(alpha = 0.14f),
     1f to Color.Transparent,
 )
@@ -3893,7 +3870,7 @@ private fun ForwardTargetsSheet(
                         modifier = Modifier.fillMaxWidth().minTouchTarget(),
                     ) {
                         Text(
-                            text = target.title,
+                            text = shownChatTitle(target),
                             style = DuaGenAITextStyles.rowTitle,
                             color = scheme.onSurface,
                             maxLines = 1,

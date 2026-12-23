@@ -132,6 +132,7 @@ import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.ui.chatRowSubtitle
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.isOfficialAgentThread
@@ -1083,7 +1084,7 @@ fun DuaAgentWorkspaceScreen(
     }
     val tapToOpen = stringResource(R.string.home_tap_to_open)
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = conversations.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+    val shown = conversations.filter { query.isBlank() || shownChatTitle(it).contains(query.trim(), ignoreCase = true) }
     Column(modifier.fillMaxSize().background(c.body)) {
         // Dua Warm: Back circle + centred title.
         Box(Modifier.fillMaxWidth().background(c.topbar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -1192,11 +1193,11 @@ fun DuaAgentWorkspaceScreen(
                 items(shown, key = { it.id }) { row ->
                     ConversationRow(
                         c = c,
-                        title = row.title,
+                        title = shownChatTitle(row),
                         subtitle = chatRowSubtitle(row, tapToOpen),
                         time = formatChatTime(row.lastMessageAt),
                         onClick = { onOpenConversation(row.id, row.title) },
-                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, row.title)) },
+                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, shownChatTitle(row))) },
                     )
                 }
             }
@@ -1376,11 +1377,11 @@ fun DuaAgentOverviewScreen(
                     items(conversations, key = { it.id }) { row ->
                         ConversationRow(
                             c = c,
-                            title = row.title,
+                            title = shownChatTitle(row),
                             subtitle = chatRowSubtitle(row, tapToOpen),
                             time = formatChatTime(row.lastMessageAt),
                             onClick = { onOpenConversation(row.id, row.title) },
-                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, row.title)) },
+                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, shownChatTitle(row))) },
                         )
                     }
                 }
