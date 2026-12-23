@@ -25,15 +25,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 
-/** Messages scroll behind the chat's bars, are hidden there by a solid band, and come to rest clear of them. */
+/** Messages scroll behind the chat's glass bars, dimmed there by a soft fade, and come to rest clear of them. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
@@ -116,36 +116,58 @@ class ChatTransparentBarsTest {
     }
 
     @Test
-    fun noTextReadsThroughTheBars() = assertBarsAreSolid(dark = false)
+    fun theLatestReplysActionsRestAboveTheComposer() {
+        open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
+        assertTrue(tagged("chat_feedback_copy").bottom <= modeChip().top)
+    }
+
+    /** Clear where the messages rest, strong behind the controls' text, and never a solid slab. */
+    @Test
+    fun theFadeIsSoftAndNeverSolid() {
+        val alphas = CHAT_BAR_FADE.map { it.second }
+        assertEquals(0f, alphas.first(), 0f)
+        assertEquals(alphas.sorted(), alphas)
+        assertTrue(CHAT_BAR_FADE.first { it.first == 0.5f }.second >= 0.8f)
+        assertTrue(alphas.last() < 1f)
+    }
 
     @Test
-    fun noTextReadsThroughTheBarsInDark() = assertBarsAreSolid(dark = true)
+    fun textIsOnlySensedBehindTheBars() = assertTextIsDimmedBehindTheBars(dark = false)
 
-    private fun assertBarsAreSolid(dark: Boolean) {
+    @Test
+    fun textIsOnlySensedBehindTheBarsInDark() = assertTextIsDimmedBehindTheBars(dark = true)
+
+    private fun assertTextIsDimmedBehindTheBars(dark: Boolean) {
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), dark = dark)
         // At the end of the thread the reply runs behind the top bar, at the start behind the composer.
-        val top = tagged("chat_top_bar")
-        val besidePill = tagged("chat_name_pill").right + 12.dp
-        assertCanvas(pixel(besidePill, (top.top + top.bottom) / 2))
+        val bar = tagged("chat_top_bar")
+        val middle = (bar.top + bar.bottom) / 2
+        assertTrue(strongestInk(tagged("chat_name_pill").right + 12.dp, middle) <= DIMMED)
         compose.onNodeWithTag("chat_list").performScrollToIndex(0)
         compose.waitForIdle()
         val chip = modeChip()
-        assertNotEquals(canvas.toArgb(), pixel(300.dp, chip.top - 100.dp))
-        assertCanvas(pixel(300.dp, (chip.top + chip.bottom) / 2))
+        assertTrue(strongestInk(200.dp, chip.top - 100.dp, reach = 12.dp) > DIMMED * 2)
+        assertTrue(strongestInk(300.dp, (chip.top + chip.bottom) / 2) <= DIMMED)
     }
 
-    /** Within a few steps, for the soft shadow of the buttons nearby. */
-    private fun assertCanvas(actual: Int) {
-        val wanted = canvas.toArgb()
-        for (shift in listOf(0, 8, 16)) {
-            assertEquals(((wanted shr shift) and 0xFF).toFloat(), ((actual shr shift) and 0xFF).toFloat(), 6f)
-        }
-    }
-
-    private fun pixel(x: Dp, y: Dp): Int = compose.runOnIdle {
+    /** The furthest any colour channel is from the canvas, in a box 24dp wide and [reach] above and below [middle]. */
+    private fun strongestInk(left: Dp, middle: Dp, reach: Dp = 6.dp): Int = compose.runOnIdle {
         val view = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        with(compose.density) { bitmap.getPixel(x.roundToPx(), y.roundToPx()) }
+        val wanted = canvas.toArgb()
+        with(compose.density) {
+            (left.roundToPx() until (left + 24.dp).roundToPx()).maxOf { x ->
+                ((middle - reach).roundToPx() until (middle + reach).roundToPx()).maxOf { y ->
+                    val pixel = bitmap.getPixel(x, y)
+                    listOf(0, 8, 16).maxOf { abs(((wanted shr it) and 0xFF) - ((pixel shr it) and 0xFF)) }
+                }
+            }
+        }
+    }
+
+    private companion object {
+        /** Full ink is about 200 steps from the canvas; behind a bar's controls at most a quarter of that is left. */
+        const val DIMMED = 50
     }
 }
