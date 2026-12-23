@@ -196,6 +196,49 @@ class MemoryForgetAndProvenanceTest {
     }
 
     @Test
+    fun `memoryProvenanceSummary formats ISO offsets fractional seconds fallbacks and malformed dates`() {
+        val originalZone = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+
+            val withFraction = MemoryItem(
+                id = "m-frac",
+                title = "Fact",
+                summary = "",
+                timestamp = "fallback",
+                category = "Note",
+                sourceType = "chat",
+                sourceLabel = "Design review",
+                createdAt = "2026-12-14T10:15:30.830326Z",
+            )
+            assertEquals("Chat \u00b7 Design review \u00b7 14 Dec 2026", memoryProvenanceSummary(withFraction))
+
+            val withOffset = withFraction.copy(id = "m-off", createdAt = "2026-12-14T22:00:00.123+05:30")
+            assertEquals("Chat \u00b7 Design review \u00b7 14 Dec 2026", memoryProvenanceSummary(withOffset))
+
+            val dateOnly = withFraction.copy(id = "m-date", createdAt = "2026-11-05")
+            assertEquals("Chat \u00b7 Design review \u00b7 5 Nov 2026", memoryProvenanceSummary(dateOnly))
+
+            val epochFallback = withFraction.copy(
+                id = "m-epoch",
+                createdAt = "",
+                createdAtMs = 1796672400000L, // 2026-12-07T19:40:00Z
+            )
+            assertEquals("Chat \u00b7 Design review \u00b7 7 Dec 2026", memoryProvenanceSummary(epochFallback))
+
+            val malformed = withFraction.copy(id = "m-bad", createdAt = "not-a-date", timestamp = "3d ago")
+            assertEquals("Chat \u00b7 Design review \u00b7 3d ago", memoryProvenanceSummary(malformed))
+
+            // Switch default timezone to verify ThreadLocal formatters do not leak stale zones.
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Pacific/Kiritimati")) // UTC+14
+            val lateUtc = withFraction.copy(id = "m-tz", createdAt = "2026-12-14T15:00:00Z")
+            assertEquals("Chat \u00b7 Design review \u00b7 15 Dec 2026", memoryProvenanceSummary(lateUtc))
+        } finally {
+            java.util.TimeZone.setDefault(originalZone)
+        }
+    }
+
+    @Test
     fun `more button exposes menu state and card exposes custom accessibility actions`() {
         val repo = MemoryRepository(
             seed = listOf(

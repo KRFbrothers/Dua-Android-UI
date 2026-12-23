@@ -4,6 +4,7 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -28,6 +29,21 @@ internal fun shownChatTitle(item: ConversationItem): String = shownChatTitle(ite
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official agent of Dua"
 
+internal val ISO_FRACTIONAL_SECONDS_REGEX = Regex("\\.\\d+")
+private val PREVIEW_BLOCK_MARK_REGEX = Regex("^(#{1,6}|>)\\s+")
+private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
+
+// Avoid ThreadLocal.withInitial (API 26) because minSdk is 24 without desugaring.
+private fun <T> threadLocal(initial: () -> T): ThreadLocal<T> = object : ThreadLocal<T>() {
+    override fun initialValue(): T = initial()
+}
+
+private val CHAT_ISO_PARSER = threadLocal { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US) }
+private val CHAT_TIME_TODAY_FORMAT = threadLocal { SimpleDateFormat("h:mm a", Locale.US) }
+private val CHAT_TIME_THIS_YEAR_FORMAT = threadLocal { SimpleDateFormat("d MMM", Locale.US) }
+private val CHAT_TIME_OLDER_FORMAT = threadLocal { SimpleDateFormat("d MMM yyyy", Locale.US) }
+private val CHAT_TIME_CALENDAR = threadLocal { Calendar.getInstance(Locale.US) }
+
 /**
  * Today shows the time, this year the day, older the date. A value that is not
  * an ISO timestamp is shown as it is.
@@ -38,17 +54,26 @@ internal fun formatChatTime(
     zone: TimeZone = TimeZone.getDefault(),
 ): String {
     // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
-    val iso = raw.replace(Regex("\\.\\d+"), "")
-    val at = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(iso) }.getOrNull()
+    val iso = raw.replace(ISO_FRACTIONAL_SECONDS_REGEX, "")
+    val parser = CHAT_ISO_PARSER.get()!!
+    parser.timeZone = UTC_TIME_ZONE
+    val at = runCatching { parser.parse(iso) }.getOrNull()
         ?: return raw
-    fun format(pattern: String, date: Date) =
-        SimpleDateFormat(pattern, Locale.US).apply { timeZone = zone }.format(date)
-    val pattern = when {
-        format("yyyyMMdd", at) == format("yyyyMMdd", now) -> "h:mm a"
-        format("yyyy", at) == format("yyyy", now) -> "d MMM"
-        else -> "d MMM yyyy"
+    val cal = CHAT_TIME_CALENDAR.get()!!
+    cal.timeZone = zone
+    cal.time = now
+    val nowEra = cal.get(Calendar.ERA)
+    val nowYear = cal.get(Calendar.YEAR)
+    val nowDay = cal.get(Calendar.DAY_OF_YEAR)
+    cal.time = at
+    val sameYear = cal.get(Calendar.ERA) == nowEra && cal.get(Calendar.YEAR) == nowYear
+    val formatter = when {
+        sameYear && cal.get(Calendar.DAY_OF_YEAR) == nowDay -> CHAT_TIME_TODAY_FORMAT.get()!!
+        sameYear -> CHAT_TIME_THIS_YEAR_FORMAT.get()!!
+        else -> CHAT_TIME_OLDER_FORMAT.get()!!
     }
-    return format(pattern, at)
+    formatter.timeZone = zone
+    return formatter.format(at)
 }
 
 /**
@@ -68,6 +93,6 @@ internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
 
 /** The server preview is raw markdown; a list row shows it as one plain line. */
 internal fun chatPreviewText(raw: String): String {
-    val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(Regex("^(#{1,6}|>)\\s+"), "") }
-    return formatChatMarkdown(noBlockMarks).text.replace("```", "").replace("**", "").trim()
+    val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
+    return stripChatMarkdown(noBlockMarks).replace("```", "").replace("**", "").trim()
 }
