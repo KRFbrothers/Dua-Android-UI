@@ -14,6 +14,8 @@ import ai.duagenai.design.core.data.fetchAgentConnectors
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
@@ -62,7 +64,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,6 +77,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.EmptyCoroutineContext
 import java.util.ArrayList
@@ -188,6 +195,7 @@ class ChatViewModel(
     private val artifactsDataSource: ArtifactsDataSource? = null,
     private val memoryRepository: MemoryRepository? = null,
     private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
+    private val conversationsRepository: ConversationsRepository? = null,
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -256,6 +264,15 @@ class ChatViewModel(
 
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
+
+    /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
+    private var postStreamBackfillJob: Job? = null
+
+    /** Active realtime sync job; cancelled and replaced when a newer event arrives for this thread. */
+    private var realtimeRefreshJob: Job? = null
+
+    /** Decoupled message feedback lookup triggered after history loads. */
+    private var feedbackJob: Job? = null
 
     /** True once Dua AI's reply bubble has started; later thoughts go onto that bubble, not the live card. */
     private var replyBubbleStarted = false
@@ -779,10 +796,15 @@ class ChatViewModel(
             _uiState.update { it.copy(isLoadingHistory = !isNewThread, historyLoadFailed = false) }
             try {
                 val serverId = serverIdOf() ?: return@launch
-                val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
-                val pins = runCatching {
-                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(serverId) }
-                }.getOrDefault(emptyList())
+                val (saved, pins) = coroutineScope {
+                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(serverId) }
+                    val pinsDeferred = async(ioDispatcher) {
+                        runCatching { conversations().fetchPinnedMessages(serverId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrDefault(emptyList())
+                    }
+                    messagesDeferred.await() to pinsDeferred.await()
+                }
                 val pinIds = pins.mapNotNull { it.serverId }.toSet()
                 val enriched = if (pinIds.isEmpty()) saved else saved.map { msg ->
                     if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
@@ -801,12 +823,15 @@ class ChatViewModel(
                 _uiState.update { it.copy(pinnedMessages = pins) }
                 val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
                 if (!latestAgentMsgId.isNullOrBlank()) {
-                    val existingRating = runCatching {
-                        withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
-                    }.getOrNull()
-                    if (existingRating != null) {
-                        _uiState.update {
-                            it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
+                    feedbackJob?.cancel()
+                    feedbackJob = viewModelScope.launch {
+                        val existingRating = runCatching {
+                            withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
+                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                        if (existingRating != null) {
+                            _uiState.update {
+                                it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
+                            }
                         }
                     }
                 }
@@ -831,6 +856,13 @@ class ChatViewModel(
      * not mistaken for "no conversation".
      */
     private suspend fun findOrCreateDuaAiConversation(create: Boolean): String? = try {
+        savedConversationId?.takeIf { serverConversationId(it) == it }?.let { return it }
+        val cached = (conversationsRepository?.state?.value as? ConversationsUiState.Loaded)
+            ?.conversations
+            ?.firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
+        if (cached != null) {
+            serverConversationId(cached.id)?.also { savedConversationId = it }?.let { return it }
+        }
         val found = withContext(ioDispatcher) {
             val conversations = conversations()
             conversations.fetch(null as String?)
@@ -977,6 +1009,8 @@ class ChatViewModel(
         val useLive = source != null || sessionToken() != null
         val runId = "chat-run-$chatId-${System.nanoTime()}"
         replyJob?.cancel()
+        postStreamBackfillJob?.cancel()
+        postStreamBackfillJob = null
         replyBubbleStarted = false
         replyJob = viewModelScope.launch {
             var postedLiveUpdate = false
@@ -1178,14 +1212,6 @@ class ChatViewModel(
                 // never shown; the generic strings.xml sentence is.
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
-                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
-                    runCatching {
-                        val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
-                        transcriptStore.mergeServerMessageIds(chatId, saved)
-                        if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
-                        syncMessages()
-                    }
-                }
                 setStreaming(false)
                 if (postedLiveUpdate) {
                     val doneLabel = when {
@@ -1202,6 +1228,24 @@ class ChatViewModel(
                         agentId = if (official) OFFICIAL_AGENT_ID else null,
                         chatId = chatId,
                     )
+                }
+                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
+                    val backfillLimit = if (replacing != null) {
+                        POST_STREAM_REPLACE_FETCH_LIMIT
+                    } else {
+                        POST_STREAM_BACKFILL_LIMIT
+                    }
+                    postStreamBackfillJob?.cancel()
+                    postStreamBackfillJob = viewModelScope.launch {
+                        runCatching {
+                            val saved = withContext(ioDispatcher) {
+                                conversations().fetchMessages(serverId, limit = backfillLimit)
+                            }
+                            transcriptStore.mergeServerMessageIds(chatId, saved)
+                            if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
+                            syncMessages()
+                        }.onFailure { if (it is CancellationException) throw it }
+                    }
                 }
             }
         }
@@ -1423,8 +1467,17 @@ class ChatViewModel(
         if (ids.isEmpty() || sessionToken() == null) return
         viewModelScope.launch {
             try {
-                val tasks = withContext(ioDispatcher) {
-                    ids.mapNotNull { id -> runCatching { tasksDataSource.fetchOne(id) }.getOrNull() }
+                val semaphore = Semaphore(PLAN_CARD_RESTORE_CONCURRENCY)
+                val tasks = coroutineScope {
+                    ids.map { id ->
+                        async(ioDispatcher) {
+                            semaphore.withPermit {
+                                runCatching { tasksDataSource.fetchOne(id) }
+                                    .onFailure { if (it is CancellationException) throw it }
+                                    .getOrNull()
+                            }
+                        }
+                    }.awaitAll().filterNotNull()
                 }
                 if (tasks.isEmpty()) return@launch
                 _uiState.update { state -> state.copy(planCards = mergePlanCards(state.planCards, tasks)) }
@@ -1564,12 +1617,18 @@ class ChatViewModel(
         val convId = activeServerConversationId() ?: return
         if (!targetConversationId.isNullOrBlank() && !targetConversationId.equals(convId, ignoreCase = true)) return
         if (sessionToken() == null || _uiState.value.isStreaming) return
-        viewModelScope.launch {
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = viewModelScope.launch {
             try {
-                val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
-                val pins = runCatching {
-                    withContext(ioDispatcher) { conversations().fetchPinnedMessages(convId) }
-                }.getOrNull()
+                val (remote, pins) = coroutineScope {
+                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(convId) }
+                    val pinsDeferred = async(ioDispatcher) {
+                        runCatching { conversations().fetchPinnedMessages(convId) }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrNull()
+                    }
+                    messagesDeferred.await() to pinsDeferred.await()
+                }
                 transcriptStore.mergeRealtimeMessages(chatId, remote)
                 if (pins != null) {
                     val pinIds = pins.mapNotNull { it.serverId }.toSet()
@@ -1622,6 +1681,10 @@ class ChatViewModel(
 
     /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
     fun clearChatHistory(clearFailedMsg: String = "") {
+        postStreamBackfillJob?.cancel()
+        postStreamBackfillJob = null
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = null
         if (sessionToken() == null) {
             transcriptStore.clear(chatId)
             _uiState.update { it.copy(pinnedMessages = emptyList()) }
@@ -1816,6 +1879,9 @@ class ChatViewModel(
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"
         private const val KEY_PLAN_IDS = "chat_plan_task_ids"
+        private const val PLAN_CARD_RESTORE_CONCURRENCY = 4
+        private const val POST_STREAM_BACKFILL_LIMIT = 20
+        private const val POST_STREAM_REPLACE_FETCH_LIMIT = 200
 
         /** Required: which thread. */
         val ARGS_KEY = object : CreationExtras.Key<ChatArgs> {}
@@ -1837,6 +1903,9 @@ class ChatViewModel(
 
         /** Optional Memory repository for Attach Memory and Enhance Prompt. */
         val MEMORY_REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
+
+        /** Optional Conversations repository for reusing cached conversation IDs before hitting the network. */
+        val CONVERSATIONS_REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 
         /**
          * Builds a [ChatViewModel] from [extras]. Used by
@@ -1860,6 +1929,7 @@ class ChatViewModel(
                 savedState = savedState,
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
                 memoryRepository = extras[MEMORY_REPOSITORY_KEY],
+                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY],
             )
         }
 
