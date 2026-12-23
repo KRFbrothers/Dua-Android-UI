@@ -1,6 +1,8 @@
 package ai.duagenai.design.core.common
 
 import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -12,6 +14,16 @@ import androidx.compose.runtime.compositionLocalOf
  * Copy in UI reads from `strings.xml`.
  */
 internal const val DUA_AI_TITLE = "Dua Gen AI"
+
+/**
+ * The name a screen shows for a chat. A chat with no name of its own is saved as "Dua" ([DUA_THREAD_TITLE]) and
+ * reads [DUA_AI_TITLE] everywhere; the saved title does not change. A group keeps the name it was given.
+ */
+internal fun shownChatTitle(title: String, isGroup: Boolean = false): String =
+    if (!isGroup && title.trim() == DUA_THREAD_TITLE) DUA_AI_TITLE else title
+
+internal fun shownChatTitle(item: ConversationItem): String = shownChatTitle(item.title, item.isGroup)
+
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official agent of Dua"

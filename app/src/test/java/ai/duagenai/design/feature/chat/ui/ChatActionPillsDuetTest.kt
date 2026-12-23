@@ -6,13 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,12 +58,50 @@ class ChatActionPillsDuetTest {
 
         compose.onNodeWithTag("chat_feedback_copy").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithText("Copied", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("chat_feedback_copy").assertContentDescriptionEquals("Copied")
 
         compose.onNodeWithTag("chat_feedback_up").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("chat_feedback_regenerate").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("up"), rated)
         assertEquals(listOf("Here is the plan."), regenerated)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp")
+    fun aPinnedReplyKeepsAllFiveActionsOnOneLineOnANarrowPhone() {
+        showUnnamedChat()
+        val tops = listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate", "chat_message_more")
+            .map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(tops.toString(), 1, tops.toSet().size)
+    }
+
+    @Test
+    fun aChatSavedAsDuaShowsTheAppName() {
+        showUnnamedChat()
+        assertEquals(0, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue(compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** A new Dua chat, saved with the default title "Dua", with one pinned reply. */
+    private fun showUnnamedChat() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "dua-actions",
+                        chatTitle = "Dua",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", serverId = "m-1", pinned = true),
+                        ),
+                        isOfficialAgent = true,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.waitForIdle()
     }
 }

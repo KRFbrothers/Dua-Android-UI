@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.search.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.rememberUrlOpener
@@ -130,7 +131,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
             ?.artifacts.orEmpty()
         val memories = memoryState.memories
         val results = remember(conversations, remoteAgents, artifacts, threads, tasks, memories, chatMeta, agentMeta, spaceMeta, stateLabels) {
-            val conversationTitles = conversations.associate { it.id to it.title }
+            val conversationTitles = conversations.associate { it.id to shownChatTitle(it) }
             val messageHits = threads.entries.flatMap { (threadId, msgs) ->
                 val title = conversationTitles[threadId] ?: chatMeta
                 msgs.mapIndexedNotNull { idx, msg ->
@@ -147,7 +148,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     )
                 }
             }
-            conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +
+            conversations.map { SearchResult(it.id, SearchKind.Chat, shownChatTitle(it), it.lastMessagePreview.ifBlank { chatMeta }) } +
                 messageHits +
                 remoteAgents.map {
                     SearchResult(

@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.net.SocketTimeoutException
@@ -127,6 +128,25 @@ class ChatTranscriptStoreTest {
         assertEquals("Heading:", styled.text.substring(bold.start, bold.end))
         val code = styled.spanStyles.first { it.item.fontFamily == FontFamily.Monospace }
         assertEquals("code", styled.text.substring(code.start, code.end))
+    }
+
+    @Test
+    fun `chat markdown turns single stars into italics`() {
+        val styled = formatChatMarkdown("*(Note: no **id** column).*\n* one *two*, three")
+
+        assertEquals("(Note: no id column).\n• one two, three", styled.text)
+        val italics = styled.spanStyles.filter { it.item.fontStyle == FontStyle.Italic }
+            .map { styled.text.substring(it.start, it.end) }
+        assertEquals(listOf("(Note: no id column).", "two"), italics)
+    }
+
+    @Test
+    fun `chat markdown keeps stars that are not italics`() {
+        listOf("2*3*4", "*.kt and *.java", "(*.kt|*.java)", "SELECT a.* FROM a, b.*", "*half", "*a\nb*", "* ").forEach { raw ->
+            val styled = formatChatMarkdown(raw)
+            assertTrue(raw, styled.spanStyles.none { it.item.fontStyle == FontStyle.Italic })
+        }
+        assertEquals("SELECT a.* FROM a, b.*", formatChatMarkdown("SELECT a.* FROM a, b.*").text)
     }
 
     @Test

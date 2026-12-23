@@ -8,6 +8,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
@@ -38,7 +39,7 @@ internal fun nowLabel(): String =
 /**
  * Lightweight chat markdown so an agent reply does not show raw `* **Heading:**`.
  *
- * `**bold**` becomes bold, `` `code` `` becomes monospace, and a line that
+ * `**bold**` becomes bold, `*italic*` italic, `` `code` `` becomes monospace, and a line that
  * starts with `* ` or `- ` becomes a `• ` bullet. Anything else is left as text.
  *
  * With [onOpenLink], `[label](https://…)` and bare `https://…` become tappable
@@ -88,6 +89,16 @@ private fun AnnotatedString.Builder.appendChatInline(
                     appendChatInline(text.substring(index + 2, end), linkColor, onOpenLink, onOpenCanvas, onOpenChannel)
                 }
                 index = end + 2
+                continue
+            }
+        }
+        if (text[index] == '*') {
+            val end = italicEnd(text, index)
+            if (end != -1) {
+                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                    appendChatInline(text.substring(index + 1, end), linkColor, onOpenLink, onOpenCanvas, onOpenChannel)
+                }
+                index = end + 1
                 continue
             }
         }
@@ -145,6 +156,31 @@ private fun AnnotatedString.Builder.appendChatInline(
         append(text[index])
         index++
     }
+}
+
+/**
+ * The closing `*` of the `*italic*` that opens at [start], or -1 when that star is plain text. Both stars must
+ * hug their words on one line, with no letter or digit outside them, so `2 * 3`, `2*3*4` and `*.kt` stay as typed.
+ */
+private fun italicEnd(text: String, start: Int): Int {
+    val before = text.getOrNull(start - 1)
+    val first = text.getOrNull(start + 1)
+    if (before != null && !before.isWhitespace() && before !in "([{\"'“‘") return -1
+    if (first == null || first.isWhitespace() || first == '*' || first == '.') return -1
+    var i = start + 1
+    while (i < text.length && text[i] != '\n') {
+        if (text[i] != '*') {
+            i++
+            continue
+        }
+        var runEnd = i
+        while (runEnd < text.length && text[runEnd] == '*') runEnd++
+        // A run of two or more stars is bold, not the end of the italic.
+        val after = text.getOrNull(runEnd)
+        if (runEnd - i == 1 && !text[i - 1].isWhitespace() && (after == null || !after.isLetterOrDigit())) return i
+        i = runEnd
+    }
+    return -1
 }
 
 /** The id in `dua://canvas/<id>`, or null for any other url or a malformed id. */

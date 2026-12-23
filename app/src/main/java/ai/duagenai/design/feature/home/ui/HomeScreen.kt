@@ -82,6 +82,8 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.ui.DuaMark
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -1531,7 +1533,7 @@ private fun ListedConversationRow(
             ) {
                 DuaMark(
                     size = sizes.avatarList,
-                    contentDescription = item.title,
+                    contentDescription = shownChatTitle(item),
                 )
             }
         }
@@ -2826,21 +2828,21 @@ private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
  * Every chat started from "+" is saved with the same title, "Dua"
  * ([DUA_THREAD_TITLE]), so the Home list read "Dua, Dua, Dua" and the chats
  * could not be told apart. Such a row shows its message as the title and the
- * agent name ("Dua") under it. Named chats, groups and teams keep their title.
+ * agent name ([DUA_AI_TITLE]) under it. Named chats, groups and teams keep their title.
  */
 internal fun hasDefaultChatTitle(item: ConversationItem): Boolean {
     if (item.isGroup) return false
     val title = item.title.trim()
-    return title.isEmpty() || title == DUA_THREAD_TITLE || title == "New chat"
+    return title.isEmpty() || title == DUA_THREAD_TITLE || title == DUA_AI_TITLE || title == "New chat"
 }
 
 /** The Home row's title and subtitle, without Compose, so tests can call it. */
 internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText: String, emptyText: String): Pair<String, String> {
     val preview = chatPreviewText(item.lastMessagePreview)
-    val title = item.title.ifBlank { DUA_THREAD_TITLE }
+    val title = shownChatTitle(item).ifBlank { DUA_AI_TITLE }
     return when {
         failed -> title to failedText
-        hasDefaultChatTitle(item) && preview.isNotBlank() -> preview to DUA_THREAD_TITLE
+        hasDefaultChatTitle(item) && preview.isNotBlank() -> preview to DUA_AI_TITLE
         else -> title to preview.ifBlank { emptyText }
     }
 }
