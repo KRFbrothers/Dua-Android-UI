@@ -70,8 +70,8 @@ fun AgentAvatar(agentId: String, avatar: String?, size: Dp, contentDescription: 
 
 /**
  * An agent thread's header, following the approved Chat design: ONE
- * 56dp pill, 16dp from the screen edges, `composerBg` fill with a 1dp
- * `chromeEdge` rim. Inside: back · 32dp avatar + bold name (+ verified) ·
+ * 56dp pill, 16dp from the screen edges, glass fill with a 1dp
+ * hairline rim. Inside: back · 32dp avatar + bold name (+ verified) ·
  * the 3-dot button. Tapping the avatar or name opens that agent's profile;
  * the 3-dot button opens its workspace. Every control keeps a 48dp target.
  */

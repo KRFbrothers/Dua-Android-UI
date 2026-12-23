@@ -35,13 +35,8 @@ data class TeamilyPalette(
     val bgGlassSafe: Color,
     /** Reduced-transparency / accessibility fill for floating chrome (96% opacity). */
     val bgGlassA11y: Color,
-    val bgCanvasTop: Color,
-    val bgCanvasBottom: Color,
-    val bgCanvasGradient: Brush,
     val bgSurface: Color,
-    val surfaceGradient: Brush,
     val bgElevated: Color,
-    val cardGradient: Brush,
     val borderGradient: Brush,
     /**
      * Fill of the official agent hero card (Dua AI).
@@ -62,31 +57,19 @@ data class TeamilyPalette(
     /** Soft neutral rim on the official agent hero card. */
     val heroCardBorder: Color,
     val surfaceRecessed: Color,
-    val statusbarBg: Color,
     val topbarBg: Color,
-    /** Chat composer and chat header pill fill. */
-    val composerBg: Color,
-    /** 1dp edge on the chat header pill, the composer and the scroll-down button. */
-    val chromeEdge: Color,
-    /** The composer's "Auto" agent-mode chip fill. */
     /** Agents tab header band: title, tabs and search. */
     val listHeader: Color,
     /** Agents tab canvas below the header divider. */
     val listCanvas: Color,
-    /** 1dp line between the Agents header band and the list. */
-    val listDivider: Color,
     /** Agents, team and automation card fill. */
     val listCard: Color,
     /** 1dp edge on [listCard]. */
     val listCardEdge: Color,
     /** Agents tab search pill fill. */
     val searchFill: Color,
-    /** Outlined pill buttons on list cards ("Chat", "Create") and tag chips: fill. */
-    val pillFill: Color,
     /** Underline under the active Agents sub-tab. */
     val tabIndicator: Color,
-    /** Pastel circles behind agent avatars, picked per agent. Same in both themes. */
-    val avatarTints: List<Color>,
     /** The "+N" circle closing a team card's avatar stack, and its label. */
     val stackMore: Color,
     val stackMoreInk: Color,
@@ -94,22 +77,17 @@ data class TeamilyPalette(
     val templateIconFill: Color,
     /** Surface fill for the selected Artifact | Memory segment. */
     val segmentOn: Color,
-    val segmentEdge: Color,
     /** A saved (bookmarked) artifact's filled bookmark. Same in both themes. */
     val bookmarkOn: Color,
     /** Tonal track behind the active surface pill in segmented controls. */
     val segmentTrack: Color,
     /** Space Memory canvas, and the round fill behind a memory row's page glyph (none in light). */
     val memoryCanvas: Color,
-    /** The Memory shortcut cards' tiles (Profile, Next Actions, Meetings). */
+    /** The Memory shortcut cards' tiles (Profile, Next Actions). */
     val memoryTileProfile: Color,
     val memoryTileActions: Color,
-    val memoryTileMeetings: Color,
-    /** Glyph on a light tile (Next Actions; Meetings in dark). */
+    /** Glyph on a light tile (Next Actions). */
     val memoryTileInkDark: Color,
-    /** Sidebar divider (above HISTORY). */
-    val drawerDivider: Color,
-    val bottomnavBg: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val border: Color,
@@ -136,23 +114,16 @@ data class TeamilyPalette(
     val onAction: Color,
     val accent: Color,
     val accentHover: Color,
-    val accentPressed: Color,
     val accentSoft: Color,
     val accentContrast: Color,
     /** Contrast-safe Brand Clay text in light mode and Ember text in dark mode. */
     val accentText: Color,
     val logoMint: Color,
-    val gradientStart: Color,
-    val gradientEnd: Color,
-    val brandGradient: Brush,
-    val sendButton: Color,
-    val sendButtonIcon: Color,
     val danger: Color,
     val dangerSoft: Color,
     val dangerInk: Color,
     val primarySoft: Color,
     val primaryInk: Color,
-    val fieldEdge: Color,
     val tileCyan: Color,
     val tileYellow: Color,
     val tileViolet: Color,
@@ -166,24 +137,10 @@ data class TeamilyPalette(
     val tileBlue: Color,
     /** Create Agent swatch: pink. */
     val tilePink: Color,
-    /** `--nv-atmosphere-deep`: the radial glow colour at 8% / 92%. */
-    val atmosphereDeep: Color,
-    /** Where the glow reaches transparent, as a fraction of the CSS farthest-corner ellipse. */
-    val atmosphereStop: Float,
-    /** Active Skills / MCP Tools glyph in the composer. */
-    val toolActive: Color,
     /** Ember unread dot on the dock's Space tab. */
     val notificationDot: Color,
     /** `--nv-notification-outline`: the ring around [notificationDot]. */
     val notificationOutline: Color,
-    /** Ring around the agent-home avatar online dot. */
-    val avatarOnlineRing: Color,
-    /** `--nv-shadow-resting` colours for glass cards. */
-    val restingShadowAmbient: Color,
-    val restingShadowSpot: Color,
-    /** Brand Clay/Ember glow. Null disables it. */
-    val primaryGlowAmbient: Color?,
-    val primaryGlowSpot: Color?,
 )
 
 val TeamilyDarkPalette = TeamilyPalette(
@@ -193,28 +150,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgGlassA11y = DuagenAIGlassA11yDark,
     // Warm charcoal canvas.
     bgCanvas = DuagenAILayerBaseDark,
-    bgCanvasTop = DuagenAILayerBaseDark,
-    bgCanvasBottom = DuagenAILayerBaseDark,
-    bgCanvasGradient = Brush.verticalGradient(
-        listOf(DuagenAILayerBaseDark, DuagenAILayerBaseDark, DuagenAILayerBaseDark),
-    ),
     // Neutral-0 card surface, distinct from the warm charcoal canvas.
     bgSurface = DuagenAISurfaceDarkCard,
-    // --nv-glass-2-surface dark
-    surfaceGradient = Brush.verticalGradient(
-        0f to DuagenAISurfaceDarkHigh.copy(alpha = 0.74f),
-        0.48f to DuagenAISurfaceDarkCard.copy(alpha = 0.64f),
-        1f to DuagenAILayerBaseDark.copy(alpha = 0.58f),
-    ),
     // Elevated surface (dark).
     bgElevated = DuagenAISurfaceDarkHigh,
-    // --nv-glass-surface dark
-    cardGradient = Brush.verticalGradient(
-        listOf(
-            DuagenAISurfaceDarkHigh.copy(alpha = 0.8f),
-            DuagenAISurfaceDarkCard.copy(alpha = 0.68f),
-        ),
-    ),
     // Warm charcoal hairline gradient.
     borderGradient = Brush.linearGradient(
         listOf(
@@ -229,35 +168,24 @@ val TeamilyDarkPalette = TeamilyPalette(
     heroCardBorder = DuagenAISurfaceDarkHighest.copy(alpha = 0.1f),
     surfaceRecessed = DuagenAISurfaceDarkHigh,
     // Header sits on the canvas, so it matches it (no band at the top).
-    statusbarBg = DuagenAILayerBaseDark,
     topbarBg = DuagenAILayerBaseDark,
-    // Chat composer and header pill, approved Chat design.
-    composerBg = DuagenAIGlassDark,
-    chromeEdge = DuagenAISurfaceDarkHighest,
     listHeader = DuagenAILayerBaseDark,
     listCanvas = DuagenAILayerBaseDark,
-    listDivider = DuagenAISurfaceDarkHigh,
     listCard = DuagenAISurfaceDarkCard,
     listCardEdge = DuagenAISurfaceDarkHighest,
     // Dua-Duet DuaSearchField: DarkSurfaceMuted at 78%.
     searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.78f),
-    pillFill = DuagenAISurfaceDarkCard,
     tabIndicator = DuagenAIGreenDarkInk,
     stackMore = DuagenAISurfaceDarkHighest,
     stackMoreInk = DuagenAIInkDark,
     templateIconFill = DuagenAIGreenDarkSoft,
     segmentOn = DuagenAISurfaceDarkCard,
-    segmentEdge = DuagenAISurfaceDarkHighest,
     segmentTrack = DuagenAISurfaceDarkHighest,
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = DuagenAILayerBaseDark,
     memoryTileProfile = Color(0xFF3EC0EA),
     memoryTileActions = Color(0xFFF6C945),
-    memoryTileMeetings = DuagenAIGreenDark,
     memoryTileInkDark = DuagenAIInk,
-    drawerDivider = DuagenAISurfaceDarkHighest,
-    avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
-    bottomnavBg = DuagenAIGlassDark,
     textPrimary = DuagenAIInkDark,
     textSecondary = DuagenAIInk2Dark,
     border = DuagenAISurfaceDarkHighest,
@@ -281,26 +209,18 @@ val TeamilyDarkPalette = TeamilyPalette(
     accent = DuagenAIGreenDark,
     // Ember hover and text roles.
     accentHover = DuagenAIMint,
-    accentPressed = DuagenAIGreenDarkInk,
     accentSoft = DuagenAIBrandSoftDark,
     // Dark --action-primary-text.
     accentContrast = DuagenAIGreenDarkOn,
     accentText = DuagenAIGreenDarkInk,
     // --nv-brand-product / --nv-signal
     logoMint = DuagenAIMint,
-    gradientStart = DuagenAIGreenDark,
-    gradientEnd = DuagenAIMint,
-    brandGradient = DuagenAIPrimaryGradient,
-    sendButton = DuagenAIGreenDark,
-    sendButtonIcon = DuagenAIGreenDarkOn,
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
     dangerInk = DuagenAIErrorDarkInk,
     primarySoft = DuagenAIGreenDarkSoft,
     primaryInk = DuagenAIGreenDarkInk,
-    // Dark --nv-field-edge.
-    fieldEdge = DuagenAISurfaceDarkHighest,
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
@@ -310,19 +230,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
     tilePink = Color(0xFFE84A9B),
-    // Warm Brand Soft Dark atmosphere.
-    atmosphereDeep = DuagenAIBrandSoftDark,
-    atmosphereStop = 0.48f,
-    toolActive = DuagenAIGreenDark,
     notificationDot = DuagenAIGreenDarkInk,
     notificationOutline = DuagenAISurfaceDarkHighest,
-    // Matches the dark header (= canvas).
-    avatarOnlineRing = DuagenAILayerBaseDark,
-    restingShadowAmbient = Color(0x55000000),
-    restingShadowSpot = Color(0x88000000),
-    // Subtle Brand Clay ambient glow under primary actions.
-    primaryGlowAmbient = DuagenAIGreenDark.copy(alpha = 0.2f),
-    primaryGlowSpot = DuagenAIGreenDark.copy(alpha = 0.4f),
 )
 
 val TeamilyLightPalette = TeamilyPalette(
@@ -332,24 +241,8 @@ val TeamilyLightPalette = TeamilyPalette(
     bgGlassA11y = DuagenAIGlassA11y,
     // Warm paper is the screen background; neutral-0 remains the card surface.
     bgCanvas = DuagenAICanvas,
-    bgCanvasTop = DuagenAICanvas,
-    bgCanvasBottom = DuagenAICanvas,
-    bgCanvasGradient = Brush.verticalGradient(
-        listOf(DuagenAICanvas, DuagenAICanvas),
-    ),
     bgSurface = DuagenAISurface,
-    surfaceGradient = Brush.verticalGradient(
-        0f to Color(0xB8FFFFFF),
-        0.48f to DuagenAISurfaceLow.copy(alpha = 0.54f),
-        1f to DuagenAILayerBase.copy(alpha = 0.48f),
-    ),
     bgElevated = DuagenAISurfaceLow,
-    cardGradient = Brush.verticalGradient(
-        listOf(
-            DuagenAISurface.copy(alpha = 0.74f),
-            DuagenAISurfaceLow.copy(alpha = 0.58f),
-        ),
-    ),
     // Warm paper-to-clay hairline gradient.
     borderGradient = Brush.linearGradient(
         0f to Color(0xFFFFFFFF),
@@ -364,35 +257,24 @@ val TeamilyLightPalette = TeamilyPalette(
     heroCardBorder = DuagenAILine.copy(alpha = 0.1f),
     surfaceRecessed = DuagenAISurfaceLow,
     // Header sits directly on the warm paper canvas.
-    statusbarBg = DuagenAICanvas,
     topbarBg = DuagenAICanvas,
-    // Frosted chat composer and header pill.
-    composerBg = DuagenAIGlass,
-    chromeEdge = DuagenAILine,
     listHeader = DuagenAICanvas,
     listCanvas = DuagenAICanvas,
-    listDivider = DuagenAILine,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
     // Muted surface (#E7E5DE) at 78%.
     searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
-    pillFill = DuagenAISurface,
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),
     templateIconFill = DuagenAIGreenSoft,
     segmentOn = DuagenAISurface,
-    segmentEdge = Color.Transparent,
     segmentTrack = DuagenAILayerBase,
     bookmarkOn = Color(0xFFF5B200),
     memoryCanvas = DuagenAICanvas,
     memoryTileProfile = Color(0xFF3EC0EA),
     memoryTileActions = Color(0xFFF6C945),
-    memoryTileMeetings = DuagenAIGreen,
     memoryTileInkDark = DuagenAIInk,
-    drawerDivider = DuagenAILine,
-    avatarTints = listOf(Color(0xFFFCE5A6), Color(0xFFCBEBF7), Color(0xFFF7D1DF), Color(0xFFCFE6FB), Color(0xFFF7D6EE), Color(0xFFD7F5E7)),
-    bottomnavBg = DuagenAIGlass,
     textPrimary = DuagenAIInk,
     textSecondary = DuagenAIInk2,
     border = DuagenAILine,
@@ -414,23 +296,16 @@ val TeamilyLightPalette = TeamilyPalette(
     onAction = DuagenAIOnActionLight,
     accent = DuagenAIGreen,
     accentHover = DuagenAIMint,
-    accentPressed = DuagenAIGreenInk,
     accentSoft = DuagenAIGreenSoft,
     accentContrast = DuagenAIGreenOn,
     accentText = DuagenAIGreenInk,
     logoMint = DuagenAIMint,
-    gradientStart = DuagenAIGreen,
-    gradientEnd = DuagenAIMint,
-    brandGradient = DuagenAIPrimaryGradient,
-    sendButton = DuagenAIGreen,
-    sendButtonIcon = DuagenAIGreenOn,
     // --nv-error-600 / -50 / -700.
     danger = DuagenAIError,
     dangerSoft = DuagenAIErrorSoft,
     dangerInk = DuagenAIErrorInk,
     primarySoft = DuagenAIGreenSoft,
     primaryInk = DuagenAIGreenInk,
-    fieldEdge = DuagenAILineStrong,
     tileCyan = Color(0xFF3EC0EA),
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
@@ -440,18 +315,8 @@ val TeamilyLightPalette = TeamilyPalette(
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
     tilePink = Color(0xFFE84A9B),
-    // Soft Brand Clay atmosphere tint.
-    atmosphereDeep = DuagenAIGreenSoft,
-    atmosphereStop = 0.52f,
-    toolActive = DuagenAIGreenInk,
     notificationDot = DuagenAIGreen,
     notificationOutline = DuagenAISurface,
-    avatarOnlineRing = DuagenAICanvas,
-    restingShadowAmbient = Color(0x0A000000),
-    restingShadowSpot = Color(0x1F000000),
-    // Subtle Brand Clay ambient glow under primary actions.
-    primaryGlowAmbient = DuagenAIGreen.copy(alpha = 0.2f),
-    primaryGlowSpot = DuagenAIGreen.copy(alpha = 0.4f),
 )
 
 /** Shared component corner radii. */
