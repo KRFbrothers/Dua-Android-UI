@@ -56,17 +56,17 @@ or as environment variables, which is what CI uses: `DUA_KEYSTORE_PATH`, `DUA_KE
 
 When neither is present, `assembleRelease` and `bundleRelease` fail on the `checkReleaseSigning` task with the reason, rather than producing an unsigned APK that installs nowhere.
 
-`versionCode` is bumped by hand on every release (`defaultConfig` in `app/build.gradle.kts`). Android will not install an update whose `versionCode` is not higher than the installed one.
+`versionCode` (`defaultConfig` in `app/build.gradle.kts`) is bumped by hand before a signed release build. The debug APK releases do not change it.
 
 ## What CI runs
 
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug` and `:app:minifyReleaseWithR8`, `contents: read` |
-| `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` |
+| `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` and the `docs/` files it points at |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
-A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` has no branch protection (not available for a private repo on the free plan), so `debug-apk-release.yml` starts with a release guard: it publishes only when the commit is the merge of a pull request. A direct push to `main` fails the workflow and publishes no release.
+A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` has no branch protection (the repository is public, so it could have it, but it is not turned on), so `debug-apk-release.yml` starts with a release guard: it publishes only when the commit is the merge of a pull request. A direct push to `main` fails the workflow and publishes no release.
 
 `pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug` against `app/lint-baseline.xml`, which records the warnings that existed when lint was turned on, so a PR fails only on a new lint issue.
 
@@ -78,21 +78,18 @@ Short version: branch off `main`, never commit to `main`, one branch one job, an
 
 ## Layout
 
+All code is under `app/src/main/java/ai/duagenai/design/`:
+
 | Path | What it is |
 |---|---|
-| `app/src/main/java/ai/duagenai/design/screens/` | Compose screens |
-| `app/src/main/java/ai/duagenai/design/data/` | Repositories, HTTP client, stores |
-| `app/src/main/java/ai/duagenai/design/core/designsystem/` | Palette, typography, spacing, shapes (moved from `theme/`) |
-| `app/src/main/java/ai/duagenai/design/nav/` | `MainActivity`, `DuaGenAINavHost`, routes |
-| `app/src/main/java/ai/duagenai/design/core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
-| `app/src/main/java/ai/duagenai/design/core/ui/` | Shared UI used across features: `ChatBar`, composer sheets, drawer, chips, touch targets, URL opener |
-| `app/src/main/java/ai/duagenai/design/feature/chat/` | Chat thread MVVM: `ChatViewModel`, `ChatUiState`, `ChatRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/home/` | Chats tab (home) MVVM: `HomeViewModel`, `HomeUiState`, `HomeRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/agents/` | Agents tab MVVM: `AgentsViewModel`, `AgentsUiState`, `AgentsRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/memory/` | Memory view inside the Space tab, MVVM: `MemoryViewModel`, `MemoryUiState`, `MemoryRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/artifacts/` | Space tab (artifacts) MVVM: `ArtifactsViewModel`, `ArtifactsUiState`, `ArtifactsRoute` |
-| `app/src/main/java/ai/duagenai/design/feature/settings/` | Settings/Profile/Appearance/Notifications MVVM: `SettingsViewModel`, `SettingsUiState`, `SettingsRoute` |
-| `app/src/main/res/values/strings.xml` | The one copy source |
+| `feature/<name>/` | One feature each: its screens and ViewModel, plus its navigation entries and data when it needs them |
+| `core/ui/` | Composables that more than one feature uses |
+| `core/designsystem/` | Colours, type and shapes |
+| `core/data/`, `core/network/`, `core/model/` | Repositories and API clients, HTTP and sockets, data classes |
+| `core/di/` | `AppContainer`, the manual DI container owned by `DuaGenAIApplication` |
+| `nav/` | `MainActivity`, the navigation keys, the navigator and `DuaGenAINavHost` |
+
+App text is in `app/src/main/res/values/strings.xml`. [`docs/SCREENS.md`](docs/SCREENS.md) lists every feature folder and what each screen shows.
 
 ## License
 
