@@ -11,6 +11,11 @@ import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -22,7 +27,6 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
@@ -264,5 +268,70 @@ class MemoryPagesUiTest {
         compose.waitForIdle()
         compose.onNodeWithTag("memory_graph").assertExists()
         compose.onNodeWithContentDescription("Memory graph. Pages: 2. Links: 0").assertExists()
+    }
+
+    @Test
+    fun `graph nodes expose button semantics with connection counts and open pages via OnClick`() {
+        val repo = MemoryRepository(
+            seed = listOf(
+                MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
+                MemoryItem("a2", "Beta checklist", "Ship checklist", "", "Project", topic = "Dua App"),
+                MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+            ),
+            loadDelayMs = 0,
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
+        }
+        waitForText("Launch plan")
+        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("memory_graph_node_a1")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(hasContentDescription("Launch plan, 1 connection. Open memory page"))
+        compose.onNodeWithTag("memory_graph_node_h1")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(hasContentDescription("Sleep, 0 connections. Open memory page"))
+
+        compose.onNodeWithTag("memory_graph_node_a1").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForText("Launch plan")
+    }
+
+    @Test
+    fun `dense graphs with 25 or more nodes render accessible chip buttons that open pages`() {
+        val denseSeed = (0 until 26).map { i ->
+            MemoryItem(
+                id = "m$i",
+                title = "Memory page $i",
+                summary = "Summary $i",
+                timestamp = "Today",
+                category = "Note",
+                topic = if (i < 2) "Shared" else "Topic $i",
+            )
+        }
+        val repo = MemoryRepository(seed = denseSeed, loadDelayMs = 0)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
+        }
+        waitForText("Memory page 0")
+        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("memory_graph").assertExists()
+        compose.onNodeWithContentDescription("Memory graph. Pages: 26. Links: 1").assertExists()
+        compose.onNodeWithTag("memory_graph_node_chips").assertExists()
+        compose.onNodeWithTag("memory_graph_chip_m0")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(hasContentDescription("Memory page 0, 1 connection. Open memory page"))
+
+        compose.onNodeWithTag("memory_graph_chip_m0").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForText("Memory page 0")
     }
 }
