@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import ai.duagenai.design.core.auth.TokenStore
@@ -214,7 +215,7 @@ data class ApiError(
  * The app wires [TokenStore.refreshSession]; tests pass a fake.
  */
 fun interface SessionRefresher {
-    fun refresh(failedToken: String?): String?
+    suspend fun refresh(failedToken: String?): String?
 }
 
 fun interface TokenProvider {
@@ -438,7 +439,7 @@ class JsonHttpClient(
      * A 401 is a refusal before any work, so the second send is safe even for
      * a POST.
      */
-    private inline fun <T> withSessionRetry(call: (String?) -> T): T {
+    private suspend inline fun <T> withSessionRetry(call: (String?) -> T): T {
         val token = authToken()
         return try {
             call(token)
@@ -471,7 +472,15 @@ class JsonHttpClient(
         label: String? = null,
     ): String =
         try {
-            withSessionRetry { token -> transport.execute(method, url, body, token) }
+            val token = authToken()
+            try {
+                transport.execute(method, url, body, token)
+            } catch (e: HttpStatusException) {
+                if (e.code != 401) throw e
+                val refresher = sessionRefresher ?: throw e
+                val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
+                transport.execute(method, url, body, fresh)
+            }
         } catch (e: CancellationException) {
             // Never convert cancellation into a failure. Rethrow as-is.
             throw e
