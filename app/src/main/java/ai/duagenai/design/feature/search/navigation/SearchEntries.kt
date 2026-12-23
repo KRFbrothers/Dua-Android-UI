@@ -149,7 +149,15 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
             }
             conversations.map { SearchResult(it.id, SearchKind.Chat, it.title, it.lastMessagePreview.ifBlank { chatMeta }) } +
                 messageHits +
-                remoteAgents.map { SearchResult(it.id, SearchKind.Agent, it.name, it.description.ifBlank { agentMeta }) } +
+                remoteAgents.map {
+                    SearchResult(
+                        id = it.id,
+                        kind = SearchKind.Agent,
+                        title = it.name,
+                        meta = it.description.ifBlank { agentMeta },
+                        avatar = it.avatar,
+                    )
+                } +
                 artifacts.map {
                     SearchResult(
                         id = it.id,

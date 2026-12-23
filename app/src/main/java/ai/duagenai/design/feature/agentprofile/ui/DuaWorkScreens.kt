@@ -53,7 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.ComposerChatInfoSheet
 import ai.duagenai.design.core.ui.replyLanguageOptions
-import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.model.AgentLook
@@ -524,9 +524,9 @@ fun DuaAgentProfileScreen(
     scrollState: ScrollState = rememberScrollState(),
     /** The agent's own avatar (`look:` value or small picture). Null on Dua AI keeps its default mark. */
     avatar: String? = null,
-    /** True when this account may change the agent's look (an agent it owns, or Dua AI for its owner). */
+    /** True when this account may edit the agent (one it owns, or Dua AI for its owner). */
     canEditLook: Boolean = false,
-    /** Opens Agent settings (nickname, description, photo) from the avatar's edit badge. */
+    /** Opens Edit agent (avatar, name, description) from the avatar's edit badge. */
     onOpenSettings: () -> Unit = {},
 ) {
     val c = rememberAgentColors()
@@ -599,21 +599,11 @@ fun DuaAgentProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box {
-                        val avatarCd = stringResource(R.string.cd_avatar, agentName)
-                        if (avatar == null && agentId == AGENT_CHAT_ID) {
-                            DuaMark(size = 96.dp, contentDescription = avatarCd)
-                        } else {
-                            DuaAvatar(
-                                seed = agentId,
-                                avatar = avatar ?: AgentLook.fromSeed(agentId).encode(),
-                                size = 96.dp,
-                                modifier = Modifier.semantics { contentDescription = avatarCd },
-                            )
-                        }
+                        AgentAvatar(agentId, avatar, size = 96.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
                         if (canEditLook) {
                             DuaIconButton(
                                 onClick = onOpenSettings,
-                                contentDescription = stringResource(R.string.look_customize),
+                                contentDescription = stringResource(R.string.agent_settings_title),
                                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
                             ) {
                                 Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
@@ -1015,8 +1005,10 @@ fun DuaAgentWorkspaceScreen(
     conversations: List<ConversationItem> = emptyList(),
     onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
     tab: String = "hub",
-    /** Opens Agent settings from the Overview's "Edit profile". Null disables it. */
+    /** Opens Edit agent from the hub's pencil and the Overview's "Edit profile". Null hides the one and disables the other. */
     onOpenSettings: (() -> Unit)? = null,
+    /** The agent's own avatar. Null on Dua AI keeps its default mark. */
+    avatar: String? = null,
     artifacts: List<ArtifactItem>? = emptyList(),
     artifactsLoadError: String? = null,
     onRetryArtifacts: () -> Unit = {},
@@ -1105,6 +1097,7 @@ fun DuaAgentWorkspaceScreen(
                     // "View public profile" renders disabled instead of dead.
                     publicUrl = null,
                     onEditProfile = onOpenSettings,
+                    avatar = avatar,
                 )
             }
         }
@@ -1124,6 +1117,15 @@ fun DuaAgentWorkspaceScreen(
                 style = t(18, 24, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
+            if (onOpenSettings != null) {
+                DuaIconButton(
+                    onClick = onOpenSettings,
+                    contentDescription = stringResource(R.string.agent_settings_title),
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                ) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+                }
+            }
         }
         LazyColumn(
             Modifier
@@ -1140,7 +1142,7 @@ fun DuaAgentWorkspaceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    DuaMark(size = 44.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
+                    AgentAvatar(agentId, avatar, size = 44.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
                     Column {
                         Text(agentName, style = t(16, 22, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(
@@ -1248,9 +1250,11 @@ fun DuaAgentOverviewScreen(
      */
     publicUrl: String? = null,
     onShare: (() -> Unit)? = null,
-    /** Opens Agent settings (nickname, description, photo). Null disables "Edit profile". */
+    /** Opens Edit agent (avatar, name, description). Null disables "Edit profile". */
     onEditProfile: (() -> Unit)? = null,
     onViewPublicProfile: (() -> Unit)? = null,
+    /** The agent's own avatar. Null on Dua AI keeps its default mark. */
+    avatar: String? = null,
 ) {
     val description = if (isOfficialAgentThread(agentId)) {
         stringResource(R.string.dua_ai_pinned_subtitle)
@@ -1308,7 +1312,7 @@ fun DuaAgentOverviewScreen(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
                         .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
                 ) {
-                    DuaMark(size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
+                    AgentAvatar(agentId, avatar, size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
                     Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
                     Text(
                         agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1640,19 +1644,20 @@ fun DuaAgentSettingsScreen(
     avatar: String?,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    onSave: suspend (name: String, description: String, avatar: String) -> Boolean = { _, _, _ -> true },
+    /** [avatar] is null when it was not changed. */
+    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
 ) {
     val scheme = MaterialTheme.colorScheme
-    val initialLook = avatar ?: AgentLook.fromSeed(agentId).encode()
     var name by rememberSaveable { mutableStateOf(agentName) }
     var about by rememberSaveable { mutableStateOf(description) }
-    // The Avatar editor was deleted (owner 20 Dec 2026, Dua-Duet audit group B): the look is kept as it is.
-    val look = initialLook
+    // The avatar chosen here, until Save. Dua AI keeps its mark, so it has no options (owner 23 Dec 2026).
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val newAvatar = picked?.takeIf { it != (avatar ?: AgentLook.fromSeed(agentId).encode()) }
     var saving by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedMsg = stringResource(R.string.agent_settings_save_failed)
-    val changed = name.trim() != agentName || about.trim() != description
+    val changed = name.trim() != agentName || about.trim() != description || newAvatar != null
     val canSave = changed && name.trim().isNotEmpty() && !saving
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -1672,7 +1677,7 @@ fun DuaAgentSettingsScreen(
                         saving = true
                         scope.launch {
                             val ok = try {
-                                onSave(name.trim(), about.trim(), look)
+                                onSave(name.trim(), about.trim(), newAvatar)
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (_: Exception) {
@@ -1686,17 +1691,32 @@ fun DuaAgentSettingsScreen(
                     modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp).testTag("agent_settings_save"),
                 ) { Text(stringResource(R.string.agent_settings_save)) }
             }
+            // Above the scroll, so every pick shows on it at once.
+            AgentAvatar(
+                agentId = agentId,
+                avatar = picked ?: avatar,
+                size = 96.dp,
+                contentDescription = stringResource(R.string.cd_avatar, agentName),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val avatarCd = stringResource(R.string.cd_avatar, agentName)
-                    if (agentId == AGENT_CHAT_ID && avatar == null) {
-                        DuaMark(size = 96.dp, contentDescription = avatarCd)
-                    } else {
-                        DuaAvatar(seed = agentId, avatar = look, size = 96.dp, modifier = Modifier.semantics { contentDescription = avatarCd })
-                    }
+                if (!isOfficialAgentThread(agentId)) {
+                    Text(
+                        stringResource(R.string.agent_settings_avatar).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    val current = picked ?: avatar
+                    val bot = if (current == null) AgentLook.fromSeed(agentId) else AgentLook.parse(current)
+                    AgentLookPicker(
+                        look = bot ?: AgentLook.fromSeed(agentId),
+                        selected = bot != null,
+                        onLookChange = { picked = it.encode() },
+                    )
                 }
                 Text(
                     stringResource(R.string.agent_settings_basic_info).uppercase(),
