@@ -118,6 +118,7 @@ fun AgentChatHeaderPill(
             modifier = Modifier.testTag("chat_name_pill"),
             onClick = onOpenProfile,
             onClickLabel = profileLabel,
+            floating = true,
         ) {
             ThreadMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
             Spacer(Modifier.width(8.dp))

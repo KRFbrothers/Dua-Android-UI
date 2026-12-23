@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 /**
  * The name pill: 46dp tall inside a 48dp tap target (tappable only when [onClick] is set).
  * [fillWidth] stretches it to its parent, for the sidebar's Search pill.
+ * [floating] is the frosted glass of [DuaIconButton], 48dp tall like it, for a pill that content scrolls behind.
  */
 @Composable
 fun DuaTitlePill(
@@ -64,12 +65,14 @@ fun DuaTitlePill(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     fillWidth: Boolean = false,
+    floating: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = teamilyPalette()
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .then(if (floating) Modifier.frostedChromeShadow(CircleShape) else Modifier)
             .clip(CircleShape)
             .then(
                 if (onClick != null) {
@@ -79,10 +82,12 @@ fun DuaTitlePill(
         contentAlignment = Alignment.CenterStart,
     ) {
         Surface(
-            modifier = Modifier.height(46.dp).then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
+            modifier = Modifier
+                .height(if (floating) 48.dp else 46.dp)
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier),
             shape = CircleShape,
-            color = palette.bgSurface,
-            border = BorderStroke(1.dp, palette.border),
+            color = if (floating) palette.bgGlass else palette.bgSurface,
+            border = if (floating) frostedGlassBorder() else BorderStroke(1.dp, palette.border),
         ) {
             Row(
                 modifier = Modifier.padding(start = if (fillWidth) 16.dp else 8.dp, end = 16.dp),

@@ -1132,7 +1132,7 @@ fun ChatScreen(
     }
 
     // The chat page: the plain M3 background. Messages scroll behind the glass
-    // top bar and composer, each over a solid band of the same colour with a soft edge.
+    // top bar and composer, each over a soft fade of the same colour.
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -1150,14 +1150,14 @@ fun ChatScreen(
         topBar = {
             // Every thread (Dua AI, agents, people, groups) uses the same
             // ChatTopBar: Back, name pill, More. Only the name changes. The
-            // band is solid, so no message reads through it, and fades out just below.
+            // band is a soft fade, so a message dims as it passes behind the glass.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .chatBarScrim(
                         canvas = canvas,
                         // The search row's bare text reaches the band's edge, so it stays on solid colour.
-                        fadeInside = if (searchOpen) 0.dp else spacing.smd,
+                        fadeInside = if (searchOpen) 0.dp else LocalDuaGenAISizes.current.touchTarget + spacing.lg,
                         fadeOutside = spacing.md,
                     )
                     .testTag("chat_top_bar"),
@@ -1244,15 +1244,14 @@ fun ChatScreen(
                 }
             }
         },
-        // The composer card, over a solid band that reaches the screen or keyboard edge, so
-        // no message reads through the chips or the field.
+        // The composer card, over the same soft fade, strongest at the screen or keyboard edge.
         bottomBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .chatBarScrim(
                         canvas = canvas,
-                        fadeInside = spacing.smd,
+                        fadeInside = LocalDuaGenAISizes.current.touchTarget + spacing.lg,
                         fadeOutside = spacing.md,
                         atBottom = true,
                     )
@@ -2907,9 +2906,15 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
 }
 
 /**
- * The scrim behind the chat's top bar, or its composer with [atBottom]: solid behind the controls out to the screen's
- * edge. On the messages' side it fades from [fadeInside] within the band to clear [fadeOutside] past it, where the
- * first or last message rests.
+ * How strong [chatBarScrim] is, from clear at its messages' side (0) to its full strength (1). Behind a control's
+ * text it is 0.8 or more, so a message is only sensed there, and it never turns solid.
+ */
+internal val CHAT_BAR_FADE = listOf(0f to 0f, 0.25f to 0.7f, 0.5f to 0.86f, 1f to 0.92f)
+
+/**
+ * The scrim behind the chat's top bar, or its composer with [atBottom]: strongest at the screen's or keyboard's edge.
+ * It fades along [CHAT_BAR_FADE] from [fadeInside] within the band, one row of controls, to clear [fadeOutside] past
+ * it, where the first or last message rests. With no [fadeInside] the whole band is solid.
  */
 private fun Modifier.chatBarScrim(
     canvas: Color,
@@ -2919,13 +2924,11 @@ private fun Modifier.chatBarScrim(
 ): Modifier = drawBehind {
     val solid = if (atBottom) fadeInside.toPx() else size.height - fadeInside.toPx()
     val clear = if (atBottom) -fadeOutside.toPx() else size.height + fadeOutside.toPx()
+    val fade = if (fadeInside > 0.dp) CHAT_BAR_FADE else listOf(0f to 0f, 1f to 1f)
+    val stops = fade.map { (at, alpha) -> at to canvas.copy(alpha = alpha) }
     drawRect(
-        brush = Brush.verticalGradient(
-            0f to if (atBottom) canvas.copy(alpha = 0f) else canvas,
-            1f to if (atBottom) canvas else canvas.copy(alpha = 0f),
-            startY = minOf(solid, clear),
-            endY = maxOf(solid, clear),
-        ),
+        // The stops run from the messages' side, so the gradient does too: upwards behind the top bar.
+        brush = Brush.verticalGradient(*stops.toTypedArray(), startY = clear, endY = solid),
         topLeft = Offset(0f, if (atBottom) clear else 0f),
         size = Size(size.width, size.height + fadeOutside.toPx()),
     )
