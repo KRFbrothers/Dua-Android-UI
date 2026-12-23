@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import kotlinx.coroutines.CoroutineScope
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -36,7 +39,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -175,13 +177,18 @@ fun NotificationsInboxScreen(
 
             when {
                 error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                    Text(error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                    DuaStatusMessage(
+                        text = error.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
+                    )
                     DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.notifications_retry))
                     }
                 }
                 list == null -> Box(Modifier.fillMaxWidth().padding(space.lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
                 }
                 else -> {
                     val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list

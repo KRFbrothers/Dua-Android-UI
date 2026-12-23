@@ -69,8 +69,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Check
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -147,7 +148,8 @@ internal fun TypingBubble(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CircularProgressIndicator(
+                DuaLoadingIndicator(
+                    contentDescription = typingCd,
                     modifier = Modifier.size(16.dp),
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.dp,
@@ -414,10 +416,11 @@ internal fun AgentApprovalCard(
                     )
                 } else {
                     if (!approval.errorMessage.isNullOrBlank()) {
-                        Text(
+                        DuaStatusMessage(
                             text = approval.errorMessage,
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
                         )
                     }
                     Row(

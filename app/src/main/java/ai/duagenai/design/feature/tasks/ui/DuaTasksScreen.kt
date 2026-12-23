@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaSearchField
@@ -66,7 +69,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -225,12 +227,20 @@ fun DuaTasksScreen(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (load) {
-                    TasksLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    TasksLoad.Loading -> DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.everything_hub_tasks_loading),
+                        modifier = Modifier.align(Alignment.Center),
+                    )
                     is TasksLoad.Failed -> Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(load.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        DuaStatusMessage(
+                            text = load.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                            liveRegionMode = LiveRegionMode.Assertive,
+                        )
                         DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
                             Text(stringResource(R.string.tasks_retry), color = teamilyPalette().accentText)
                         }
@@ -667,7 +677,8 @@ internal fun TaskRunCircle(
     ) {
         Box(contentAlignment = Alignment.Center) {
             when {
-                busy -> CircularProgressIndicator(
+                busy -> DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.tasks_action_busy_cd),
                     modifier = Modifier.size(sizes.searchIcon),
                     strokeWidth = sizes.strokeThin * 2,
                     color = palette.accentText,
