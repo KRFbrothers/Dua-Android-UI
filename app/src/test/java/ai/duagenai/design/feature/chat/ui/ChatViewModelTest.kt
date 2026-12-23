@@ -2672,7 +2672,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `realtime event during post-stream backfill is deferred until Regenerate replaced rows are hidden, then replayed` = runTest(dispatcher) {
+    fun `realtime event during post-stream backfill is deferred until Regenerate replaced rows are hidden, then replayed`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111144"
         fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
         var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
@@ -2737,7 +2737,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `realtime refresh already in flight when a reply starts cannot merge during the backfill gap` = runTest(dispatcher) {
+    fun `realtime refresh already in flight when a reply starts cannot merge during the backfill gap`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111145"
         fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
         var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
@@ -2796,7 +2796,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `clearChatHistory during a streaming reply stops it so cleared messages do not come back` = runTest(dispatcher) {
+    fun `clearChatHistory during a streaming reply stops it so cleared messages do not come back`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111146"
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         var cancelledStreams = 0
@@ -2869,7 +2869,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `history load fails cleanly when messages fetch fails while pins are still loading` = runTest(dispatcher) {
+    fun `history load fails cleanly when messages fetch fails while pins are still loading`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111147"
         var pinsCancelled = 0
         val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
