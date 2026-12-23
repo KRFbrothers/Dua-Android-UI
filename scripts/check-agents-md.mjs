@@ -1174,7 +1174,7 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
   const ok = shell.includes("space_new_button") && !shell.includes("space_global_search_button")
     && !shell.includes("DuaCollapsingTopBar")
     && !shell.includes("DuaCollapsingLargeTitle")
-    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("private fun ArtifactTypeTile(")
+    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("private fun ArtifactTypeTile(")
     && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
     && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
     && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
@@ -1567,11 +1567,11 @@ claim("1", "Sign-in screen follows the Dua app design", () => {
 });
 
 claim("1", "Canvases filter sheet uses Duet pills", () => {
-  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
+  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactFilterSheet.kt");
   const agents = readRules();
   const sheet = artifacts.slice(artifacts.indexOf("internal fun FilterSheetContent("), artifacts.indexOf("private fun ArtifactFilterPill("));
   const ok = sheet.includes("ArtifactFilterPill(") && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
-    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look");
+    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look");
   return {
     ok,
     expected: "FilterSheetContent draws ArtifactFilterPill pills and a Done pill, no DuaChip",

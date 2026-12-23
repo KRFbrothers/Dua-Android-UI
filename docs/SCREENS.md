@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-169 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+174 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -18,11 +18,11 @@ Shared code:
 - 27 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 80 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 85 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 5 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 5 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
-- 5 in `feature/artifacts/`: Space, Canvases.
+- 10 in `feature/artifacts/`: Space, Canvases.
 - 6 in `feature/memory/`: Space, Memory.
 - 3 in `feature/nextactions/`: Next Actions.
 - 7 in `feature/agents/`: the Agents list and its Ready-made list.
@@ -125,7 +125,7 @@ Memory rows are Dua-Duet `MemorySpaceItemCard` cards (a card with a hairline, a 
 
 A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemoryScreen.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
 
-The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
+The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
 
 ## Memory pages and Next Actions
 
