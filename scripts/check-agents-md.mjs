@@ -874,7 +874,9 @@ claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () =>
 });
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const src =
+    read("app/src/main/java/ai/duagenai/design/feature/home/ui/AgentHomeList.kt") +
+    read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const agents = readRules();
   const ok =
     src.includes("fun DuaAiHeroCard(") &&
@@ -1105,6 +1107,7 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 
 claim("6.19", "HomeTab is the owner's five destinations and chat Explore more opens the Agents tab", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const agentHome = read("app/src/main/java/ai/duagenai/design/feature/home/ui/AgentHomeList.kt");
   const enumStart = home.indexOf("enum class HomeTab");
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
@@ -1116,7 +1119,7 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
     && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
     && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
     && agents.includes("`HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Agents chats top bar")
-    && home.includes("onOpenAgents = { onSelectTab(HomeTab.Managed) },") && home.includes('testTag("chats_home_agents")')
+    && home.includes("onOpenAgents = { onSelectTab(HomeTab.Managed) },") && agentHome.includes('testTag("chats_home_agents")')
     && home.includes('testTag("dua_home_top_plugins")') && !home.includes("dua_home_top_agents");
   return {
     ok,
@@ -1302,9 +1305,10 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const bar = read("app/src/main/java/ai/duagenai/design/core/ui/DuaTopBar.kt");
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const hub = read("app/src/main/java/ai/duagenai/design/feature/home/ui/EverythingHubScreen.kt");
   const agents = readRules();
   const ok = tasks.includes("private fun TasksTopBar(") && !tasks.includes("DuaMenuCircle(") && tasks.includes("tasks_back_button")
-    && home.includes("internal fun EverythingHubScreen(")
+    && hub.includes("internal fun EverythingHubScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt").includes("entry<DuaNavKey.Hub>")
     && ["fun DuaMenuCircle(", "fun DuaTopBarCapsule(", "fun DuaTopBarCapsuleButton(", "fun DuaProfileMonogram("].every((f) => bar.includes(f))
     && !home.includes("private fun DuaTopBarCapsuleButton(") && !home.includes("private fun DuaSidebarMenuGlyph(")
@@ -1504,25 +1508,29 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
 
 claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard", () => {
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatScreen.kt");
+  const bubbles = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatBubbles.kt");
+  const cards = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatCards.kt");
+  const markdown = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatMarkdown.kt");
+  const overlays = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatOverlays.kt");
   const agents = readRules();
-  const user = chat.slice(chat.indexOf("private fun UserBubble("), chat.indexOf("private fun VoiceNoteRecorderBar("));
-  const agent = chat.slice(chat.indexOf("private fun AgentBubble("), chat.indexOf("private fun MessageFeedbackBar("));
-  const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
+  const user = bubbles.slice(bubbles.indexOf("internal fun UserBubble("), bubbles.indexOf("internal fun ChatMessageRow("));
+  const agent = bubbles.slice(bubbles.indexOf("internal fun AgentBubble("), bubbles.indexOf("private fun MessageFeedbackBar("));
+  const ok = bubbles.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
     && !user.includes("Icons.Rounded.Check") && agent.includes("color = palette.bgSurface")
     && agent.includes("shape = DuagenAIShapeTokens.chatBubble")
     && agents.includes("a user message is Duet `UserChatBubble`")
-    && chat.slice(chat.indexOf("private fun TypingBubble("), chat.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
-    && !chat.includes("LinearWavyProgressIndicator(")
+    && bubbles.slice(bubbles.indexOf("internal fun TypingBubble("), bubbles.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
+    && !bubbles.includes("LinearWavyProgressIndicator(") && !chat.includes("LinearWavyProgressIndicator(")
     && agents.includes("`TypingBubble` is Duet `StreamingAssistantCard`")
-    && chat.includes("private fun ChatActionPill(") && chat.includes("tag = \"chat_feedback_copy\"")
+    && bubbles.includes("private fun ChatActionPill(") && bubbles.includes("tag = \"chat_feedback_copy\"")
     && agents.includes("`MessageFeedbackBar` is Duet's action row")
-    && chat.split(".chatBarScrim(").length === 4 && chat.includes("internal val CHAT_BAR_FADE = ") && agents.includes("soft canvas fade (`chatBarScrim`, stops in `CHAT_BAR_FADE`)")
+    && (chat + overlays).split(".chatBarScrim(").length === 4 && overlays.includes("internal val CHAT_BAR_FADE = ") && agents.includes("soft canvas fade (`chatBarScrim`, stops in `CHAT_BAR_FADE`)")
     && chat.includes("solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()") && agents.includes("the status bar's own strip is solid (`solidTop`)")
     && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("floating = true")
-    && chat.includes("chatTextParts(block.raw)") && chat.includes("val body = DuaGenAITextStyles.chatReply")
+    && markdown.includes("chatTextParts(block.raw)") && markdown.includes("val body = DuaGenAITextStyles.chatReply")
     && agents.includes("A reply's lists keep their depth (`chatTextParts`")
     && agent.includes("ChatMoreAction(")
-    && chat.includes("private fun ChatEmptyCard(") && !chat.includes("private fun ChatStarterChips(")
+    && cards.includes("internal fun ChatEmptyCard(") && !cards.includes("private fun ChatStarterChips(") && !chat.includes("private fun ChatStarterChips(")
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
     && chat.includes("uiState.isLoadingHistory -> ListLoadingState(") && chat.includes("uiState.historyLoadFailed -> ListErrorState(")
     && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)")
