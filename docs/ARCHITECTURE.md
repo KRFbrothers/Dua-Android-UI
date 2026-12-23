@@ -145,7 +145,7 @@ One feature per PR, low risk first. A move PR may only move, rename or split fil
 - No change to API URLs, auth, tokens, headers or backend contracts (`AGENTS.md` section 7).
 - `DuaFeatures` flags keep working. Hidden stays hidden.
 - Tests: fix the import (or move the test file to the matching package). Never delete or weaken a test.
-- `AGENTS.md` section 1 has file counts per folder that CI checks (`scripts/check-agents-md.mjs`). A move PR updates those counts and any path it changes, in the same PR.
+- `docs/SCREENS.md` (Where things are) has file counts per folder that CI checks (`scripts/check-agents-md.mjs`). A move PR updates those counts and any path it changes, in the same PR.
 - Tests, lint and R8 run on GitHub Actions only (`AGENTS.md` rule 6.18).
 
 ---

@@ -357,5 +357,5 @@ Flags
 Tests and PR
 - [ ] ViewModel test for Loading → Success, Loading → Error, and Retry, with a fake `ExampleDataSource`.
 - [ ] Compose UI test for each state (`@Config(sdk = [34])` like the other tests).
-- [ ] `AGENTS.md` section 1 counts and paths updated if files were added or moved (CI checks them).
+- [ ] `docs/SCREENS.md` counts and paths updated if files were added or moved (CI checks them).
 - [ ] PR is a draft against `main`, carries the short Hinglish summary (6.5), and `PR checks` and `AGENTS.md claims` are green on the head commit. Tests, lint and R8 run on GitHub Actions only (6.18).

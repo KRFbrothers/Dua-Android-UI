@@ -1,0 +1,204 @@
+# Screens and wiring
+
+What each screen of the app shows today and how the code is wired. `AGENTS.md` is the rulebook and wins where the two disagree; read the part below for a screen before you change it, and update it in the same PR. `scripts/check-agents-md.mjs` checks this file too. "Duet" is `Dua-Duet`, the reference for which parts a screen has; a part listed as not ported is left out on purpose, so do not add it without the owner.
+
+## Where things are
+
+169 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+
+Shared code:
+- 2 in `core/auth/`: the session token and its encrypted store.
+- 10 in `core/common/`: helpers without UI, `DuaFeatures.kt` and `TabViewModelSupport.kt`.
+- 15 in `core/data/`: repositories and API clients.
+- 7 in `core/designsystem/`: colours, type, shapes. The only place for a colour value (6.12).
+- 1 in `core/di/`: `AppContainer.kt`, dependencies wired by hand, no Hilt or Koin.
+- 16 in `core/model/`: data classes.
+- 3 in `core/network/`: HTTP and the voice socket.
+- 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
+- 28 in `core/ui/`: composables that more than one feature uses.
+- 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
+
+Features, 79 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+- 5 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
+- 5 in `feature/chat/`: the chat thread.
+- 4 in `feature/tasks/`: All tasks and the task detail sheet.
+- 5 in `feature/artifacts/`: Space, Canvases.
+- 6 in `feature/memory/`: Space, Memory.
+- 3 in `feature/nextactions/`: Next Actions.
+- 6 in `feature/agents/`: the Agents list.
+- 2 in `feature/agentcatalog/`: the Agent Teams templates.
+- 3 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
+- 2 in `feature/create/`: Create Agent.
+- 2 in `feature/schedule/`: Schedule.
+- 2 in `feature/search/`: Global search.
+- 3 in `feature/notifications/`: the notifications inbox.
+- 6 in `feature/computers/`: Computers.
+- 3 in `feature/make/`: Make.
+- 6 in `feature/voice/`: Live Voice (Gemini Live).
+- 3 in `feature/me/`: Me.
+- 7 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
+- 2 in `feature/login/`: sign-in.
+- 1 in `feature/onboarding/`: onboarding.
+- Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 1 in `feature/skills/`.
+
+## Dock and tabs
+
+`FACT:` `HomeTab` in `HomeScreen.kt` has five entries: Dua (labelled Chats), Hub (labelled Everything Hub, `DuaNavKey.Hub`), Space (`DuaNavKey.Artifacts`), Chats (labelled Agents chats) and Agents (`Managed`).
+
+`HomeBottomNav` draws four of them in the Dua-Duet `DuaBottomNavigation` shape (owner decision 22 Dec 2026): a capsule with Chats, Everything Hub (`HubOrbGlyph`, where the Tasks tab was) and Space, and Agents chats as its own circle beside it, each an icon with no text (owner decision 22 Dec 2026) and a filled accent glyph when selected; Agents is the robot button in the Agents chats top bar, where the "+" menu was (owner decision 23 Dec 2026); each tab keeps its name for TalkBack and a `homeDockTag` test tag.
+
+The Everything Hub shows the red dot while `TaskAttention` (`core/data/TaskDataSources.kt`) holds a Queued, Failed or Timed out task.
+
+Dua and Chats are both `DuaNavKey.Home`; `DuaGenAINavHost` sets `HomeMode` (Dua or Agent) before it navigates, and `DuaNavigator.selectedTab(mode)` picks the lit tab.
+
+## Dua home
+
+Dua home follows Dua-Duet `HomeScreen` (owner decision 19 Dec 2026): `DuaHomeTopBar` (menu circle and a Plugins / profile capsule: Plugins (owner decision 23 Dec 2026, in place of Agents) opens `ComposerMcpSheet`, the same read-only list of connected servers and built-in tools as the chat's Connectors, and the profile opens Settings; the centre orb is removed, owner decision 22 Dec 2026) over the greeting and one line into the Everything Hub (`DuaHomeCenter`; the hub is `EverythingHubScreen` in `HomeScreen.kt`, its own dock tab with its entry in `feature/home/navigation/HomeEntries.kt`) and `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) above the floating dock at the bottom; the Morning brief, Jump back in, Today and Dua AI suggests sections are removed.
+
+The full composer, with its chips, is for chat threads only. Dua home has one quick composer, `DuaHomeComposer` in `HomeScreen.kt` (owner decision 19 Dec 2026, Dua-Duet `HomeScreen`): the same `ChatBar`, whose Send starts a new Dua thread; `+` opens Dua AI and the empty-field Voice opens Voice Live.
+
+Every chat thread's composer is `ChatBar` (`core/ui/ChatBar.kt`) in the Dua-Duet `DuaComposerBar` shape (owner decision 19 Dec 2026): one 58dp frosted capsule row with `+`, the field, the enhance wand, Dictate and a green Send / ink Voice or Stop circle, with the agent-mode and Prompts chips in a row above it; the Emoji button is removed.
+
+The floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) is retired.
+
+The Dua AI home is a clean canvas (22 Dec 2026) with the greeting and one line that opens the Everything Hub, "2 tasks need you" when tasks wait for the owner (`DuaHomeCenter`): top bar (menu, Plugins / profile capsule), the quick composer, and the floating dock (Chats, Everything Hub, Space, Agents chats).
+
+The Everything Hub's task list shows loading, error with Retry, or the tasks (`HubTasksLoad`), with Failed in red and Timed out in amber (`hubTaskStatus`); Important lists the top three tasks that need the owner and All tasks counts every open one, a tapped task or canvas opens itself, the search circle opens Global search, and its composer is the same `DuaHomeComposer` with its own hint, above the dock.
+
+The clean home canvas (22 Dec 2026) has no Workspace Pulse and no prompt chips; their unused code is deleted (owner decision 22 Dec 2026).
+
+## Chat thread
+
+Every chat screen uses the same ChatTopBar (Back, name pill, Search, More), for Dua AI and every other agent; in a Dua thread More is a menu with Task history and the workspace, so the name is not cut on a narrow phone (22 Dec 2026).
+
+In a chat with an agent the owner made, the name pill and the replies show that agent's own avatar and the empty composer says "Message <agent>" (`LocalThreadAgent` and `ThreadMark` in `core/ui/AgentProfileShared.kt`); Dua AI's chats keep the Dua mark and "Ask Dua...".
+
+The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner decision 20 Dec 2026): a user message is Duet `UserChatBubble` (the soft green fill, a capsule for one line under `USER_PILL_MAX_CHARS`, else a 20dp card, no sent tick; a failed send gets a red border and "Not sent · Tap to retry") and a reply is Duet `AssistantChatCard` (a white 20dp card with a hairline) under the agent's mark and name (`UserBubble` and `AgentBubble` in `feature/chat/ui/ChatScreen.kt`).
+
+While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small spinner and the status in the shimmer, `DuaTextShimmer`, with no card), and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
+
+Under a reply, `MessageFeedbackBar` is Duet's action row: outlined capsule pills (`ChatActionPill`) for Copy, Helpful, Not helpful, Regenerate on the latest reply, and the More circle; Duet's Create task and Save to Memory pills are not ported.
+
+An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`): a muted 22dp card with the green sparkle and "No messages yet" (the thread's name stays in the top bar), a hint, and outlined prompt pills ("Ask for next steps →" and three starters) that send on a tap; Duet's Thinking High / Low pill is not ported.
+
+## All tasks
+
+There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with the hub lit, and Back returns to the hub; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
+
+Under it `TasksFilterHeader` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`), the Today chip and the search toggle; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The status chips, the sort menu and the scope menu are removed (owner decision 22 Dec 2026).
+
+The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`: one folding group per state ("Queued · 3", `TaskGroupHeader`); each `TaskRow` has the state glyph, the title (struck through when done) and age, the state with the error or summary, and `TaskRunCircle` (Start, Stop or Retry).
+
+A tap on a row opens `TaskDetailSheet` (`feature/tasks/ui/TaskDetailSheet.kt`, Dua-Duet `TaskDetailViewSheet`): Back, the state pill and More (Copy summary), the title and prompt, Start / Stop run / Retry / Continue / Open Studio, a working shimmer while it runs, the error, "What Dua wrote" (the finished document, `DuaTask.result`, or the step summary until there is one) and the steps; Duet's status menu, Approve, Save to Space, Edit, Delete and "Reply to task" bar are not ported, as the tasks client has no call for them; Duet's status cycling, swipe to complete, priority and agent badges are not ported, as the app's tasks client (`DuaTasksClient`) has no call that sets a task's state.
+
+The quick-add bar's "+" opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent` in `feature/tasks/ui/DuaTasksScreen.kt`, owner decision 20 Dec 2026): "New task" with a Close circle, the title and optional details, and a green Create task pill that creates one task from `newTaskPrompt`; Duet's priority, status, assignee, channel and attachment sections are not ported.
+
+## Global search
+
+Global search (`SearchScreen` in `feature/search/ui/SearchScreen.kt`, `DuaNavKey.Search`, opened by the search circles on the Everything Hub, All tasks and Agents) is being moved to Dua-Duet `GlobalSearchSheet` one PR at a time (owner decision 20 Dec 2026): `SearchSheetHeader` ("Search & Commands", "Jump anywhere across your workspace" or the match count once a word is typed, and a Close circle that leaves search, with no Back circle), the search field, and `SearchScopePills` (one pill per scope, the picked one in the action ink, each with its match count while typing) in place of the underlined tabs.
+
+The results follow Dua-Duet `GlobalSearchSectionHeader` and `GlobalSearchRow`: `SearchSectionHeader` ("QUICK ACTIONS (3)", "CHATS (2)", with "View all" on the All tab) over `SearchRowShell` rows (a 16dp row with a hairline, the 34dp icon circle or avatar, the title and grey line, a chevron), no cards or dividers; Space artifacts are rows too, not tiles; no match shows `SearchEmpty` ("No matches for …", Show all, Clear search).
+
+As in Duet, search also covers the owner's tasks (`TaskAttention.tasks`, newest first, each row led by its state glyph, with the state and its error or summary) and memories (`MemoryUiState.memories`), with their own Tasks and Memory pills and sections (`searchEntries` in `feature/search/navigation/SearchEntries.kt`); on the All tab a canvas shows once, under Canvases, and the Files, Docs, Media and Links pills only filter (`allOrder` in `feature/search/ui/SearchScreen.kt`); tasks and memories stay out of the idle Recent list, a task opens All tasks with its detail sheet open (`TaskOpenRequest` in `core/data/TaskDataSources.kt`, which `DuaTasksScreen` consumes once the task is loaded) and a memory opens its page in Space > Memory (`openPage`); an artifact with no link opens its viewer in Space (`requestOpenArtifact`).
+
+Recent shows at most 8 chats, agents and artifacts (`RECENT_ROWS`), never single messages. Duet's Channels, Docs (embeddings) and Workflows sections are not ported.
+
+## Agents
+
+The Agents screen (`AgentsScreen` in `feature/agents/ui/AgentsScreen.kt`) follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026): `AgentsTopBar` (a Back circle to the screen it was opened from, as this screen has no dock (owner decision 23 Dec 2026), the tab's title, the search circle that opens Global search and the green "+"), `AgentsUnderlineTabs` and the "Search agents" field with the filter circle, on the flat canvas; the layered sheet and the collapsing title are gone.
+
+Each agent is a Dua-Duet `AgentCard` (muted 22dp card, avatar, name, two lines of description, a Manage circle that opens the agent's workspace hub through `onManageAgent`, and a Chat pill).
+
+The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard` in `feature/agentcatalog/ui/AgentCatalogScreen.kt`, owner decision 20 Dec 2026): a muted 22dp card with the category in accent small capitals, the name, an outlined "Use template" pill, two lines of description, the avatar stack and an "N agents" pill that shows the team's agents in order, and outlined tag pills. Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`) has "All teams" and one pill per template category, which filters the cards. Duet's "Room live" badge, Manage circle and dashboard header are not ported.
+
+## Space
+
+Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt`, whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (upload, new memory page, Make with Dua), with no search circle and no collapsing title (Dua app design, 22 Dec 2026).
+
+Artifact rows and grid cards follow Dua-Duet `ArtifactListRow` (a plain row with a hairline under it) and `ArtifactGridCard` (a muted 22dp card with a 120dp top, the type tile and a bookmark circle). Every canvas row shows when it was made (`artifactTime` in `core/common/HomeSupport.kt`, from `createdAt`), never the stored "Just now" label.
+
+Memory rows are Dua-Duet `MemorySpaceItemCard` cards (a card with a hairline, a letter tile, the title and a More button whose menu holds Forget, then the summary and meta line), in one flat list under `MemoryTopicStrip` and two shortcut cards (My Profile, Next Actions); Duet's Pin, Copy and Use in chat actions are not ported.
+
+A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemoryScreen.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
+
+The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
+
+## Memory pages and Next Actions
+
+A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens` one PR at a time (owner decision 20 Dec 2026): `MemoryDetailHeader` (the Back circle, the title beside it and the page actions), `MemoryUpdatedSubbar` ("Updated 5 min ago" and History on a muted strip) and the summary in a muted card; Duet's Dream button is not ported, the app has no Dream call.
+
+My Profile and Next Actions, the pages Dua writes, follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`): the title large, then each `## ` part of the body (`memoryPageSections`) as a heading over a muted block with a bar on its left, or Duet's empty card when the page is blank; Duet's "At a glance" list is not ported.
+
+Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen` (owner decision 20 Dec 2026): the same Back circle and title, the filter chips and TODAY / UPCOMING labels, one muted card per action (a circle, or a tick when done, the title struck through when done, and its source), and Duet's "All caught up" card when nothing matches; Duet's Dream button is not ported. A tick is saved as `[x]` on that action's line of the `mem_next_actions` page (`nextActionBodyWithDone`, `editPageBody` in `MemoryViewModel`), and the server's next Reorganize writes the page afresh.
+
+Next Actions, Make, Search and Settings > Skills show loading, an error with Retry, or Sign in through `ListLoadStatus` (`ListLoad` in `core/ui/HomeShared.kt`) before they may say a list is empty; `nextActionsLoad` reads the memory state, so Next Actions needs the `memoryViewModel` that `DuaGenAINavHost` passes it.
+
+## Sidebar and channels
+
+Me (`DuaNavKey.Me`) is not a tab: it has a Back button and no dock, and opens from the Sidebar (`DrawerDestination.Me`; the Sidebar rows are Make and Computers).
+
+The Sidebar lies behind the app (owner decision 23 Dec 2026, Claude Duet): `SidebarHost` in `core/ui/SidebarDrawer.kt` slides the whole screen aside with the finger as a dimmed, slightly smaller card, from a swipe on either home or from a menu circle, and the visible strip of the screen, a swipe back or system Back closes it.
+
+The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026): the Everything card on top (tap folds the channels away, its chat circle opens it), the owner's other chat channels on a branch line, ungrouped first and then each group (`ChatChannelsRepository` in `core/data/ChatChannelsRepository.kt`, Dua-Backend `GET /api/chat-channels`, read on sign-in and on every open), then Make and Computers, and a footer with Me, a green "Chat" pill for a new chat and Settings; a channel opens as the Dua thread `dua-<conversation id>`.
+
+The tree ends with "New channel", which opens `NewChannelDialog` (`core/ui/NewChannelDialog.kt`, Dua-Duet `NewChannelDialog`: icon and colour picker, Name, an optional Group, Purpose as the subtitle; `POST /api/chat-channels`) and then the new channel's chat.
+
+In a channel's chat the name pill opens `ChannelInfoSheet` (`core/ui/ChannelInfoSheet.kt`): the channel and the rules Dua saved for it (`GET /api/chat-channels/:id/rules`), each with Delete (`DELETE /api/chat-channels/:id/rules/:ruleId`); there is no system-prompt box, a rule is saved by asking Dua in the chat (owner decision 19 Dec 2026).
+
+Channel info takes the Dua-Duet `ChannelHubScreen` hero (owner decision 20 Dec 2026): the channel's icon in a 76dp tinted circle, its name large and centred, its group and purpose, then "Saved rules · n" and "Schedules · n" (`ChannelInfoSectionTitle`) over white 22dp cards (`ChannelInfoCard`) whose rows are split by hairlines; Duet's tasks, Made here, plugins and edit pencil are not ported.
+
+Channel info lists only the canvases made in that channel (`channelArtifacts` in `core/ui/ChannelInfoSheet.kt`) and no task list, because `/api/tasks` does not say which chat a task came from; Everything's lists all tasks and canvases, and a task there opens itself.
+
+A Notifications inbox row that names a chat opens it (`notificationChat` in `feature/notifications/navigation/NotificationsEntries.kt`).
+
+Channel info also lists the channel's schedules, and its "Add or manage schedules" opens the Schedule screen for that channel (`openScheduleForChannel` in `AgentsViewModel`, owner decision 20 Dec 2026): a schedule made there is Dua AI's trigger with the channel's `conversationId`, so dua-api posts the run's result in the channel's chat, and a tap on its notification opens that chat (`notificationNavTarget` in `core/notifications/NotificationSyncWorker.kt`).
+
+Every Dua AI engine turn sends `channelRules: true` and `channelLinks: true` (`buildChatPayload` in `ChatTranscriptStore.kt`): a `channel_rule_saved` event shows "Rule saved" through `ChannelRuleSink`, and an "Open in <channel>" link (`dua://channel/<id>`, `channelIdOf` in `core/common/ChatSupport.kt`) opens that channel's chat only when the id is one of the owner's channels.
+
+## Computers
+
+The Computers screen (`ComputersScreen` in `feature/computers/ui/ComputersScreen.kt`) follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026): the Close button, the "Computers" title and Refresh on top, then one muted 22dp `ComputerCard` per linked computer (icon with an on/off dot, name, folder count), "Checked at … · Check again", the "Add a computer" card and "Missing something?", which explains how to link one; Duet's AI runs card and "In the cloud" group are not ported, the app has no list of runs or cloud machines.
+
+## Settings
+
+Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is being moved to Dua-Duet `SettingsScreen` one PR at a time (owner decision 20 Dec 2026): its top row is the Back circle, the large "Settings" title and the search circle (`SettingsHeaderCircle`), and the profile card, the Account rows, the About card and Replay onboarding sit in muted 22dp cards (`SettingsDuetCard`), the Account rows split by hairlines.
+
+Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has the shared `DuaSearchField` pill ("Search settings") and the AI & Agent Setup, Preferences & Security and Profile & Device groups, each a grey label over one `SettingsDuetCard`; Duet's accent dot on the Appearance row and its Data & Export group are not ported.
+
+## Sign-in
+
+The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form.
+
+## How it is wired
+
+`FACT:` Live Voice is Gemini Live: `VoiceLiveViewModel` (`feature/voice/ui/VoiceLiveViewModel.kt`) asks dua-api for a session (`RemoteVoiceLiveSessionApi` in `feature/voice/data/VoiceLiveClient.kt`, `POST /api/voice/session` with `mode` `audio` or `vision`, released with `POST /api/voice/session-end`), opens the Gemini socket through `RfcLiveSocket` (`core/network/LiveWebSocket.kt`, a dependency-free RFC 6455 client), and streams the mic and, in vision mode, 1 fps JPEG camera frames from `feature/voice/ui/VoiceLiveMedia.kt`; `VoiceLiveRoute` feeds the stateless `VoiceLiveScreen` in `VoiceLiveScreen.kt`. The ephemeral `token` is never logged or shown: `VoiceLiveSession.toString` redacts it.
+
+`FACT:` dependencies are wired by hand, no Hilt or Koin: `DuaGenAIApplication` (the `android:name` of `<application>` in `AndroidManifest.xml`) builds one `DefaultAppContainer` from `core/di/AppContainer.kt`, and `DuaGenAINavHost` reads its repositories from that container, falling back to building them itself under `@Preview`.
+
+`FACT:` the chat thread is MVVM with unidirectional data flow: `ChatViewModel` (`feature/chat/ui/ChatViewModel.kt`) owns send, stream, Stop, Retry, history loading and context chips and exposes one `StateFlow<ChatUiState>` plus a `Channel`-backed `ChatUiEvent` flow; `ChatRoute` collects them with `collectAsStateWithLifecycle` and renders the stateless `ChatScreen(uiState = …)` overload in `ChatScreen.kt`. The `ChatScreen(chatId = …)` overload stays as the backward-compatible entry and delegates to `ChatRoute`. `ChatTranscriptStore` remains the single writer of every transcript.
+
+`FACT:` four tab ViewModels follow the same pattern: `HomeViewModel`, `AgentsViewModel`, `MemoryViewModel` and `ArtifactsViewModel` own list, filter, refresh and mutation state as a `StateFlow`, with `Channel`-backed snackbar events on Memory and Artifacts for delete/undo; each `*Route` collects with `collectAsStateWithLifecycle` and feeds the existing `HomeScreen`, `AgentsScreen`, `MemoryScreen` and `ArtifactsScreen`. ViewModels `bind()` the current `AppContainer` repository so they do not keep a stale repo across sign-in or sign-out; `repository.load()` still runs from a `LaunchedEffect` so Compose tests advance the in-memory delay. The `MemoryScreen(repository = …)` and `ArtifactsScreen(repository = …)` overloads stay as backward-compatible entries and delegate to their routes.
+
+`FACT:` Settings, Profile, Appearance and Notifications follow the same pattern: `SettingsViewModel` (`feature/settings/ui/SettingsViewModel.kt`) owns theme, notifications, profile fields and sign-out / password-reset actions as a `StateFlow<SettingsUiState>` plus a `Channel`-backed `SettingsUiEvent` flow, always re-throwing `CancellationException`; `SettingsRoute`, `ProfileRoute`, `AppearanceRoute` and `NotificationsRoute` collect with `collectAsStateWithLifecycle` and feed the existing screens in `SettingsScreen.kt`.
+
+`FACT:` shared UI used across features lives in `core/ui/` (`ChatBar.kt`, `ComposerSheets.kt`, `DuaControls.kt` for the shared search field (Dua-Duet `DuaSearchField` look since 19 Dec 2026), switch, segmented control and `DuaTextButton` (every text-only button; its label is the accent text colour, never the accent fill, which is too dark to read in the dark theme), `DuaHaptics.kt` for Compose native haptics, `DuaIcons.kt` for shared `Icons.Outlined` icon tokens and the Dua Warm drawables (`object DuaIcons`), `DuaWaveFoldOrb.kt` for the orb drawing, `DuaSmartPillFab.kt` for the old Smart Pill orb, which only its own test uses since the orb left Dua home, `DuaTextShimmer.kt` for the Thinking label shimmer (ported from Dua-Duet), `DuaTopBar.kt` for the shared top-bar circle and name pill, and the dock tabs' menu circle, capsule and profile initial (`DuaMenuCircle`, `DuaTopBarCapsule`, `DuaTopBarCapsuleButton`, `DuaProfileMonogram`), `SidebarDrawer.kt`, `TouchTargets.kt`, `UrlOpener.kt`) and design tokens live in `core/designsystem/` (moved from `theme/`).
+
+`FACT:` navigation uses Jetpack Navigation 3 (`NavDisplay`, `DuaNavKey` `@Serializable` keys and `DuaNavigator` in `nav/DuaNavKeys.kt`) with entries split across `feature/home/navigation/HomeEntries.kt`, `nav/AgentEntries.kt` and `feature/settings/navigation/SettingsScreenEntries.kt`, plus `feature/notifications/navigation/NotificationsEntries.kt` for the notifications inbox and `feature/nextactions/navigation/NextActionsEntries.kt` for Next actions and `feature/code/navigation/CodeEntries.kt` for the deleted Code screen's stub and `feature/make/navigation/MakeEntries.kt` for Make; `DuaGenAINavHost` is a thin router over `*Route` composables and activity-scoped ViewModels, still building repositories itself when `AppContainer` is missing (`@Preview`) or when a test passes signed-out seeds / repository overrides, and collecting `TokenStore.session` so a sign-in rebuilds those fallbacks.
+
+## Session token
+
+The session token is stored through `EncryptedTokenStore`, encrypted with an AES-256-GCM key in the AndroidKeyStore; `SessionPersistence` keeps a plain-text copy in `noBackupFilesDir` only when the keystore is unavailable. An expired access token is renewed after a `401` by `TokenStore.refreshSession` (`POST /api/account/refresh`), with the refresh token stored encrypted next to it; a refused refresh signs the user out. `androidx.security:security-crypto` (deprecated upstream) remains only so `readLegacyToken` can migrate a token saved by an older build.
+
+## Permissions
+
+`POST_NOTIFICATIONS` is declared in `AndroidManifest.xml` and requested at runtime by `MainActivity` through `rememberNotificationPermission` in `NotificationPermission.kt`, guarded by `Build.VERSION_CODES.TIRAMISU` so API 24 to 32 never prompt. It is asked at launch, not only on the Notifications screen, because `defaultNotificationState` has Push and TaskUpdates true, so a fresh install shows the switches on while the system drops every notification. `RECORD_AUDIO` is declared in `AndroidManifest.xml` and requested at runtime by `VoiceLiveScreen` in `VoiceLiveScreen.kt` through `rememberAudioPermission` and `RequestAudioPermissionOnOpen` in `NotificationPermission.kt`, with a fallback UI to retry or open system settings when denied.
+
+## The official agent
+
+Its shown name is `Dua Gen AI` (owner decision 23 Dec 2026, `DUA_AI_TITLE` in `core/common/HomeSupport.kt` and `dua_ai_title` in `strings.xml`); the id stays `dua-ai`, and this file and code comments still say Dua AI. The server still names it `Dua AI`, so `agentFromJson` in `core/data/AgentsRepository.kt` shows the new name for that one and keeps a name the owner gave it. Never re-add it, never call it official, never add a second pinned agent without an owner decision recorded in the backend repo, and do not invent a skill list. `FACT:` `HomeScreen.kt` renders `DuaAiHeroCard` for `Dua AI` using `strings.xml` (`dua_ai_title`) and does not repeat Dua AI as a pinned row. `FACT:` `BaseRemoteRepository.kt` maps `isOfficialAgentId` (`dua-ai` only, no legacy alias) to `DUA_AI_TITLE` while blocking delete via `isOfficialAgentId`. `FACT:` 0 hardcoded skills in `app/src/main` (`DuaAgentSkills` is removed from `core/ui/ComposerSheets.kt`), and `InMemorySkillsDataSource` (`core/data/BaseRemoteRepository.kt`) defaults to an empty seed without starter delete blocks. 0 matches for the literal `personal-agent` id across `app/src`, and 0 for the display-name forms (`Personal Agent`, `PERSONAL_AGENT`). 0 matches for the retired official-agent and task names (`dua-work`, `dua-agent`, `Dua Work`, `/api/orhan`) across `app/src`.
+
+## Backend calls
+
+`API_CONTRACT.md` lives in `KRFbrothers/Dua-Backend` and the app never names it. What the app does cite is the backend's SSE wire format, in comments in `ChatTranscriptStore.kt` and `ChatTranscriptStoreTest.kt` pointing at `sse.mjs`. Treat `API_CONTRACT.md` as the contract of record by convention and update it in the same coordinated change as any shape you touch.
+
+Do not change these without a matching backend change: the `X-Dua-Native: 1` header sent on every call including anonymous ones, the no-redirect policy on authenticated requests (`instanceFollowRedirects` false, there to keep the bearer token from following a 3xx to another host), the auth header handling, the SSE `delta` field name, or `POST /api/chat` on either process. Personal chat goes to the Node API at `/api/chat`; agent chat also goes to the Node API, at `AGENT_GATEWAY_PATH` (`/api/agent/chat`) in `ChatTranscriptStore.kt`, which forwards it to the Python engine; only agent action approvals (`ApiConfig.engineUrl(AGENT_ACTION_PATH)`) call the engine directly. All of these are cross-repo surfaces.
