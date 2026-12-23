@@ -1614,6 +1614,16 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   };
 });
 
+claim("6.12", "every font family in res/font is in TeamilyTypography.kt and ships its OFL text", () => {
+  const type = read("app/src/main/java/ai/duagenai/design/core/designsystem/TeamilyTypography.kt");
+  const fonts = readdirSync(join(ROOT, "app/src/main/res/font")).map((f) => f.replace(/\.ttf$/, ""));
+  const missing = fonts.filter((f) => {
+    const license = "app/src/main/assets/licenses/" + f.replace(/_[a-z]+$/, "").replaceAll("_", "-") + "-OFL.txt";
+    return !type.includes("R.font." + f + ",") || !exists(license) || !read(license).includes("SIL OPEN FONT LICENSE");
+  });
+  return { ok: fonts.length > 0 && missing.length === 0, expected: "a typography entry and a license per font", actual: missing.join(", ") || fonts.length + " fonts" };
+});
+
 const skipped = [
   ["1", '"no backend" (a statement about what the app is, not a file)', "semantic claim, no file to assert on"],
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],

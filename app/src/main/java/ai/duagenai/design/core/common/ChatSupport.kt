@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.common
 
+import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
 import ai.duagenai.design.core.data.isOfficialAgentId
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -7,7 +8,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -105,7 +105,7 @@ private fun AnnotatedString.Builder.appendChatInline(
         if (text[index] == '`') {
             val end = text.indexOf('`', startIndex = index + 1)
             if (end != -1) {
-                withStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                withStyle(SpanStyle(fontFamily = TeamilyMonoFontFamily)) {
                     append(text.substring(index + 1, end))
                 }
                 index = end + 1

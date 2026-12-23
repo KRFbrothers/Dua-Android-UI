@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -2234,7 +2235,7 @@ internal fun EverythingHubScreen(
                     } else {
                         stringResource(R.string.everything_hub_open_tasks)
                     },
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.withTabularNumbers(),
                     color = palette.textSecondary,
                 )
             }

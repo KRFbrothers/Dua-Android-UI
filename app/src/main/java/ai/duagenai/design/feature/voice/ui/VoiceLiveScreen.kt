@@ -4,6 +4,7 @@ import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -609,7 +610,7 @@ private fun VoiceLiveCameraIndicator(
                     } else {
                         label
                     },
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.withTabularNumbers(),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 IconButton(

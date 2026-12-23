@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyPalette
@@ -150,7 +151,7 @@ internal fun HubResolvedSection(
                         append(tasks.size.toString())
                     }
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
             )
             Icon(
                 imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,

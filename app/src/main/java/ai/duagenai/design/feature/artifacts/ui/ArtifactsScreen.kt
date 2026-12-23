@@ -31,7 +31,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,6 +47,7 @@ import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiState as ArtifactsTabState
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
@@ -2272,13 +2272,11 @@ internal fun ArtifactRevisionSheet(
                                 SelectionContainer {
                                     Text(
                                         text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
-                                        style = DuaGenAITextStyles.snippet.copy(
-                                            fontFamily = if (isHtmlContent) {
-                                                FontFamily.Monospace
-                                            } else {
-                                                DuaGenAITextStyles.snippet.fontFamily
-                                            },
-                                        ),
+                                        style = if (isHtmlContent) {
+                                            DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle)
+                                        } else {
+                                            DuaGenAITextStyles.snippet
+                                        },
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
