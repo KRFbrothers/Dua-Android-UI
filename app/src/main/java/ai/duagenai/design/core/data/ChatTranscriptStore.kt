@@ -286,23 +286,44 @@ class ChatTranscriptStore : ViewModel() {
         delta: String,
         time: String,
         thinking: String = "",
+    ) = appendOrUpdateStreaming(
+        chatId = chatId,
+        agentId = agentId,
+        agentName = agentName,
+        delta = delta,
+        timeProvider = { time },
+        thinking = thinking,
+    )
+
+    /**
+     * Appends a chunk to the active streaming agent message for [agentId], computing [timeProvider]
+     * only when a new message bubble is created.
+     */
+    fun appendOrUpdateStreaming(
+        chatId: String,
+        agentId: String?,
+        agentName: String?,
+        delta: String,
+        timeProvider: () -> String,
+        thinking: String = "",
     ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             val last = existing.lastOrNull()
             if (last != null && last.who == SavedMessage.AGENT && last.agentId == agentId) {
+                if (delta.isEmpty()) return@update current
                 val updatedLast = last.copy(text = last.text + delta)
-                current + (chatId to (existing.dropLast(1) + updatedLast))
+                current + (chatId to existing.replaceLast(updatedLast))
             } else {
                 val newMsg = SavedMessage(
                     who = SavedMessage.AGENT,
                     text = delta,
-                    time = time,
+                    time = timeProvider(),
                     agentId = agentId,
                     agentName = agentName,
                     thinking = thinking,
                 )
-                current + (chatId to (existing + newMsg))
+                current + (chatId to existing.appendOne(newMsg))
             }
         }
     }
@@ -313,6 +334,7 @@ class ChatTranscriptStore : ViewModel() {
      * (null for Dua AI's own, an id for an agent Dua AI chose).
      */
     fun appendThinking(chatId: String, delta: String, agentId: String? = null) {
+        if (delta.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             val last = existing.lastOrNull()
@@ -320,10 +342,22 @@ class ChatTranscriptStore : ViewModel() {
                 current
             } else {
                 val updatedLast = last.copy(thinking = last.thinking + delta)
-                current + (chatId to (existing.dropLast(1) + updatedLast))
+                current + (chatId to existing.replaceLast(updatedLast))
             }
         }
     }
+
+    private fun List<SavedMessage>.replaceLast(updated: SavedMessage): List<SavedMessage> =
+        ArrayList<SavedMessage>(size).apply {
+            addAll(this@replaceLast)
+            set(lastIndex, updated)
+        }
+
+    private fun List<SavedMessage>.appendOne(message: SavedMessage): List<SavedMessage> =
+        ArrayList<SavedMessage>(size + 1).apply {
+            addAll(this@appendOne)
+            add(message)
+        }
 
     /**
      * Empties a thread's transcript (the agent profile's "Clear Chat History").

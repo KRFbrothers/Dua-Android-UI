@@ -75,8 +75,8 @@ class MainActivity : ComponentActivity() {
                             container.notifyForegroundResume()
                         }
                         try {
-                            TokenStore.session.collect { token ->
-                                container.syncRealtimeConnection(token)
+                            TokenStore.authState.collect { auth ->
+                                container.syncRealtimeConnection(auth.token)
                             }
                         } finally {
                             wentToBackground = true

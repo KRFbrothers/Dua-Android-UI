@@ -78,9 +78,9 @@ class SettingsViewModel(
         if (account != null) this.account = account
         if (sessionJob == null) {
             sessionJob = viewModelScope.launch {
-                TokenStore.session.collect { token ->
-                    _uiState.update { it.copy(signedIn = token != null) }
-                    if (token != null) hydrateRemoteProfile()
+                TokenStore.sessionKey.collect { key ->
+                    _uiState.update { it.copy(signedIn = key != null) }
+                    if (key != null) hydrateRemoteProfile()
                 }
             }
         }

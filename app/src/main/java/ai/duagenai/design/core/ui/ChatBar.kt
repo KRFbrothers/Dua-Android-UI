@@ -159,6 +159,9 @@ fun ChatBar(
     val hasText by remember(state) {
         computedStateOf { state.text.isNotBlank() }
     }
+    val hasNewline by remember(state) {
+        computedStateOf { state.text.contains('\n') }
+    }
     val hasSendableContent = hasText || contextChips.isNotEmpty()
     val canSend = enabled && hasSendableContent && !sending
     val showStop = sending && onStop != null
@@ -166,7 +169,7 @@ fun ChatBar(
     // Enter sends while the draft is one line; once it wraps or holds a
     // newline, Enter adds a line and the Send button sends.
     var lineCount by remember(state) { mutableIntStateOf(1) }
-    val isMultiLine = lineCount > 1 || state.text.contains('\n')
+    val isMultiLine = lineCount > 1 || hasNewline
 
     val scrollState = rememberScrollState()
     var isFocused by remember { mutableStateOf(false) }
@@ -411,7 +414,7 @@ fun ChatBar(
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(CircleShape),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         trackColor = Color.Transparent,
                     )
                 }
@@ -437,7 +440,7 @@ fun ChatBar(
                             enabled = enabled,
                             shape = TeamilyShapes.md,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, teamilyPalette().borderStrong),
                             modifier = Modifier.semantics { contentDescription = removeCd },
                         ) {
                             Row(
