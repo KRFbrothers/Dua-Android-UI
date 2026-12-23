@@ -5576,6 +5576,35 @@ class DuaGenAINavHostTest {
         assertNotVisible("Pick up where Dua AI left off")
     }
 
+    /** The hub and Overview list the agent's own chats, never another agent's or Dua's. */
+    @Test
+    fun workspaceAndOverviewListOnlyThatAgentsChats() {
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(
+                InMemoryConversationsDataSource(
+                    listOf(
+                        ConversationItem(id = "chat_own", title = "Slow query", agentId = "sql-agent"),
+                        ConversationItem(id = "chat_other", title = "Research notes", agentId = "writer-agent"),
+                        ConversationItem(id = "chat_dua", title = "Plan my trip", agentId = OFFICIAL_AGENT_ID),
+                    ),
+                ),
+            ),
+        )
+        for (tab in listOf(WorkspaceTabs.HUB, WorkspaceTabs.OVERVIEW)) {
+            compose.runOnUiThread { backStack.add(DuaNavKey.AgentWorkspace("sql-agent", "SQL Helper", tab)) }
+            compose.waitForIdle()
+            compose.onNodeWithText("Slow query").assertExists()
+            compose.onNodeWithText("Research notes").assertDoesNotExist()
+            compose.onNodeWithText("Plan my trip").assertDoesNotExist()
+        }
+
+        // Dua's own workspace is opened by its thread id, and still finds Dua's chats.
+        compose.runOnUiThread { backStack.add(DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Plan my trip").assertExists()
+        compose.onNodeWithText("Slow query").assertDoesNotExist()
+    }
+
     /** Waits for the switch labelled [label] to read On (Mute / Pin persist asynchronously). */
     private fun waitUntilToggledOn(label: String) {
         compose.waitUntil(timeoutMillis = 5_000) {
