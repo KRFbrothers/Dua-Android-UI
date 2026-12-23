@@ -24,7 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import java.util.EnumMap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -158,11 +159,99 @@ internal fun ArtifactItem.searchScopes(): Set<SearchScope> = buildSet {
     if (type == "Link") add(SearchScope.Links)
 }
 
+/** True when [trimmedQuery] is empty or appears in this result's title or meta. */
+internal fun SearchResult.matchesText(trimmedQuery: String): Boolean =
+    trimmedQuery.isEmpty() ||
+        title.contains(trimmedQuery, ignoreCase = true) ||
+        meta.contains(trimmedQuery, ignoreCase = true)
+
 /** True when this result is in [scope] and its title or meta contains [query]. */
 internal fun SearchResult.matches(query: String, scope: SearchScope): Boolean {
     val inScope = scope == SearchScope.All || scope in scopes
-    val q = query.trim()
-    return inScope && (q.isEmpty() || title.contains(q, ignoreCase = true) || meta.contains(q, ignoreCase = true))
+    return inScope && matchesText(query.trim())
+}
+
+/** Result of a single pass over search items: text-matched rows and per-scope match counts. */
+internal data class SearchFilterPass(
+    val textMatched: List<SearchResult>,
+    val counts: Map<SearchScope, Int>,
+)
+
+/**
+ * Filters [results] by [trimmedQuery] and counts matches across all [SearchScope] entries in one pass.
+ * When [trimmedQuery] is empty, skips scanning by reusing [results] and returning an empty count map.
+ */
+internal fun filterAndCountSearchResults(
+    results: List<SearchResult>,
+    trimmedQuery: String,
+): SearchFilterPass {
+    if (trimmedQuery.isEmpty()) {
+        return SearchFilterPass(textMatched = results, counts = emptyMap())
+    }
+    val matched = ArrayList<SearchResult>()
+    val rawCounts = IntArray(SearchScope.entries.size)
+    val allOrdinal = SearchScope.All.ordinal
+    for (result in results) {
+        if (!result.matchesText(trimmedQuery)) continue
+        matched.add(result)
+        rawCounts[allOrdinal]++
+        for (itemScope in result.scopes) {
+            if (itemScope != SearchScope.All) {
+                rawCounts[itemScope.ordinal]++
+            }
+        }
+    }
+    val counts = EnumMap<SearchScope, Int>(SearchScope::class.java)
+    for (option in SearchScope.entries) {
+        counts[option] = rawCounts[option.ordinal]
+    }
+    return SearchFilterPass(textMatched = matched, counts = counts)
+}
+
+/**
+ * Groups [shown] into non-empty `(section, items)` pairs following [allOrder] in one pass.
+ * Multi-scope items appear in every matching section in [allOrder], preserving original order.
+ */
+internal fun groupAllSections(shown: List<SearchResult>): List<Pair<SearchScope, List<SearchResult>>> {
+    if (shown.isEmpty()) return emptyList()
+    val buckets = arrayOfNulls<ArrayList<SearchResult>>(SearchScope.entries.size)
+    for (section in allOrder) {
+        buckets[section.ordinal] = ArrayList()
+    }
+    for (result in shown) {
+        for (itemScope in result.scopes) {
+            buckets[itemScope.ordinal]?.add(result)
+        }
+    }
+    return buildList(allOrder.size) {
+        for (section in allOrder) {
+            val items = buckets[section.ordinal]
+            if (!items.isNullOrEmpty()) {
+                add(section to items)
+            }
+        }
+    }
+}
+
+/**
+ * Builds stable `LazyColumn` keys for [items]. Unique `(kind, id)` pairs use `"${kind.name}_${id}"`;
+ * duplicate pairs get a deterministic unique suffix so `LazyColumn` never throws on key collisions.
+ */
+internal fun searchItemKeys(items: List<SearchResult>): List<String> {
+    if (items.isEmpty()) return emptyList()
+    val used = HashSet<String>(items.size)
+    return ArrayList<String>(items.size).apply {
+        for (item in items) {
+            val base = "${item.kind.name}_${item.id}"
+            var candidate = base
+            var suffix = 1
+            while (!used.add(candidate)) {
+                candidate = "${base}#$suffix"
+                suffix++
+            }
+            add(candidate)
+        }
+    }
 }
 
 /** The Quick actions rows. */
@@ -197,15 +286,23 @@ fun SearchScreen(
     var scope by rememberSaveable { mutableStateOf(SearchScope.All) }
     val q = query.trim()
     val idle = q.isEmpty() && scope == SearchScope.All
-    val shown = remember(results, q, scope) { results.filter { it.matches(q, scope) } }
+    val filterPass = remember(results, q) { filterAndCountSearchResults(results, q) }
+    val textMatched = filterPass.textMatched
+    val counts = filterPass.counts
+    val shown = remember(textMatched, scope) {
+        if (scope == SearchScope.All) textMatched else textMatched.filter { scope in it.scopes }
+    }
+    val allSections = remember(shown, scope, idle) {
+        if (scope == SearchScope.All && !idle) groupAllSections(shown) else emptyList()
+    }
+    val shownKeys = remember(shown, scope) {
+        if (scope != SearchScope.All) searchItemKeys(shown) else emptyList()
+    }
     // Tasks, memories and single messages wait for a word or their pill, as Duet keeps them out of the idle list.
     val recent = remember(results) {
         results.filter {
             it.kind != SearchKind.Task && it.kind != SearchKind.Memory && SearchScope.Messages !in it.scopes
         }.take(RECENT_ROWS)
-    }
-    val counts = remember(results, q) {
-        if (q.isEmpty()) emptyMap<SearchScope, Int>() else SearchScope.entries.associateWith { option -> results.count { it.matches(q, option) } }
     }
     // Back from an opened result or a rotation: the field keeps its text, so its search runs again.
     LaunchedEffect(Unit) { if (query.isNotBlank()) onQueryChange?.invoke(query) }
@@ -300,22 +397,19 @@ fun SearchScreen(
                         }
                         scope == SearchScope.All -> item {
                             Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                                allOrder.forEach { section ->
-                                    val inSection = shown.filter { section in it.scopes }
-                                    if (inSection.isNotEmpty()) {
-                                        // One Column per section, so its tag covers the header and its rows.
-                                        Column(
-                                            Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
-                                            verticalArrangement = Arrangement.spacedBy(space.sm),
-                                        ) {
-                                            SearchSectionHeader(
-                                                title = scopeLabel(section),
-                                                count = inSection.size,
-                                                onViewAll = { scope = section },
-                                            )
-                                            inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
-                                                SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
-                                            }
+                                allSections.forEach { (section, inSection) ->
+                                    // One Column per section, so its tag covers the header and its rows.
+                                    Column(
+                                        Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
+                                        verticalArrangement = Arrangement.spacedBy(space.sm),
+                                    ) {
+                                        SearchSectionHeader(
+                                            title = scopeLabel(section),
+                                            count = inSection.size,
+                                            onViewAll = { scope = section },
+                                        )
+                                        inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
+                                            SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
                                         }
                                     }
                                 }
@@ -323,7 +417,9 @@ fun SearchScreen(
                         }
                         else -> {
                             item { SearchSectionHeader(title = scopeLabel(scope), count = shown.size) }
-                            items(shown) { result -> SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) }) }
+                            itemsIndexed(shown, key = { index, _ -> shownKeys[index] }) { _, result ->
+                                SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) })
+                            }
                         }
                     }
                 }
