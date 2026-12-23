@@ -37,7 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -176,6 +175,9 @@ fun NewChannelDialog(
                     onValueChange = { name = it.take(CHANNEL_TITLE_MAX) },
                     hint = stringResource(R.string.new_channel_name_hint),
                     tag = "new_channel_name_input",
+                    isRequired = true,
+                    errorText = if (failed) stringResource(R.string.new_channel_failed) else null,
+                    errorTestTag = "new_channel_error",
                 )
 
                 AnimatedVisibility(visible = pickerOpen) {
@@ -244,15 +246,6 @@ fun NewChannelDialog(
                     singleLine = false,
                 )
 
-                if (failed) {
-                    Text(
-                        text = stringResource(R.string.new_channel_failed),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.error,
-                        modifier = Modifier.testTag("new_channel_error"),
-                    )
-                }
-
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
                     horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End),
@@ -302,7 +295,7 @@ fun NewChannelDialog(
     }
 }
 
-/** A field label above an outlined field (Dua-Duet `NewChannelDialog` inputs). */
+/** A labeled outlined field delegating to [DuaTextField] (Dua-Duet `NewChannelDialog` inputs). */
 @Composable
 private fun LabeledField(
     label: String,
@@ -311,21 +304,25 @@ private fun LabeledField(
     hint: String,
     tag: String,
     singleLine: Boolean = true,
+    isRequired: Boolean = false,
+    errorText: String? = null,
+    errorTestTag: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.smd)) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = { Text(text = hint, color = scheme.onSurfaceVariant) },
-            singleLine = singleLine,
-            minLines = if (singleLine) 1 else 3,
-            maxLines = if (singleLine) 1 else 4,
-            shape = DuagenAIShapeTokens.field,
-            modifier = Modifier.fillMaxWidth().testTag(tag),
-        )
-    }
+    DuaTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(text = label) },
+        placeholder = { Text(text = hint, color = scheme.onSurfaceVariant) },
+        isRequired = isRequired,
+        errorText = errorText,
+        errorTestTag = errorTestTag,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        maxLines = if (singleLine) 1 else 4,
+        shape = DuagenAIShapeTokens.field,
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
 }
 
 /** One choice in the icon grid or the swatch row: a 48dp target with a ring when chosen. */

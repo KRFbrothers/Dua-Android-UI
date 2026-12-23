@@ -348,10 +348,14 @@ fun DuaTasksScreen(
                             tint = scheme.onSurface,
                         )
                     }
+                    val addFieldCd = stringResource(R.string.tasks_add_field_cd)
                     BasicTextField(
                         value = draft,
                         onValueChange = { draft = it.take(TASK_PROMPT_MAX) },
-                        modifier = Modifier.weight(1f).testTag("tasks_add_field"),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = addFieldCd }
+                            .testTag("tasks_add_field"),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
                         cursorBrush = SolidColor(scheme.primary),

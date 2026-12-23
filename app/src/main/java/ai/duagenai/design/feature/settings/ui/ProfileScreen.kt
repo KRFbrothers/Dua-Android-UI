@@ -43,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
@@ -401,6 +402,23 @@ private data class FieldEdit(
 )
 
 @Composable
+internal fun ProfileFieldInput(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    DuaTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth().testTag("profile_field_input"),
+        singleLine = true,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+    )
+}
+
+@Composable
 private fun ProfileFieldDialog(
     title: String,
     initial: String,
@@ -413,12 +431,11 @@ private fun ProfileFieldDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            DuaTextField(
+            ProfileFieldInput(
+                label = title,
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                keyboardType = keyboardType,
             )
         },
         confirmButton = {

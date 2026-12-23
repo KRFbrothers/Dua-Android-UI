@@ -143,20 +143,21 @@ fun DuaAgentSettingsScreen(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                 DuaTextField(
                     value = name,
                     onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
                     singleLine = true,
+                    isRequired = true,
+                    label = { Text(stringResource(R.string.agent_settings_nickname)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                 )
-                Text(stringResource(R.string.agent_settings_description), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                 DuaTextField(
                     value = about,
                     onValueChange = { about = it.take(500) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
                     minLines = 4,
+                    label = { Text(stringResource(R.string.agent_settings_description)) },
                 )
             }
         }

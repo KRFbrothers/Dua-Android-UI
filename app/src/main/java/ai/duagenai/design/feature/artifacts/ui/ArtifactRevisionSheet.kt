@@ -295,6 +295,7 @@ internal fun ArtifactRevisionSheet(
                             modifier = Modifier.fillMaxWidth().testTag("artifact_edit_field"),
                             singleLine = false,
                             maxLines = 8,
+                            label = { Text(stringResource(R.string.artifacts_edit_label)) },
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.artifacts_edit_hint),
@@ -489,9 +490,10 @@ internal fun ArtifactRevisionSheet(
             DuaTextField(
                 value = instructionText,
                 onValueChange = { instructionText = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("artifact_revise_field"),
                 singleLine = false,
                 maxLines = 3,
+                label = { Text(stringResource(R.string.artifacts_revise_label)) },
                 placeholder = {
                     Text(
                         text = stringResource(R.string.artifacts_revise_hint),
