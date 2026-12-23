@@ -58,7 +58,10 @@ data class ChatUiState(
     val liveThinking: String = "",
     val liveSteps: List<ChatProgressEvent> = emptyList(),
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),
+    /** A saved thread's messages are on their way: an empty thread shows a loading state, not "No messages yet". */
     val isLoadingHistory: Boolean = false,
+    /** They could not be loaded: an empty thread says so and offers Retry. */
+    val historyLoadFailed: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,
     val selectedThinkingLevel: String? = null,
     val contextChips: List<String> = emptyList(),

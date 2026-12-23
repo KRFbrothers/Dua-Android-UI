@@ -79,6 +79,8 @@ import java.util.ArrayList
  *
  * @param seed the messages a thread starts with; previews only. Ignored when
  *   [initialMessage] is set (a new thread starts empty).
+ * @param isNewThread the app just made this thread, so an empty one is really
+ *   empty: its history check shows no loading or error.
  */
 data class ChatArgs(
     val chatId: String,
@@ -88,6 +90,7 @@ data class ChatArgs(
     val conversationId: String? = null,
     val initialMessage: String? = null,
     val seed: List<SavedMessage> = emptyList(),
+    val isNewThread: Boolean = false,
 )
 
 /**
@@ -192,6 +195,7 @@ class ChatViewModel(
     private var isDuaAiConversation = args.isDuaAiConversation
     private var conversationId = args.conversationId
     private val initialMessage = args.initialMessage
+    private val startedNew = args.isNewThread
 
     // An incoming first message starts an EMPTY thread and is sent once; it
     // must never sit behind a scripted dialogue.
@@ -204,6 +208,10 @@ class ChatViewModel(
     private var savedConversationId: String?
         get() = saved[KEY_SAVED_CONVERSATION_ID]
         set(value) { saved[KEY_SAVED_CONVERSATION_ID] = value }
+
+    /** Nothing is saved yet. After process death the nav key still says new, but the saved row's id does not. */
+    private val isNewThread: Boolean
+        get() = startedNew && savedConversationId == null
 
     private val _uiState = MutableStateFlow(
         ChatUiState(
@@ -301,7 +309,15 @@ class ChatViewModel(
         val first = initialMessage?.trim().orEmpty()
         if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
             launchReply(first, recordUser = true, skills = skills)
-        } else if (sessionToken() != null && isOfficialAgent &&
+        } else {
+            reloadHistory()
+        }
+    }
+
+    /** Loads a saved thread's messages: on open, and again from the failed state's Retry. */
+    fun reloadHistory() {
+        if (_uiState.value.isLoadingHistory) return
+        if (sessionToken() != null && isOfficialAgent &&
             (chatDataSource == null || conversationsSource != null)
         ) {
             // Dua AI: reload the saved thread from its server conversation.
@@ -726,9 +742,9 @@ class ChatViewModel(
 
     private fun loadHistory(serverIdOf: suspend () -> String?, onFetched: (String) -> Unit = {}) {
         viewModelScope.launch {
-            val serverId = serverIdOf() ?: return@launch
-            _uiState.update { it.copy(isLoadingHistory = true) }
+            _uiState.update { it.copy(isLoadingHistory = !isNewThread, historyLoadFailed = false) }
             try {
+                val serverId = serverIdOf() ?: return@launch
                 val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
                 val pins = runCatching {
                     withContext(ioDispatcher) { conversations().fetchPinnedMessages(serverId) }
@@ -759,7 +775,10 @@ class ChatViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                // A 404 is a thread that was never saved: it really is empty.
+                val neverSaved = (e as? ApiError)?.status == 404
+                _uiState.update { it.copy(historyLoadFailed = !isNewThread && !neverSaved) }
             } finally {
                 _uiState.update { it.copy(isLoadingHistory = false) }
             }
@@ -770,8 +789,9 @@ class ChatViewModel(
      * The server conversation of the one Dua AI thread: the owner's existing
      * `dua-ai` conversation, or (when [create]) a new one. Its UUID goes to
      * the engine as `conversation_id`, which makes the engine save the turn in
-     * `dua_messages`. Null on any failure: the chat still works, the turn is
-     * just not saved.
+     * `dua_messages`. With [create], null on any failure: the chat still works,
+     * the turn is just not saved. Without it a failed lookup is thrown, so it is
+     * not mistaken for "no conversation".
      */
     private suspend fun findOrCreateDuaAiConversation(create: Boolean): String? = try {
         val found = withContext(ioDispatcher) {
@@ -799,7 +819,8 @@ class ChatViewModel(
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (!create) throw e
         null
     }
 
@@ -1571,7 +1592,7 @@ class ChatViewModel(
                 }
                 withContext(ioDispatcher) { conversations().clearMessages(convId) }
                 transcriptStore.clear(chatId)
-                _uiState.update { it.copy(pinnedMessages = emptyList()) }
+                _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
                 syncMessages()
             } catch (e: CancellationException) {
                 throw e

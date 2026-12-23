@@ -23,6 +23,8 @@ import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsRepository
 
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.ThreadMark
 import ai.duagenai.design.core.designsystem.DemoBadge
@@ -737,6 +739,8 @@ fun ChatScreen(
     onSend: () -> Unit = {},
     onStop: () -> Unit = {},
     onRetry: () -> Unit = {},
+    /** Loads a saved thread again after [ChatUiState.historyLoadFailed]. */
+    onRetryHistory: () -> Unit = {},
     onApproveAction: (String) -> Unit = {},
     onRejectAction: (String) -> Unit = {},
     onAddContextChip: (String) -> Unit = {},
@@ -1416,16 +1420,32 @@ fun ChatScreen(
                 if (messages.isEmpty() && pendingApprovals.isEmpty() && uiState.planCards.isEmpty() && !agentTyping) {
                     // An honest empty thread, as Dua-Duet `EmptyChannelCard`: no scripted
                     // opener, the thread's name and a hint, and prompts that send on a tap.
+                    // A saved thread says so only once its messages were really looked up.
                     item(key = "chat_empty") {
-                        ChatEmptyCard(
-                            onPick = { prompt ->
-                                if (!agentTyping) {
-                                    draftState.edit { replace(0, length, prompt) }
-                                    followBottom = true
-                                    send()
-                                }
-                            },
-                        )
+                        when {
+                            uiState.isLoadingHistory -> ListLoadingState(
+                                contentDescription = stringResource(R.string.chat_history_loading),
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "chat_history_loading",
+                            )
+                            uiState.historyLoadFailed -> ListErrorState(
+                                message = stringResource(R.string.chat_history_load_failed),
+                                onRetry = onRetryHistory,
+                                retryContentDescription = stringResource(R.string.chat_history_retry_cd),
+                                signInContentDescription = stringResource(R.string.action_sign_in),
+                                modifier = Modifier.fillMaxWidth().padding(top = spacing.xxl),
+                                testTag = "chat_history_error",
+                            )
+                            else -> ChatEmptyCard(
+                                onPick = { prompt ->
+                                    if (!agentTyping) {
+                                        draftState.edit { replace(0, length, prompt) }
+                                        followBottom = true
+                                        send()
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 // A reloaded message carries only its agent's id, so the name comes from the owner's agent list.

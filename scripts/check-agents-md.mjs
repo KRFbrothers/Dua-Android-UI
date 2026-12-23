@@ -1481,7 +1481,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agents.includes("A reply's lists keep their depth (`chatTextParts`")
     && agent.includes("ChatMoreAction(")
     && chat.includes("private fun ChatEmptyCard(") && !chat.includes("private fun ChatStarterChips(")
-    && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)");
+    && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
+    && chat.includes("uiState.isLoadingHistory -> ListLoadingState(") && chat.includes("uiState.historyLoadFailed -> ListErrorState(")
+    && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)");
   return {
     ok,
     expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is a white 20dp card",

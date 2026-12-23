@@ -37,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -1894,5 +1895,99 @@ class ChatViewModelTest {
         assertEquals(PlanCardPhase.Done, card.phase)
         assertEquals(listOf("Research", "Check", "Write"), card.steps)
         assertTrue(tasks.calls.none { it.startsWith("start:") })
+    }
+
+    /** A signed-in thread whose history comes from [source]. */
+    private fun savedThread(chatId: String, source: ConversationsDataSource, isNewThread: Boolean = false): ChatViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", isNewThread = isNewThread),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    conversationsSource = source,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() },
+                )
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)["vm-history-${created++}", ChatViewModel::class.java]
+    }
+
+    @Test
+    fun `a saved thread is loading until its messages arrive`() = runTest(dispatcher) {
+        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                delay(4_000)
+                return listOf(SavedMessage(SavedMessage.USER, "plan my day", "9:00", serverId = "u1"))
+            }
+        }
+        val vm = savedThread("11111111-1111-4111-8111-111111111131", source)
+        vm.start(emptySet())
+        advanceTimeBy(1_000)
+        assertTrue(vm.uiState.value.isLoadingHistory)
+        assertTrue(vm.uiState.value.messages.isEmpty())
+
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isLoadingHistory)
+        assertFalse(vm.uiState.value.historyLoadFailed)
+        assertEquals(listOf("plan my day"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a failed history load says so and Retry loads the messages`() = runTest(dispatcher) {
+        var calls = 0
+        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                if (++calls == 1) throw ApiError.forStatus(503, "Conversations")
+                return listOf(SavedMessage(SavedMessage.USER, "plan my day", "9:00", serverId = "u1"))
+            }
+        }
+        val vm = savedThread("11111111-1111-4111-8111-111111111132", source)
+        vm.start(emptySet())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.historyLoadFailed)
+        assertFalse(vm.uiState.value.isLoadingHistory)
+
+        vm.reloadHistory()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.historyLoadFailed)
+        assertEquals(listOf("plan my day"), vm.uiState.value.messages.map { it.text })
+    }
+
+    @Test
+    fun `a failed lookup of the Dua AI conversation is not shown as an empty chat`() = runTest(dispatcher) {
+        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetch(query: String?): List<ConversationItem> =
+                throw ApiError.forStatus(503, "Conversations")
+        }
+        val vm = savedThread(AGENT_CHAT_ID, source)
+        vm.start(emptySet())
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.historyLoadFailed)
+    }
+
+    @Test
+    fun `a thread that was never saved is simply empty`() = runTest(dispatcher) {
+        fun failing(status: Int) = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                delay(4_000)
+                throw ApiError.forStatus(status, "Conversations")
+            }
+        }
+        // The server does not know this id.
+        val unknown = savedThread("dua-11111111-1111-4111-8111-111111111133", failing(404))
+        // The app made this thread a moment ago: no loading either, whatever the check answers.
+        val new = savedThread("dua-11111111-1111-4111-8111-111111111134", failing(503), isNewThread = true)
+        unknown.start(emptySet())
+        new.start(emptySet())
+        advanceTimeBy(1_000)
+        assertFalse(new.uiState.value.isLoadingHistory)
+
+        advanceUntilIdle()
+        assertFalse(unknown.uiState.value.historyLoadFailed)
+        assertFalse(unknown.uiState.value.isLoadingHistory)
+        assertFalse(new.uiState.value.historyLoadFailed)
     }
 }

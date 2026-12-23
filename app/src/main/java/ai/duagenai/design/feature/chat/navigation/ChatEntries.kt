@@ -98,6 +98,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         ChatRoute(
             chatId = chatId,
             initialMessage = key.initialMessage?.ifBlank { null },
+            isNewThread = key.isNew,
             onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
             // A new Dua thread from Dua home is a Dua AI chat
             // from its first message, before the list knows its agent.

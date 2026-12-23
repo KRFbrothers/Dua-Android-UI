@@ -76,6 +76,7 @@ fun ChatRoute(
     isDuaAiConversation: Boolean = false,
     conversationId: String? = null,
     initialMessage: String? = null,
+    isNewThread: Boolean = false,
     seed: List<SavedMessage> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
     /** Shows the ChatBar skills icon and its Quick Skills sheet in agent threads. */
@@ -157,6 +158,7 @@ fun ChatRoute(
                 conversationId = conversationId,
                 initialMessage = initialMessage,
                 seed = seed,
+                isNewThread = isNewThread,
             ),
         )
         set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)
@@ -243,6 +245,7 @@ fun ChatRoute(
         },
         onStop = viewModel::onStop,
         onRetry = { viewModel.retryLastFailed(skills) },
+        onRetryHistory = viewModel::reloadHistory,
         onApproveAction = { id -> viewModel.reviewApproval(id, approve = true) },
         onRejectAction = { id -> viewModel.reviewApproval(id, approve = false) },
         onAddContextChip = viewModel::addContextChip,

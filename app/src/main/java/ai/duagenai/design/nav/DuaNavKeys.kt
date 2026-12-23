@@ -59,6 +59,8 @@ sealed interface DuaNavKey : NavKey {
         val title: String = DUA_THREAD_TITLE,
         val initialMessage: String? = null,
         val highlightText: String? = null,
+        /** Made by [DuaNavigator.openNewDuaChat]: nothing is saved yet, so nothing is awaited. */
+        val isNew: Boolean = false,
     ) : DuaNavKey
 
     @Serializable
@@ -232,6 +234,13 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
     }
 
     fun openNewDuaChat(title: String = DUA_THREAD_TITLE, initialMessage: String? = null) {
-        openChat(chatId = newDuaChatId(), title = title, initialMessage = initialMessage)
+        navigate(
+            DuaNavKey.Chat(
+                chatId = newDuaChatId(),
+                title = title,
+                initialMessage = initialMessage?.takeIf { it.isNotBlank() },
+                isNew = true,
+            ),
+        )
     }
 }
