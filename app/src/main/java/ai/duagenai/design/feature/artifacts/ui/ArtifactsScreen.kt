@@ -5,8 +5,13 @@ import ai.duagenai.design.core.ui.SpaceNewItemRequest
 import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URL
@@ -68,6 +73,7 @@ import kotlinx.coroutines.launch
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
@@ -175,12 +181,58 @@ internal fun isHtmlArtifact(kind: String, type: String, content: String): Boolea
         type.equals("Slides", ignoreCase = true) ||
         content.trimStart().startsWith("<")
 
-/** The one WebView lock-down for HTML artifacts: JavaScript, file and content access all OFF. */
-internal fun lockDownArtifactWebView(settings: android.webkit.WebSettings) {
+/**
+ * The one WebView lock-down for HTML artifacts: JavaScript, file/content access,
+ * outbound network loads, storage, cache, and multiple windows are all OFF.
+ */
+internal fun lockDownArtifactWebView(settings: WebSettings) {
     settings.javaScriptEnabled = false
     settings.allowFileAccess = false
     settings.allowContentAccess = false
+    settings.blockNetworkLoads = true
+    settings.blockNetworkImage = true
+    settings.domStorageEnabled = false
+    @Suppress("DEPRECATION")
+    settings.databaseEnabled = false
+    settings.cacheMode = WebSettings.LOAD_NO_CACHE
+    settings.setSupportMultipleWindows(false)
 }
+
+/**
+ * Restrictive [WebViewClient] for HTML artifact previews:
+ * - Intercepts non-`data:` subresource requests with an empty response as defense in depth.
+ * - Blocks all in-WebView navigation and automatic redirects (`shouldOverrideUrlLoading` always returns `true`).
+ * - Forwards only explicit main-frame user-gesture non-redirect `https://` navigations to [onOpenUrl].
+ */
+internal fun createArtifactWebViewClient(onOpenUrl: (String) -> Unit): WebViewClient =
+    object : WebViewClient() {
+        override fun shouldInterceptRequest(
+            view: WebView?,
+            request: WebResourceRequest?,
+        ): WebResourceResponse? {
+            if (request?.url?.scheme?.equals("data", ignoreCase = true) == true) {
+                return null
+            }
+            return WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                ByteArrayInputStream(ByteArray(0)),
+            )
+        }
+
+        override fun shouldOverrideUrlLoading(
+            view: WebView?,
+            request: WebResourceRequest?,
+        ): Boolean {
+            if (request != null && request.isForMainFrame && request.hasGesture() && !request.isRedirect) {
+                val url = request.url?.toString()
+                if (url != null && UrlOpener.isWebUrl(url)) {
+                    onOpenUrl(url)
+                }
+            }
+            return true
+        }
+    }
 
 /** How the artifacts are laid out. The reference's list/grid toggle. */
 enum class ArtifactViewMode { List, Grid }
@@ -812,6 +864,7 @@ fun ArtifactsScreen(
                 revisionSubject = null
                 pendingDeleteId = artifact.id
             },
+            urlOpener = urlOpener,
         )
     }
 }
