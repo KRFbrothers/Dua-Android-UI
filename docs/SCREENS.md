@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-169 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+195 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -15,19 +15,19 @@ Shared code:
 - 16 in `core/model/`: data classes.
 - 3 in `core/network/`: HTTP and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
-- 27 in `core/ui/`: composables that more than one feature uses.
+- 33 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 80 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 100 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 5 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 5 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
-- 5 in `feature/artifacts/`: Space, Canvases.
-- 6 in `feature/memory/`: Space, Memory.
+- 10 in `feature/artifacts/`: Space, Canvases.
+- 11 in `feature/memory/`: Space, Memory.
 - 3 in `feature/nextactions/`: Next Actions.
 - 7 in `feature/agents/`: the Agents list and its Ready-made list.
 - 2 in `feature/agentcatalog/`: the Agent Teams templates.
-- 3 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
+- 9 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
 - 2 in `feature/create/`: Create Agent.
 - 2 in `feature/schedule/`: Schedule.
 - 2 in `feature/search/`: Global search.
@@ -36,7 +36,7 @@ Features, 80 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it
 - 3 in `feature/make/`: Make.
 - 6 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
-- 7 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
+- 11 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
 - 2 in `feature/login/`: sign-in.
 - 1 in `feature/onboarding/`: onboarding.
 - Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 1 in `feature/skills/`.
@@ -123,9 +123,9 @@ Artifact rows and grid cards follow Dua-Duet `ArtifactListRow` (a plain row with
 
 Memory rows are Dua-Duet `MemorySpaceItemCard` cards (a card with a hairline, a letter tile, the title and a More button whose menu holds Forget, then the summary and meta line), in one flat list under `MemoryTopicStrip` and two shortcut cards (My Profile, Next Actions); Duet's Pin, Copy and Use in chat actions are not ported.
 
-A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemoryScreen.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
+A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemorySheets.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
 
-The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
+The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
 
 ## Memory pages and Next Actions
 
@@ -185,7 +185,7 @@ The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows 
 
 `FACT:` four tab ViewModels follow the same pattern: `HomeViewModel`, `AgentsViewModel`, `MemoryViewModel` and `ArtifactsViewModel` own list, filter, refresh and mutation state as a `StateFlow`, with `Channel`-backed snackbar events on Memory and Artifacts for delete/undo; each `*Route` collects with `collectAsStateWithLifecycle` and feeds the existing `HomeScreen`, `AgentsScreen`, `MemoryScreen` and `ArtifactsScreen`. ViewModels `bind()` the current `AppContainer` repository so they do not keep a stale repo across sign-in or sign-out; `repository.load()` still runs from a `LaunchedEffect` so Compose tests advance the in-memory delay. The `MemoryScreen(repository = …)` and `ArtifactsScreen(repository = …)` overloads stay as backward-compatible entries and delegate to their routes.
 
-`FACT:` Settings, Profile, Appearance and Notifications follow the same pattern: `SettingsViewModel` (`feature/settings/ui/SettingsViewModel.kt`) owns theme, notifications, profile fields and sign-out / password-reset actions as a `StateFlow<SettingsUiState>` plus a `Channel`-backed `SettingsUiEvent` flow, always re-throwing `CancellationException`; `SettingsRoute`, `ProfileRoute`, `AppearanceRoute` and `NotificationsRoute` collect with `collectAsStateWithLifecycle` and feed the existing screens in `SettingsScreen.kt`.
+`FACT:` Settings, Profile, Appearance and Notifications follow the same pattern: `SettingsViewModel` (`feature/settings/ui/SettingsViewModel.kt`) owns theme, notifications, profile fields and sign-out / password-reset actions as a `StateFlow<SettingsUiState>` plus a `Channel`-backed `SettingsUiEvent` flow, always re-throwing `CancellationException`; `SettingsRoute`, `ProfileRoute`, `AppearanceRoute` and `NotificationsRoute` collect with `collectAsStateWithLifecycle` and feed the existing screens in `SettingsScreen.kt`, `ProfileScreen.kt`, `AppearanceScreen.kt` and `NotificationsScreen.kt`.
 
 `FACT:` shared UI used across features lives in `core/ui/` (`ChatBar.kt`, `ComposerSheets.kt`, `DuaControls.kt` for the shared search field (Dua-Duet `DuaSearchField` look since 19 Dec 2026), switch, segmented control and `DuaTextButton` (every text-only button; its label is the accent text colour, never the accent fill, which is too dark to read in the dark theme), `DuaHaptics.kt` for Compose native haptics, `DuaIcons.kt` for shared `Icons.Outlined` icon tokens and the Dua Warm drawables (`object DuaIcons`), `DuaWaveFoldOrb.kt` for the orb drawing, `DuaTextShimmer.kt` for the Thinking label shimmer (ported from Dua-Duet), `DuaTopBar.kt` for the shared top-bar circle and name pill, and the dock tabs' menu circle, capsule and profile initial (`DuaMenuCircle`, `DuaTopBarCapsule`, `DuaTopBarCapsuleButton`, `DuaProfileMonogram`), `SidebarDrawer.kt`, `TouchTargets.kt`, `UrlOpener.kt`) and design tokens live in `core/designsystem/` (moved from `theme/`).
 

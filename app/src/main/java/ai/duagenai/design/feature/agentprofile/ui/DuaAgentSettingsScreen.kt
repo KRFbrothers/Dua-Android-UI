@@ -1,0 +1,160 @@
+package ai.duagenai.design.feature.agentprofile.ui
+
+import ai.duagenai.design.core.ui.DuaTextField
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.MaterialTheme
+import ai.duagenai.design.core.ui.AgentAvatar
+import ai.duagenai.design.core.model.AgentLook
+import ai.duagenai.design.core.ui.DuaIconButton
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import ai.duagenai.design.R
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import ai.duagenai.design.core.ui.DuaButton
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.ui.AgentIcon
+import ai.duagenai.design.core.common.isOfficialAgentThread
+
+/**
+ * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
+ * until something changes; [onSave] returns true when it was stored (the caller then goes back).
+ */
+@Composable
+fun DuaAgentSettingsScreen(
+    agentId: String,
+    agentName: String,
+    description: String,
+    avatar: String?,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    /** [avatar] is null when it was not changed. */
+    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
+) {
+    val scheme = MaterialTheme.colorScheme
+    var name by rememberSaveable { mutableStateOf(agentName) }
+    var about by rememberSaveable { mutableStateOf(description) }
+    // The avatar chosen here, until Save. Dua AI keeps its mark, so it has no options (owner 23 Dec 2026).
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val newAvatar = picked?.takeIf { it != (avatar ?: AgentLook.fromSeed(agentId).encode()) }
+    var saving by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val failedMsg = stringResource(R.string.agent_settings_save_failed)
+    val changed = name.trim() != agentName || about.trim() != description || newAvatar != null
+    val canSave = changed && name.trim().isNotEmpty() && !saving
+    Box(modifier.fillMaxSize().background(scheme.background)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                DuaIconButton(
+                    onClick = onBack,
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) { AgentIcon("back", 24.dp, scheme.onSurface) }
+                Text(
+                    stringResource(R.string.agent_settings_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onBackground,
+                )
+                DuaButton(
+                    onClick = {
+                        saving = true
+                        scope.launch {
+                            val ok = try {
+                                onSave(name.trim(), about.trim(), newAvatar)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
+                            saving = false
+                            if (ok) onBack() else snackbar.showSnackbar(failedMsg)
+                        }
+                    },
+                    enabled = canSave,
+                    modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp).testTag("agent_settings_save"),
+                ) { Text(stringResource(R.string.agent_settings_save)) }
+            }
+            // Above the scroll, so every pick shows on it at once.
+            AgentAvatar(
+                agentId = agentId,
+                avatar = picked ?: avatar,
+                size = 96.dp,
+                contentDescription = stringResource(R.string.cd_avatar, agentName),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!isOfficialAgentThread(agentId)) {
+                    Text(
+                        stringResource(R.string.agent_settings_avatar).uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    val current = picked ?: avatar
+                    val bot = if (current == null) AgentLook.fromSeed(agentId) else AgentLook.parse(current)
+                    AgentLookPicker(
+                        look = bot ?: AgentLook.fromSeed(agentId),
+                        selected = bot != null,
+                        onLookChange = { picked = it.encode() },
+                    )
+                }
+                Text(
+                    stringResource(R.string.agent_settings_basic_info).uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                DuaTextField(
+                    value = name,
+                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
+                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                )
+                Text(stringResource(R.string.agent_settings_description), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                DuaTextField(
+                    value = about,
+                    onValueChange = { about = it.take(500) },
+                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
+                    minLines = 4,
+                )
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
+    }
+}
