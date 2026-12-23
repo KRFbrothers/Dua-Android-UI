@@ -5,7 +5,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.CursorPage

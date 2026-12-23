@@ -3,7 +3,6 @@ package ai.duagenai.design.core.model
 import android.os.Parcel
 import android.os.Parcelable
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.saveable.rememberSaveable
 
 sealed interface Message {
     val text: String

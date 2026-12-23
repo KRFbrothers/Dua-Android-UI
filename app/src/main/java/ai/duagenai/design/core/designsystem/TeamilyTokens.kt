@@ -535,22 +535,8 @@ object TeamilyMarks {
 
     val dimDark = Color(0xFF8A958E)
     val hairlineDark = Color(0xFF343A36)
-    val aiFillDark = Color(0xFF224735)
-    val wellConnectorsDark = Color(0xFF1B3A5C)
-    val wellConnectorsLight = Color(0xFFD7E3F4)
-    val wellConnectorsInkDark = Color(0xFF8BB4E0)
-    val wellConnectorsInkLight = Color(0xFF1B4A7A)
-    val wellMuteDark = Color(0xFF4A3218)
-    val wellMuteLight = Color(0xFFF3E6D4)
-    val wellMuteInkDark = Color(0xFFE0C08A)
-    val wellMuteInkLight = Color(0xFF7A4E18)
-    val wellPinDark = Color(0xFF1E2A6A)
-    val wellPinLight = Color(0xFFD9DCF6)
-    val wellPinInkDark = Color(0xFFA8B0F0)
-    val wellPinInkLight = Color(0xFF2A2F7A)
     val scrimDark = Color(0xA8000000)
     val scrimLight = Color(0x99000000)
-    val dashedDark = Color(0xFF4B5750)
     val dashedLight = Color(0xFFC9D5CD)
 
     /** Create-tile product colours from the HTML set. */

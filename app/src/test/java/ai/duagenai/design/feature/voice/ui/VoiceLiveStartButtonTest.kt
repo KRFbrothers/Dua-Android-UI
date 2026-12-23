@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.voice.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
-import ai.duagenai.design.core.network.LiveSocketListener
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
