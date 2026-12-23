@@ -1,6 +1,5 @@
 package ai.duagenai.design.core.designsystem
 
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // ===========================================================================
@@ -33,11 +32,6 @@ val DuagenAIHeroFill      = Color(0xFF323B36)
 
 // Orb / mint highlight accent (#5BD190)
 val DuagenAIMint           = Color(0xFF5BD190)
-
-// Primary gradient — accent -> orbBright. CTA / hero surfaces.
-val DuagenAIPrimaryGradient = Brush.linearGradient(
-    colors = listOf(DuagenAIGreen, DuagenAIMint),
-)
 
 // Canvas / surfaces (warm off-white Light #F2F1EC + crisp #FFFFFF floating chrome)
 val DuagenAICanvas         = Color(0xFFF2F1EC)
