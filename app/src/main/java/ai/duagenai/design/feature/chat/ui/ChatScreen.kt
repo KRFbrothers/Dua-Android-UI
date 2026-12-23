@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1159,6 +1160,7 @@ fun ChatScreen(
                         // The search row's bare text reaches the band's edge, so it stays on solid colour.
                         fadeInside = if (searchOpen) 0.dp else LocalDuaGenAISizes.current.touchTarget + spacing.lg,
                         fadeOutside = spacing.md,
+                        solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
                     )
                     .testTag("chat_top_bar"),
             ) {
@@ -2907,20 +2909,22 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
 
 /**
  * How strong [chatBarScrim] is, from clear at its messages' side (0) to its full strength (1). Behind a control's
- * text it is 0.8 or more, so a message is only sensed there, and it never turns solid.
+ * text it is 0.8 or more, so a message is only sensed there. Only the status bar's own strip is solid.
  */
 internal val CHAT_BAR_FADE = listOf(0f to 0f, 0.25f to 0.7f, 0.5f to 0.86f, 1f to 0.92f)
 
 /**
  * The scrim behind the chat's top bar, or its composer with [atBottom]: strongest at the screen's or keyboard's edge.
  * It fades along [CHAT_BAR_FADE] from [fadeInside] within the band, one row of controls, to clear [fadeOutside] past
- * it, where the first or last message rests. With no [fadeInside] the whole band is solid.
+ * it, where the first or last message rests. With no [fadeInside] the whole band is solid. The top [solidTop], the
+ * status bar, hides messages fully, so none shows through the clock; that eases into the fade over [fadeOutside].
  */
 private fun Modifier.chatBarScrim(
     canvas: Color,
     fadeInside: Dp,
     fadeOutside: Dp,
     atBottom: Boolean = false,
+    solidTop: Dp = 0.dp,
 ): Modifier = drawBehind {
     val solid = if (atBottom) fadeInside.toPx() else size.height - fadeInside.toPx()
     val clear = if (atBottom) -fadeOutside.toPx() else size.height + fadeOutside.toPx()
@@ -2932,6 +2936,19 @@ private fun Modifier.chatBarScrim(
         topLeft = Offset(0f, if (atBottom) clear else 0f),
         size = Size(size.width, size.height + fadeOutside.toPx()),
     )
+    if (solidTop > 0.dp) {
+        val eased = (solidTop + fadeOutside).toPx()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to canvas,
+                solidTop.toPx() / eased to canvas,
+                1f to canvas.copy(alpha = 0f),
+                startY = 0f,
+                endY = eased,
+            ),
+            size = Size(size.width, eased),
+        )
+    }
 }
 
 @Composable

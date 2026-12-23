@@ -1475,6 +1475,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && chat.includes("private fun ChatActionPill(") && chat.includes("tag = \"chat_feedback_copy\"")
     && agents.includes("`MessageFeedbackBar` is Duet's action row")
     && chat.split(".chatBarScrim(").length === 4 && chat.includes("internal val CHAT_BAR_FADE = ") && agents.includes("soft canvas fade (`chatBarScrim`, stops in `CHAT_BAR_FADE`)")
+    && chat.includes("solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()") && agents.includes("the status bar's own strip is solid (`solidTop`)")
     && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("floating = true")
     && chat.includes("chatTextParts(block.raw)") && chat.includes("val body = DuaGenAITextStyles.chatReply")
     && agents.includes("A reply's lists keep their depth (`chatTextParts`")
