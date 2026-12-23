@@ -57,7 +57,7 @@ Dua home follows Dua-Duet `HomeScreen` (owner decision 19 Dec 2026): `DuaHomeTop
 
 The full composer, with its chips, is for chat threads only. Dua home has one quick composer, `DuaHomeComposer` in `HomeScreen.kt` (owner decision 19 Dec 2026, Dua-Duet `HomeScreen`): the same `ChatBar`, whose Send starts a new Dua thread; `+` opens Dua AI and the empty-field Voice opens Voice Live.
 
-Every chat thread's composer is `ChatBar` (`core/ui/ChatBar.kt`) in the Dua-Duet `DuaComposerBar` shape (owner decision 19 Dec 2026): one 58dp frosted capsule row with `+`, the field, the enhance wand, Dictate and a green Send / ink Voice or Stop circle, with the agent-mode and Prompts chips in a row above it only while the field holds text, so an empty composer is the capsule alone (owner decision 23 Dec 2026); the Emoji button is removed.
+Every chat thread's composer is `ChatBar` (`core/ui/ChatBar.kt`) in the Dua-Duet `DuaComposerBar` shape (owner decision 19 Dec 2026): one 58dp frosted capsule row with `+`, the field, the enhance wand, Dictate and a green Send / ink Voice or Stop circle, with the agent-mode and Prompts chips in a row above it only while the field holds text, so an empty composer is the capsule alone (owner decision 23 Dec 2026); while a reply streams, a short green line runs centred inside the capsule's top (`chat_bar_streaming_line`), clear of its round ends; the Emoji button is removed.
 
 The floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) is retired.
 

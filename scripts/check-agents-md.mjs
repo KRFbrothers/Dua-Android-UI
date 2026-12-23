@@ -1487,7 +1487,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && chat.split("LocalGlassSource provides glassSource").length === 3 && chat.includes(".hazeSource(glassSource)")
     && agents.includes("`LocalGlassSource` is given to the two bars only")
     && read("app/src/main/java/ai/duagenai/design/core/ui/ChatBar.kt").includes("visible = hasText && (onAgentModeClick != null || onSkillsClick != null)")
-    && agents.includes("in a row above it only while the field holds text");
+    && agents.includes("in a row above it only while the field holds text")
+    && read("app/src/main/java/ai/duagenai/design/core/ui/ChatBar.kt").includes('.testTag("chat_bar_streaming_line")')
+    && agents.includes("centred inside the capsule's top (`chat_bar_streaming_line`)");
   return {
     ok,
     expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is a white 20dp card",

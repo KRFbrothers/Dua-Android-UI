@@ -106,8 +106,8 @@ import androidx.compose.ui.unit.dp
  *
  * The agent-mode chip and the Prompts chip sit in a row above the capsule, only
  * while the field holds text; an empty composer is the capsule alone. Every
- * control keeps a 48dp target. While a reply streams, a wavy progress line runs
- * along the capsule's top.
+ * control keeps a 48dp target. While a reply streams, a short progress line runs
+ * inside the capsule's top, centred so it stays clear of the round ends.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -384,17 +384,26 @@ fun ChatBar(
         ) {
             AnimatedVisibility(
                 visible = sending,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                LinearWavyProgressIndicator(
+                // A third of the width, not a side inset: the ends get rounder as the draft grows taller.
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(TeamilyShapes.sheetTop),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.Transparent,
-                )
+                        .padding(top = LocalDuaGenAISpacing.current.xs)
+                        .fillMaxWidth(1f / 3f)
+                        .testTag("chat_bar_streaming_line"),
+                ) {
+                    LinearWavyProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(CircleShape),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.Transparent,
+                    )
+                }
             }
 
             CapturedAnimatedVisibility(
@@ -670,6 +679,22 @@ private enum class TrailingAction { Voice, Send, Stop }
 private fun ChatBarLightIdleEmptyPreview() = DuaGenAITheme(darkTheme = false) {
     Box(Modifier.padding(vertical = 16.dp)) {
         ChatBar(value = "", hasMessages = false)
+    }
+}
+
+@Preview(name = "Light Streaming", showBackground = true)
+@Composable
+private fun ChatBarLightStreamingPreview() = DuaGenAITheme(darkTheme = false) {
+    Box(Modifier.padding(vertical = 16.dp)) {
+        ChatBar(value = "", hasMessages = true, sending = true)
+    }
+}
+
+@Preview(name = "Dark Streaming", showBackground = true)
+@Composable
+private fun ChatBarDarkStreamingPreview() = DuaGenAITheme(darkTheme = true) {
+    Box(Modifier.padding(vertical = 16.dp)) {
+        ChatBar(value = "", hasMessages = true, sending = true)
     }
 }
 
