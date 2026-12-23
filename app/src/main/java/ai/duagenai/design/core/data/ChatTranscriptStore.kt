@@ -154,7 +154,8 @@ class ChatTranscriptStore : ViewModel() {
 
     /**
      * Backfills missing [SavedMessage.serverId] values in [chatId] from a fresh server fetch
-     * without overwriting streamed `thinking` text or disrupting in-memory messages.
+     * without overwriting streamed `thinking` text or disrupting in-memory messages. A last reply
+     * that was cut off part-way (the chat was left while it streamed) gets the server's full text.
      */
     fun mergeServerMessageIds(chatId: String, fetched: List<SavedMessage>) {
         if (fetched.isEmpty()) return
@@ -162,6 +163,7 @@ class ChatTranscriptStore : ViewModel() {
             val existing = current[chatId] ?: return@update current
             if (existing.isEmpty()) return@update current + (chatId to fetched)
             var changed = false
+            val savedIds = existing.mapNotNull { it.serverId }.toSet()
             val usedFetched = HashSet<Int>()
             val merged = existing.map { local ->
                 if (!local.serverId.isNullOrBlank()) {
@@ -172,6 +174,7 @@ class ChatTranscriptStore : ViewModel() {
                         remoteIdx !in usedFetched &&
                             remote.who == local.who &&
                             !remote.serverId.isNullOrBlank() &&
+                            remote.serverId !in savedIds &&
                             remote.serverId !in hiddenServerIds.value &&
                             remote.text.trim() == local.text.trim()
                     } ?: -1
@@ -183,8 +186,40 @@ class ChatTranscriptStore : ViewModel() {
                         local
                     }
                 }
+            }.toMutableList()
+            val last = merged.last()
+            val newest = fetched.last()
+            if (last.serverId.isNullOrBlank() && last.who == SavedMessage.AGENT && last.text.isNotBlank() &&
+                newest.who == SavedMessage.AGENT && !newest.serverId.isNullOrBlank() &&
+                newest.serverId !in savedIds && newest.serverId !in hiddenServerIds.value &&
+                fetched.lastIndex !in usedFetched && newest.text.trim().startsWith(last.text.trim())
+            ) {
+                changed = true
+                merged[merged.lastIndex] = last.copy(text = newest.text, serverId = newest.serverId)
             }
             if (changed) current + (chatId to merged) else current
+        }
+    }
+
+    /**
+     * Adds the server messages that came after [chatId]'s last message, such as a reply that
+     * finished once the chat was left. A thread whose last message is not on the server is left
+     * alone, because there is no way to tell which server messages come after it.
+     */
+    fun addMissedMessages(chatId: String, fetched: List<SavedMessage>) {
+        mergeServerMessageIds(chatId, fetched)
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            val lastId = existing.lastOrNull()?.serverId
+            if (lastId.isNullOrBlank()) return@update current
+            val lastIndex = fetched.indexOfFirst { it.serverId == lastId }
+            if (lastIndex < 0) return@update current
+            val seenIds = existing.mapNotNull { it.serverId }.toSet()
+            val additions = fetched.drop(lastIndex + 1).filter { msg ->
+                val id = msg.serverId
+                !id.isNullOrBlank() && id !in seenIds && id !in hiddenServerIds.value
+            }
+            if (additions.isEmpty()) current else current + (chatId to (existing + additions))
         }
     }
 

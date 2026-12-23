@@ -757,6 +757,9 @@ class ChatViewModel(
                 // Not `ensure`: the thread was already seeded, so `ensure`
                 // would drop the fetched history.
                 if (enriched.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, enriched)
+                // The chat may have been left while a reply was on its way: the
+                // phone's copy then ends at the question. Not during a new turn.
+                if (!_uiState.value.isStreaming) transcriptStore.addMissedMessages(chatId, enriched)
                 saved.forEach { msg ->
                     msg.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
                 }
