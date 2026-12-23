@@ -329,7 +329,7 @@ fun DuaGenAINavHost(
                 gesturesEnabled = drawerState.isOpen || navigator.currentKey == DuaNavKey.Home,
                 drawerContent = {
                     SidebarDrawer(
-                        signedIn = sessionToken != null,
+                        signedIn = sessionKey != null,
                         userName = settingsState.profileName,
                         userPhotoPath = settingsState.profilePhotoPath,
                         channels = chatChannels,
