@@ -22,7 +22,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,10 +43,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -57,7 +54,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -66,15 +62,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,10 +78,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** What Channel info shows under "Saved rules". */
@@ -99,10 +96,7 @@ sealed interface ChannelRulesState {
 
 private val TopBarHeight = 52.dp
 private val MorphThresholdDp = 84.dp
-private val HeroOrbSize = 78.dp
 private val MiniOrbSize = 28.dp
-private val CollapsedPillWidth = 146.dp
-private val CollapsedPillHeight = 48.dp
 private val HubSectionGap = 20.dp
 private val HubScrollBottomPadding = 256.dp
 private const val DetentSettleDelayMs = 160L
@@ -209,26 +203,53 @@ fun ChannelInfoContent(
     val density = LocalDensity.current
 
     val scrollState = rememberScrollState()
-    val isDragged by scrollState.interactionSource.collectIsDraggedAsState()
     val morphThresholdPx = with(density) { MorphThresholdDp.toPx() }
-
-    val rawProgress by remember {
-        derivedStateOf {
-            if (morphThresholdPx <= 0f) 0f else (scrollState.value / morphThresholdPx).coerceIn(0f, 1f)
+    val headerProgressProvider = remember(scrollState, morphThresholdPx) {
+        {
+            val raw = if (morphThresholdPx <= 0f) 0f else (scrollState.value / morphThresholdPx).coerceIn(0f, 1f)
+            smoothstepProgress(raw)
         }
     }
-    val progress by remember { derivedStateOf { smoothstepProgress(rawProgress) } }
 
     // Velocity-safe detent snap: only snap after drag ends + 160ms settle delay.
-    LaunchedEffect(isDragged, scrollState.isScrollInProgress, reduceMotion) {
-        if (isDragged || scrollState.isScrollInProgress) return@LaunchedEffect
-        val current = scrollState.value
-        val threshold = morphThresholdPx.roundToInt()
-        if (current in (threshold * 0.08f).roundToInt()..(threshold * 0.92f).roundToInt()) {
-            delay(DetentSettleDelayMs)
-            val target = if (scrollState.value < threshold / 2) 0 else threshold
-            // Reduced motion jumps instead of gliding, so the header never rests half folded.
-            if (reduceMotion) scrollState.scrollTo(target) else scrollState.animateScrollTo(target, tween(durationMillis = 220))
+    // Drag and scroll state are collected inside LaunchedEffect so root composition never reads them.
+    LaunchedEffect(scrollState, morphThresholdPx, reduceMotion) {
+        val draggedFlow = MutableStateFlow(false)
+        val dragJob = launch {
+            val activeDrags = mutableListOf<DragInteraction.Start>()
+            scrollState.interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is DragInteraction.Start -> activeDrags.add(interaction)
+                    is DragInteraction.Stop -> activeDrags.remove(interaction.start)
+                    is DragInteraction.Cancel -> activeDrags.remove(interaction.start)
+                }
+                draggedFlow.value = activeDrags.isNotEmpty()
+            }
+        }
+        try {
+            var settleJob: Job? = null
+            combine(draggedFlow, snapshotFlow { scrollState.isScrollInProgress }) { dragged, scrolling ->
+                dragged || scrolling
+            }.distinctUntilChanged().collect { active ->
+                if (active) {
+                    if (draggedFlow.value) settleJob?.cancel()
+                    return@collect
+                }
+                val current = scrollState.value
+                val threshold = morphThresholdPx.roundToInt()
+                if (current in (threshold * 0.08f).roundToInt()..(threshold * 0.92f).roundToInt()) {
+                    settleJob?.cancel()
+                    settleJob = launch {
+                        delay(DetentSettleDelayMs)
+                        if (draggedFlow.value || scrollState.isScrollInProgress) return@launch
+                        val target = if (scrollState.value < threshold / 2) 0 else threshold
+                        // Reduced motion jumps instead of gliding, so the header never rests half folded.
+                        if (reduceMotion) scrollState.scrollTo(target) else scrollState.animateScrollTo(target, tween(durationMillis = 220))
+                    }
+                }
+            }
+        } finally {
+            dragJob.cancel()
         }
     }
 
@@ -517,7 +538,7 @@ fun ChannelInfoContent(
                     OutlinedButton(
                         onClick = onManageSchedules,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                        border = BorderStroke(1.dp, palette.borderStrong),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = sizes.touchTarget)
@@ -534,140 +555,30 @@ fun ChannelInfoContent(
         }
 
         // Fixed top chrome + single shared-element morphing hero Orb
-        val heroOrbCurrentSize = lerp(HeroOrbSize, MiniOrbSize, progress)
-        val heroTitleSize = lerp(DuaGenAITextStyles.heroHeading.fontSize, MaterialTheme.typography.bodyLarge.fontSize, progress)
-        val orbTopOffset = lerp(52.dp, 18.dp, progress)
-        val collapsedPillAlpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
-        val expandedTitleAlpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
-
-        val topScrim = Brush.verticalGradient(
-            0.0f to palette.bgCanvas.copy(alpha = 0.90f),
-            0.52f to palette.bgCanvas.copy(alpha = 0.56f),
-            0.84f to palette.bgCanvas.copy(alpha = 0.14f),
-            1.0f to Color.Transparent,
+        val headerSpec = rememberChannelInfoHeaderSpec()
+        HubMorphHeader(
+            title = channelTitle,
+            progressProvider = headerProgressProvider,
+            spec = headerSpec,
+            onBack = onBack,
+            onOpenSearch = onOpenSearch,
+            backContentDescription = stringResource(R.string.channel_hub_back_cd),
+            searchContentDescription = stringResource(R.string.channel_hub_search_cd),
+            heroTestTag = "channel_info_hero",
+            titleTestTag = "channel_info_title",
+            backTestTag = "channel_hub_back",
+            searchTestTag = "channel_hub_search",
+            modifier = Modifier.align(Alignment.TopCenter),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(TopBarHeight + 132.dp * (1f - progress))
-                .background(topScrim)
-                .align(Alignment.TopCenter)
-                .testTag("channel_info_hero"),
-        ) {
-            // Top bar row: frosted glass Back & Search circles (48dp min touch targets)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(TopBarHeight)
-                    .padding(horizontal = spacing.md, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier.size(sizes.touchTarget),
-                ) {
-                    IconButton(
-                        onClick = { onBack?.invoke() },
-                        enabled = onBack != null,
-                        modifier = Modifier.size(sizes.touchTarget).testTag("channel_hub_back"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.channel_hub_back_cd),
-                            tint = palette.textPrimary,
-                        )
-                    }
-                }
-
-                // Collapsed dead-center frosted capsule background (fades in smoothly as morph finishes)
-                Surface(
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier
-                        .size(width = CollapsedPillWidth, height = CollapsedPillHeight)
-                        .graphicsLayer { alpha = collapsedPillAlpha },
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 34.dp, end = 12.dp)) {
-                        Text(
-                            text = channelTitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier.size(sizes.touchTarget),
-                ) {
-                    IconButton(
-                        onClick = { onOpenSearch?.invoke() },
-                        enabled = onOpenSearch != null,
-                        modifier = Modifier.size(sizes.touchTarget).testTag("channel_hub_search"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = stringResource(R.string.channel_hub_search_cd),
-                            tint = palette.textPrimary,
-                        )
-                    }
-                }
-            }
-
-            // Single shared-element live 180-dot Wave-Fold 3D Orb (NO double-Orb overlap)
-            val orbCenterShiftX = lerp(0.dp, (-44).dp, progress)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset {
-                        IntOffset(
-                            x = orbCenterShiftX.roundToPx(),
-                            y = orbTopOffset.roundToPx(),
-                        )
-                    },
-            ) {
-                DuaWaveFoldOrb(
-                    orbSize = heroOrbCurrentSize,
-                    state = DuaSmartOrbState.IDLE,
-                    showAmbientHalo = progress < 0.5f,
-                    isCompact = progress > 0.5f,
-                )
-            }
-
-            // Expanded title centered beneath the Orb (fades out cleanly before pill takes over)
-            if (expandedTitleAlpha > 0.02f) {
-                Text(
-                    text = channelTitle,
-                    style = DuaGenAITextStyles.heroHeading,
-                    fontSize = heroTitleSize,
-                    color = palette.textPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset { IntOffset(0, (orbTopOffset + heroOrbCurrentSize + 10.dp).roundToPx()) }
-                        .alpha(expandedTitleAlpha)
-                        .testTag("channel_info_title"),
-                )
-            }
-        }
 
         // Bottom floating frosted "Ask about <channel>" composer pill with soft scrim and 1dp borderStrong outline
-        val bottomScrim = Brush.verticalGradient(
-            0.0f to Color.Transparent,
-            0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-            1.0f to palette.bgCanvas.copy(alpha = 0.84f),
-        )
+        val bottomScrim = remember(palette.bgCanvas) {
+            Brush.verticalGradient(
+                0.0f to Color.Transparent,
+                0.35f to palette.bgCanvas.copy(alpha = 0.30f),
+                1.0f to palette.bgCanvas.copy(alpha = 0.84f),
+            )
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -679,7 +590,7 @@ fun ChannelInfoContent(
             Surface(
                 shape = CircleShape,
                 color = palette.bgGlass,
-                border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                border = BorderStroke(1.dp, palette.borderStrong),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = sizes.touchTarget)

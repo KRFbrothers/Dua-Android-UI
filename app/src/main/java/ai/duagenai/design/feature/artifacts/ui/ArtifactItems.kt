@@ -365,7 +365,7 @@ internal fun ArtifactCard(
                 Surface(
                     onClick = onToggleBookmark,
                     shape = CircleShape,
-                    color = palette.bgGlass,
+                    color = palette.bgGlassSafe,
                     border = frostedGlassBorder(sizes.strokeThin),
                     modifier = Modifier
                         .align(Alignment.TopEnd)

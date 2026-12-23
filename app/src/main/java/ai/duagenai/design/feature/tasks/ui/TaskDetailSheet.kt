@@ -278,7 +278,7 @@ internal fun TaskDetailSheet(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(sizes.iconChevron),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = palette.accentText,
                                 strokeWidth = sizes.strokeThin * 2,
                             )
                             DuaTextShimmer(

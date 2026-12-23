@@ -18,6 +18,7 @@ import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -226,7 +227,7 @@ internal fun ArtifactRevisionSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         modifier = Modifier.size(24.dp),
                     )
                 }

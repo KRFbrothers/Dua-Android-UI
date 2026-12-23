@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Edit
@@ -27,6 +28,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaMark
@@ -133,48 +135,108 @@ fun DuaAgentOverviewScreen(
                 item(key = "overview_header") {
                 Column {
                 Spacer(Modifier.height(15.dp))
-                Box(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
-                        .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 208.dp)
+                        .testTag("agent_overview_card")
+                        .clip(TeamilyShapes.card)
+                        .background(c.chrome)
+                        .border(1.dp, c.border, TeamilyShapes.card)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AgentAvatar(agentId, avatar, size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
-                    Text(stringResource(R.string.agent_overview_id_not_set), style = MaterialTheme.typography.bodySmall, color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
-                    Text(
-                        agentName, style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
-                    )
-                    Text(
-                        description, style = MaterialTheme.typography.bodyMedium, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                    )
-                    Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(viewUrl ?: stringResource(R.string.agent_overview_url_not_set), style = MaterialTheme.typography.bodySmall, color = c.ink2)
-                        AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
-                    }
-                    Box(
-                        // Share sits 8dp above Edit / View public profile, so its 48dp
-                        // box grows 2dp more upward and meets theirs without overlap.
-                        Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
-                            handleShare,
-                            Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
-                                .border(1.dp, c.border, TeamilyShapes.capsule),
-                            label = shareTitle,
-                            shiftUp = 2.dp,
-                        ),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
-                        Text(stringResource(R.string.agent_share), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
+                        AgentAvatar(
+                            agentId,
+                            avatar,
+                            size = 52.dp,
+                            contentDescription = stringResource(R.string.cd_avatar, agentName),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.agent_overview_id_not_set),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.ink2,
+                            )
+                            Text(
+                                text = agentName,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = c.ink,
+                            )
+                        }
+                    }
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.ink2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = viewUrl ?: stringResource(R.string.agent_overview_url_not_set),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.ink2,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            AgentIcon("copy", 14.dp, c.ink2)
+                        }
+                        Row(
+                            modifier = Modifier.tap48(
+                                handleShare,
+                                Modifier
+                                    .widthIn(min = 96.dp)
+                                    .heightIn(min = 36.dp)
+                                    .clip(TeamilyShapes.capsule)
+                                    .background(c.body)
+                                    .border(1.dp, c.border, TeamilyShapes.capsule)
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                label = shareTitle,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AgentIcon("share", 20.dp, c.ink)
+                            Text(
+                                text = stringResource(R.string.agent_share),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = c.ink,
+                            )
+                        }
                     }
                     Row(
-                        Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.weight(145.36f)) {
                             Row(
                                 Modifier.tap48(
                                     { onEditProfile?.invoke() },
-                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
-                                        .background(c.button).alpha(if (editEnabled) 1f else 0.38f),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 40.dp)
+                                        .clip(TeamilyShapes.card)
+                                        .background(c.button)
+                                        .alpha(if (editEnabled) 1f else 0.38f)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     label = stringResource(R.string.agent_overview_edit_profile),
                                     enabled = editEnabled,
                                 ),
@@ -182,15 +244,25 @@ fun DuaAgentOverviewScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AgentIcon("pencil", 18.dp, c.buttonInk)
-                                Text(stringResource(R.string.agent_overview_edit_profile), style = DuaGenAITextStyles.button, color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = stringResource(R.string.agent_overview_edit_profile),
+                                    style = DuaGenAITextStyles.button,
+                                    color = c.buttonInk,
+                                    textAlign = TextAlign.Center,
+                                )
                             }
                         }
                         Box(Modifier.weight(170.64f)) {
                             Row(
                                 Modifier.tap48(
                                     handleViewPublicProfile,
-                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
-                                        .border(1.25.dp, c.ink, TeamilyShapes.card).alpha(if (canViewPublicProfile) 1f else 0.38f),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 40.dp)
+                                        .clip(TeamilyShapes.card)
+                                        .border(1.25.dp, c.ink, TeamilyShapes.card)
+                                        .alpha(if (canViewPublicProfile) 1f else 0.38f)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     label = stringResource(R.string.agent_overview_view_public_profile),
                                     enabled = canViewPublicProfile,
                                 ),
@@ -198,7 +270,12 @@ fun DuaAgentOverviewScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 AgentIcon("arrow_up_right", 16.dp, c.ink)
-                                Text(stringResource(R.string.agent_overview_view_public_profile), style = DuaGenAITextStyles.button, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = stringResource(R.string.agent_overview_view_public_profile),
+                                    style = DuaGenAITextStyles.button,
+                                    color = c.ink,
+                                    textAlign = TextAlign.Center,
+                                )
                             }
                         }
                     }

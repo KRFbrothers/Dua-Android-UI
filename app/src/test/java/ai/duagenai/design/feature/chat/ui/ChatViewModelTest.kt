@@ -928,6 +928,43 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `shouldShowMentionSuggestions accepts CharSequence inputs and enforces the three-mention cap`() {
+        val draft: CharSequence = StringBuilder("@writer @reviewer @")
+        assertTrue(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = draft,
+            ),
+        )
+
+        val atCap = StringBuilder("@writer @reviewer @planner @")
+        assertFalse(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = atCap,
+            ),
+        )
+
+        // Removing the third mention brings the same CharSequence back under the cap.
+        atCap.replace(atCap.indexOf("@planner "), atCap.length, "@")
+        assertTrue(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = atCap,
+            ),
+        )
+    }
+
+    @Test
     fun `Memory and Recall chips go out as contextActions on a Dua AI turn and on its Retry`() = runTest(dispatcher) {
         val source = ModeRecordingSource(fail = true)
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
@@ -2100,5 +2137,208 @@ class ChatViewModelTest {
         assertFalse(unknown.uiState.value.historyLoadFailed)
         assertFalse(unknown.uiState.value.isLoadingHistory)
         assertFalse(new.uiState.value.historyLoadFailed)
+    }
+
+    @Test
+    fun `streaming 500 chunks coalesces store updates and uiState emissions by at least 80 percent`() = runTest(dispatcher) {
+        val totalChunks = 500
+        val chunks = List(totalChunks) { idx -> "tok$idx " }
+        val expectedText = chunks.joinToString("")
+        val store = ChatTranscriptStore()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = expectedText
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                for (chunk in chunks) {
+                    onChunk(null, null, chunk)
+                    delay(2)
+                }
+                onAgentDone(null, null)
+                return expectedText
+            }
+        }
+        val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+        var uiStateEmissions = 0
+        var storeEmissions = 0
+        val uiCollector = launch { vm.uiState.collect { uiStateEmissions++ } }
+        val storeCollector = launch { store.threads.collect { storeEmissions++ } }
+        runCurrent()
+        val uiBefore = uiStateEmissions
+        val storeBefore = storeEmissions
+
+        assertTrue(vm.send("write a long reply", emptySet()))
+        advanceUntilIdle()
+
+        val streamUiEmissions = uiStateEmissions - uiBefore
+        val streamStoreEmissions = storeEmissions - storeBefore
+        uiCollector.cancel()
+        storeCollector.cancel()
+
+        val reductionPct = ((totalChunks - streamUiEmissions).toDouble() / totalChunks) * 100.0
+        println(
+            "BENCHMARK_STREAM_500: chunks=$totalChunks uiStateEmissions=$streamUiEmissions " +
+                "storeUpdates=$streamStoreEmissions reduction=${"%.1f".format(reductionPct)}%",
+        )
+        assertEquals(expectedText, vm.uiState.value.messages.last().text)
+        assertEquals(expectedText, store.threads.value[AGENT_CHAT_ID]!!.last().text)
+        assertFalse(vm.uiState.value.isStreaming)
+        assertTrue(
+            "expected >= 80% reduction in uiState emissions (<= 100), got $streamUiEmissions",
+            streamUiEmissions <= 100,
+        )
+        assertTrue(
+            "expected >= 80% reduction in store updates (<= 100), got $streamStoreEmissions",
+            streamStoreEmissions <= 100,
+        )
+    }
+
+    @Test
+    fun `stopping mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() = runTest(dispatcher) {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                onChunk(null, null, "Start ")
+                onChunk(null, null, "buffered-part")
+                onThinking(null, null, "buffered-thought")
+                gate.await()
+                return "Start buffered-part"
+            }
+        }
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val states = mutableListOf<ChatUiState>()
+        val collector = launch { vm.uiState.collect { states += it } }
+
+        vm.send("stop me", emptySet())
+        runCurrent()
+        // Before the 40ms flush fires, buffered deltas are still pending.
+        vm.onStop()
+        advanceUntilIdle()
+        collector.cancel()
+
+        val finalState = vm.uiState.value
+        assertFalse(finalState.isStreaming)
+        assertEquals("Start buffered-part", finalState.messages.last().text)
+        assertEquals("buffered-thought", finalState.messages.last().thinking)
+        val firstNotStreaming = states.drop(1).first { !it.isStreaming }
+        assertEquals("Start buffered-part", firstNotStreaming.messages.last().text)
+        assertEquals("buffered-thought", firstNotStreaming.messages.last().thinking)
+    }
+
+    @Test
+    fun `failing mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() = runTest(dispatcher) {
+        val source = object : ChatDataSource {
+            override suspend fun sendMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+            ): String = ""
+
+            override suspend fun streamMessage(
+                chatId: String,
+                text: String,
+                skills: Set<String>,
+                history: List<SavedMessage>,
+                conversationId: String?,
+                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                onProgress: (ChatProgressEvent) -> Unit,
+                onApproval: (PendingAgentApproval) -> Unit,
+                agentMode: String?,
+                files: List<ChatFilePayload>,
+                onSuggestion: (AgentSuggestion) -> Unit,
+                viaApi: Boolean,
+                contextActions: List<String>,
+                onMemoryFact: (String) -> Unit,
+                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                thinkingLevel: String?,
+                replyLanguage: String?,
+            ): String {
+                onChunk(null, null, "Partial ")
+                onChunk(null, null, "before-drop")
+                onThinking(null, null, "thought-before-drop")
+                throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED)
+            }
+        }
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("fail mid stream", emptySet())
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isStreaming)
+        assertEquals(strings.interrupted, state.errorMessage)
+        assertEquals("Partial before-drop", state.messages.last().text)
+        assertEquals("thought-before-drop", state.messages.last().thinking)
+    }
+
+    @Test
+    fun `agent switch mid-stream flushes previous agent buffer before starting next agent`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(
+            streamOverride = { onChunk, _ ->
+                onChunk("writer", "Writer", "Draft ")
+                onChunk("writer", "Writer", "one")
+                onChunk("reviewer", "Reviewer", "Review ")
+                onChunk("reviewer", "Reviewer", "two")
+            },
+        )
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        vm.send("team reply", emptySet())
+        advanceUntilIdle()
+
+        val agentMessages = vm.uiState.value.messages.filter { it.who == SavedMessage.AGENT }
+        assertEquals(listOf("writer", "reviewer"), agentMessages.map { it.agentId })
+        assertEquals(listOf("Draft one", "Review two"), agentMessages.map { it.text })
     }
 }

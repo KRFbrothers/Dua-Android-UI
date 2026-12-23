@@ -2105,6 +2105,54 @@ class ChatTranscriptStoreTest {
             .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("scrolled-up reader should not be yanked to bottom", afterRange.value() < afterRange.maxValue() - 1f)
     }
+
+    @Test
+    fun `appendOrUpdateStreaming evaluates timeProvider only when creating a new agent message`() {
+        val store = ChatTranscriptStore()
+        var timeCalls = 0
+        val provider = {
+            timeCalls++
+            "10:0$timeCalls AM"
+        }
+
+        repeat(500) { idx ->
+            store.appendOrUpdateStreaming(
+                chatId = "t_lazy_time",
+                agentId = null,
+                agentName = null,
+                delta = "c$idx ",
+                timeProvider = provider,
+            )
+        }
+        assertEquals("timeProvider must run once for the initial bubble, not per chunk", 1, timeCalls)
+
+        repeat(50) { idx ->
+            store.appendOrUpdateStreaming(
+                chatId = "t_lazy_time",
+                agentId = "agent_2",
+                agentName = "Helper",
+                delta = "h$idx ",
+                timeProvider = provider,
+            )
+        }
+        assertEquals("timeProvider must run once more when a second agent bubble starts", 2, timeCalls)
+
+        val messages = store.threads.value["t_lazy_time"]!!
+        assertEquals(2, messages.size)
+        assertEquals("10:01 AM", messages[0].time)
+        assertEquals((0 until 500).joinToString("") { "c$it " }, messages[0].text)
+        assertEquals("10:02 AM", messages[1].time)
+        assertEquals((0 until 50).joinToString("") { "h$it " }, messages[1].text)
+    }
+
+    @Test
+    fun `nowLabel returns a valid clock label across repeated calls`() {
+        val pattern = Regex("""^\d{1,2}:\d{2} [AP]M$""")
+        repeat(20) {
+            val label = ai.duagenai.design.core.common.nowLabel()
+            assertTrue("unexpected clock label: $label", pattern.matches(label))
+        }
+    }
 }
 
 /** Long enough for animateScrollToItem to finish while the main clock is paused. */

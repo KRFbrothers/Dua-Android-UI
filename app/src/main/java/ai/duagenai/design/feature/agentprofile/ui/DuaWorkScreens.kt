@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -108,7 +107,7 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     emptyIconBg = p.chromeFill,
-    handle = if (dark) p.navSelected else (p.borderStrong ?: TeamilyMarks.dashedLight),
+    handle = if (dark) p.navSelected else p.borderStrong,
 )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */
@@ -367,32 +366,42 @@ internal fun ConversationRow(
     onClick: () -> Unit,
     avatar: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().height(54.dp).clickable(role = Role.Button, onClick = onClick)) {
-        Box(Modifier.offset(16.dp, 6.dp)) { avatar() }
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 64.dp, end = 16.dp, top = 6.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        avatar()
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(text = time, style = DuaGenAITextStyles.meta, color = c.ink2)
+            }
             Text(
-                title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.ink2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.width(8.dp))
-            Text(time, style = DuaGenAITextStyles.meta, color = c.ink2)
         }
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = c.ink2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 64.dp, end = 16.dp, bottom = 6.dp)
-                .fillMaxWidth(),
-        )
     }
 }

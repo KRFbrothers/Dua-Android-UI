@@ -648,15 +648,26 @@ fun ChatScreen(
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (
-                    shouldShowMentionSuggestions(
-                        isOfficialAgent = isOfficialAgent,
-                        isAgentChat = onOpenAgentProfile != null,
-                        isGroup = isGroup,
-                        mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
-                        draft = draftState.text.toString(),
-                    )
+                val isAgentChat = onOpenAgentProfile != null
+                val mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere
+                val showMentionSuggestions by remember(
+                    draftState,
+                    isOfficialAgent,
+                    isAgentChat,
+                    isGroup,
+                    mentionPickerEverywhere,
                 ) {
+                    derivedStateOf {
+                        shouldShowMentionSuggestions(
+                            isOfficialAgent = isOfficialAgent,
+                            isAgentChat = isAgentChat,
+                            isGroup = isGroup,
+                            mentionPickerEverywhere = mentionPickerEverywhere,
+                            draft = draftState.text,
+                        )
+                    }
+                }
+                if (showMentionSuggestions) {
                     MentionSuggestions(
                         agents = mentionAgents,
                         draftState = draftState,

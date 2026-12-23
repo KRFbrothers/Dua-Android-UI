@@ -42,13 +42,13 @@ private class OwnerTasksRead(val load: HubTasksLoad, val retry: () -> Unit)
  * home, which counts the ones that need the owner, and the Everything Hub, which lists them.
  */
 @Composable
-private fun rememberOwnerTasksRead(sessionToken: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
+private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
     val loaded by TaskAttention.loaded.collectAsStateWithLifecycle()
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(sessionToken, attempt) {
+    LaunchedEffect(sessionKey, attempt) {
         failed = false
-        if (sessionToken != null) {
+        if (sessionKey != null) {
             try {
                 TaskAttention.update(tasksSource.fetchAll())
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -60,7 +60,7 @@ private fun rememberOwnerTasksRead(sessionToken: String?, tasksSource: RemoteTas
         }
     }
     val load = when {
-        sessionToken == null -> HubTasksLoad.Loaded
+        sessionKey == null -> HubTasksLoad.Loaded
         failed -> HubTasksLoad.Failed
         loaded -> HubTasksLoad.Loaded
         else -> HubTasksLoad.Loading
@@ -119,10 +119,10 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         // The owner's tasks, read again whenever Dua home opens (signed in only), for the "tasks need you" line.
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val signedIn = sessionToken != null
+        val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+        val signedIn = sessionKey != null
         val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
-        rememberOwnerTasksRead(sessionToken, remember { RemoteTasksDataSource() })
+        rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
         var pluginsOpen by rememberSaveable { mutableStateOf(false) }
         HomeRoute(
             viewModel = homeViewModel,
@@ -150,10 +150,10 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     }
     entry<DuaNavKey.Hub> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
-        val signedIn = sessionToken != null
+        val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+        val signedIn = sessionKey != null
         val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
-        val tasksRead = rememberOwnerTasksRead(sessionToken, remember { RemoteTasksDataSource() })
+        val tasksRead = rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
         EverythingHubScreen(
             tasks = if (signedIn) allTasks else emptyList(),
             tasksLoad = tasksRead.load,

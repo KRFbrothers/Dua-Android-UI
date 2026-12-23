@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
@@ -148,15 +149,41 @@ fun Modifier.frostedChromeShadow(
 val LocalGlassSource = compositionLocalOf<HazeState?> { null }
 
 /**
- * The fill of floating glass chrome: the `bgGlass` token over a blur of what [LocalGlassSource] scrolls behind it.
- * Only the backdrop is blurred, never this element's own text or icons. Without a source, or below Android 12,
- * it is the same translucent fill without the blur.
+ * Picks the accessible frosted-glass backdrop fill: [TeamilyPalette.bgGlassA11y] (96% opacity)
+ * when reduced transparency or high contrast is preferred, and [TeamilyPalette.bgGlassSafe]
+ * (92% opacity) otherwise so secondary text keeps WCAG AA contrast over scrolled content.
+ */
+internal fun frostedGlassFill(palette: TeamilyPalette, highContrast: Boolean): Color =
+    if (highContrast) palette.bgGlassA11y else palette.bgGlassSafe
+
+@Composable
+private fun rememberPreferOpaqueGlass(): Boolean {
+    val reduceMotion = rememberReduceMotion()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val highTextContrast = androidx.compose.runtime.remember(context) {
+        runCatching {
+            android.provider.Settings.Secure.getInt(
+                context.contentResolver,
+                "high_text_contrast_enabled",
+                0,
+            ) == 1
+        }.getOrDefault(false)
+    }
+    return reduceMotion || highTextContrast
+}
+
+/**
+ * The fill of floating glass chrome: [TeamilyPalette.bgGlassSafe] (92% opacity) by default, or
+ * [TeamilyPalette.bgGlassA11y] (96% opacity) when reduced motion or high-contrast text is active,
+ * over a blur of what [LocalGlassSource] scrolls behind it. Only the backdrop is blurred, never
+ * this element's own text or icons. Without a source, or below Android 12, it uses the same fill
+ * without the blur.
  */
 @Composable
 fun Modifier.frostedGlass(
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
 ): Modifier {
-    val fill = teamilyPalette().bgGlass
+    val fill = frostedGlassFill(teamilyPalette(), rememberPreferOpaqueGlass())
     val source = LocalGlassSource.current ?: return this.background(fill, shape)
     return this.clip(shape).hazeEffect(
         state = source,

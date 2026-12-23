@@ -445,7 +445,7 @@ private fun SearchScopePills(
             Surface(
                 shape = CircleShape,
                 color = if (isSelected) palette.textPrimary else scheme.surface,
-                border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else (palette.borderStrong ?: palette.border)),
+                border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else palette.borderStrong),
                 modifier = Modifier
                     .minTouchTarget()
                     .heightIn(min = sizes.chipHeight)
