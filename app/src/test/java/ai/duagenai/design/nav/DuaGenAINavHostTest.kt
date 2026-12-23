@@ -3531,7 +3531,7 @@ class DuaGenAINavHostTest {
     fun aSwipeOnDuaHomeSlidesTheScreenAsideAndBackBringsItBack() {
         launch()
         switchTo(HomeMode.Dua)
-        fun homeLeft() = compose.onNodeWithTag(DUA_HOME_TAG).fetchSemanticsNode().positionInRoot.x
+        fun homeLeft() = compose.onNodeWithTag(DUA_HOME_TAG, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
         val closedLeft = homeLeft()
 
         compose.onAllNodes(isRoot()).onFirst().performTouchInput {

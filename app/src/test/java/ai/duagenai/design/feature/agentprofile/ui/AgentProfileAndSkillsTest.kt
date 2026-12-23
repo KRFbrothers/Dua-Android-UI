@@ -14,14 +14,22 @@ import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.nav.DuaGenAINavHost
 import ai.duagenai.design.nav.DuaNavKey
 import android.content.Context
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
@@ -313,5 +322,96 @@ class AgentProfileAndSkillsTest {
                 hasText(DUA_AI_TITLE) and hasAnyAncestor(hasClickAction()) and !hasTestTag("drawer_title"),
             ).fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    @Test
+    fun `agent profile overflow sheet uses modal DuaSheet with labeled scrim and Back and Escape dismissal`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaAgentProfileScreen(
+                    agentId = OFFICIAL_AGENT_ID,
+                    agentName = DUA_AI_TITLE,
+                    canDelete = false,
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.waitForIdle()
+
+        // Rendered inside Material3 ModalBottomSheet (dialog window) with action rows and disabled Delete.
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("Share").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("Clear Chat History").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("Delete agent").assertIsDisplayed().assertIsNotEnabled()
+
+        // Platform modal sheet exposes a labeled clickable dismiss scrim.
+        val scrimNodes = compose.onAllNodes(
+            hasAnyAncestor(isDialog()) and hasClickAction() and SemanticsMatcher("has non-blank contentDescription") {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { desc -> desc.isNotBlank() } == true
+            },
+        ).fetchSemanticsNodes()
+        assertTrue("ModalBottomSheet must expose a labeled dismiss scrim", scrimNodes.isNotEmpty())
+
+        // System Back on the modal sheet's dialog window dismisses the overflow sheet.
+        compose.runOnUiThread {
+            val dialog = requireNotNull(ShadowDialog.getLatestDialog()) as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear Chat History").assertDoesNotExist()
+
+        // Re-open and dismiss with hardware Escape key on the modal sheet's dialog window.
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear Chat History").assertIsDisplayed()
+        compose.runOnUiThread {
+            val dialog = requireNotNull(ShadowDialog.getLatestDialog())
+            dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE))
+            dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear Chat History").assertDoesNotExist()
+    }
+
+    @Test
+    fun `agent profile overflow sheet triggers clear history and delete confirmations for user-made agents`() {
+        var cleared = 0
+        var deleted = 0
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaAgentProfileScreen(
+                    agentId = "made_agent_custom",
+                    agentName = "Custom Agent",
+                    canDelete = true,
+                    onClearHistory = { cleared++ },
+                    onDelete = { deleted++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // Clear Chat History opens confirm dialog and invokes callback.
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear Chat History").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Clear chat history?").assertIsDisplayed()
+        compose.onNodeWithText("Clear").performClick()
+        compose.waitForIdle()
+        assertEquals(1, cleared)
+
+        // Delete agent is enabled for user-made agents, opens confirm dialog, and invokes callback.
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete agent").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete Custom Agent?").assertIsDisplayed()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitForIdle()
+        assertEquals(1, deleted)
     }
 }
