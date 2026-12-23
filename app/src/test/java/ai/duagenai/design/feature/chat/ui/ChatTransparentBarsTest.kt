@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
@@ -121,6 +124,33 @@ class ChatTransparentBarsTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertTrue(tagged("chat_quick_replies").bottom <= modeChip().top)
+    }
+
+    /** A new plan card comes into view from anywhere in the thread, and stays whole when its steps arrive. */
+    @Test
+    fun aNewPlanCardRestsAboveTheComposer() {
+        type("Plan")
+        open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
+        compose.onNodeWithTag("chat_list").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Scroll to bottom").assertIsDisplayed()
+
+        // The planning card spins without end, so the clock is stepped by hand while it shows.
+        compose.mainClock.autoAdvance = false
+        val plan = PlanCardUi(key = "k", taskId = null, title = "Trip", steps = emptyList(), phase = PlanCardPhase.Planning)
+        compose.runOnIdle { state = state.copy(planCards = listOf(plan)) }
+        compose.mainClock.advanceTimeBy(2_000)
+        assertTrue(tagged("plan_card").bottom <= modeChip().top)
+
+        compose.runOnIdle {
+            state = state.copy(
+                planCards = listOf(plan.copy(taskId = "t", steps = listOf("Research", "Check", "Write"), phase = PlanCardPhase.Ready)),
+            )
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("plan_card_start").assertIsDisplayed()
+        assertTrue(tagged("plan_card").bottom <= modeChip().top)
     }
 
     /** The keyboard raises the composer the same way a longer draft does. */

@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,8 @@ import ai.duagenai.design.core.network.unwrapList
  * The row state comes from `lifecycleStatus` (`queued`, `running`, `completed`, `failed`, `stopped`,
  * `timed_out`), the six values `API_CONTRACT.md` lists under Dua AI tasks. A row without one falls
  * back to the legacy `status` (`waiting`, `running`, `completed`, `failed`, `cancelled`). A row with
- * no `id` is skipped. The title falls back to the prompt when the plan gave none.
+ * no `id` is skipped. The title falls back to the prompt when the plan gave none,
+ * and is plain text: the server may copy it from a reply's Markdown.
  */
 internal fun parseDuaTasks(body: String): List<DuaTask> {
     val arr = unwrapList(body, "tasks", "Tasks")
@@ -73,7 +75,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
     } else ""
     return DuaTask(
         id = id,
-        title = title,
+        title = chatPreviewText(title).ifBlank { title },
         state = state,
         createdAtMs = o.optLong("createdAtMs", 0L),
         error = o.optString("error", "").takeIf { it.isNotBlank() && it != "null" },

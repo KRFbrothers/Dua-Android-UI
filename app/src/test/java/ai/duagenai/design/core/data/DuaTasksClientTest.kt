@@ -42,6 +42,16 @@ class DuaTasksClientTest {
         }
     }
 
+    /** The server copies a task's title from the prompt, which can be a reply's Markdown cut at 80 characters. */
+    @Test
+    fun `a task title is plain text and its prompt stays as written`() {
+        val body = JSONObject()
+            .put("tasks", org.json.JSONArray().put(JSONObject().put("id", "t1").put("title", "**TL;DR:** Pack **light").put("prompt", "**TL;DR:** Pack **light**")))
+        val task = parseDuaTasks(body.toString()).single()
+        assertEquals("TL;DR: Pack light", task.title)
+        assertEquals("**TL;DR:** Pack **light**", task.prompt)
+    }
+
     private data class Call(val method: String, val url: String, val body: String?)
 
     private class FakeServer(private val answer: (Call) -> String) : HttpTransport {
