@@ -1096,10 +1096,11 @@ fun ChatScreen(
         onUnavailable = { onShowSnackbar(dictateUnavailable) },
     )
 
-    // The list is the conversation plus pending approvals, error, and active typing/progress row.
+    // The list is the conversation plus pending approvals, plan cards, error, and active typing/progress row.
     val rows = messages.size +
         pendingApprovals.size +
         uiState.pendingMemoryFacts.size +
+        uiState.planCards.size +
         (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
         (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
         (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
@@ -1111,7 +1112,7 @@ fun ChatScreen(
     // (and when the typing row or the error bubble appears), and on the end of a
     // reply, where the chips can take the typing row's place and leave the count
     // the same. A person who
-    // scrolled up stays there until they send, retry, regenerate, or tap the
+    // scrolled up stays there until they send, retry, regenerate, create a task, or tap the
     // scroll-down button.
     var followBottom by remember(chatId) { mutableStateOf(true) }
     LaunchedEffect(listState) {
@@ -1123,7 +1124,11 @@ fun ChatScreen(
         snapshotFlow { !listState.isScrollInProgress && !listState.canScrollForward }
             .collect { atBottom -> if (atBottom) followBottom = true }
     }
-    LaunchedEffect(rows, errorText, agentTyping, uiState.replySuggestions, uiState.agentSuggestion) {
+    // A new plan shows at the end of the thread, even when it was made from an older reply.
+    val planning = uiState.planCards.any { it.phase == PlanCardPhase.Planning }
+    LaunchedEffect(planning) { if (planning) followBottom = true }
+    // A plan card also grows in place, when its steps arrive.
+    LaunchedEffect(rows, errorText, agentTyping, uiState.replySuggestions, uiState.agentSuggestion, uiState.planCards) {
         if (rows > 0 && followBottom && highlightText.isNullOrBlank()) {
             listState.animateScrollToItem(rows - 1)
             listState.scrollBy(SCROLL_TO_END_PX)
