@@ -7,16 +7,13 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.core.ui.DuaSmartOrbState
-import ai.duagenai.design.core.ui.DuaWaveFoldOrb
 import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
+import ai.duagenai.design.core.ui.HubMorphHeader
 import ai.duagenai.design.core.ui.HubResolvedSection
 import ai.duagenai.design.core.ui.HubTaskStateIcon
 import ai.duagenai.design.core.ui.ListErrorState
@@ -24,6 +21,7 @@ import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.hubOpenTasks
 import ai.duagenai.design.core.ui.hubResolvedTasks
 import ai.duagenai.design.core.ui.hubTaskStatus
+import ai.duagenai.design.core.ui.rememberEverythingHubHeaderSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,10 +49,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -65,7 +61,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +72,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -169,10 +163,10 @@ internal fun EverythingHubScreen(
     val scrollState = rememberScrollState()
     var importantExpanded by remember { mutableStateOf(true) }
 
-    // Continuous 0..1 collapse progress matching .morph-header in code.html.
-    val collapsePx = with(androidx.compose.ui.platform.LocalDensity.current) { 110.dp.roundToPx() }
-    val collapse by remember(collapsePx) {
-        derivedStateOf {
+    // Deferred 0..1 collapse progress matching .morph-header in code.html (read only in draw phase / thresholds).
+    val collapsePx = with(LocalDensity.current) { 110.dp.roundToPx() }
+    val headerProgressProvider = remember(scrollState, collapsePx) {
+        {
             val range = hubCollapseRange(collapsePx, scrollState.maxValue)
             if (range <= 0) 0f else (scrollState.value.toFloat() / range).coerceIn(0f, 1f)
         }
@@ -408,158 +402,33 @@ internal fun EverythingHubScreen(
 
         // Top floating scrim + Back/Search circles + shared-element morphing Orb/Title -> frosted pill
         val hubScope = rememberCoroutineScope()
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        // The orb reaches the pill first and the title follows, so they never cross; the pill fades in last.
-        val orbCollapse = (collapse / 0.6f).coerceIn(0f, 1f)
-        val pillAlpha = ((collapse - 0.75f) / 0.25f).coerceIn(0f, 1f)
-        val pillScale = 0.92f + 0.08f * pillAlpha
-        val orbTxPx = with(density) { (-44f * orbCollapse).dp.toPx() }
-        val orbTyPx = with(density) { (-54f * orbCollapse).dp.toPx() }
-        val titleTxPx = with(density) { (16f * collapse).dp.toPx() }
-        val titleTyPx = with(density) { (-112f * collapse).dp.toPx() }
-        val morphOrbSize = androidx.compose.ui.unit.lerp(78.dp, 28.dp, orbCollapse)
-        val morphTitleScale = 1f - 0.32f * collapse
-
-        // The fade behind the header shrinks with it, so the first section is not dimmed.
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(androidx.compose.ui.unit.lerp(176.dp, 96.dp, collapse))
-                .background(
-                    Brush.verticalGradient(
-                        0f to palette.bgCanvas.copy(alpha = 0.90f),
-                        0.55f to palette.bgCanvas.copy(alpha = 0.56f),
-                        0.85f to palette.bgCanvas.copy(alpha = 0.14f),
-                        1f to Color.Transparent,
-                    ),
-                ),
+        val headerSpec = rememberEverythingHubHeaderSpec()
+        HubMorphHeader(
+            title = stringResource(R.string.everything_hub_title),
+            progressProvider = headerProgressProvider,
+            spec = headerSpec,
+            onBack = onBack,
+            onOpenSearch = onOpenSearch,
+            backContentDescription = stringResource(R.string.everything_hub_back_cd),
+            searchContentDescription = stringResource(R.string.everything_hub_search_cd),
+            onCollapsedPillClick = { hubScope.launch { scrollState.animateScrollTo(0) } },
+            pillTestTag = "everything_hub_collapsed_pill",
+            modifier = Modifier.align(Alignment.TopCenter),
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(176.dp),
-        ) {
-            // Back and Search frosted circles (always pinned on top corners)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    onClick = onBack,
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = frostedGlassBorder(sizes.strokeThin),
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .frostedChromeShadow(CircleShape)
-                        .size(sizes.touchTarget),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.everything_hub_back_cd),
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-                Surface(
-                    onClick = onOpenSearch,
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = frostedGlassBorder(sizes.strokeThin),
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .frostedChromeShadow(CircleShape)
-                        .size(sizes.touchTarget),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = stringResource(R.string.everything_hub_search_cd),
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-            }
-
-            // Collapsed frosted center pill background (fades in between Back & Search)
-            if (pillAlpha > 0.01f) {
-                Surface(
-                    onClick = { hubScope.launch { scrollState.animateScrollTo(0) } },
-                    shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = frostedGlassBorder(sizes.strokeThin),
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = spacing.s12)
-                        .width(152.dp)
-                        .height(sizes.touchTarget)
-                        .frostedChromeShadow(CircleShape)
-                        .graphicsLayer {
-                            alpha = pillAlpha
-                            scaleX = pillScale
-                            scaleY = pillScale
-                        },
-                ) {}
-            }
-
-            // Single shared-element Dua Orb: centered 78dp -> 28dp left inside pill
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 51.dp)
-                    .size(78.dp)
-                    .graphicsLayer {
-                        translationX = orbTxPx
-                        translationY = orbTyPx
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                DuaWaveFoldOrb(
-                    orbSize = morphOrbSize,
-                    state = DuaSmartOrbState.IDLE,
-                    showAmbientHalo = collapse < 0.5f,
-                    isCompact = collapse >= 0.5f,
-                )
-            }
-
-            // Single shared-element "Everything" title: centered large -> compact right of orb in pill
-            Text(
-                text = stringResource(R.string.everything_hub_title),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = palette.textPrimary,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 132.dp)
-                    .graphicsLayer {
-                        translationX = titleTxPx
-                        translationY = titleTyPx
-                        scaleX = morphTitleScale
-                        scaleY = morphTitleScale
-                    },
-            )
-        }
 
         // Bottom frosted "Ask about Everything" composer, then the dock, laid out as on Dua home
+        val bottomScrim = remember(palette.bgCanvas) {
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.35f to palette.bgCanvas.copy(alpha = 0.30f),
+                1f to palette.bgCanvas.copy(alpha = 0.82f),
+            )
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                        1f to palette.bgCanvas.copy(alpha = 0.82f),
-                    ),
-                )
+                .background(bottomScrim)
                 .padding(top = spacing.s12),
         ) {
             DuaHomeComposer(
