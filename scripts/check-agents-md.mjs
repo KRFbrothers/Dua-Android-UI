@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Validates the machine-checkable claims in AGENTS.md against this repo.
+// Validates the machine-checkable claims in AGENTS.md and the docs/ files in
+// RULE_FILES against this repo.
 //
 // Why this exists: AGENTS.md section 6.8 says "Nothing validates this file but
 // a human", and that is how the file drifted twice already (a stale
@@ -32,6 +33,15 @@ const VERBOSE = process.argv.includes("--verbose");
 
 function read(rel) {
   return readFileSync(join(ROOT, rel), "utf8");
+}
+
+// AGENTS.md holds the rules; the screen detail and the owner's decisions live
+// in docs/. A claim may stand in any of them, so every check reads all of
+// them. AGENTS.md comes first, so its number wins when a count appears twice.
+const RULE_FILES = ["AGENTS.md", "docs/SCREENS.md", "docs/DECISIONS.md", "docs/DESIGN.md", "docs/BUILD.md"];
+
+function readRules() {
+  return RULE_FILES.map(read).join("\n");
 }
 
 function exists(rel) {
@@ -172,7 +182,7 @@ const NUMBER_WORDS = {
 };
 
 function claimedNumber(pattern) {
-  const src = read("AGENTS.md");
+  const src = readRules();
   const m = src.match(pattern);
   if (!m) return null;
   const raw = m[1].trim().toLowerCase();
@@ -303,6 +313,49 @@ claim("1", "feature/settings/ Kotlin file count matches AGENTS.md", () =>
     countFiles("app/src/main/java/ai/duagenai/design/feature/settings", ".kt"),
   ),
 );
+
+// A new docs table row must point at a file that exists, or an agent is sent to
+// read nothing.
+claim("1", "every docs/ file AGENTS.md points at exists", () => {
+  const missing = [...new Set(read("AGENTS.md").match(/docs\/\w+\.md/g) || [])].filter((f) => !exists(f));
+  return { ok: missing.length === 0, expected: "every docs/ path exists", actual: missing.join(", ") || "holds" };
+});
+
+// The per-folder checks above name single folders. This one covers every count
+// in docs/SCREENS.md, Where things are, and fails when a folder under core/ or feature/ is
+// missing from it, which is how feature/voice/ stayed at 3 while it held 6.
+claim("1", "every folder count in docs/SCREENS.md matches the repo, with no folder left out", () => {
+  const base = "app/src/main/java/ai/duagenai/design/";
+  const stated = new Map(
+    [...readRules().matchAll(/(\d+) in `((?:core|feature)\/\w+|nav)\/`/g)].map((m) => [m[2], Number(m[1])]),
+  );
+  const real = ["core", "feature"].flatMap((top) =>
+    readdirSync(join(ROOT, base + top), { withFileTypes: true })
+      .filter((e) => e.isDirectory() && countFiles(`${base}${top}/${e.name}`, ".kt") > 0)
+      .map((e) => `${top}/${e.name}`),
+  );
+  const wrong = [...new Set([...real, "nav", ...stated.keys()])]
+    .filter((d) => stated.get(d) !== countFiles(base + d, ".kt"))
+    .map((d) => `${d}: says ${stated.get(d) ?? "nothing"}, has ${countFiles(base + d, ".kt")}`);
+  return { ok: wrong.length === 0, expected: "every folder listed with its real count", actual: wrong.join("; ") || "holds" };
+});
+
+// "`Name` in `File.kt`" is how the rules cite code, so the name must be in it.
+claim("6.7", "every `Name` in `File.kt` citation names a file that holds that name", () => {
+  const files = [...walkFiles("app/src/main", { exts: [".kt"] }), ...walkFiles("app/src/test", { exts: [".kt"] })];
+  const wrong = [];
+  let seen = 0;
+  for (const m of readRules().matchAll(/`(\w+)`(?: \([^()]*\))? in `([\w./]+\.kt)`/g)) {
+    seen += 1;
+    const hits = files.filter((f) => f.endsWith(`/${m[2]}`));
+    if (!hits.some((f) => new RegExp(`\\b${m[1]}\\b`).test(read(f)))) wrong.push(`${m[1]} in ${m[2]}`);
+  }
+  return {
+    ok: seen > 0 && wrong.length === 0,
+    expected: "every cited name is in its file",
+    actual: wrong.join("; ") || `${seen} citations hold`,
+  };
+});
 
 claim("1", "TabViewModelSupport.kt exists under core/common/", () =>
   present("app/src/main/java/ai/duagenai/design/core/common/TabViewModelSupport.kt"),
@@ -693,23 +746,24 @@ claim("6.14", "strings.xml is the one copy source", () =>
   present("app/src/main/res/values/strings.xml"),
 );
 
-claim("6.14", "text literal count in screens/ matches AGENTS.md", () =>
-  numberClaim("the text literal count", /(\d+) `text = "\.\.\."` literals remain in `screens\/`/, () =>
-    grepOccurrences('text = "', ["app/src/main/java/ai/duagenai/design/screens"]),
+claim("6.14", "text literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the text literal count", /(\d+) `text = "\.\.\."` literals remain in `app\/src\/main\/java`/, () =>
+    // Any letter outside a ${template}, so "· ${count}" is not counted as copy.
+    grepLineCount(/text = "(?:[^"$A-Za-z]|\$\{[^}]*\}|\$\w+)*[A-Za-z]/, ["app/src/main/java"], { exts: [".kt"] }),
   ),
 );
 
 // `text = "..."` alone missed `Text("...")` and `contentDescription = "..."`,
 // so 12 + 21 literals sat in screens/ while the claim said 0.
-claim("6.14", "Text(\"...\") literal count in screens/ matches AGENTS.md", () =>
+claim("6.14", "Text(\"...\") literal count in app/src/main/java matches AGENTS.md", () =>
   numberClaim("the Text literal count", /(\d+) `Text\("\.\.\."\)` literals/, () =>
-    grepLineCount(/Text\("[A-Za-z]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
+    grepLineCount(/Text\("[A-Za-z]/, ["app/src/main/java"], { exts: [".kt"] }),
   ),
 );
-claim("6.14", "contentDescription literal count in screens/ matches AGENTS.md", () =>
+claim("6.14", "contentDescription literal count in app/src/main/java matches AGENTS.md", () =>
   numberClaim("the contentDescription literal count", /(\d+) `contentDescription = "\.\.\."` literals/, () =>
     // Non-empty only: `contentDescription = ""` is a deliberate decorative marker.
-    grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java/ai/duagenai/design/screens"], { exts: [".kt"] }),
+    grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java"], { exts: [".kt"] }),
   ),
 );
 
@@ -725,7 +779,7 @@ claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
 
 claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app/src/main", () => {
   const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const needles = [
     "DuaAgentSkills",
     "DEFAULT_DUA_SKILLS",
@@ -781,7 +835,7 @@ claim("6.17", "InMemorySkillsDataSource no longer seeds isStarter = true", () =>
 
 claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so", () => {
   const src = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok =
     src.includes("fun DuaAiHeroCard(") &&
     src.includes("R.string.dua_ai_title") &&
@@ -796,7 +850,7 @@ claim("6.17", "HomeScreen hero card is the only Dua AI row and AGENTS.md says so
 });
 
 claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () => {
-  const src = read("AGENTS.md");
+  const src = readRules();
   const m = src.match(/(\d+) matches for the literal `personal-agent` id across `app\/src`, and (\d+) for the display-name forms/);
   if (!m) {
     return { ok: false, expected: "AGENTS.md states both counts", actual: "sentence not found" };
@@ -814,7 +868,7 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
   };
 });
 claim("6.17", "retired official-agent and task names have 0 matches in app/src", () => {
-  const src = read("AGENTS.md");
+  const src = readRules();
   const stated = src.includes("0 matches for the retired official-agent and task names");
   const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map(
     (needle) => `${needle}=${grepOccurrences(needle, ["app/src"])}`,
@@ -1015,7 +1069,7 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
   const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = tabs.join(",") === "Dua,Hub,Space,Chats,Managed"
     && /onOpenAgentCatalog = \{\s*agentsViewModel\.selectTab\(AgentsTab\.Agents\)\s*navigator\.navigateToTab\(HomeTab\.Managed\)/.test(chat)
     && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
@@ -1034,7 +1088,7 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
 claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDrawerSheet", () => {
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
   const host = read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = drawer.includes("Dua-Duet `ChannelsDrawerSheet`")
     && drawer.includes("drawer_channel_everything")
     && drawer.includes("drawer_chat_pill")
@@ -1062,7 +1116,7 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
 
 claim("1", "the Space shell has the menu, title and new-item header", () => {
   const shell = read("app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = shell.includes("space_new_button") && !shell.includes("space_global_search_button")
     && !shell.includes("DuaCollapsingTopBar")
     && !shell.includes("DuaCollapsingLargeTitle")
@@ -1080,7 +1134,7 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
 
 claim("1", "the Agents screen has the Dua-Duet header, underline tabs and inline search", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("private fun AgentsTopBar(")
     && screen.includes('testTag("agents_back")') && !screen.includes("bottomBar")
     && agents.includes("as this screen has no dock (owner decision 23 Dec 2026)")
@@ -1103,7 +1157,7 @@ claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Cod
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
   const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/code/ui/DuaCodeScreen.kt");
   const ok = gone
     && codeEntries.includes("navigator.popBack()") && !codeEntries.includes("DuaCodeRoute")
@@ -1121,7 +1175,7 @@ claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Cod
 claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straight back", () => {
   const entries = read("app/src/main/java/ai/duagenai/design/feature/skills/navigation/SkillsEntries.kt");
   const sheet = read("app/src/main/java/ai/duagenai/design/core/ui/QuickSkillsSheet.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/skills/ui/SkillLibraryScreen.kt");
   const ok = gone
     && entries.includes("navigator.popBack()") && !entries.includes("SkillLibraryScreen")
@@ -1138,7 +1192,7 @@ claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back"
   const entries = read("app/src/main/java/ai/duagenai/design/feature/avatar/navigation/AvatarEntries.kt");
   const create = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
   const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaWorkScreens.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/avatar/ui/AvatarEditorScreen.kt")
     && !existsSync("app/src/main/java/ai/duagenai/design/core/ui/AgentLookSheet.kt");
   const ok = gone
@@ -1161,7 +1215,7 @@ claim("6.19", "a channel's schedules are made on the Schedule screen with its co
   const vm = read("app/src/main/java/ai/duagenai/design/feature/agents/ui/AgentsViewModel.kt");
   const sheet = read("app/src/main/java/ai/duagenai/design/core/ui/ChannelInfoSheet.kt");
   const worker = read("app/src/main/java/ai/duagenai/design/core/notifications/NotificationSyncWorker.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = vm.includes("fun openScheduleForChannel(")
     && vm.includes('repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)')
     && sheet.includes("onManageSchedules")
@@ -1177,7 +1231,7 @@ claim("6.19", "a channel's schedules are made on the Schedule screen with its co
 claim("6.19", "the Workspace Pulse and the prompt chips are deleted", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
   const tasks = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = !existsSync(join(ROOT, "app/src/main/java/ai/duagenai/design/feature/home/ui/HomePulse.kt"))
     && !home.includes("HomeWorkspacePulse(") && !home.includes("HomeSmartPrompts(") && !tasks.includes("fun pulseTasks(")
     && agents.includes("has no Workspace Pulse and no prompt chips; their unused code is deleted");
@@ -1192,7 +1246,7 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const bar = read("app/src/main/java/ai/duagenai/design/core/ui/DuaTopBar.kt");
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = tasks.includes("private fun TasksTopBar(") && !tasks.includes("DuaMenuCircle(") && tasks.includes("tasks_back_button")
     && home.includes("internal fun EverythingHubScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt").includes("entry<DuaNavKey.Hub>")
@@ -1209,7 +1263,7 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
 claim("6.19", "All tasks has Active / Done, Today and search, and no status chips or sort menu", () => {
   const filters = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskFilters.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = ["enum class TasksView { Active, Done }", "internal fun TasksFilterHeader(", "internal fun filterTasks("].every((f) => filters.includes(f))
     && screen.includes("filterTasks(scoped, query, view)") && !filters.includes("TaskFilterChipsBar") && !filters.includes("DropdownMenu(")
     && agents.includes("has Active / Done (`TasksView`), the Today chip and the search toggle");
@@ -1222,7 +1276,7 @@ claim("6.19", "All tasks has Active / Done, Today and search, and no status chip
 
 claim("6.19", "Tasks rows and groups follow Dua-Duet", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = ["internal fun buildTaskSections(", "private fun TaskGroupHeader(", "internal fun TaskRunCircle("].every((f) => screen.includes(f))
     && agents.includes("The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`");
   return {
@@ -1234,7 +1288,7 @@ claim("6.19", "Tasks rows and groups follow Dua-Duet", () => {
 
 claim("1", "Global search has the Dua-Duet sheet header and scope pills", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("private fun SearchSheetHeader(") && screen.includes("private fun SearchScopePills(")
     && screen.includes("SearchSheetHeader(matches =") && !screen.includes("SecondaryScrollableTabRow")
     && !screen.includes("DuaIconButton(onClick = onBack")
@@ -1248,7 +1302,7 @@ claim("1", "Global search has the Dua-Duet sheet header and scope pills", () => 
 
 claim("1", "Global search results are Dua-Duet section headers and rows", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("private fun SearchSectionHeader(") && screen.includes("private fun SearchRowShell(")
     && screen.includes("private fun SearchEmpty(") && !screen.includes("DuaCard(") && !screen.includes("ArtifactTiles(")
     && agents.includes("`SearchSectionHeader` (\"QUICK ACTIONS (3)\"");
@@ -1262,7 +1316,7 @@ claim("1", "Global search results are Dua-Duet section headers and rows", () => 
 claim("1", "Global search covers tasks and memories", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
   const entries = read("app/src/main/java/ai/duagenai/design/feature/search/navigation/SearchEntries.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("enum class SearchKind { Chat, Agent, Space, Task, Memory }")
     && screen.includes("SearchScope.Tasks") && screen.includes("SearchScope.Memory")
     && entries.includes("TaskAttention.tasks") && entries.includes("memoryState.memories")
@@ -1277,7 +1331,7 @@ claim("1", "Global search covers tasks and memories", () => {
 
 claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/computers/ui/ComputersScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("computers_close_button") && screen.includes("private fun ComputerCard(")
     && screen.includes("computers_refresh_button") && screen.includes("R.string.computers_missing")
     && !screen.includes("DuaCard(")
@@ -1292,7 +1346,7 @@ claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
 claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("ModalBottomSheet(")
     && screen.includes("TaskDetailSheet(") && screen.includes("onOpen = { openTaskId = task.id }")
     && agents.includes("A tap on a row opens `TaskDetailSheet`");
@@ -1305,7 +1359,7 @@ claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
 
 claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const settings = screen.slice(screen.indexOf("fun SettingsScreen("), screen.indexOf("fun AppearanceScreen("));
   const ok = screen.includes("private fun SettingsHeaderCircle(") && screen.includes("internal fun SettingsDuetCard(")
     && settings.includes("settings_header_search_button") && settings.includes("settings_account_card")
@@ -1322,7 +1376,7 @@ claim("1", "A task tapped in Global search opens its detail sheet", () => {
   const data = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const tasksEntries = read("app/src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = data.includes("object TaskOpenRequest") && screen.includes("LaunchedEffect(openTaskRequest, load)")
     && tasksEntries.includes("onOpenTaskRequestHandled = TaskOpenRequest::consume")
     && agents.includes("with its detail sheet open (`TaskOpenRequest`");
@@ -1335,7 +1389,7 @@ claim("1", "A task tapped in Global search opens its detail sheet", () => {
 
 claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () => {
   const sections = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsSections.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const dir = sections.slice(sections.indexOf("internal fun SettingsDirectory("), sections.indexOf("internal fun RuntimesScreen("));
   const ok = dir.includes("DuaSearchField(") && dir.includes("SettingsDuetCard(") && !dir.includes("DuaTextField(")
     && !dir.includes("TeamilyShapes.sheet") && !dir.includes("\"Aap is device se sign out")
@@ -1349,7 +1403,7 @@ claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () 
 
 claim("1", "A memory page has the Dua-Duet detail header and updated strip", () => {
   const page = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryPageScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
     && !page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
     && page.includes("if (readOnly) MemoryReadOnlyBody(memory)") && page.includes("internal fun memoryPageSections(")
@@ -1364,7 +1418,7 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
 
 claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/nextactions/ui/NextActionsScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = screen.includes("Icons.Outlined.RadioButtonUnchecked") && screen.includes("next_actions_caught_up")
     && !screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
     && agents.includes("Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen`");
@@ -1377,7 +1431,7 @@ claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
 
 claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
   const catalog = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const start = catalog.indexOf("private fun TeamTemplateCard(");
   const card = start >= 0 ? catalog.slice(start, catalog.indexOf("private fun TeamAgentStack(")) : "";
   const ok = card.includes("team_roster_toggle_") && card.includes("R.string.team_use_template") && card.includes("MaterialTheme.shapes.extraLarge")
@@ -1394,7 +1448,7 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
 
 claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard", () => {
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const user = chat.slice(chat.indexOf("private fun UserBubble("), chat.indexOf("private fun VoiceNoteRecorderBar("));
   const agent = chat.slice(chat.indexOf("private fun AgentBubble("), chat.indexOf("private fun MessageFeedbackBar("));
   const ok = chat.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
@@ -1417,7 +1471,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
 
 claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () => {
   const memory = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = memory.includes("internal fun MemoryCreateSheetContent(")
     && /MemoryCreateSheetContent\(\s*onCancel/.test(memory)
     && !memory.includes("title = { Text(stringResource(R.string.memory_create_title)) }");
@@ -1431,7 +1485,7 @@ claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () 
 
 claim("1", "Sign-in screen follows the Dua app design", () => {
   const login = read("app/src/main/java/ai/duagenai/design/feature/login/ui/LoginScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = login.includes("\"login_google_button\"") && login.includes("\"login_advanced_toggle\"") && login.includes("\"login_email_button\"")
     && !login.includes("login_email_row")
     && agents.includes("`feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026)");
@@ -1444,7 +1498,7 @@ claim("1", "Sign-in screen follows the Dua app design", () => {
 
 claim("1", "Canvases filter sheet uses Duet pills", () => {
   const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const sheet = artifacts.slice(artifacts.indexOf("internal fun FilterSheetContent("), artifacts.indexOf("private fun ArtifactFilterPill("));
   const ok = sheet.includes("ArtifactFilterPill(") && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
     && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look");
@@ -1457,7 +1511,7 @@ claim("1", "Canvases filter sheet uses Duet pills", () => {
 
 claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
   const info = read("app/src/main/java/ai/duagenai/design/core/ui/ChannelInfoSheet.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = info.includes("private fun ChannelInfoSectionTitle(") && info.includes("private fun ChannelInfoCard(")
     && info.includes("\"channel_info_hero\"") && !info.includes("InfoTileShape")
     && agents.includes("Channel info takes the Dua-Duet `ChannelHubScreen` hero");
@@ -1470,7 +1524,7 @@ claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
 
 claim("1", "Tasks quick-add opens the Duet CreateTaskBottomSheet look", () => {
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = tasks.includes("internal fun NewTaskSheetContent(") && tasks.includes("internal fun newTaskPrompt(")
     && tasks.includes("\"tasks_new_sheet_button\"")
     && agents.includes("opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent`");
@@ -1494,7 +1548,7 @@ claim("6.19", "the hidden demo screens are deleted and only two parts stay hidde
     && !/fun DuaAgent(Mail|Api|LiveSites|ConnectApp|NewGroup)Screen\(/.test(agent)
     && !/fun (ConnectorsScreen|AddConnectorScreen|ChannelsScreen|LanguageScreen)\(/.test(sections)
     && !settings.includes("fun StorageScreen(")
-    && read("AGENTS.md").includes("the hidden demo screens are deleted (agent Mail, Agent API, Live Sites, Connect App and New Group;");
+    && readRules().includes("the hidden demo screens are deleted (agent Mail, Agent API, Live Sites, Connect App and New Group;");
   return {
     ok,
     expected: "no demo screens or their nav keys; only mentionPickerEverywhere and agentKindBadge default to false",
@@ -1510,7 +1564,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
   const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
-  const agents = read("AGENTS.md");
+  const agents = readRules();
   const ok = features.includes("var websiteTile: Boolean = true")
     && body.includes("mentionPickerEverywhere = shown")
     && !body.includes("websiteTile")
@@ -1588,7 +1642,7 @@ if (VERBOSE) {
 
 if (failed > 0) {
   console.log("");
-  console.log("Fix AGENTS.md, or fix the code, or update this script if the claim itself changed.");
+  console.log("Fix the claim (AGENTS.md or one of the docs/ files), or fix the code, or update this script if the claim itself changed.");
   console.log("Never delete a check to make it pass: that is the drift this script exists to stop.");
   process.exit(1);
 }
