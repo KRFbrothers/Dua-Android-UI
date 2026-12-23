@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +70,8 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.rememberUrlOpener
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,9 +92,12 @@ internal fun ArtifactRevisionSheet(
     onOpenSourceChat: (() -> Unit)? = null,
     /** Asks for the delete confirmation; null hides Delete. */
     onDelete: (() -> Unit)? = null,
+    /** Opens explicit user-gesture https:// links tapped inside the HTML preview. */
+    urlOpener: UrlOpener = rememberUrlOpener(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
+    val currentUrlOpener by rememberUpdatedState(urlOpener)
     var versions by remember { mutableStateOf<List<ArtifactVersionItem>>(emptyList()) }
     // Which version's content the viewer shows; null shows the newest.
     var shownVersionId by remember { mutableStateOf<String?>(null) }
@@ -369,7 +375,12 @@ internal fun ArtifactRevisionSheet(
                             ) {
                                 AndroidView(
                                     factory = { context ->
-                                        WebView(context).apply { lockDownArtifactWebView(settings) }
+                                        WebView(context).apply {
+                                            lockDownArtifactWebView(settings)
+                                            webViewClient = createArtifactWebViewClient { url ->
+                                                currentUrlOpener.open(url)
+                                            }
+                                        }
                                     },
                                     update = { webView ->
                                         webView.settings.useWideViewPort = desktop
