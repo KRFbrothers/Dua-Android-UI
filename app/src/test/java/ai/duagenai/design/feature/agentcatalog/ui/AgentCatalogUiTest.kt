@@ -285,8 +285,10 @@ class AgentCatalogUiTest {
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_card_budget-coach")
         compose.onNodeWithContentDescription("Add Budget Coach to My agents").performClick()
-        waitForTag("ready_made_add_error")
-        compose.onNodeWithText("Could not add it now.").assertExists()
+        // The card merges its texts into one node, so look for the words the owner reads, not a tag.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("Could not add it now.")).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithContentDescription("Add Budget Coach to My agents").assertExists()
     }
 }

@@ -254,7 +254,6 @@ private fun AddErrorText(message: String) {
         text = message,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.testTag("ready_made_add_error"),
     )
 }
 
