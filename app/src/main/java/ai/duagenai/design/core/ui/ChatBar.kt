@@ -14,7 +14,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -91,14 +90,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * The chat composer ("Dua app design (Dua Warm)"): one frosted capsule holding `+` ·
@@ -183,12 +180,7 @@ fun ChatBar(
         keyboardController?.hide()
     }
 
-    val bodyStyle = DuaGenAITextStyles.bubble.copy(
-        fontFamily = TeamilySansFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-    )
+    val bodyStyle = DuaGenAITextStyles.chatRowTitle
 
     val fieldContent: @Composable (Modifier) -> Unit = { fieldModifier ->
             BasicTextField(
