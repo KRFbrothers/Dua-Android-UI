@@ -4,7 +4,14 @@ import androidx.compose.ui.graphics.Color
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -184,5 +191,58 @@ fun DuaSheet(
         containerColor = containerColor,
         dragHandle = dragHandle,
         content = content,
+    )
+}
+
+/**
+ * Shared dynamic status or error message with required [LiveRegionMode] semantics
+ * (WCAG 2.2 SC 4.1.3). Defaults to [LiveRegionMode.Polite] for routine status updates;
+ * callers pass [LiveRegionMode.Assertive] for blocking errors so TalkBack announces
+ * them immediately without moving accessibility focus.
+ */
+@Composable
+fun DuaStatusMessage(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textAlign: TextAlign? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    liveRegionMode: LiveRegionMode = LiveRegionMode.Polite,
+) {
+    Text(
+        text = text,
+        style = style,
+        color = color,
+        textAlign = textAlign,
+        maxLines = maxLines,
+        overflow = overflow,
+        modifier = modifier.semantics { liveRegion = liveRegionMode },
+    )
+}
+
+/**
+ * Shared loading spinner wrapping [CircularProgressIndicator] with a required
+ * localized [contentDescription] (WCAG 2.2 SC 1.1.1) and [LiveRegionMode.Polite]
+ * semantics (WCAG 2.2 SC 4.1.3) so TalkBack announces active loading without
+ * interrupting ongoing speech or moving focus.
+ */
+@Composable
+fun DuaLoadingIndicator(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    color: Color = ProgressIndicatorDefaults.circularColor,
+    strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+    trackColor: Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
+) {
+    CircularProgressIndicator(
+        modifier = modifier.semantics {
+            this.contentDescription = contentDescription
+            liveRegion = LiveRegionMode.Polite
+        },
+        color = color,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
     )
 }

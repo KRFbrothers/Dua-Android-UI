@@ -30,7 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -394,7 +396,7 @@ internal fun SilhouetteAvatar(
 
         if (showEyes) {
             val reduceMotion = rememberReduceMotion()
-            val blink = if (!reduceMotion) {
+            val blinkState: State<Float> = if (!reduceMotion) {
                 rememberInfiniteTransition(label = "agentBlink").animateFloat(
                     initialValue = 1f,
                     targetValue = 1f,
@@ -407,13 +409,13 @@ internal fun SilhouetteAvatar(
                         },
                     ),
                     label = "agentBlinkScale",
-                ).value
+                )
             } else {
-                1f
+                remember { mutableFloatStateOf(1f) }
             }
             val eyeColor = if (color.luminance() > 0.45f) AvatarInk else TeamilyMarks.paper
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawEyes(eyeColor, blink)
+                drawEyes(eyeColor, blinkState.value)
             }
         }
     }

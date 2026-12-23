@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -322,7 +324,7 @@ fun VoiceLiveScreen(
                     uiState.modelSpeaking -> stringResource(R.string.voice_live_speaking)
                     else -> stringResource(R.string.voice_live_listening)
                 }
-                Text(
+                DuaStatusMessage(
                     text = statusText,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = TeamilySansFontFamily,
@@ -333,6 +335,7 @@ fun VoiceLiveScreen(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     textAlign = TextAlign.Center,
+                    liveRegionMode = LiveRegionMode.Polite,
                     modifier = Modifier.testTag("voice_live_status"),
                 )
 
@@ -371,11 +374,12 @@ fun VoiceLiveScreen(
 
                 if (cameraPermissionDenied) {
                     Spacer(Modifier.height(12.dp))
-                    Text(
+                    DuaStatusMessage(
                         text = stringResource(R.string.voice_live_camera_permission_needed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
+                        liveRegionMode = LiveRegionMode.Assertive,
                     )
                     DuaTextButton(
                         onClick = onOpenAppSettings,

@@ -188,7 +188,7 @@ internal fun HomeBottomNav(
                 .clip(CircleShape)
                 .background(if (agentsActive) palette.accentSoft else palette.bgGlass)
                 .border(
-                    if (agentsActive) BorderStroke(sizes.strokeThin, palette.accent.copy(alpha = 0.45f)) else dockEdge,
+                    if (agentsActive) BorderStroke(sizes.strokeThin, palette.accentText) else dockEdge,
                     CircleShape,
                 )
                 .clickable {

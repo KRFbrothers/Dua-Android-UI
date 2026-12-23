@@ -2,9 +2,13 @@ package ai.duagenai.design.feature
 
 import androidx.lifecycle.SavedStateHandle
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.data.AgentsDataSource
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.UiText
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
@@ -40,12 +44,15 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -349,6 +356,96 @@ class CoreTabViewModelsTest {
         advanceUntilIdle()
         val plain = repo.fetchTriggers("a1").single()
         assertEquals(null, plain.conversationId)
+    }
+
+    @Test
+    fun `loadAllTriggers fetches agent triggers in bounded parallel batches preserving agent order`() = runTest(dispatcher) {
+        val agentIds = listOf("a1", "a2", "a3", "a4", "a5", "a6", "a7", "dua-ai")
+        val delaysMs = mapOf(
+            "a1" to 120L,
+            "a2" to 80L,
+            "a3" to 100L,
+            "a4" to 100L,
+            "a5" to 100L,
+            "a6" to 100L,
+            "a7" to 100L,
+            "dua-ai" to 100L,
+        )
+        val delegate = InMemoryAgentsDataSource(
+            agentIds.map { id -> AgentItem(id = id, name = "Agent $id", isOfficial = id == "dua-ai") },
+        )
+        var inFlight = 0
+        var peakInFlight = 0
+        val source = object : AgentsDataSource by delegate {
+            override suspend fun fetchTriggers(agentId: String): List<AgentTriggerItem> {
+                inFlight += 1
+                if (inFlight > peakInFlight) peakInFlight = inFlight
+                try {
+                    delay(delaysMs.getValue(agentId))
+                    return delegate.fetchTriggers(agentId)
+                } finally {
+                    inFlight -= 1
+                }
+            }
+        }
+        val repo = AgentsRepository(dataSource = source)
+        val vm = remember { AgentsViewModel(initialAgents = repo) }
+        vm.retry()
+        advanceUntilIdle()
+        agentIds.forEach { id ->
+            repo.addTrigger(id, "schedule", "0 8 * * *", "Prompt for $id", null, true)
+        }
+
+        val startMs = currentTime
+        vm.loadAllTriggers()
+        advanceUntilIdle()
+        val elapsedMs = currentTime - startMs
+
+        assertEquals(4, peakInFlight)
+        assertEquals(220L, elapsedMs)
+        assertTrue(elapsedMs < delaysMs.values.sum())
+        assertFalse(vm.uiState.value.allTriggersLoading)
+        assertEquals(null, vm.uiState.value.allTriggersError)
+        assertEquals(agentIds, vm.uiState.value.allTriggers.orEmpty().map { it.agentId })
+    }
+
+    @Test
+    fun `loadAllTriggers cancels sibling fetches and sets error when one agent fetch fails`() = runTest(dispatcher) {
+        val agentIds = listOf("a1", "a2", "a3", "a4", "a5", "dua-ai")
+        val delegate = InMemoryAgentsDataSource(
+            agentIds.map { id -> AgentItem(id = id, name = "Agent $id", isOfficial = id == "dua-ai") },
+        )
+        val cancelledAgents = mutableListOf<String>()
+        val source = object : AgentsDataSource by delegate {
+            override suspend fun fetchTriggers(agentId: String): List<AgentTriggerItem> {
+                try {
+                    if (agentId == "a2") {
+                        delay(50L)
+                        throw ApiError(status = 500, retryable = true, userMessage = "Trigger fetch failed")
+                    }
+                    delay(500L)
+                    return delegate.fetchTriggers(agentId)
+                } catch (e: CancellationException) {
+                    cancelledAgents += agentId
+                    throw e
+                }
+            }
+        }
+        val repo = AgentsRepository(dataSource = source)
+        val vm = remember { AgentsViewModel(initialAgents = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        val startMs = currentTime
+        vm.loadAllTriggers()
+        advanceUntilIdle()
+        val elapsedMs = currentTime - startMs
+
+        assertEquals(50L, elapsedMs)
+        assertFalse(vm.uiState.value.allTriggersLoading)
+        assertEquals(null, vm.uiState.value.allTriggers)
+        assertEquals(UiText.DynamicString("Trigger fetch failed"), vm.uiState.value.allTriggersError)
+        assertTrue(cancelledAgents.containsAll(listOf("a1", "a3", "a4")))
     }
 
     // ------------------------------------------------------------------ Memory

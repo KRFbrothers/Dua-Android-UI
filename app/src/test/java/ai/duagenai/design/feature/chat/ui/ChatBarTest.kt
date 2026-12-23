@@ -1,18 +1,27 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalGlassSource
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.MemoryItem
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -21,7 +30,9 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.chrisbanes.haze.HazeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -357,6 +368,149 @@ class ChatBarTest {
         } finally {
             tempFile.delete()
         }
+    }
+
+    @Test
+    fun singleLineTyping_doesNotRecomposeChatBar_andNewlineTogglesMultiLine() {
+        val state = TextFieldState("a")
+        var chipReads = 0
+        val countingChips = object : AbstractList<String>() {
+            override val size: Int = 0
+            override fun get(index: Int): String = throw IndexOutOfBoundsException()
+            override fun isEmpty(): Boolean {
+                chipReads++
+                return true
+            }
+        }
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    contextChips = countingChips,
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val field = compose.onNode(hasSetTextAction())
+        fun currentImeAction(): ImeAction = field.fetchSemanticsNode().config[SemanticsProperties.ImeAction]
+
+        val readsAfterInitial = chipReads
+        assertTrue("ChatBar should have composed at least once", readsAfterInitial > 0)
+        assertEquals(ImeAction.Send, currentImeAction())
+
+        for (ch in listOf('b', 'c', 'd', 'e')) {
+            state.edit { append(ch) }
+            compose.waitForIdle()
+        }
+        assertEquals(
+            "Routine single-line typing must not recompose ChatBar",
+            readsAfterInitial,
+            chipReads,
+        )
+        assertEquals(ImeAction.Send, currentImeAction())
+
+        // Inserting a newline toggles isMultiLine and switches IME action to Default.
+        state.edit { append("\nline 2") }
+        compose.waitForIdle()
+        val readsAfterNewline = chipReads
+        assertTrue("Inserting a newline should recompose ChatBar for multiline layout", readsAfterNewline > readsAfterInitial)
+        assertEquals(ImeAction.Default, currentImeAction())
+
+        for (ch in listOf('!', '?')) {
+            state.edit { append(ch) }
+            compose.waitForIdle()
+        }
+        assertEquals(
+            "Typing within an already multiline draft must not recompose ChatBar",
+            readsAfterNewline,
+            chipReads,
+        )
+
+        // Deleting the newline restores single-line Send IME action.
+        state.edit { replace(0, length, "single again") }
+        compose.waitForIdle()
+        assertTrue("Removing the newline should recompose ChatBar back to single-line", chipReads > readsAfterNewline)
+        assertEquals(ImeAction.Send, currentImeAction())
+    }
+
+    @Test
+    fun chatScreenBottomBar_doesNotRecomposeOnRoutineTyping_andTogglesMentionPickerAtCap() {
+        val draft = TextFieldState("h")
+        var bottomBarReads = 0
+        val countingMemories = object : AbstractList<MemoryItem>() {
+            override val size: Int = 0
+            override fun get(index: Int): MemoryItem = throw IndexOutOfBoundsException()
+            override fun isEmpty(): Boolean {
+                bottomBarReads++
+                return true
+            }
+        }
+        val uiState = ChatUiState(
+            chatId = "dua-recomp-test",
+            chatTitle = "Dua AI",
+            isOfficialAgent = true,
+            attachedMemories = countingMemories,
+        )
+        val plainGlass = HazeState(initialBlurEnabled = false)
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CompositionLocalProvider(LocalGlassSource provides plainGlass) {
+                    ChatScreen(
+                        uiState = uiState,
+                        draftState = draft,
+                        snackbarHostState = SnackbarHostState(),
+                        mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val readsAfterInitial = bottomBarReads
+        assertTrue("bottomBar should have composed at least once", readsAfterInitial > 0)
+
+        for (text in listOf("he", "hel", "hell", "hello", "hello world")) {
+            draft.edit {
+                replace(0, length, text)
+                placeCursorAtEnd()
+            }
+            compose.waitForIdle()
+        }
+        assertEquals(
+            "Routine typing under the mention cap must not recompose ChatScreen bottomBar",
+            readsAfterInitial,
+            bottomBarReads,
+        )
+
+        draft.edit {
+            replace(0, length, "hello @")
+            placeCursorAtEnd()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("@Writer").assertExists()
+
+        // Crossing the three-mention cap hides MentionSuggestions.
+        val readsBeforeCap = bottomBarReads
+        draft.edit {
+            replace(0, length, "@writer @reviewer @planner @")
+            placeCursorAtEnd()
+        }
+        compose.waitForIdle()
+        val readsAtCap = bottomBarReads
+        assertTrue("Crossing the three-mention cap should recompose bottomBar", readsAtCap > readsBeforeCap)
+        assertEquals(0, compose.onAllNodesWithText("@Writer").fetchSemanticsNodes().size)
+
+        // Dropping back below the cap shows MentionSuggestions again.
+        draft.edit {
+            replace(0, length, "@writer @reviewer @")
+            placeCursorAtEnd()
+        }
+        compose.waitForIdle()
+        assertTrue("Dropping below the three-mention cap should recompose bottomBar", bottomBarReads > readsAtCap)
+        compose.onNodeWithText("@Writer").assertExists()
     }
 }
 

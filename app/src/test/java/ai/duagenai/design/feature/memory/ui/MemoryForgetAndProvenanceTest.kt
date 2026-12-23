@@ -11,6 +11,10 @@ import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -22,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -231,5 +236,94 @@ class MemoryForgetAndProvenanceTest {
         } finally {
             java.util.TimeZone.setDefault(originalZone)
         }
+    }
+
+    @Test
+    fun `more button exposes menu state and card exposes custom accessibility actions`() {
+        val repo = MemoryRepository(
+            seed = listOf(
+                MemoryItem(
+                    id = "mem_a11y",
+                    title = "Prefers dark mode",
+                    text = "Prefers dark mode",
+                    summary = "Always use dark theme",
+                    timestamp = "Today",
+                    category = "Preference",
+                    scope = "global",
+                ),
+            ),
+            loadDelayMs = 0,
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
+        }
+        waitForText("Prefers dark mode")
+
+        compose.onNodeWithTag("memory_more_mem_a11y")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        compose.onNodeWithTag("memory_more_mem_a11y").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_more_mem_a11y")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        compose.onNodeWithContentDescription("Edit page Prefers dark mode").assertExists()
+
+        val cardNode = compose.onNodeWithContentDescription("Memory: Prefers dark mode").fetchSemanticsNode()
+        val actionLabels = cardNode.config[SemanticsActions.CustomActions].map { it.label }
+        assertTrue(actionLabels.containsAll(listOf("Open", "Edit page", "Make Group", "Forget", "Delete")))
+    }
+
+    @Test
+    fun `detail dialog exposes single-tap Edit page, Toggle Scope, and Forget actions`() {
+        val repo = MemoryRepository(
+            seed = listOf(
+                MemoryItem(
+                    id = "mem_detail",
+                    title = "Morning coffee",
+                    text = "Morning coffee",
+                    summary = "Black coffee at 7am",
+                    timestamp = "Today",
+                    category = "Preference",
+                    scope = "global",
+                ),
+            ),
+            loadDelayMs = 0,
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
+        }
+        waitForText("Morning coffee")
+
+        // Tap card -> detail dialog shows Toggle Scope, Forget, and Edit page.
+        compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_detail_edit_page").assertExists()
+        compose.onNodeWithTag("memory_detail_toggle_scope").assertExists()
+        compose.onNodeWithTag("memory_detail_forget").assertExists()
+
+        // Tap Forget -> opens confirmation dialog.
+        compose.onNodeWithTag("memory_detail_forget").performClick()
+        waitForText("Dua will forget")
+        compose.onNode(hasText("Cancel")).performClick()
+        compose.waitForIdle()
+
+        // Re-open detail dialog and tap Edit page -> opens MemoryPageScreen.
+        compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_detail_edit_page").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Back to Memory").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
+        }
+
+        // Re-open detail dialog and Toggle Scope from global to group.
+        compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_detail_toggle_scope").performClick()
+        compose.waitForIdle()
+        val updated = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "mem_detail" }
+        assertEquals("group", updated.scope)
     }
 }
