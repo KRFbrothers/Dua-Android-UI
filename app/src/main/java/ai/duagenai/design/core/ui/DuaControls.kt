@@ -120,7 +120,7 @@ fun DuaSearchField(
         modifier = modifier.heightIn(min = sizes.touchTarget),
         shape = TeamilyShapes.capsule,
         color = if (outlined) palette.bgGlass else palette.searchFill,
-        border = BorderStroke(sizes.strokeThin, if (outlined) (palette.borderStrong ?: palette.border) else palette.border),
+        border = BorderStroke(sizes.strokeThin, if (outlined) palette.borderStrong else palette.border),
     ) {
         Row(
             modifier = Modifier
@@ -689,7 +689,7 @@ fun DuaIconButton(
         color = fill,
         border = when {
             primary -> null
-            selected -> BorderStroke(sizes.strokeThin, palette.accent.copy(alpha = 0.45f))
+            selected -> BorderStroke(sizes.strokeThin, palette.accentText)
             muted -> BorderStroke(sizes.strokeThin, palette.border)
             else -> frostedGlassBorder(sizes.strokeThin)
         },

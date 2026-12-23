@@ -767,7 +767,7 @@ private fun ListedConversationRow(
             onLongClick = { menuOpen = true },
         ) {
             DuaBadgedAvatar(
-                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                ring = TeamilyMarks.paper,
                 miniBadge = false,
                 size = sizes.avatarList,
             ) {

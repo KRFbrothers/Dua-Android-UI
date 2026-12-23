@@ -417,6 +417,10 @@ class SupabaseRealtimeClient(
     private var lastConfigKey: String? = null
     private var activeConfig: ActiveConfig? = null
     private var reconnectAttempt: Int = 0
+    private var refCounter: Int = 0
+
+    private fun buildConfigKey(supabaseUrl: String, userToken: String, tables: List<String>): String =
+        "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
 
     fun connect(
         supabaseUrl: String,
@@ -429,7 +433,7 @@ class SupabaseRealtimeClient(
             disconnect()
             return
         }
-        val key = "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
+        val key = buildConfigKey(supabaseUrl, userToken, tables)
         val cfg = ActiveConfig(supabaseUrl, anonKey, userToken, tables, onEvent)
         val gen: Long
         val oldSocket: LiveSocket?
@@ -448,9 +452,41 @@ class SupabaseRealtimeClient(
         openConnection(gen, cfg)
     }
 
+    /**
+     * Updates the active Realtime session's JWT in place without tearing down
+     * the WebSocket. Sends a Phoenix v1 `access_token` frame on `realtime:public`
+     * when the socket is currently open, and updates `activeConfig` so any
+     * subsequent handshake or reconnect uses [newToken].
+     *
+     * Returns true when an active Realtime session existed and was updated,
+     * false when the client is stopped or has no active configuration.
+     */
+    fun updateAccessToken(newToken: String): Boolean {
+        if (newToken.isBlank()) return false
+        val activeSocket: LiveSocket?
+        val frame: String?
+        synchronized(lock) {
+            val cfg = activeConfig ?: return false
+            if (stopped) return false
+            val updated = cfg.copy(userToken = newToken)
+            activeConfig = updated
+            lastConfigKey = buildConfigKey(updated.url, updated.userToken, updated.tables)
+            if (socketAlive && socket != null) {
+                activeSocket = socket
+                frame = buildPhoenixAccessTokenMessage(newToken, ++refCounter)
+            } else {
+                activeSocket = null
+                frame = null
+            }
+        }
+        if (activeSocket != null && frame != null) {
+            activeSocket.send(frame)
+        }
+        return true
+    }
+
     private fun openConnection(gen: Long, cfg: ActiveConfig) {
         val wsUrl = buildRealtimeWebSocketUrl(cfg.url, cfg.anonKey) ?: return
-        var refCounter = 1
         val created = socketFactory.connect(
             wsUrl,
             object : LiveSocketListener {
@@ -465,8 +501,9 @@ class SupabaseRealtimeClient(
                             socketAlive = true
                             reconnectAttempt = 0
                             cancelReconnect = null
-                            socket.send(buildPhoenixJoinMessage(cfg.userToken, cfg.tables, refCounter++))
-                            startHeartbeatLocked(socket) { refCounter++ }
+                            val token = activeConfig?.userToken ?: cfg.userToken
+                            socket.send(buildPhoenixJoinMessage(token, cfg.tables, ++refCounter))
+                            startHeartbeatLocked(socket) { synchronized(lock) { ++refCounter } }
                             return
                         }
                     }
@@ -627,6 +664,17 @@ class SupabaseRealtimeClient(
             return org.json.JSONObject()
                 .put("topic", "realtime:public")
                 .put("event", "phx_join")
+                .put("payload", payload)
+                .put("ref", ref.toString())
+                .toString()
+        }
+
+        internal fun buildPhoenixAccessTokenMessage(userToken: String, ref: Int): String {
+            val payload = org.json.JSONObject()
+                .put("access_token", userToken)
+            return org.json.JSONObject()
+                .put("topic", "realtime:public")
+                .put("event", "access_token")
                 .put("payload", payload)
                 .put("ref", ref.toString())
                 .toString()
