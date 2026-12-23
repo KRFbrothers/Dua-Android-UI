@@ -1254,6 +1254,7 @@ class DuaGenAINavHostTest {
 
         val chat = currentKey() as DuaNavKey.Chat
         assertTrue("a fresh Dua chat id", chat.chatId.startsWith("dua-"))
+        assertTrue("nothing saved to wait for", chat.isNew)
         assertEquals("Plan my week", chat.initialMessage)
         assertVisibleSubstring("Plan my week")
 

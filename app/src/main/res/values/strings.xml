@@ -135,6 +135,9 @@
     <string name="agent_share_failed">Couldn\'t open share</string>
     <string name="chat_default_title">Chat</string>
     <!-- Chat Screen Empty State Starters & Typing -->
+    <string name="chat_history_loading">Loading messages…</string>
+    <string name="chat_history_load_failed">This chat could not load.</string>
+    <string name="chat_history_retry_cd">Retry loading this chat</string>
     <string name="chat_empty_title">No messages yet</string>
     <string name="chat_empty_body">Say something below to start the conversation.</string>
     <string name="chat_starter_plan_day">Plan my day</string>

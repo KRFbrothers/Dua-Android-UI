@@ -4,8 +4,12 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -51,5 +55,36 @@ class ChatEmptyCardDuetTest {
         compose.waitForIdle()
         assertEquals(1, sends)
         assertEquals("Summarize my priorities and suggest next steps.", sentText)
+    }
+
+    @Test
+    fun aSavedThreadShowsLoadingThenAnErrorWithRetryInsteadOfTheCard() {
+        var state by mutableStateOf(
+            ChatUiState(chatId = "dua-saved", chatTitle = "Trip planner", isLoadingHistory = true),
+        )
+        var retries = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = state,
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onRetryHistory = { retries++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_history_loading").assertExists()
+        compose.onNodeWithTag("chat_empty_card").assertDoesNotExist()
+
+        state = state.copy(isLoadingHistory = false, historyLoadFailed = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_history_loading").assertDoesNotExist()
+        compose.onNodeWithTag("chat_empty_card").assertDoesNotExist()
+        compose.onNodeWithText("This chat could not load.", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Retry loading this chat")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, retries)
     }
 }

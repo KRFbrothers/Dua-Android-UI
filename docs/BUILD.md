@@ -59,7 +59,7 @@ Release signing: `signingConfigs` creates a `release` config from `keystore.prop
 
 ## Tests
 
-One 6283-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 36. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
+One 6284-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 36. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
 
 ## Open items
 
