@@ -1762,6 +1762,12 @@ fun ChatScreen(
     val sheetTarget = actionMessage
     if (sheetTarget != null) {
         val targetIndex = messages.indexOf(sheetTarget)
+        // The sheet holds the reply as it was when More was tapped. While that reply is still being
+        // written it cannot be saved or made a task; once it is done, its whole text is used.
+        val isReply = sheetTarget.who == SavedMessage.AGENT && sheetTarget.text.isNotBlank() && sheetTarget.text != AGENT_REPLY
+        val current = messages.firstOrNull { it.localId == sheetTarget.localId }
+        val stillWriting = agentTyping && (current == null || current === messages.last())
+        val replyText = current?.text ?: sheetTarget.text
         MessageActionsSheet(
             msg = sheetTarget,
             isPinned = sheetTarget.pinned || (!sheetTarget.serverId.isNullOrBlank() && uiState.pinnedMessages.any { it.serverId == sheetTarget.serverId }),
@@ -1789,23 +1795,16 @@ fun ChatScreen(
                 onSaveMessagesToSpace(listOf(sheetTarget), savedToSpaceMsg, saveSpaceFailedMsg)
                 actionMessage = null
             },
-            onSaveToMemory = if (
-                sheetTarget.who == SavedMessage.AGENT && sheetTarget.text.isNotBlank() && sheetTarget.text != AGENT_REPLY
-            ) {
+            onSaveToMemory = if (isReply && !stillWriting) {
                 {
-                    val fact = chatPreviewText(sheetTarget.text)
                     actionMessage = null
-                    if (fact.isNotBlank()) onSaveMessageToMemory(fact)
+                    onSaveMessageToMemory(replyText)
                 }
             } else null,
-            onCreateTask = if (
-                uiState.isOfficialAgent && sheetTarget.who == SavedMessage.AGENT &&
-                sheetTarget.text.isNotBlank() && sheetTarget.text != AGENT_REPLY
-            ) {
+            onCreateTask = if (uiState.isOfficialAgent && isReply && !stillWriting) {
                 {
-                    val taskPrompt = chatPreviewText(sheetTarget.text)
                     actionMessage = null
-                    if (taskPrompt.isNotBlank()) onStartNewTask(taskPrompt)
+                    onStartNewTask(replyText)
                 }
             } else null,
             onForward = {

@@ -35,6 +35,7 @@ import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.ChannelRuleSink
 import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.ReplySuggestionSink
+import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.chatHistoryBefore
@@ -43,6 +44,7 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.common.isOfficialAgentThread
@@ -118,6 +120,9 @@ data class ChatStrings(
     val feedbackFailed: String = "",
     val taskCreated: String = "",
     val taskFailed: String = "",
+    /** Create task was refused before a request: another plan is being made, or the text is too long. */
+    val taskPlanBusy: String = "",
+    val taskTooLong: String = "",
     val voiceNoteBusy: String = "",
     /** Shown when a message is sent while signed out (no fake agent reply). */
     val signInRequired: String = "",
@@ -465,7 +470,7 @@ class ChatViewModel(
         _uiState.update { it.copy(savingMemoryFacts = it.savingMemoryFacts + fact) }
         viewModelScope.launch {
             val saved = try {
-                withContext(ioDispatcher) { saveMemory(fact) }
+                saveToMemory(fact)
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -483,6 +488,12 @@ class ChatViewModel(
         }
     }
 
+    /** Saves [text], then tells the shared Memory list to reload, so the new memory shows there at once. */
+    private suspend fun saveToMemory(text: String) {
+        withContext(ioDispatcher) { saveMemory(text) }
+        SpaceSaveEvents.emit(SpaceSavedEvent(SpaceSavedEvent.Target.Memory, id = ""))
+    }
+
     /** "Save to Memory" action from a reply's More sheet: saves [text] through `POST /api/memories`. */
     fun saveMessageToMemory(text: String) {
         val trimmed = text.trim()
@@ -493,7 +504,7 @@ class ChatViewModel(
         }
         viewModelScope.launch {
             val saved = try {
-                withContext(ioDispatcher) { saveMemory(trimmed) }
+                saveToMemory(trimmed)
                 true
             } catch (e: CancellationException) {
                 throw e
@@ -1299,15 +1310,24 @@ class ChatViewModel(
      */
     fun createTaskPlan(prompt: String) {
         val trimmed = prompt.trim()
-        if (trimmed.isEmpty() || sessionToken() == null || !isOfficialAgent) return
-        if (_uiState.value.planCards.any { it.phase == PlanCardPhase.Planning }) return
+        if (trimmed.isEmpty() || !isOfficialAgent) return
+        val refused = when {
+            sessionToken() == null -> strings.signInRequired
+            trimmed.length > TASK_PROMPT_MAX -> strings.taskTooLong
+            _uiState.value.planCards.any { it.phase == PlanCardPhase.Planning } -> strings.taskPlanBusy
+            else -> null
+        }
+        if (refused != null) {
+            if (refused.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(refused))
+            return
+        }
         val key = java.util.UUID.randomUUID().toString()
         _uiState.update { state ->
             state.copy(
                 planCards = state.planCards + PlanCardUi(
                     key = key,
                     taskId = null,
-                    title = trimmed,
+                    title = chatPreviewText(trimmed).ifBlank { trimmed },
                     steps = emptyList(),
                     phase = PlanCardPhase.Planning,
                 ),
@@ -1865,21 +1885,28 @@ private class SavedValues(private val handle: SavedStateHandle?) {
     }
 }
 
+/** Dua-Backend's limits: a memory's title and summary (`artifacts-memories.mjs`), a task's prompt (`tasks.mjs`). */
+private const val MEMORY_TITLE_MAX = 200
+private const val MEMORY_SUMMARY_MAX = 2000
+private const val TASK_PROMPT_MAX = 4000
+
 /**
  * The memory row a confirmed "Save to Memory?" fact becomes: the same shape as
- * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global). A
- * longer text, such as a whole reply, is kept in full on the memory's page.
+ * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global). Title
+ * and summary are plain text, and the only parts Dua reads back in a chat. A longer or formatted
+ * text, such as a whole reply, is also kept as it was written on the memory's page.
  */
 internal fun memoryItemFromFact(fact: String): MemoryItem {
     val full = fact.trim()
-    val text = full.take(200)
+    val plain = chatPreviewText(full).ifBlank { full }
+    val title = plain.take(MEMORY_TITLE_MAX)
     return MemoryItem(
         id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
-        title = text,
-        summary = text,
+        title = title,
+        summary = plain.take(MEMORY_SUMMARY_MAX),
         timestamp = "Just now",
         category = "fact",
-        body = if (full.length > text.length) full.take(MemoryPageRules.BODY_MAX) else "",
+        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else "",
     )
 }
 

@@ -189,6 +189,39 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
+    fun aReplyStillBeingWrittenOffersNeitherSaveToMemoryNorCreateTask() {
+        // The typing row shimmers without end, so the clock is stepped by hand.
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        uiState = ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages = listOf(
+                                SavedMessage(SavedMessage.AGENT, "First half", "10:00", serverId = "m-1"),
+                            ),
+                            isOfficialAgent = true,
+                            isStreaming = true,
+                        ),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(1_000)
+            assertEquals(1, compose.onAllNodesWithText("Save to Space").fetchSemanticsNodes().size)
+            assertEquals(0, compose.onAllNodesWithText("Save to Memory").fetchSemanticsNodes().size)
+            assertEquals(0, compose.onAllNodesWithText("Create task").fetchSemanticsNodes().size)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun nonOfficialReplyMoreSheetHidesCreateTaskButKeepsSaveToMemory() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {

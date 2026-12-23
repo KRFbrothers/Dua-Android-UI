@@ -103,6 +103,8 @@ fun ChatRoute(
         feedbackFailed = stringResource(R.string.chat_feedback_failed),
         taskCreated = stringResource(R.string.tasks_created),
         taskFailed = stringResource(R.string.tasks_action_failed),
+        taskPlanBusy = stringResource(R.string.chat_task_plan_busy),
+        taskTooLong = stringResource(R.string.chat_task_too_long),
         voiceNoteBusy = stringResource(R.string.voice_note_busy),
         signInRequired = stringResource(R.string.chat_sign_in_required),
         teamStepDone = stringResource(R.string.chat_team_step_done),

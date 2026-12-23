@@ -22,6 +22,7 @@ import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.SpaceSaveSink
+import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DuaFeatures
@@ -87,6 +88,8 @@ class ChatViewModelTest {
         memorySaveFailed = "save failed sentence",
         voiceNoteBusy = "voice note busy sentence",
         signInRequired = "sign in sentence",
+        taskPlanBusy = "plan busy sentence",
+        taskTooLong = "too long sentence",
         teamStepDone = "Done",
         teamStepFailed = "Failed",
         teamStepSkipped = "Skipped",
@@ -1044,6 +1047,36 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `a formatted reply keeps its lines on the page and is plain in title and summary`() {
+        val reply = "## Plan\n- **Book** flights\n- Pack\n```\nif x:\n    go()\n```"
+        val item = memoryItemFromFact(reply)
+        assertEquals(reply, item.body)
+        assertFalse(item.title.contains("\n") || item.title.contains("**"))
+        assertEquals(item.title, item.summary)
+    }
+
+    @Test
+    fun `the summary Dua reads back holds more than the title`() {
+        val reply = "word ".repeat(100) + "Hotel Lotus"
+        assertTrue(memoryItemFromFact(reply).summary.endsWith("Hotel Lotus"))
+        assertEquals(2000, memoryItemFromFact("a".repeat(5000)).summary.length)
+    }
+
+    @Test
+    fun `saving a reply to Memory reloads the Memory list, a failed save does not`() = runTest(dispatcher) {
+        val reloads = mutableListOf<SpaceSavedEvent.Target>()
+        val collector = launch { SpaceSaveEvents.events.collect { reloads += it.target } }
+        advanceUntilIdle()
+        viewModel(saveMemory = { throw IllegalStateException("down") }, sessionToken = { "tok" }).saveMessageToMemory("Book flights")
+        advanceUntilIdle()
+        assertTrue(reloads.isEmpty())
+        viewModel(saveMemory = {}, sessionToken = { "tok" }).saveMessageToMemory("Book flights")
+        advanceUntilIdle()
+        assertEquals(listOf(SpaceSavedEvent.Target.Memory), reloads)
+        collector.cancel()
+    }
+
+    @Test
     fun `Save to Memory on a reply saves it and says so`() = runTest(dispatcher) {
         val saved = mutableListOf<String>()
         val vm = viewModel(saveMemory = { saved += it }, sessionToken = { "tok" })
@@ -1849,6 +1882,39 @@ class ChatViewModelTest {
         assertEquals("task-1", card.taskId)
         assertEquals(listOf("Research", "Check", "Write"), card.steps)
         assertEquals("pack for the trip", tasks.saved?.prompt)
+    }
+
+    @Test
+    fun `a task that cannot be planned says why and sends nothing`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = planViewModel(tasks)
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+
+        vm.createTaskPlan("a".repeat(4001))
+        advanceUntilIdle()
+        assertEquals(ChatUiEvent.ShowSnackbar("too long sentence"), events.last())
+        assertTrue(vm.uiState.value.planCards.isEmpty() && tasks.calls.isEmpty())
+
+        vm.createTaskPlan("pack")
+        vm.createTaskPlan("book")
+        advanceUntilIdle()
+        assertTrue(ChatUiEvent.ShowSnackbar("plan busy sentence") in events)
+        assertEquals(listOf("create"), tasks.calls)
+        collector.cancel()
+    }
+
+    @Test
+    fun `creating a task while signed out asks to sign in`() = runTest(dispatcher) {
+        val tasks = FakeTasks()
+        val vm = viewModel(chatId = AGENT_CHAT_ID, tasks = tasks)
+        val events = mutableListOf<ChatUiEvent>()
+        val collector = launch { vm.events.collect { events += it } }
+        vm.createTaskPlan("pack")
+        advanceUntilIdle()
+        assertEquals(ChatUiEvent.ShowSnackbar("sign in sentence"), events.last())
+        assertTrue(tasks.calls.isEmpty())
+        collector.cancel()
     }
 
     @Test
