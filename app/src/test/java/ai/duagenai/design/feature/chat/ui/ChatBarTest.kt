@@ -9,10 +9,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -26,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import kotlin.math.sqrt
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.model.Message
 
@@ -307,6 +310,33 @@ class ChatBarTest {
         compose.onNodeWithContentDescription("Send message").performClick()
         compose.waitForIdle()
         assertEquals("sent", 0, chips())
+    }
+
+    @Test
+    fun theStreamingLineStaysInsideTheCapsule() = assertStreamingLineInside(draft = "", dark = false)
+
+    /** A taller capsule has rounder ends, so the line needs more room there. */
+    @Test
+    fun theStreamingLineStaysInsideATallCapsuleInDark() =
+        assertStreamingLineInside(draft = List(9) { "line" }.joinToString("\n"), dark = true)
+
+    private fun assertStreamingLineInside(draft: String, dark: Boolean) {
+        // The line never stops moving, so the clock is stepped by hand.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            DuaGenAITheme(darkTheme = dark) { ChatBar(state = rememberTextFieldState(draft), sending = true) }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val capsule = bounds("chat_bar_capsule")
+        val line = bounds("chat_bar_streaming_line")
+        // How far the round end reaches in from the capsule's side, at the height of the line's top.
+        val radius = minOf(capsule.right - capsule.left, capsule.bottom - capsule.top).value / 2
+        val above = radius - (line.top - capsule.top).value
+        val curve = radius - sqrt(radius * radius - above * above)
+        assertTrue(line.top > capsule.top)
+        assertTrue("left ${line.left - capsule.left}, curve $curve", (line.left - capsule.left).value > curve)
+        assertTrue("right ${capsule.right - line.right}, curve $curve", (capsule.right - line.right).value > curve)
     }
 
     @Test
