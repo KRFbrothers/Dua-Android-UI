@@ -84,7 +84,7 @@ Keystores, `keystore.properties`, `signing.properties`, `google-services.json`, 
 - Branch from `main` as `feat/<topic>`, `fix/<topic>`, `chore/<topic>` or `docs/<topic>`. One topic per PR, opened as a draft.
 - Commit titles are plain sentences in the imperative: "Show Quick Skills failures instead of hiding them".
 - The PR body has the 3 to 6 line Hinglish summary of 6.5.
-- `main` has no branch protection, so nothing stops a direct push but this rule. A merge to `main` publishes an APK release.
+- `main` is protected on GitHub since 23 Dec 2026, for the owner too: changes come only through a PR, and `AGENTS.md claims` must pass. GitHub does not require `PR checks`, so read that result yourself before a merge. Never change the protection without an explicit owner yes. A merge to `main` publishes an APK release.
 
 ## 6. Rules
 
