@@ -88,7 +88,7 @@ fun ArtifactsRoute(
                 is ArtifactsUiEvent.Deleted -> {
                     val result = snackbarHostState.showSnackbar(
                         message = event.message,
-                        actionLabel = event.undoLabel,
+                        actionLabel = event.undoLabel.asString(context),
                         duration = SnackbarDuration.Short,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete()

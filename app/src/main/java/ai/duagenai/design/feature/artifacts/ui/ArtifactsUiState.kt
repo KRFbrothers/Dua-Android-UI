@@ -1,9 +1,11 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
 /**
@@ -43,7 +45,10 @@ data class ArtifactsUiState(
 }
 
 sealed interface ArtifactsUiEvent {
-    data class Deleted(val message: String, val undoLabel: String = "Undo") : ArtifactsUiEvent
+    data class Deleted(
+        val message: String,
+        val undoLabel: UiText = UiText.StringResource(R.string.action_undo),
+    ) : ArtifactsUiEvent
     data class ShowSnackbar(val message: String, val longDuration: Boolean = false) : ArtifactsUiEvent
 }
 

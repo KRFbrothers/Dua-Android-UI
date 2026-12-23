@@ -87,11 +87,12 @@ internal fun FilterSheetContent(
                 verticalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 ArtifactFilter.entries.forEach { entry ->
+                    val label = stringResource(entry.labelRes)
                     // A distinct description per pill: the rows also carry their type as
                     // text ("Image"), so a bare text match would be ambiguous.
                     ArtifactFilterPill(
-                        label = entry.label,
-                        contentDescription = stringResource(R.string.artifacts_filter_chip_cd, entry.label),
+                        label = label,
+                        contentDescription = stringResource(R.string.artifacts_filter_chip_cd, label),
                         selected = entry == filter,
                         role = Role.Checkbox,
                         onClick = { onFilterChange(entry) },

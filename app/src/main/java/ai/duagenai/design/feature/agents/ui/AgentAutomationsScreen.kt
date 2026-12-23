@@ -74,6 +74,7 @@ import java.util.TimeZone
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
+import ai.duagenai.design.core.ui.UiText
 
 /** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
 data class AgentAutomationsUi(
@@ -82,7 +83,7 @@ data class AgentAutomationsUi(
     val loading: Boolean = false,
     val busy: Boolean = false,
     val notice: AutomationsNotice? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     /** A starter template's prompt: the pane opens on the new-schedule form with it. */
     val draftPrompt: String? = null,
 )
@@ -121,7 +122,7 @@ fun AgentAutomationsScreen(
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                val message = state.error ?: state.notice?.let { stringResource(it.messageRes()) }
+                val message = state.error?.asString() ?: state.notice?.let { stringResource(it.messageRes()) }
                 if (message != null) {
                     Text(
                         text = message,
@@ -197,10 +198,10 @@ data class MyAutomationsUi(
     val triggers: List<AgentTriggerItem>? = null,
     val loading: Boolean = false,
     val busy: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val workflowRuns: List<WorkflowExecutionItem>? = null,
     val workflowRunsLoading: Boolean = false,
-    val workflowRunsError: String? = null,
+    val workflowRunsError: UiText? = null,
     val workflowRunBusy: Boolean = false,
 )
 
@@ -267,7 +268,7 @@ internal fun AutomationsTabContent(
                 when {
                     state.error != null -> item(key = "error") {
                         ListErrorState(
-                            message = state.error,
+                            message = state.error.asString(),
                             onRetry = onLoad,
                             retryable = true,
                             onSignIn = {},
@@ -321,7 +322,7 @@ internal fun AutomationsTabContent(
                 when {
                     state.workflowRunsError != null -> item(key = "wf_error") {
                         ListErrorState(
-                            message = state.workflowRunsError,
+                            message = state.workflowRunsError.asString(),
                             onRetry = onLoadWorkflowRuns,
                             retryable = true,
                             onSignIn = {},
@@ -451,7 +452,7 @@ private fun MyAutomationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val nextRun = if (trigger.enabled) nextRunSummary(trigger.cronExpr) else null
+                val nextRun = if (trigger.enabled) nextRunSummary(trigger.cronExpr)?.asString() else null
                 if (nextRun != null) {
                     Text(
                         text = stringResource(R.string.automations_next_run, nextRun),
@@ -614,17 +615,18 @@ private fun WorkflowRunRow(
 }
 
 /** Computes a compact next-run label from a 5-field cron expression (`min hour dom mon dow`). */
-internal fun nextRunSummary(cronExpr: String?): String? {
+internal fun nextRunSummary(cronExpr: String?): UiText? {
     val parts = cronExpr?.trim()?.split(Regex("\\s+")) ?: return null
     if (parts.size != 5) return null
     if (parts[2] != "*" || parts[3] != "*" || parts[4] != "*") return null
     val min = parts[0].toIntOrNull()
     val hour = parts[1].toIntOrNull()
     return when {
-        parts[0] == "0" && parts[1] == "*" -> "Next hour (:00)"
-        parts[0].startsWith("*/") && parts[1] == "*" -> "Every ${parts[0].drop(2)}m"
+        parts[0] == "0" && parts[1] == "*" -> UiText.StringResource(R.string.automations_next_run_hourly)
+        parts[0].startsWith("*/") && parts[1] == "*" ->
+            UiText.StringResource(R.string.automations_next_run_interval, parts[0].drop(2))
         min != null && hour != null && hour in 0..23 && min in 0..59 ->
-            String.format(java.util.Locale.US, "%02d:%02d IST", hour, min)
+            UiText.StringResource(R.string.automations_next_run_daily, hour, min)
         else -> null
     }
 }

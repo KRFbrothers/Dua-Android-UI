@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
@@ -15,6 +16,8 @@ import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
+import ai.duagenai.design.core.ui.UiText
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -165,7 +168,7 @@ class AgentsViewModel(
                     it.copy(
                         readyMade = it.readyMade.copy(
                             items = null,
-                            error = triggerErrorText(e, "Could not load ready-made agents."),
+                            error = triggerErrorText(e, R.string.agents_ready_made_load_failed),
                             retryable = (e as? ApiError)?.retryable ?: true,
                         ),
                     )
@@ -185,7 +188,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ReadyMadeDetail(item, error = triggerErrorText(e, "Could not load the agent's details."))
+                ReadyMadeDetail(item, error = triggerErrorText(e, R.string.agents_ready_made_detail_load_failed))
             }
             _uiState.update {
                 // The sheet may show the agent as added by now, so keep its item.
@@ -300,7 +303,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, "Could not load schedules."))
+                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, R.string.automations_schedules_load_failed))
                 }
             }
         }
@@ -392,7 +395,7 @@ class AgentsViewModel(
             } catch (e: Exception) {
                 schedulePendingIds = null
                 _uiState.update {
-                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Could not load schedules."))
+                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, R.string.automations_schedules_load_failed))
                 }
             }
         }
@@ -413,7 +416,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, "Could not load workflow runs."))
+                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_runs_load_failed))
                 }
             }
         }
@@ -446,7 +449,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, "Could not update the workflow run."))
+                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_run_update_failed))
                 }
             }
         }
@@ -472,7 +475,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, "Could not save the schedule.")) }
+                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed)) }
             }
         }
     }
@@ -486,7 +489,7 @@ class AgentsViewModel(
             ?: _uiState.value.automationsAgentId
             ?: _uiState.value.scheduleAgentId
             ?: OFFICIAL_AGENT_ID
-        triggerOp(agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, id, list ->
+        triggerOp(agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, id, list ->
             if (existing == null) {
                 list + repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)
             } else {
@@ -501,7 +504,7 @@ class AgentsViewModel(
 
     /** Turns [trigger] on or off. */
     fun toggleTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, agentId, list ->
             list.map {
                 if (it.id == trigger.id) {
                     repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, !trigger.enabled)
@@ -511,7 +514,7 @@ class AgentsViewModel(
 
     /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
     fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, agentId, list ->
             list.map {
                 if (it.id == trigger.id) {
                     repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, enabled)
@@ -521,19 +524,20 @@ class AgentsViewModel(
 
     /** Runs [trigger] now and shows its new last-run time. */
     fun runTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Ran, "Could not start the run.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Ran, R.string.automations_schedule_run_failed) { repo, agentId, list ->
             val ran = repo.runTrigger(agentId, trigger.id)
             list.map { if (it.id == trigger.id) ran else it }
         }
 
     fun deleteTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Deleted, "Could not delete the schedule.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Deleted, R.string.automations_schedule_delete_failed) { repo, agentId, list ->
             repo.deleteTrigger(agentId, trigger.id)
             list.filter { it.id != trigger.id }
         }
 
-    private fun triggerErrorText(e: Exception, fallback: String): String =
-        (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: fallback
+    private fun triggerErrorText(e: Exception, @StringRes fallbackRes: Int): UiText =
+        (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() }?.let(UiText::DynamicString)
+            ?: UiText.StringResource(fallbackRes)
 
     /**
      * One schedule change: busy while it runs, then the new list and a notice, or the error text.
@@ -543,7 +547,7 @@ class AgentsViewModel(
     private fun triggerOp(
         agentId: String,
         notice: AutomationsNotice,
-        fallback: String,
+        @StringRes fallbackRes: Int,
         op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>,
     ) {
         val repo = boundAgents ?: return
@@ -574,7 +578,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(triggerBusy = false, automationsError = triggerErrorText(e, fallback)) }
+                _uiState.update { it.copy(triggerBusy = false, automationsError = triggerErrorText(e, fallbackRes)) }
             }
         }
     }

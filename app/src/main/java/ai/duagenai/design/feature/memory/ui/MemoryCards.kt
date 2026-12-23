@@ -598,7 +598,8 @@ private fun memoryUpdatedLabel(memory: MemoryItem): String {
 /** The time alone, as a short relative label. */
 @Composable
 internal fun memoryRelativeTime(memory: MemoryItem): String {
-    val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 } ?: return memory.timestamp
+    val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
+        ?: return memory.timestamp.ifBlank { stringResource(R.string.memory_timestamp_just_now) }
     return android.text.format.DateUtils.getRelativeTimeSpanString(
         at,
         System.currentTimeMillis(),

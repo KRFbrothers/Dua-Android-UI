@@ -15,6 +15,7 @@ import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.model.MemoryVersion
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.filled.AccountTree
@@ -195,13 +196,13 @@ import ai.duagenai.design.feature.agentprofile.ui.matches
  * only the three populated categories every chip matched something and that
  * state could never be seen.
  */
-enum class MemoryCategory(val label: String) {
-    All("All"),
-    Project("Project"),
-    Preference("Preference"),
-    Finance("Finance"),
-    Task("Task"),
-    Note("Note");
+enum class MemoryCategory(val label: String, @StringRes val labelRes: Int) {
+    All("All", R.string.memory_category_all),
+    Project("Project", R.string.memory_category_project),
+    Preference("Preference", R.string.memory_category_preference),
+    Finance("Finance", R.string.memory_category_finance),
+    Task("Task", R.string.memory_category_task),
+    Note("Note", R.string.memory_category_note);
 
     /** True when [item] passes this filter. */
     fun matches(item: MemoryItem): Boolean = this == All || item.category == label
@@ -234,14 +235,15 @@ fun interface MemorySharer {
 @Composable
 fun rememberMemorySharer(sharer: MemorySharer? = null): MemorySharer {
     val context = LocalContext.current
-    return remember(sharer, context) {
+    val chooserTitle = stringResource(R.string.memory_share_cd)
+    return remember(sharer, context, chooserTitle) {
         sharer ?: MemorySharer { text, url ->
             val body = if (url.isNullOrBlank()) text else "$text\n\n$url"
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, body)
             }
-            context.startActivity(Intent.createChooser(send, "Share memory"))
+            context.startActivity(Intent.createChooser(send, chooserTitle))
         }
     }
 }

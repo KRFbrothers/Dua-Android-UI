@@ -186,7 +186,8 @@ internal fun MemoryFilterSheet(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
             MemoryCategory.entries.forEach { entry ->
-                val filterCd = stringResource(R.string.memory_filter_cd, entry.label)
+                val label = stringResource(entry.labelRes)
+                val filterCd = stringResource(R.string.memory_filter_cd, label)
                 DuaChip(
                     selected = entry == uiState.category,
                     onClick = { onCategoryChange(entry) },
@@ -194,7 +195,7 @@ internal fun MemoryFilterSheet(
                     // their category as text ("Project").
                     modifier = Modifier
                         .semantics { contentDescription = filterCd },
-                    label = entry.label,
+                    label = label,
                 )
             }
         }

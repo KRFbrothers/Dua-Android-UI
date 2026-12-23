@@ -392,10 +392,11 @@ class MemoryViewModel(
             id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
             title = cleanTitle,
             summary = body.trim().lineSequence().firstOrNull().orEmpty().take(120).ifBlank { cleanTitle },
-            timestamp = "Just now",
+            timestamp = "",
             category = "Note",
             body = body.trim(),
             topic = topic.trim(),
+            createdAtMs = System.currentTimeMillis(),
         )
         viewModelScope.launch {
             when (val result = repo.add(item)) {

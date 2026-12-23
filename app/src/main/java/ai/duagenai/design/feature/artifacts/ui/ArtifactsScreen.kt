@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import androidx.annotation.StringRes
 import ai.duagenai.design.core.ui.SpaceNewItemRequest
 import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.DuaSheet
@@ -132,22 +133,22 @@ import ai.duagenai.design.core.data.ArtifactsUiState
  * exactly — the same human labels [ArtifactItem.type] carries, so the chip set
  * cannot drift from the data without a compile-time-visible change here.
  */
-enum class ArtifactFilter(val label: String, val kind: String? = null) {
-    All("All"),
+enum class ArtifactFilter(val label: String, @StringRes val labelRes: Int, val kind: String? = null) {
+    All("All", R.string.artifacts_filter_all),
     /** The owner's bookmarks: server-side `saved`, or a bookmark kept on this device. */
-    Saved("Saved"),
-    Image("Image", kind = "image"),
-    Document("Document", kind = "document"),
-    Webpage("Webpage", kind = "website"),
-    Slides("Slides", kind = "slides"),
-    Video("Video"),
+    Saved("Saved", R.string.artifacts_filter_saved),
+    Image("Image", R.string.artifacts_filter_image, kind = "image"),
+    Document("Document", R.string.artifacts_filter_document, kind = "document"),
+    Webpage("Webpage", R.string.artifacts_filter_webpage, kind = "website"),
+    Slides("Slides", R.string.artifacts_filter_slides, kind = "slides"),
+    Video("Video", R.string.artifacts_filter_video),
     // Link and Code are real artifact types the app will produce but that the
     // demo set has none of yet. They are here for two reasons: the filter set
     // should cover the types the product actually makes, and they are what makes
     // the no-match panel REACHABLE — with only the four populated types every
     // chip matched something and that state could never be seen.
-    Link("Link"),
-    Code("Code", kind = "code");
+    Link("Link", R.string.artifacts_filter_link),
+    Code("Code", R.string.artifacts_filter_code, kind = "code");
 
     /**
      * True when [item] passes this filter. A type filter matches the exact

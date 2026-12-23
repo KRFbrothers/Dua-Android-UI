@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryVersion
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
@@ -7,6 +8,7 @@ import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.data.isGeneratedPage
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
 /**
@@ -140,7 +142,10 @@ fun memoryTopics(memories: List<MemoryItem>): List<MemoryTopicCount> =
  * back as [MemoryViewModel.undoDelete], so the ViewModel holds no snackbar host.
  */
 sealed interface MemoryUiEvent {
-    data class Deleted(val message: String, val undoLabel: String = "Undo") : MemoryUiEvent
+    data class Deleted(
+        val message: String,
+        val undoLabel: UiText = UiText.StringResource(R.string.action_undo),
+    ) : MemoryUiEvent
     data class ShowSnackbar(val message: String, val longDuration: Boolean = false) : MemoryUiEvent
 }
 

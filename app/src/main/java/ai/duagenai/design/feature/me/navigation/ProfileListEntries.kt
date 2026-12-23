@@ -39,7 +39,10 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
                     title = stringResource(R.string.search_scope_agents),
-                    rows = profileAgentRows(agentsState.agents),
+                    rows = profileAgentRows(
+                        agents = agentsState.agents,
+                        fallbackSubtitle = stringResource(R.string.profile_agent_fallback_subtitle),
+                    ),
                     onBack = navigator::popBack,
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
                 )

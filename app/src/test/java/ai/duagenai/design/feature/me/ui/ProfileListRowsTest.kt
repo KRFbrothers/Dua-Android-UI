@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.me.ui
 
 import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import java.util.Date
@@ -56,5 +57,18 @@ class ProfileListRowsTest {
         assertEquals("30 Nov 2025", time("2025-11-30T10:00:00+00:00"))
         assertEquals("", time(""))
         assertEquals("Yesterday", time("", stored = "Yesterday"))
+    }
+
+    @Test
+    fun profileAgentRowsUsesProvidedFallbackSubtitleWhenDescriptionIsBlank() {
+        val agents = listOf(
+            AgentItem(id = "a1", name = "Writer", description = "Drafts notes"),
+            AgentItem(id = "a2", name = "Helper", description = "   "),
+        )
+        val rows = profileAgentRows(agents, fallbackSubtitle = "Custom fallback")
+        assertEquals(listOf("Drafts notes", "Custom fallback"), rows.map { it.subtitle })
+
+        val legacyRows = profileAgentRows(listOf("LocalBot"), fallbackSubtitle = "Custom fallback")
+        assertEquals("Custom fallback", legacyRows.last().subtitle)
     }
 }
