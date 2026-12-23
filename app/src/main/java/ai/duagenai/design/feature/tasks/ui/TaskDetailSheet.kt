@@ -282,7 +282,7 @@ internal fun TaskDetailSheet(
                             DuaLoadingIndicator(
                                 contentDescription = stringResource(R.string.tasks_detail_running_cd),
                                 modifier = Modifier.size(sizes.iconChevron),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = palette.accentText,
                                 strokeWidth = sizes.strokeThin * 2,
                             )
                             DuaTextShimmer(

@@ -228,7 +228,7 @@ internal fun ArtifactRevisionSheet(
                 ) {
                     DuaLoadingIndicator(
                         contentDescription = stringResource(R.string.artifacts_revisions_loading_cd),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         modifier = Modifier.size(24.dp),
                     )
                 }

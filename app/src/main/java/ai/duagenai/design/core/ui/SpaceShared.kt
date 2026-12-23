@@ -477,7 +477,7 @@ internal fun SpacePagingFooter(
 
             paging.loadingMore -> DuaLoadingIndicator(
                 contentDescription = stringResource(R.string.space_loading_more_cd),
-                color = MaterialTheme.colorScheme.primary,
+                color = teamilyPalette().accentText,
                 modifier = Modifier.size(24.dp),
             )
 
