@@ -110,7 +110,7 @@ internal fun TasksFilterHeader(
             ),
             border = BorderStroke(
                 sizes.strokeThin,
-                if (todayOnly) palette.accent.copy(alpha = 0.45f) else (palette.borderStrong ?: palette.border),
+                if (todayOnly) palette.accentText else palette.borderStrong,
             ),
             modifier = Modifier.heightIn(min = sizes.chipHeight).testTag("tasks_today_chip"),
         )

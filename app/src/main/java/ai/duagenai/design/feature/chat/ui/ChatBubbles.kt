@@ -149,7 +149,7 @@ internal fun TypingBubble(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = teamilyPalette().accentText,
                     strokeWidth = 2.dp,
                 )
                 DuaTextShimmer(
@@ -306,7 +306,7 @@ internal fun AgentApprovalCard(
     val border = if (settled) {
         BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        BorderStroke(1.dp, teamilyPalette().accentText)
     }
 
     Row(verticalAlignment = Alignment.Top) {
@@ -602,7 +602,7 @@ internal fun AgentBubble(
                 color = palette.bgSurface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 border = if (selected || searchHighlighted) {
-                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                    BorderStroke(2.dp, palette.accentText)
                 } else {
                     BorderStroke(sizes.strokeThin, palette.border)
                 },
@@ -801,7 +801,7 @@ internal fun UserBubble(
             shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
             color = MaterialTheme.colorScheme.primaryContainer,
             border = when {
-                selected || searchHighlighted -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                selected || searchHighlighted -> BorderStroke(2.dp, teamilyPalette().accentText)
                 onRetry != null -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
                 else -> null
             },

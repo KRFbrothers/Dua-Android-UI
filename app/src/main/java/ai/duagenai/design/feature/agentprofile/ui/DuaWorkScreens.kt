@@ -108,7 +108,7 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     emptyIconBg = p.chromeFill,
-    handle = if (dark) p.navSelected else (p.borderStrong ?: TeamilyMarks.dashedLight),
+    handle = if (dark) p.navSelected else p.borderStrong,
 )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */

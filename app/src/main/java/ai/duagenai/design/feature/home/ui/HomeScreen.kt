@@ -701,7 +701,7 @@ internal fun DuaHomeCenter(
                     onClick = onOpenHub,
                     shape = CircleShape,
                     color = if (needsYou) palette.accentSoft else palette.bgSurface,
-                    border = BorderStroke(sizes.strokeThin, palette.borderStrong ?: palette.border),
+                    border = BorderStroke(sizes.strokeThin, palette.borderStrong),
                     modifier = Modifier
                         .heightIn(min = sizes.touchTarget)
                         .testTag("home_open_hub"),

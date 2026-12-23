@@ -152,7 +152,7 @@ fun NewChannelDialog(
                         OutlinedButton(
                             onClick = { pickerOpen = true },
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                            border = BorderStroke(1.dp, palette.borderStrong),
                             modifier = Modifier
                                 .padding(start = spacing.s14)
                                 .height(sizes.touchTarget)
@@ -258,7 +258,7 @@ fun NewChannelDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                        border = BorderStroke(1.dp, palette.borderStrong),
                         modifier = Modifier.height(sizes.touchTarget).testTag("new_channel_cancel_button"),
                     ) {
                         Text(
@@ -355,7 +355,7 @@ private fun PickerCell(
                 .size(PickerRingSize)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) MaterialTheme.colorScheme.primary else teamilyPalette().border,
+                    color = if (selected) teamilyPalette().accentText else teamilyPalette().border,
                     shape = shape,
                 ),
             contentAlignment = Alignment.Center,

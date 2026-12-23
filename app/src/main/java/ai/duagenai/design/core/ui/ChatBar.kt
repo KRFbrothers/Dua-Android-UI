@@ -411,7 +411,7 @@ fun ChatBar(
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(CircleShape),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = teamilyPalette().accentText,
                         trackColor = Color.Transparent,
                     )
                 }
@@ -437,7 +437,7 @@ fun ChatBar(
                             enabled = enabled,
                             shape = TeamilyShapes.md,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, teamilyPalette().borderStrong),
                             modifier = Modifier.semantics { contentDescription = removeCd },
                         ) {
                             Row(
