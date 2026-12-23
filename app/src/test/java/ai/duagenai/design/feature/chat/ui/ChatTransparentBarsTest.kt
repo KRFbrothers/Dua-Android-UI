@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,6 +25,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -137,6 +141,36 @@ class ChatTransparentBarsTest {
     @Test
     fun textIsOnlySensedBehindTheBarsInDark() = assertTextIsDimmedBehindTheBars(dark = true)
 
+    @Test
+    fun noTextShowsBehindTheStatusBar() = assertNoTextBehindTheStatusBar(dark = false)
+
+    @Test
+    fun noTextShowsBehindTheStatusBarInDark() = assertNoTextBehindTheStatusBar(dark = true)
+
+    /** The clock and battery sit on plain canvas, even with a long reply scrolled up behind them. */
+    private fun assertNoTextBehindTheStatusBar(dark: Boolean) {
+        state = state.copy(messages = listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
+        // One pixel is one dp on this test's screen.
+        val statusBar = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+            .build()
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(statusBar)) {
+                DuaGenAITheme(darkTheme = dark) {
+                    canvas = MaterialTheme.colorScheme.background
+                    ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
+                }
+            }
+        }
+        compose.waitForIdle()
+        // The pill sits below the status bar, so the override reached the chat.
+        assertTrue(tagged("chat_name_pill").top >= STATUS_BAR.dp)
+        assertEquals(0, strongestInk(200.dp, (STATUS_BAR / 2).dp, reach = (STATUS_BAR / 2).dp))
+        // The reply does run up there: it is still sensed beside the name.
+        val pill = tagged("chat_name_pill")
+        assertTrue(strongestInk(pill.right + 12.dp, (pill.top + pill.bottom) / 2, reach = 16.dp) > 0)
+    }
+
     private fun assertTextIsDimmedBehindTheBars(dark: Boolean) {
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), dark = dark)
         // At the end of the thread the reply runs behind the top bar, at the start behind the composer.
@@ -169,5 +203,7 @@ class ChatTransparentBarsTest {
     private companion object {
         /** Full ink is about 200 steps from the canvas; behind a bar's controls at most a quarter of that is left. */
         const val DIMMED = 50
+
+        const val STATUS_BAR = 40
     }
 }
