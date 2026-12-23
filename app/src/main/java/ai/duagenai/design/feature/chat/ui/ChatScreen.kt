@@ -157,6 +157,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
@@ -1049,6 +1050,7 @@ fun ChatScreen(
     // top bar and composer, each over a soft fade of the same colour.
     val palette = teamilyPalette()
     val canvas = MaterialTheme.colorScheme.background
+    val statusBarPx = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
     val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
@@ -1068,7 +1070,7 @@ fun ChatScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (searchOpen) SolidColor(canvas) else chatTopFade(canvas))
+                    .background(if (searchOpen) SolidColor(canvas) else chatTopFade(canvas, statusBarPx))
                     .testTag("chat_top_bar"),
             ) {
                 if (selectedIndices.isNotEmpty()) {
@@ -1637,6 +1639,14 @@ fun ChatScreen(
                     onTogglePinMessage(sheetTarget, pinFailedMsg)
                     actionMessage = null
                 }
+            } else null,
+            rating = sheetTarget.serverId?.let { uiState.feedbackRatings[it] },
+            feedbackBusy = !sheetTarget.serverId.isNullOrBlank() && sheetTarget.serverId in uiState.feedbackBusyIds,
+            onFeedback = if (
+                sheetTarget.who == SavedMessage.AGENT && !sheetTarget.serverId.isNullOrBlank() && sheetTarget.text != AGENT_REPLY
+            ) { rating ->
+                onRateFeedback(sheetTarget, rating)
+                actionMessage = null
             } else null,
             onSaveToSpace = {
                 onSaveMessagesToSpace(listOf(sheetTarget), savedToSpaceMsg, saveSpaceFailedMsg)
@@ -2439,10 +2449,11 @@ private fun AgentBubble(
                     rating = feedbackRating,
                     busy = feedbackBusy,
                     pinned = msg.pinned,
-                    onFeedback = if (msg.text != AGENT_REPLY) onFeedback else null,
+                    // An older reply keeps only More; its menu has the rest.
+                    onFeedback = if (isLatest && msg.text != AGENT_REPLY) onFeedback else null,
                     onRegenerate = onRegenerate,
                     onMoreClick = onMoreClick,
-                    onCopy = onCopy,
+                    onCopy = if (isLatest) onCopy else null,
                 )
             }
             // The offline canned reply is not a real answer: say so.
@@ -2455,10 +2466,11 @@ private fun AgentBubble(
 }
 
 /**
- * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but icon circles only so all
- * five stay on one line: Copy (a tick once copied), Helpful, Not helpful, Regenerate on the
- * latest reply, and More (the pin when the reply is pinned, as in [UserBubble]). Duet's
- * Create task and Save to Memory pills are not ported here; Save to Space stays in More.
+ * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but plain muted icons so the
+ * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
+ * copied), Helpful, Not helpful, Regenerate and More; an older one only More (the pin when it is
+ * pinned, as in [UserBubble]). Colour marks a choice only. Duet's Create task and Save to Memory
+ * pills are not ported here; Save to Space stays in More.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -2472,13 +2484,8 @@ private fun MessageFeedbackBar(
     onCopy: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val spacing = LocalDuaGenAISpacing.current
     var copied by remember { mutableStateOf(false) }
-    FlowRow(
-        modifier = Modifier.padding(top = spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-        verticalArrangement = Arrangement.spacedBy(spacing.smd),
-    ) {
+    FlowRow {
         if (onCopy != null) {
             ChatActionPill(
                 icon = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
@@ -2515,7 +2522,6 @@ private fun MessageFeedbackBar(
                 contentDescription = stringResource(R.string.chat_feedback_regen_cd),
                 tag = "chat_feedback_regenerate",
                 enabled = !busy,
-                tint = teamilyPalette().accentText,
                 onClick = onRegenerate,
             )
         }
@@ -2531,7 +2537,7 @@ private fun MessageFeedbackBar(
     }
 }
 
-/** One Dua-Duet action pill: an outlined 48dp circle around a 16dp icon. */
+/** One action under a reply: an 18dp icon with no circle in a 48dp target. */
 @Composable
 private fun ChatActionPill(
     icon: ImageVector,
@@ -2541,20 +2547,18 @@ private fun ChatActionPill(
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    val sizes = LocalDuaGenAISizes.current
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(sizes.strokeThin, MaterialTheme.colorScheme.outline),
+        color = Color.Transparent,
         modifier = Modifier
-            .size(sizes.touchTarget)
+            .size(LocalDuaGenAISizes.current.touchTarget)
             .testTag(tag)
             .semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -2783,13 +2787,13 @@ private fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
-/** The fade behind the chat's top bar: near solid under the clock and battery so messages do not read through them, clear at the bottom edge. */
-private fun chatTopFade(canvas: Color): Brush = Brush.verticalGradient(
-    0f to canvas.copy(alpha = 0.97f),
-    0.36f to canvas.copy(alpha = 0.92f),
-    0.60f to canvas.copy(alpha = 0.50f),
-    0.84f to canvas.copy(alpha = 0.14f),
+/** The fade behind the chat's top bar: solid down to [statusBarPx], so no message shows behind the clock, then clear at the bottom edge. */
+private fun chatTopFade(canvas: Color, statusBarPx: Float): Brush = Brush.verticalGradient(
+    0f to canvas,
+    0.35f to canvas.copy(alpha = 0.56f),
+    0.75f to canvas.copy(alpha = 0.14f),
     1f to Color.Transparent,
+    startY = statusBarPx,
 )
 
 /** The fade behind the composer, as on Dua home: clear at the top edge, strong at the screen's bottom. */
@@ -3669,6 +3673,9 @@ private fun MessageActionsSheet(
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
     onTogglePin: (() -> Unit)?,
+    rating: String?,
+    feedbackBusy: Boolean,
+    onFeedback: ((String) -> Unit)?,
     onSaveToSpace: () -> Unit,
     onForward: () -> Unit,
     onSelect: (() -> Unit)?,
@@ -3697,6 +3704,22 @@ private fun MessageActionsSheet(
                 label = stringResource(R.string.chat_action_copy),
                 onClick = onCopy,
             )
+            if (onFeedback != null) {
+                MessageActionRow(
+                    icon = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                    label = stringResource(R.string.chat_feedback_up_cd),
+                    tint = if (rating == "up") teamilyPalette().accentText else scheme.onSurface,
+                    enabled = !feedbackBusy,
+                    onClick = { onFeedback("up") },
+                )
+                MessageActionRow(
+                    icon = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                    label = stringResource(R.string.chat_feedback_down_cd),
+                    tint = if (rating == "down") scheme.error else scheme.onSurface,
+                    enabled = !feedbackBusy,
+                    onClick = { onFeedback("down") },
+                )
+            }
             if (onTogglePin != null) {
                 MessageActionRow(
                     icon = Icons.Outlined.PushPin,
