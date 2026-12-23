@@ -575,7 +575,7 @@ class AgentsRepository(
     suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = agentsSource.fetchCatalogAgent(slug)
 
     /**
-     * Installs [slug] from the catalog and puts the returned agent into the
+     * Installs [slug] from the catalog and puts the returned agent first in the
      * Loaded roster (replacing an older row with the same id), so the Agents
      * tab and the chat see it without a reload. Returns the installed agent,
      * or a [WriteResult.Failure] message.
@@ -584,7 +584,7 @@ class AgentsRepository(
         val agent = agentsSource.installAgent(slug)
         val current = (state.value as? AgentsUiState.Loaded)?.agents
         if (current != null) {
-            _state.value = AgentsUiState.Loaded(current.filterNot { it.id == agent.id } + agent)
+            _state.value = AgentsUiState.Loaded(listOf(agent) + current.filterNot { it.id == agent.id })
         }
         agent to WriteResult.Success
     } catch (e: CancellationException) {

@@ -7,15 +7,20 @@ import ai.duagenai.design.core.model.AgentCatalogPage
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsDataSource
 import ai.duagenai.design.core.data.AgentsRepository
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.feature.agents.ui.AgentsRoute
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,8 +38,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Agent Teams templates against an in-memory source. The ready-made agent catalog screen was
- * removed (owner, 19 Dec 2026, Dua-Duet audit), so its tests went with it.
+ * Agent Teams templates and the Agents tab's Ready-made list (owner decision 23 Dec 2026)
+ * against an in-memory source.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
@@ -178,4 +183,112 @@ class AgentCatalogUiTest {
         assertTrue(compose.onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
+    // ---- Ready-made list of the Agents tab (owner decision 23 Dec 2026)
+
+    private val opened = mutableListOf<Pair<String, String>>()
+
+    private fun showAgents(source: AgentsDataSource): AgentsViewModel {
+        val repo = AgentsRepository(source)
+        val vm = AgentsViewModel(initialAgents = repo)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsRoute(viewModel = vm, onOpenReadyMadeChat = { id, name -> opened += id to name })
+            }
+        }
+        vm.retry()
+        return vm
+    }
+
+    @Test
+    fun `Ready-made adds an agent once and then opens its chat`() {
+        val source = FakeCatalogSource()
+        val vm = showAgents(source)
+        compose.onNodeWithTag("agents_pill_mine").assertIsSelected()
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_budget-coach")
+        compose.onNodeWithTag("agents_inline_filter").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Add Budget Coach to My agents").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.readyMade.items.orEmpty().any { it.installed } }
+        assertTrue(vm.uiState.value.agents.any { it.id == "budget-coach" })
+
+        // A second add must not reach the server: it would overwrite the owner's edits.
+        vm.addReadyMade(source.catalog.first { it.slug == "budget-coach" })
+        compose.waitForIdle()
+        assertEquals(listOf("budget-coach"), source.installs)
+
+        compose.onNodeWithContentDescription("Chat with Budget Coach").performClick()
+        assertEquals(listOf("budget-coach" to "Budget Coach"), opened)
+        assertEquals(listOf("budget-coach"), source.installs)
+    }
+
+    @Test
+    fun `an agent that is already in My agents only offers Chat`() {
+        // The server's flag says no, the owner's list says yes: still no second install.
+        val inner = InMemoryAgentsDataSource(listOf(AgentItem(id = "code-reviewer", name = "My reviewer")))
+        val source = FakeCatalogSource(inner)
+        val vm = showAgents(source)
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.agents.isNotEmpty() }
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_code-reviewer")
+        compose.onNodeWithContentDescription("Add Code Reviewer to My agents").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Chat with Code Reviewer").performClick()
+        // The chat opens under the owner's own name for it.
+        assertEquals(listOf("code-reviewer" to "My reviewer"), opened)
+        assertTrue(source.installs.isEmpty())
+    }
+
+    @Test
+    fun `a card opens the details with the instructions`() {
+        showAgents(FakeCatalogSource())
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_code-reviewer")
+        compose.onNodeWithTag("ready_made_card_code-reviewer").performClick()
+        waitForTag("ready_made_detail")
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("You are code-reviewer. Be precise.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("ready_made_detail_action").assertExists()
+        compose.onNodeWithTag("ready_made_detail_close").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("ready_made_detail")).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun `a failed ready-made load shows the error and Retry loads it`() {
+        var fail = true
+        val good = FakeCatalogSource()
+        val source = object : AgentsDataSource by good {
+            override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage {
+                if (fail) throw ApiError(status = 503, retryable = true, userMessage = "Catalog is down.")
+                return good.fetchCatalog(query, category, limit, offset)
+            }
+        }
+        showAgents(source)
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_error")
+        compose.onNodeWithText("Catalog is down.").assertExists()
+        fail = false
+        compose.onNodeWithContentDescription("Retry loading ready-made agents").performClick()
+        waitForTag("ready_made_card_budget-coach")
+    }
+
+    @Test
+    fun `a failed Add shows why and keeps Add`() {
+        val good = FakeCatalogSource()
+        val source = object : AgentsDataSource by good {
+            override suspend fun installAgent(slug: String): AgentItem =
+                throw ApiError(status = 503, retryable = true, userMessage = "Could not add it now.")
+        }
+        showAgents(source)
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_budget-coach")
+        compose.onNodeWithContentDescription("Add Budget Coach to My agents").performClick()
+        // The card merges its texts into one node, so look for the words the owner reads, not a tag.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("Could not add it now.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Add Budget Coach to My agents").assertExists()
+    }
 }

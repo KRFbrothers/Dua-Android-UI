@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-168 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+169 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -18,14 +18,14 @@ Shared code:
 - 27 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 79 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 80 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 5 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 5 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
 - 5 in `feature/artifacts/`: Space, Canvases.
 - 6 in `feature/memory/`: Space, Memory.
 - 3 in `feature/nextactions/`: Next Actions.
-- 6 in `feature/agents/`: the Agents list.
+- 7 in `feature/agents/`: the Agents list and its Ready-made list.
 - 2 in `feature/agentcatalog/`: the Agent Teams templates.
 - 3 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
 - 2 in `feature/create/`: Create Agent.
@@ -108,6 +108,8 @@ Recent shows at most 8 chats, agents and artifacts (`RECENT_ROWS`), never single
 The Agents screen (`AgentsScreen` in `feature/agents/ui/AgentsScreen.kt`) follows the Dua-Duet `AgentsScreen` header (owner decision 19 Dec 2026): `AgentsTopBar` (a Back circle to the screen it was opened from, as this screen has no dock (owner decision 23 Dec 2026), the tab's title, the search circle that opens Global search and the green "+"), `AgentsUnderlineTabs` and the "Search agents" field with the filter circle, on the flat canvas; the layered sheet and the collapsing title are gone.
 
 Each agent is a Dua-Duet `AgentCard` (muted 22dp card, avatar, name, two lines of description, a Manage circle that opens the agent's workspace hub through `onManageAgent`, and a Chat pill). The hub and its Overview list only that agent's own chats (23 Dec 2026).
+
+The Agents sub-tab has two pills under the search field (owner decision 23 Dec 2026): "My agents", first and selected by default, and "Ready-made" (`ReadyMadeAgentsPane` in `feature/agents/ui/ReadyMadeAgents.kt`), the catalog of `GET /api/agents/catalog` in one list with no categories. My agents puts the agents chatted with last first (`AgentsSort.Recent`, from the chats `bindConversations` follows); the filter circle, shown only there, also has Newest first and Name A to Z. A ready-made card opens a sheet with the description and the agent's instructions, and Add copies it into My agents (`addReadyMade` in `AgentsViewModel`). An agent that is already in My agents shows Chat and is never installed again, because the server would overwrite the owner's edits. The search field filters both lists.
 
 The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard` in `feature/agentcatalog/ui/AgentCatalogScreen.kt`, owner decision 20 Dec 2026): a muted 22dp card with the category in accent small capitals, the name, an outlined "Use template" pill, two lines of description, the avatar stack and an "N agents" pill that shows the team's agents in order, and outlined tag pills. Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`) has "All teams" and one pill per template category, which filters the cards. Duet's "Room live" badge, Manage circle and dashboard header are not ported.
 

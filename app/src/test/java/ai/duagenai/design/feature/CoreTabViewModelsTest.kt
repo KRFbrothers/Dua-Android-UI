@@ -165,6 +165,34 @@ class CoreTabViewModelsTest {
     // ------------------------------------------------------------------ Agents
 
     @Test
+    fun `agents chatted with last come first, the others keep their order`() = runTest(dispatcher) {
+        val agents = AgentsRepository(
+            dataSource = InMemoryAgentsDataSource(
+                listOf("a1", "a2", "a3", "a4").map { AgentItem(id = it, name = "Agent $it") },
+            ),
+        )
+        val chats = ConversationsRepository(
+            dataSource = InMemoryConversationsDataSource(
+                listOf(
+                    ConversationItem("c1", "Old", agentId = "a3", lastMessageAt = "2026-12-20T08:00:00+00:00"),
+                    ConversationItem("c2", "New", agentId = "a4", lastMessageAt = "2026-12-22T08:00:00+00:00"),
+                    ConversationItem("c3", "Older", agentId = "a4", lastMessageAt = "2026-12-01T08:00:00+00:00"),
+                    ConversationItem("c4", "Not a server time", agentId = "a2", lastMessageAt = "9:15 PM"),
+                ),
+            ),
+        )
+        val vm = remember { AgentsViewModel(initialAgents = agents) }
+        vm.bindConversations(chats)
+        agents.load()
+        chats.load()
+        advanceUntilIdle()
+
+        assertEquals(listOf("a4", "a3", "a1", "a2"), vm.uiState.value.visibleAgents.map { it.id })
+        vm.setSort(AgentsSort.Newest)
+        assertEquals(listOf("a1", "a2", "a3", "a4"), vm.uiState.value.visibleAgents.map { it.id })
+    }
+
+    @Test
     fun `agents search and sort filter the visible list, refresh reloads`() = runTest(dispatcher) {
         val repo = AgentsRepository(
             dataSource = InMemoryAgentsDataSource(

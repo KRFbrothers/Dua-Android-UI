@@ -1,9 +1,11 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
@@ -20,7 +22,30 @@ fun visibleAgentsTabs(): List<AgentsTab> =
 enum class AutomationsNotice { Saved, Deleted, Ran }
 
 /** The order the agent list is shown in. */
-enum class AgentsSort { Newest, Name }
+enum class AgentsSort { Recent, Newest, Name }
+
+/** The details sheet of one ready-made agent. [instructions] is null until loaded. */
+@Immutable
+data class ReadyMadeDetail(
+    val item: AgentCatalogItem,
+    val instructions: String? = null,
+    val error: String? = null,
+)
+
+/** The Ready-made list of the Agents sub-tab. [items] is null until the first load ends. */
+@Immutable
+data class ReadyMadeAgentsState(
+    /** True while the "Ready-made" pill is selected. */
+    val showing: Boolean = false,
+    val items: List<AgentCatalogItem>? = null,
+    val error: String? = null,
+    val retryable: Boolean = true,
+    /** Slugs being added right now. */
+    val busySlugs: Set<String> = emptySet(),
+    /** Why the last Add of a slug failed. */
+    val addErrors: Map<String, String> = emptyMap(),
+    val detail: ReadyMadeDetail? = null,
+)
 
 /**
  * Agents tab state: the roster, the sub-tab, search/sort, refresh, and skills.
@@ -35,7 +60,10 @@ data class AgentsUiState(
     val isRefreshing: Boolean = false,
     val selectedTab: AgentsTab = AgentsTab.Agents,
     val searchQuery: String = "",
-    val sort: AgentsSort = AgentsSort.Newest,
+    val sort: AgentsSort = AgentsSort.Recent,
+    /** Agent id to the time of its newest chat, for [AgentsSort.Recent]. */
+    val lastChatAt: Map<String, String> = emptyMap(),
+    val readyMade: ReadyMadeAgentsState = ReadyMadeAgentsState(),
     val skillsState: SkillsUiState? = null,
     val skills: List<SkillItem>? = null,
     /** The agent whose schedules are open, or null. */
@@ -80,11 +108,33 @@ internal fun triggerMatches(trigger: AgentTriggerItem, query: String): Boolean {
     return needle.isEmpty() || trigger.prompt.contains(needle, ignoreCase = true)
 }
 
+/** Server times only (ISO, so text order is time order); a chat without one does not count. */
+private val IsoDate = Regex("""^\d{4}-\d{2}-\d{2}.*""")
+
+/** Each agent's newest chat time. */
+internal fun lastChatTimes(conversations: List<ConversationItem>): Map<String, String> =
+    conversations.filter { IsoDate.matches(it.lastMessageAt) }
+        .groupBy { it.agentId }
+        .mapValues { (_, chats) -> chats.maxOf { it.lastMessageAt } }
+
+/** True when [item] is already one of the owner's agents: by the server's flag or by the loaded list. */
+internal fun isInMyAgents(item: AgentCatalogItem, agents: List<AgentItem>): Boolean =
+    item.installed || agents.any { it.id == item.slug }
+
+/** The ready-made agents whose name or description has [query]. */
+internal fun visibleReadyMade(items: List<AgentCatalogItem>, query: String): List<AgentCatalogItem> {
+    val needle = query.trim()
+    return items.filter {
+        it.name.contains(needle, ignoreCase = true) || it.description.contains(needle, ignoreCase = true)
+    }
+}
+
 /** The visible subset of [agents] for [query] and [sort]. */
 internal fun visibleAgents(
     agents: List<AgentItem>,
     query: String,
     sort: AgentsSort,
+    lastChatAt: Map<String, String> = emptyMap(),
 ): List<AgentItem> {
     val needle = query.trim()
     val matched = if (needle.isEmpty()) {
@@ -96,6 +146,8 @@ internal fun visibleAgents(
         }
     }
     return when (sort) {
+        // The sort is stable, so agents without a chat keep the server's order after the others.
+        AgentsSort.Recent -> matched.sortedByDescending { lastChatAt[it.id].orEmpty() }
         AgentsSort.Newest -> matched
         AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
     }
