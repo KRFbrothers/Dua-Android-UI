@@ -66,7 +66,7 @@ When neither is present, `assembleRelease` and `bundleRelease` fail on the `chec
 | `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` and the `docs/` files it points at |
 | `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
-A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` has no branch protection (the repository is public, so it could have it, but it is not turned on), so `debug-apk-release.yml` starts with a release guard: it publishes only when the commit is the merge of a pull request. A direct push to `main` fails the workflow and publishes no release.
+A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` is protected on GitHub: changes come only through a pull request, and `AGENTS.md claims` must pass. `PR checks` is not a required check, because it does not run on a pull request that changes only Markdown. `debug-apk-release.yml` also starts with a release guard: it publishes only when the commit is the merge of a pull request.
 
 `pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug` against `app/lint-baseline.xml`, which records the warnings that existed when lint was turned on, so a PR fails only on a new lint issue.
 
