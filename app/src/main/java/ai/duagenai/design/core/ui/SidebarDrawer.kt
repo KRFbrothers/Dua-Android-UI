@@ -6,11 +6,15 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.TeamilyMotion
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -483,7 +487,11 @@ private fun ChannelsTree(
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable { mutableStateOf(true) }
-    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "channels_chevron")
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (rememberReduceMotion()) snap() else TeamilyMotion.standardSpring(),
+        label = "channels_chevron",
+    )
     val everything = channels.firstOrNull { it.everything }
     val others = channels.filter { it !== everything }
 
@@ -579,7 +587,7 @@ private fun ChannelsTree(
     }
 }
 
-private val TeamilyChannelTileShape = RoundedCornerShape(10.dp)
+private val TeamilyChannelTileShape = DuagenAIShapeTokens.iconTile
 
 /** A group name on the branch line, above that group's channels. */
 @Composable
@@ -614,7 +622,7 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
                 .weight(1f)
                 .testTag("drawer_channel_${channel.id}")
                 .sizeIn(minHeight = LocalDuaGenAISizes.current.touchTarget)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(MaterialTheme.shapes.large)
                 .clickable(role = Role.Button, onClick = onOpen)
                 .padding(horizontal = spacing.md, vertical = spacing.smd),
             verticalAlignment = Alignment.CenterVertically,

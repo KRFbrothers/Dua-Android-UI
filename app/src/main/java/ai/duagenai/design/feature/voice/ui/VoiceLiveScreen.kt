@@ -539,6 +539,7 @@ fun VoiceLiveScreen(
 /** Below this height the voice orb is drawn at half size. */
 private val CompactVoiceHeight = 420.dp
 
+/** 36dp, not the 22dp card token: the tall dock with labels keeps a capsule feel. */
 private val VoiceDockShape = RoundedCornerShape(36.dp)
 
 /** One dock control with its short label under it. The control itself carries the TalkBack name. */

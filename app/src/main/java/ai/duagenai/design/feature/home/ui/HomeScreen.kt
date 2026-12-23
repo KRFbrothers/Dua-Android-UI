@@ -1075,7 +1075,7 @@ internal fun DuaAiHeroCard(
             // A fixed 75dp; this stops the fill growing.
             .heightIn(min = sizes.heroMin, max = sizes.heroMax)
             .testTag("home_hero_card")
-            .teamilyPressScale(interactionSource, targetScale = 0.97f)
+            .teamilyPressScale(interactionSource, rememberReduceMotion())
             .clip(heroShape)
             .clickable(
                 interactionSource = interactionSource,
@@ -1157,7 +1157,7 @@ private fun CanvasChatRow(
     val haptic = LocalHapticFeedback.current
     val baseModifier = modifier
         .fillMaxWidth()
-        .teamilyPressScale(interactionSource, targetScale = 0.97f)
+        .teamilyPressScale(interactionSource, rememberReduceMotion())
     val clickModifier = if (onLongClick != null) {
         baseModifier.combinedClickable(
             interactionSource = interactionSource,
@@ -1752,7 +1752,7 @@ internal fun HomeBottomNav(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .teamilyPressScale(interaction, targetScale = 0.97f)
+                            .teamilyPressScale(interaction, rememberReduceMotion())
                             .clip(CircleShape)
                             .background(if (active) palette.dockActive else Color.Transparent)
                             .clickable(interactionSource = interaction, indication = LocalIndication.current) {
