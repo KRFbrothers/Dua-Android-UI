@@ -133,7 +133,7 @@ private fun drawerRows(): List<DrawerDestination> = DrawerDestination.entries.fi
 /** The drawer's width cap (approved design: 300dp, home strip visible beside it). */
 val DRAWER_MAX_WIDTH = 300.dp
 
-/** How far the open sidebar shrinks the screen, as Claude Duet does. */
+/** How far the open sidebar shrinks the screen, as Dua-Duet does. */
 private const val SIDEBAR_SCREEN_SCALE = 0.96f
 
 /** The pushed screen's corner radius when the sidebar is fully open. */
@@ -143,7 +143,7 @@ private val SidebarScreenCorner = 28.dp
 private val SidebarParallax = 48.dp
 
 /**
- * The Sidebar behind the app (owner decision 23 Dec 2026, Claude Duet): the screen follows the finger to the
+ * The Sidebar behind the app (owner decision 23 Dec 2026, Dua-Duet): the screen follows the finger to the
  * side as a dimmed card with a hairline, and the sheet is uncovered under it. The strip of the screen that stays
  * in view, a swipe back and system Back close it.
  *

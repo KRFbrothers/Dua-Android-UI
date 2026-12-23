@@ -51,7 +51,7 @@ import kotlin.math.abs
  * [rememberReduceMotion] and theme tokens instead of Dua-Duet's copies.
  */
 enum class DuaShimmerStyle {
-    /** Muted base ink with a narrow Brand Clay / Ember sweep. */
+    /** Muted base ink with a narrow accent sweep from the active Dua Warm 5 palette. */
     WarmClaySweep,
 
     /** Muted base ink with a crisp high-contrast ink sweep. */

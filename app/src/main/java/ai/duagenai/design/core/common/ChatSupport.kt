@@ -120,7 +120,8 @@ private fun AnnotatedString.Builder.appendChatInline(
                 val label = match.groupValues[1]
                 val open: (() -> Unit)? = when {
                     canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
-                    else -> onOpenChannel?.let { { it(channelId!!) } }
+                    channelId != null -> onOpenChannel?.let { { it(channelId) } }
+                    else -> null
                 }
                 if (open != null) {
                     withLink(LinkAnnotation.Clickable(match.groupValues[2], styles) { open() }) { append(label) }

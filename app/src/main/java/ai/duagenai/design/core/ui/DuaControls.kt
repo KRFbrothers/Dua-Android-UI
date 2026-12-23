@@ -598,6 +598,7 @@ fun DuaAvatar(
     val described = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     val bitmap = photo
     val profileLook = LocalProfileLook.current
+    val parsedProfileLook = if (seed == null) AgentLook.parse(profileLook) else null
     when {
         bitmap != null -> Image(
             bitmap = bitmap.asImageBitmap(),
@@ -605,9 +606,9 @@ fun DuaAvatar(
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
         )
-        seed == null && AgentLook.parse(profileLook) != null -> Box(
+        parsedProfileLook != null -> Box(
             modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-        ) { DuaBotAvatar(look = AgentLook.parse(profileLook)!!, size = size) }
+        ) { DuaBotAvatar(look = parsedProfileLook, size = size) }
         seed == null && profileLook != null ->
             DuaProfileAvatar(look = profileLook, size = size, contentDescription = contentDescription, modifier = modifier)
         seed == null ->

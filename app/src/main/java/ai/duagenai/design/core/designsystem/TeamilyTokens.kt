@@ -116,7 +116,7 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
-    /** Contrast-safe Brand Clay text in light mode and Ember text in dark mode. */
+    /** Contrast-safe Dua Warm 5 Emerald text in light mode (`#066A3B`) and mint text in dark mode (`#A2E4B6`). */
     val accentText: Color,
     val logoMint: Color,
     val danger: Color,
@@ -192,10 +192,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     borderStrong = DuagenAILineStrongDark,
     // Filter circle / round icon button fill.
     chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button: Brand Clay fill and Brand Ink glyph.
+    // Header add button: Dua Warm 5 Emerald fill and white on-primary glyph.
     plusFill = DuagenAIGreenDark,
     plusIcon = DuagenAIGreenDarkOn,
-    // Selected state uses Brand Soft Dark and Ember text.
+    // Selected state uses Dua Warm 5 dark soft green fill and mint ink text.
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
     navTabFill = DuagenAISurfaceDarkHighest,
@@ -281,7 +281,7 @@ val TeamilyLightPalette = TeamilyPalette(
     borderStrong = DuagenAILineStrong,
     // Neutral filter-circle fill.
     chromeFill = DuagenAISurfaceLow,
-    // Light add button is Brand Clay with Brand Ink.
+    // Light add button is Dua Warm 5 Emerald fill with white on-primary glyph.
     plusFill = DuagenAIGreen,
     plusIcon = DuagenAIGreenOn,
     navSelected = DuagenAIGreenSoft,
@@ -387,7 +387,7 @@ object TeamilyMotion {
  * Colours that have no slot on [TeamilyPalette].
  *
  * Screens and the cube read these names. Hex literals stay in this file:
- * Brand Clay, Ember, and semantic colors stay in the palette; product marks
+ * the Dua Warm 5 palette and semantic colors stay in [TeamilyPalette]; product marks
  * (create tiles) stay here so a composable never
  * inlines `Color(0x...)`.
  */
