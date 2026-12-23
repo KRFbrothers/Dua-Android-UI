@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -371,6 +372,7 @@ internal fun PublicProfileScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Spacer(Modifier.height(spacing.xs))
                     Text(
@@ -412,7 +414,9 @@ internal fun PublicProfileScreen(
             }
             Text(
                 text = stringResource(R.string.public_profile_agents_heading),
-                modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd),
+                modifier = Modifier
+                    .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd)
+                    .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
             )

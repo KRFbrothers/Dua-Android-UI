@@ -531,6 +531,7 @@ internal fun HubMorphHeader(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = spec.expandedTitleTopPadding)
+                .semantics { heading() }
                 .graphicsLayer {
                     val p = progressProvider().coerceIn(0f, 1f)
                     transformOrigin = spec.expandedTitleTransformOrigin

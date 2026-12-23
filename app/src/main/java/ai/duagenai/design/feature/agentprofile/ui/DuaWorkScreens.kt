@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -243,10 +244,23 @@ internal fun AgentAppBar(
                         AgentIcon(icon, 18.dp, c.wellInk)
                     }
                 }
-                Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = titleColor,
+                    modifier = Modifier.semantics { heading() },
+                )
             }
         } else {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = titleColor,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 56.dp)
+                    .semantics { heading() },
+            )
         }
         trailing?.invoke(this)
     }

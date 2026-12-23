@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,7 @@ fun DuaAgentSettingsScreen(
                     stringResource(R.string.agent_settings_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
                 )
                 DuaButton(
                     onClick = {
@@ -124,6 +127,7 @@ fun DuaAgentSettingsScreen(
                         stringResource(R.string.agent_settings_avatar).uppercase(),
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { heading() },
                     )
                     val current = picked ?: avatar
                     val bot = if (current == null) AgentLook.fromSeed(agentId) else AgentLook.parse(current)
@@ -137,6 +141,7 @@ fun DuaAgentSettingsScreen(
                     stringResource(R.string.agent_settings_basic_info).uppercase(),
                     style = MaterialTheme.typography.labelMedium,
                     color = scheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                 DuaTextField(

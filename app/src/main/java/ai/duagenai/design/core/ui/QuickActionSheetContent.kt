@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,7 +106,9 @@ fun QuickActionSheetContent(
                     text = stringResource(R.string.quick_actions_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .semantics { heading() },
                 )
                 IconButton(
                     onClick = onDismiss,
@@ -137,7 +140,9 @@ fun QuickActionSheetContent(
                     text = stringResource(R.string.quick_actions_agent_tools),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .semantics { heading() },
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -164,7 +169,9 @@ fun QuickActionSheetContent(
                     text = stringResource(R.string.quick_actions_frequently_used),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .semantics { heading() },
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -234,6 +241,7 @@ fun QuickActionSheetContent(
                         text = stringResource(R.string.quick_actions_create),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Row(
                         modifier = Modifier
@@ -308,6 +316,7 @@ fun QuickActionSheetContent(
                         text = stringResource(R.string.quick_actions_automate),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
                     )
                     Row(
                         modifier = Modifier
@@ -382,7 +391,9 @@ fun QuickActionSheetContent(
                     text = stringResource(R.string.quick_actions_context),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .semantics { heading() },
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
  * The name pill: 46dp tall inside a 48dp tap target (tappable only when [onClick] is set).
  * [fillWidth] stretches it to its parent, for the sidebar's Search pill.
  * [floating] is the frosted glass of [DuaIconButton], 48dp tall like it, for a pill that content scrolls behind.
+ * [isHeading] marks a non-interactive pill (`onClick == null`) as a TalkBack heading, matching [DuaSubScreenTopBar].
  */
 @Composable
 fun DuaTitlePill(
@@ -67,6 +68,7 @@ fun DuaTitlePill(
     onClickLabel: String? = null,
     fillWidth: Boolean = false,
     floating: Boolean = false,
+    isHeading: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = teamilyPalette()
@@ -78,6 +80,8 @@ fun DuaTitlePill(
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                } else if (isHeading) {
+                    Modifier.semantics(mergeDescendants = true) { heading() }
                 } else Modifier,
             ),
         contentAlignment = Alignment.CenterStart,

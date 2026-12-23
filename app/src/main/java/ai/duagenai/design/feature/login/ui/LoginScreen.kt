@@ -70,6 +70,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -191,7 +193,9 @@ fun LoginScreen(
                             style = DuaGenAITextStyles.heroHeading,
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.testTag("login_heading"),
+                            modifier = Modifier
+                                .testTag("login_heading")
+                                .semantics { heading() },
                         )
                         Text(
                             text = stringResource(R.string.login_screen_subtitle),
@@ -288,6 +292,7 @@ fun LoginScreen(
                         text = stringResource(R.string.login_section_token),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { heading() },
                     )
 
                     DuaTextField(
@@ -459,6 +464,7 @@ fun LoginScreen(
                         text = stringResource(R.string.login_status_section),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { heading() },
                     )
 
                     Column(

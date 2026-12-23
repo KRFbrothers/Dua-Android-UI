@@ -111,6 +111,7 @@ internal fun ChatTaskHistorySheet(
                     text = stringResource(R.string.chat_task_history_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = scheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
                 DuaTextButton(
                     onClick = onOpenAllTasks,
