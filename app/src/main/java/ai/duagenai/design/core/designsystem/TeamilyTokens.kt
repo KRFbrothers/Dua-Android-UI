@@ -337,6 +337,8 @@ object TeamilyShapes {
     val dialog = RoundedCornerShape(28.dp)
     /** Modal bottom sheet top-corner radius. */
     val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    /** Agent action bottom sheet top-corner radius. */
+    val actionSheetTop = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     /** Grouped settings list: a single row, and the first, middle and last row of a stack. */
     val segmentSingle = RoundedCornerShape(22.dp)
     val segmentFirst = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
@@ -346,6 +348,8 @@ object TeamilyShapes {
     val composer = RoundedCornerShape(32.dp)
     /** `--nv-radius-3xl` 32px. */
     val hero = RoundedCornerShape(32.dp)
+    /** 36dp, not the 22dp card token: the tall voice dock with labels keeps a capsule feel. */
+    val voiceDock = RoundedCornerShape(36.dp)
     /** Pill-shaped controls and chips. */
     val capsule = RoundedCornerShape(999.dp)
 }

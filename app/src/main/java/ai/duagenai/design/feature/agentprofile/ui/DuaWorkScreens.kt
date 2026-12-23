@@ -42,7 +42,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -827,7 +826,7 @@ fun DuaAgentProfileScreen(
             Box(Modifier.fillMaxSize().background(c.scrim).clickable { sheet = false })
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(c.sheet)
+                    .clip(TeamilyShapes.actionSheetTop).background(c.sheet)
                     .navigationBarsPadding()
                     .padding(bottom = 24.dp),
             ) {

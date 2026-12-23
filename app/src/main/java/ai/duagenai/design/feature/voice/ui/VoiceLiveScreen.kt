@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -442,7 +441,7 @@ fun VoiceLiveScreen(
 
             // Bottom control dock: one white 36dp panel with labelled controls and the red End.
             Surface(
-                shape = VoiceDockShape,
+                shape = TeamilyShapes.voiceDock,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
@@ -538,9 +537,6 @@ fun VoiceLiveScreen(
 
 /** Below this height the voice orb is drawn at half size. */
 private val CompactVoiceHeight = 420.dp
-
-/** 36dp, not the 22dp card token: the tall dock with labels keeps a capsule feel. */
-private val VoiceDockShape = RoundedCornerShape(36.dp)
 
 /** One dock control with its short label under it. The control itself carries the TalkBack name. */
 @Composable

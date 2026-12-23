@@ -11,6 +11,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -47,7 +48,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -111,7 +111,6 @@ private val HeroOrbSize = 78.dp
 private val MiniOrbSize = 28.dp
 private val CollapsedPillWidth = 146.dp
 private val CollapsedPillHeight = 48.dp
-private val HubCardRadius = 12.dp
 private val HubSectionGap = 20.dp
 private val HubScrollBottomPadding = 256.dp
 private const val DetentSettleDelayMs = 160L
@@ -359,7 +358,7 @@ fun ChannelInfoContent(
 
                 // "All tasks >" compact navigation row
                 Surface(
-                    shape = RoundedCornerShape(HubCardRadius),
+                    shape = TeamilyShapes.md,
                     color = palette.bgSurface,
                     border = BorderStroke(1.dp, palette.border),
                     modifier = Modifier
@@ -424,7 +423,7 @@ fun ChannelInfoContent(
                 }
                 if (artifacts.isEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(HubCardRadius),
+                        shape = TeamilyShapes.md,
                         color = palette.bgSurface,
                         border = BorderStroke(1.dp, palette.border),
                         modifier = Modifier.fillMaxWidth().testTag("channel_hub_artifacts_empty"),
@@ -799,7 +798,7 @@ private fun ImportantTaskItem(
             }
             if (caption.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(HubCardRadius),
+                    shape = TeamilyShapes.md,
                     color = palette.bgSurface,
                     border = BorderStroke(1.dp, palette.border),
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -846,7 +845,7 @@ private fun ArtifactMiniCard(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Surface(
-            shape = RoundedCornerShape(HubCardRadius),
+            shape = TeamilyShapes.md,
             color = palette.bgSurface,
             border = BorderStroke(1.dp, palette.border),
             modifier = Modifier.fillMaxWidth().height(96.dp),
@@ -856,7 +855,7 @@ private fun ArtifactMiniCard(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
                     color = palette.accentSoft,
                 ) {
                     Text(

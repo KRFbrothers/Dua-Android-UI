@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.login.ui
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.network.ApiError
@@ -163,7 +162,7 @@ fun LoginScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing.s20),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.large,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(64.dp).testTag("login_logo"),
                     ) {
