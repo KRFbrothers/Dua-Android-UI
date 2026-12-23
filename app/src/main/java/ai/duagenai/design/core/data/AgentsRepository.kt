@@ -152,8 +152,6 @@ fun parseAgentCatalogDetail(body: String): AgentCatalogItem? = runCatching {
     parseAgentCatalogItem(root.optJSONObject("agent") ?: root)?.let { it.copy(systemPrompt = it.systemPrompt.orEmpty()) }
 }.getOrNull()
 
-/** A team allows 1 to [TEAM_MAX_AGENTS] agents (a group dispatches at most three). */
-const val TEAM_MAX_AGENTS = 3
 const val TEAM_TITLE_MAX = 100
 
 /** The JSON body of [request]; empty or null fields are left out, as the server expects. */
