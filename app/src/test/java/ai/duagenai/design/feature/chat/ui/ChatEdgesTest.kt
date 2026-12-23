@@ -83,7 +83,9 @@ class ChatEdgesTest {
         assertDp(tagged("chat_agent_bubble").right.value, tagged("chat_thought_card").right)
     }
 
+    /** At 1px per dp an odd leftover pixel alone makes the gaps differ by 1dp, so this runs at a phone's density. */
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
     fun aShortNamePillHasTheSameGapOnBothSides() {
         val pill = tagged("chat_name_pill")
         val before = pill.left - described(R.string.back).right

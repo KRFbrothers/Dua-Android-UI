@@ -133,7 +133,7 @@ class ChatActionPillsDuetTest {
         }
         compose.waitForIdle()
         val more = compose.onAllNodes(hasTestTag("chat_message_more"))[0]
-        val card = compose.onNodeWithTag("chat_agent_bubble").fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val target = more.fetchSemanticsNode()
         assertTrue("More is on the name row", target.boundsInRoot.center.y < card.top)
         assertEquals(48f, target.size.height / compose.density.density, 0.5f)
