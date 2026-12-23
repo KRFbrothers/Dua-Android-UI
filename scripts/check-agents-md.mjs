@@ -1245,7 +1245,7 @@ claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straigh
 claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back", () => {
   const entries = read("app/src/main/java/ai/duagenai/design/feature/avatar/navigation/AvatarEntries.kt");
   const create = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
-  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaWorkScreens.kt");
+  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaAgentSettingsScreen.kt");
   const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/avatar/ui/AvatarEditorScreen.kt")
     && !existsSync("app/src/main/java/ai/duagenai/design/core/ui/AgentLookSheet.kt");
@@ -1610,7 +1610,7 @@ claim("6.19", "the hidden demo screens are deleted and only two parts stay hidde
   const base = "app/src/main/java/ai/duagenai/design/";
   const features = read(base + "core/common/DuaFeatures.kt");
   const keys = read(base + "nav/DuaNavKeys.kt");
-  const agent = read(base + "feature/agentprofile/ui/DuaWorkScreens.kt");
+  const agent = walkFiles(base + "feature/agentprofile/ui", { exts: [".kt"] }).map(read).join("\n");
   const sections = read(base + "feature/settings/ui/SettingsSections.kt");
   const settings = read(base + "feature/settings/ui/SettingsScreen.kt");
   const hidden = (features.match(/var \w+: Boolean = false/g) || []).map((m) => m.split(/[ :]/)[1]).sort().join(",");
