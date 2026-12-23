@@ -3,6 +3,8 @@ package ai.duagenai.design.core.auth
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Base64
+import java.util.concurrent.atomic.AtomicLong
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -336,7 +338,23 @@ object EncryptedTokenStore {
  */
 object TokenStore {
 
+    /**
+     * Atomic snapshot of the live credential ([token]) paired with its stable
+     * session identity ([sessionKey]). Collectors that need both (such as
+     * Realtime token sync in `MainActivity`) observe [authState] so they never
+     * see a rotated token paired with a stale session key.
+     */
+    internal data class AuthState(
+        val token: String?,
+        val sessionKey: String?,
+    )
+
+    private val stateLock = Any()
+    private val opaqueSessionCounter = AtomicLong(0L)
+
     private val _session = MutableStateFlow<String?>(null)
+    private val _sessionKey = MutableStateFlow<String?>(null)
+    private val _authState = MutableStateFlow(AuthState(token = null, sessionKey = null))
 
     /**
      * The latest Supabase refresh token. The access token expires (the
@@ -356,11 +374,24 @@ object TokenStore {
     /**
      * The current token as observable state.
      *
-     * This is what the nav host collects. It is a [StateFlow] — not a plain var
-     * — because Compose only recomposes on state it can observe, and the old
-     * `@Volatile var` was invisible to it.
+     * Emits on every sign-in, sign-out, account switch, and JWT rotation.
+     * Prefer [sessionKey] for UI and repository scoping so hourly token
+     * refreshes do not tear down in-memory caches.
      */
     val session: StateFlow<String?> = _session.asStateFlow()
+
+    /**
+     * Stable identity for the signed-in session, or null when signed out.
+     *
+     * Derived from the JWT `sub` claim when present, or a monotonically
+     * increasing opaque session ID for non-JWT tokens. Stays unchanged across
+     * same-session [refreshSession] rotations, becomes null on sign-out, and
+     * changes on sign-in or account switch.
+     */
+    val sessionKey: StateFlow<String?> = _sessionKey.asStateFlow()
+
+    /** Atomic pair of [session] and [sessionKey] for Realtime token sync. */
+    internal val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     /**
      * The same flow as [session].
@@ -387,7 +418,7 @@ object TokenStore {
             val normalized = normalizeToken(value)
             // Signing out (null) ends the refresh token too.
             if (normalized == null) refreshToken = null
-            _session.value = normalized
+            updateSessionState(normalized, preserveOpaqueKey = false)
         }
 
     /** True when a token is present. */
@@ -422,7 +453,7 @@ object TokenStore {
             // Sign-in put the refresh token in memory first ([rememberRefreshToken]).
             EncryptedTokenStore.saveRefreshToken(context, refreshToken)
         }
-        _session.value = normalized
+        updateSessionState(normalized, preserveOpaqueKey = false)
         return normalized
     }
 
@@ -473,7 +504,7 @@ object TokenStore {
             if (e.code == 401 || e.code == 403) {
                 refreshToken = null
                 appContext?.let { EncryptedTokenStore.clearToken(it) }
-                _session.value = null
+                updateSessionState(null, preserveOpaqueKey = false)
             }
             return null
         } catch (e: java.io.IOException) {
@@ -489,7 +520,7 @@ object TokenStore {
             EncryptedTokenStore.saveToken(it, access)
             EncryptedTokenStore.saveRefreshToken(it, newRefresh)
         }
-        _session.value = access
+        updateSessionState(access, preserveOpaqueKey = true)
         access
     }
 
@@ -497,13 +528,47 @@ object TokenStore {
     fun clearEncryptedToken(context: Context) {
         EncryptedTokenStore.clearToken(context)
         refreshToken = null
-        _session.value = null
+        updateSessionState(null, preserveOpaqueKey = false)
     }
 
     /** Signs out: clears the token, so every request goes back to anonymous. */
     fun clear() {
         refreshToken = null
-        _session.value = null
+        updateSessionState(null, preserveOpaqueKey = false)
+    }
+
+    private fun updateSessionState(normalized: String?, preserveOpaqueKey: Boolean) {
+        synchronized(stateLock) {
+            val previousToken = _session.value
+            val previousKey = _sessionKey.value
+            val nextKey = when {
+                normalized == null -> null
+                else -> {
+                    val sub = extractJwtSubject(normalized)
+                    when {
+                        sub != null -> "sub:$sub"
+                        preserveOpaqueKey && previousKey != null -> previousKey
+                        normalized == previousToken && previousKey != null -> previousKey
+                        else -> "opaque:${opaqueSessionCounter.incrementAndGet()}"
+                    }
+                }
+            }
+            // Write credential before sessionKey so sessionKey collectors immediately
+            // send the new bearer token, then publish the atomic pair for Realtime sync.
+            _session.value = normalized
+            _sessionKey.value = nextKey
+            _authState.value = AuthState(token = normalized, sessionKey = nextKey)
+        }
+    }
+
+    internal fun extractJwtSubject(token: String): String? {
+        val parts = token.split('.')
+        if (parts.size != 3) return null
+        return runCatching {
+            val decoded = Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val payload = org.json.JSONObject(String(decoded, Charsets.UTF_8))
+            payload.optString("sub", "").trim().takeIf { it.isNotEmpty() }
+        }.getOrNull()
     }
 
     /**
