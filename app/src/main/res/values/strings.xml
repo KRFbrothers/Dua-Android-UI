@@ -1518,4 +1518,16 @@
     <string name="artifacts_filter_link">Link</string>
     <string name="artifacts_filter_code">Code</string>
     <string name="profile_agent_fallback_subtitle">Your agent</string>
+    <!-- Accessible loading indicator labels (DuaLoadingIndicator) -->
+    <string name="space_loading_more_cd">Loading more items</string>
+    <string name="channel_info_rules_loading_cd">Loading channel rules</string>
+    <string name="channel_info_schedules_loading_cd">Loading schedules</string>
+    <string name="computers_loading_cd">Loading computers</string>
+    <string name="tasks_action_busy_cd">Updating task</string>
+    <string name="tasks_detail_running_cd">Task is running</string>
+    <string name="artifacts_revisions_loading_cd">Loading revisions</string>
+    <string name="chat_tasks_loading_cd">Loading tasks</string>
+    <string name="plan_card_planning_cd">Planning steps</string>
+    <string name="notifications_loading_cd">Loading notifications</string>
+    <string name="schedule_loading_cd">Loading schedules</string>
 </resources>

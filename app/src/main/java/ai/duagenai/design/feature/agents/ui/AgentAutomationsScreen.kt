@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -124,10 +126,11 @@ fun AgentAutomationsScreen(
             ) {
                 val message = state.error?.asString() ?: state.notice?.let { stringResource(it.messageRes()) }
                 if (message != null) {
-                    Text(
+                    DuaStatusMessage(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (state.error != null) MaterialTheme.colorScheme.error else teamilyPalette().accentText,
+                        liveRegionMode = if (state.error != null) LiveRegionMode.Assertive else LiveRegionMode.Polite,
                         modifier = Modifier.testTag("automation_message"),
                     )
                 }
@@ -138,10 +141,11 @@ fun AgentAutomationsScreen(
                     Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
                 }
                 when {
-                    state.loading -> Text(
+                    state.loading -> DuaStatusMessage(
                         text = stringResource(R.string.automation_loading),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        liveRegionMode = LiveRegionMode.Polite,
                     )
                     state.triggers.isEmpty() -> Text(
                         text = stringResource(R.string.automation_empty),
@@ -580,12 +584,13 @@ private fun WorkflowRunRow(
                 )
             }
             run.error?.let { err ->
-                Text(
+                DuaStatusMessage(
                     text = err,
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    liveRegionMode = LiveRegionMode.Polite,
                 )
             }
             if (canCancel || canRetry) {

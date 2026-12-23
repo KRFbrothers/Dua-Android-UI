@@ -5,7 +5,6 @@ import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -171,7 +171,10 @@ internal fun SpaceShell(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = spacing.lg, vertical = spacing.xxs)
-                                    .semantics { contentDescription = uploadingCd },
+                                    .semantics {
+                                        contentDescription = uploadingCd
+                                        liveRegion = LiveRegionMode.Polite
+                                    },
                             )
                         }
                         ArtifactPaneToggle(
@@ -384,7 +387,10 @@ internal fun SpaceListSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .padding(horizontal = spacing.gutter, vertical = spacing.s12)
-            .semantics { contentDescription = loadingCd }
+            .semantics {
+                contentDescription = loadingCd
+                liveRegion = LiveRegionMode.Polite
+            }
             .testTag("space_list_skeleton"),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
@@ -454,12 +460,13 @@ internal fun SpacePagingFooter(
                     .testTag("space_paging_retry"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                DuaStatusMessage(
                     text = error,
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    liveRegionMode = LiveRegionMode.Polite,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(spacing.smd))
@@ -468,7 +475,8 @@ internal fun SpacePagingFooter(
                 }
             }
 
-            paging.loadingMore -> CircularProgressIndicator(
+            paging.loadingMore -> DuaLoadingIndicator(
+                contentDescription = stringResource(R.string.space_loading_more_cd),
                 color = teamilyPalette().accentText,
                 modifier = Modifier.size(24.dp),
             )
