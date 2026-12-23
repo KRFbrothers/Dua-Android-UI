@@ -928,6 +928,43 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `shouldShowMentionSuggestions accepts CharSequence inputs and enforces the three-mention cap`() {
+        val draft: CharSequence = StringBuilder("@writer @reviewer @")
+        assertTrue(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = draft,
+            ),
+        )
+
+        val atCap = StringBuilder("@writer @reviewer @planner @")
+        assertFalse(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = atCap,
+            ),
+        )
+
+        // Removing the third mention brings the same CharSequence back under the cap.
+        atCap.replace(atCap.indexOf("@planner "), atCap.length, "@")
+        assertTrue(
+            shouldShowMentionSuggestions(
+                isOfficialAgent = true,
+                isAgentChat = false,
+                isGroup = false,
+                mentionPickerEverywhere = false,
+                draft = atCap,
+            ),
+        )
+    }
+
+    @Test
     fun `Memory and Recall chips go out as contextActions on a Dua AI turn and on its Retry`() = runTest(dispatcher) {
         val source = ModeRecordingSource(fail = true)
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
