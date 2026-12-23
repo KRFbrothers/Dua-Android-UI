@@ -517,7 +517,7 @@ fun ChannelInfoContent(
                     OutlinedButton(
                         onClick = onManageSchedules,
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                        border = BorderStroke(1.dp, palette.borderStrong),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = sizes.touchTarget)
@@ -679,7 +679,7 @@ fun ChannelInfoContent(
             Surface(
                 shape = CircleShape,
                 color = palette.bgGlass,
-                border = BorderStroke(1.dp, palette.borderStrong ?: palette.border),
+                border = BorderStroke(1.dp, palette.borderStrong),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = sizes.touchTarget)

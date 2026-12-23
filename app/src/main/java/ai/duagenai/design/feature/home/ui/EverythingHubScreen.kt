@@ -692,7 +692,7 @@ private fun EverythingHubArtifactCard(
         Surface(
             shape = TeamilyShapes.md,
             color = palette.bgSurface,
-            border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.borderStrong ?: palette.border),
+            border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.borderStrong),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp),

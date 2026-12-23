@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.designsystem
 
+import ai.duagenai.design.core.ui.SHIMMER_REDUCE_MOTION_MIN_ALPHA
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -58,5 +59,68 @@ class FrostedChromeTest {
         assertEquals(Color(0xEB282E2C), TeamilyDarkPalette.bgGlassSafe)
         assertEquals(Color(0xF5282E2C), TeamilyDarkPalette.bgGlassA11y)
         assertEquals(Color(0xE0323B36), TeamilyDarkPalette.chromeActive)
+    }
+
+    @Test
+    fun frostedGlassFill_selectsSafeByDefault_andA11yForHighContrast() {
+        assertEquals(TeamilyLightPalette.bgGlassSafe, frostedGlassFill(TeamilyLightPalette, highContrast = false))
+        assertEquals(TeamilyLightPalette.bgGlassA11y, frostedGlassFill(TeamilyLightPalette, highContrast = true))
+        assertEquals(TeamilyDarkPalette.bgGlassSafe, frostedGlassFill(TeamilyDarkPalette, highContrast = false))
+        assertEquals(TeamilyDarkPalette.bgGlassA11y, frostedGlassFill(TeamilyDarkPalette, highContrast = true))
+    }
+
+    @Test
+    fun light_secondaryInkOnGlassFallbacks_overWorstCaseInk_meetsAA() {
+        val p = TeamilyLightPalette
+        val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
+        val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.42)
+        assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
+    }
+
+    @Test
+    fun dark_secondaryInkOnGlassFallbacks_overWorstCaseInk_meetsAA() {
+        val p = TeamilyDarkPalette
+        val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
+        val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.68)
+        assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
+    }
+
+    @Test
+    fun light_bookmarkOn_usesWarningAmber_andMeetsNonTextContrast() {
+        val p = TeamilyLightPalette
+        assertEquals(DuagenAIWarning, p.bookmarkOn)
+        assertTrue(contrast(p.bookmarkOn, p.bgCanvas) >= 4.99)
+        assertTrue(contrast(p.bookmarkOn, p.bgSurface) >= 5.64)
+    }
+
+    @Test
+    fun dark_accentText_meetsContrastOnDarkSurfaces() {
+        val p = TeamilyDarkPalette
+        assertTrue(contrast(p.accentText, p.bgElevated) >= 7.88)
+        assertTrue(contrast(p.accentText, p.bgSurface) >= 9.43)
+    }
+
+    @Test
+    fun borderStrong_andAccentTextBorders_meetNonTextContrast() {
+        for (p in listOf(TeamilyLightPalette, TeamilyDarkPalette)) {
+            assertTrue(contrast(p.borderStrong, p.bgSurface) >= 3.05)
+            assertTrue(contrast(p.borderStrong, p.bgCanvas) >= 3.05)
+            assertTrue(contrast(p.borderStrong, p.bgElevated) >= 3.0)
+            assertTrue(contrast(p.accentText, p.bgSurface) >= 3.0)
+            assertTrue(contrast(p.accentText, p.accentSoft) >= 3.0)
+        }
+    }
+
+    @Test
+    fun reducedMotionShimmer_secondaryText_meetsAA() {
+        val light = TeamilyLightPalette
+        val lightShimmer = light.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(light.bgCanvas)
+        assertTrue(contrast(lightShimmer, light.bgCanvas) >= 4.71)
+
+        val dark = TeamilyDarkPalette
+        val darkShimmer = dark.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(dark.bgSurface)
+        assertTrue(contrast(darkShimmer, dark.bgSurface) >= 7.30)
     }
 }
