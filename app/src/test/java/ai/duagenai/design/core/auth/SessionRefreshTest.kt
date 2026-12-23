@@ -347,4 +347,70 @@ class SessionRefreshTest {
             executor.shutdownNow()
         }
     }
+
+    @Test
+    fun `refreshSession keeps sessionKey identical for same-user JWT and opaque tokens`() = runBlocking {
+        val jwt1 = fakeJwt(sub = "user-abc", jti = "1")
+        val jwt2 = fakeJwt(sub = "user-abc", jti = "2")
+        TokenStore.token = jwt1
+        TokenStore.rememberRefreshToken("refresh-1")
+        val initialKey = TokenStore.sessionKey.value
+        assertEquals("sub:user-abc", initialKey)
+
+        val transport = HttpTransport { _, _, _, _ ->
+            """{"session":{"accessToken":"$jwt2","refreshToken":"refresh-2"}}"""
+        }
+
+        assertEquals(jwt2, TokenStore.refreshSession(jwt1, transport))
+        assertEquals(jwt2, TokenStore.token)
+        assertEquals(jwt2, TokenStore.session.value)
+        assertEquals(initialKey, TokenStore.sessionKey.value)
+
+        // Opaque (non-JWT) tokens also keep their sessionKey across refreshSession.
+        TokenStore.clear()
+        assertNull(TokenStore.sessionKey.value)
+        TokenStore.token = "opaque-old"
+        TokenStore.rememberRefreshToken("refresh-opaque-1")
+        val opaqueKey = TokenStore.sessionKey.value
+        assertTrue(opaqueKey != null && opaqueKey.startsWith("opaque:"))
+
+        val opaqueTransport = HttpTransport { _, _, _, _ ->
+            """{"session":{"accessToken":"opaque-new","refreshToken":"refresh-opaque-2"}}"""
+        }
+        assertEquals("opaque-new", TokenStore.refreshSession("opaque-old", opaqueTransport))
+        assertEquals("opaque-new", TokenStore.session.value)
+        assertEquals(opaqueKey, TokenStore.sessionKey.value)
+    }
+
+    @Test
+    fun `sessionKey clears on sign-out or refused refresh and changes on account switch`() = runBlocking {
+        val userA = fakeJwt(sub = "user-a", jti = "1")
+        val userB = fakeJwt(sub = "user-b", jti = "1")
+
+        TokenStore.token = userA
+        assertEquals("sub:user-a", TokenStore.sessionKey.value)
+
+        TokenStore.token = userB
+        assertEquals("sub:user-b", TokenStore.sessionKey.value)
+
+        TokenStore.rememberRefreshToken("refresh-b")
+        val refused = HttpTransport { _, _, _, _ ->
+            throw HttpStatusException(401, """{"error":"expired"}""")
+        }
+        assertNull(TokenStore.refreshSession(userB, refused))
+        assertNull(TokenStore.sessionKey.value)
+        assertNull(TokenStore.token)
+    }
+
+    private fun fakeJwt(sub: String, jti: String): String {
+        val enc = { s: String ->
+            android.util.Base64.encodeToString(
+                s.toByteArray(Charsets.UTF_8),
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+        }
+        val header = enc("""{"alg":"HS256","typ":"JWT"}""")
+        val payload = enc("""{"sub":"$sub","jti":"$jti"}""")
+        return "$header.$payload.sig"
+    }
 }

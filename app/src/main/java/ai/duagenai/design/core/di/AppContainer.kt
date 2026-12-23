@@ -51,12 +51,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
  * [ai.duagenai.design.DuaGenAIApplication.container]; no Hilt, no Koin.
  *
  * SESSION-SCOPED REPOSITORIES. The repositories pick their data source from
- * [TokenStore]: the remote backend when a session token exists, the empty
- * in-memory source otherwise. `DuaGenAINavHost` used to rebuild them with
- * `remember(sessionToken)`, so a sign-in, a sign-out or a refreshed token gave
- * the user fresh repositories and never another session's cached rows. The
- * container keeps that contract: each getter returns the same instance while
- * the token is unchanged, and a new set after the token changes.
+ * [TokenStore]: the remote backend when a session exists, the empty in-memory
+ * source otherwise. `DuaGenAINavHost` used to rebuild them with
+ * `remember(sessionToken)`, which tore them down on every hourly JWT rotation.
+ * The container now keys them on [TokenStore.sessionKey]: each getter returns
+ * the same instance across same-session JWT refreshes, and a new set on
+ * sign-in, sign-out, or account switch so cached rows never leak across users.
  */
 interface AppContainer {
     /** Profile settings over the app's one `dua_settings` DataStore. */
@@ -108,7 +108,17 @@ private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
  * The production [AppContainer]. Everything is created lazily, on first use,
  * from [Context.getApplicationContext] so no Activity can leak through it.
  */
-class DefaultAppContainer(context: Context) : AppContainer {
+class DefaultAppContainer internal constructor(
+    context: Context,
+    accountDataSourceOverride: RemoteAccountDataSource?,
+    realtimeClientOverride: SupabaseRealtimeClient?,
+) : AppContainer {
+
+    constructor(context: Context) : this(
+        context = context,
+        accountDataSourceOverride = null,
+        realtimeClientOverride = null,
+    )
 
     private val appContext: Context = context.applicationContext ?: context
 
@@ -118,15 +128,20 @@ class DefaultAppContainer(context: Context) : AppContainer {
         DuaNotificationManager(appContext)
     }
 
-    override val accountDataSource: RemoteAccountDataSource by lazy { RemoteAccountDataSource() }
+    override val accountDataSource: RemoteAccountDataSource by lazy {
+        accountDataSourceOverride ?: RemoteAccountDataSource()
+    }
 
     private val realtimeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val realtimeClient by lazy { SupabaseRealtimeClient() }
+    private val realtimeClient by lazy { realtimeClientOverride ?: SupabaseRealtimeClient() }
     private val _realtimeEvents = MutableSharedFlow<RealtimeTableEvent>(extraBufferCapacity = 32)
     override val realtimeEvents: Flow<RealtimeTableEvent> = _realtimeEvents.asSharedFlow()
 
     private val _aiAccess = MutableStateFlow<Boolean?>(null)
     override val aiAccess: StateFlow<Boolean?> = _aiAccess.asStateFlow()
+
+    @Volatile
+    private var realtimeSessionKey: String? = null
 
     init {
         // Dua AI saved something to Space in a chat (`space_artifact_saved` /
@@ -150,8 +165,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override suspend fun syncRealtimeConnection(token: String?) {
         if (token.isNullOrBlank()) {
+            realtimeSessionKey = null
             _aiAccess.value = null
             realtimeClient.disconnect()
+            return
+        }
+        val key = TokenStore.sessionKey.value
+        if (key != null && key == realtimeSessionKey && realtimeClient.updateAccessToken(token)) {
             return
         }
         try {
@@ -160,9 +180,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
             _aiAccess.value = if (snapshot.configured && snapshot.user != null) snapshot.aiAccess else null
             val rt = snapshot.realtime
             if (!rt.enabled || rt.url.isBlank() || rt.anonKey.isBlank() || rt.tables.isEmpty()) {
+                realtimeSessionKey = null
                 realtimeClient.disconnect()
                 return
             }
+            realtimeSessionKey = key
             realtimeClient.connect(rt.url, rt.anonKey, token, rt.tables) { event ->
                 _realtimeEvents.tryEmit(event)
                 when (event.table) {
@@ -217,17 +239,17 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     private val sessionLock = Any()
-    private var sessionToken: String? = null
+    private var currentSessionKey: String? = null
     private var sessionRepositories: SessionRepositories? = null
 
-    /** The repositories for the current [TokenStore.token], rebuilt when it changes. */
+    /** The repositories for the current [TokenStore.sessionKey], rebuilt when it changes. */
     private fun session(): SessionRepositories {
-        val token = TokenStore.token
+        val key = TokenStore.sessionKey.value
         synchronized(sessionLock) {
             val current = sessionRepositories
-            if (current != null && token == sessionToken) return current
-            return SessionRepositories(signedIn = token != null).also {
-                sessionToken = token
+            if (current != null && key == currentSessionKey) return current
+            return SessionRepositories(signedIn = key != null).also {
+                currentSessionKey = key
                 sessionRepositories = it
             }
         }

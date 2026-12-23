@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.LinearProgressIndicator
@@ -468,7 +469,7 @@ internal fun SpacePagingFooter(
             }
 
             paging.loadingMore -> CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
+                color = teamilyPalette().accentText,
                 modifier = Modifier.size(24.dp),
             )
 
