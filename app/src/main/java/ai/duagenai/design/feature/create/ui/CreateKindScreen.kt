@@ -14,6 +14,7 @@ import ai.duagenai.design.core.model.BuildReply
 import ai.duagenai.design.core.data.ImagineApi
 import ai.duagenai.design.core.data.WriteResult
 import android.graphics.BitmapFactory
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -57,11 +58,11 @@ import ai.duagenai.design.core.ui.FlowPage
 
 internal data class CreateTile(
     val key: String,
-    val title: String,
-    val headline: String,
-    val subtitle: String,
-    val placeholder: String,
-    val steps: List<String>,
+    @StringRes val titleRes: Int,
+    @StringRes val headlineRes: Int,
+    @StringRes val subtitleRes: Int,
+    @StringRes val placeholderRes: Int,
+    val stepResIds: List<Int>,
     /** Product colour from the HTML tile. Null uses the theme's onSurface. */
     val color: Color?,
     val pro: Boolean = false,
@@ -69,46 +70,82 @@ internal data class CreateTile(
 
 internal val CREATE_TILES = listOf(
     CreateTile(
-        "website", "Website", "Create a website",
-        "A landing page, portfolio or microsite from one prompt.",
-        "What kind of website? Describe the sections, tone and colours…",
-        listOf("Write the topic and sections", "Choose the colours and tone", "The page opens in Space"),
-        TeamilyMarks.tileWebsite,
+        key = "website",
+        titleRes = R.string.create_website_title,
+        headlineRes = R.string.create_website_headline,
+        subtitleRes = R.string.create_website_subtitle,
+        placeholderRes = R.string.create_website_placeholder,
+        stepResIds = listOf(
+            R.string.create_website_step_topic,
+            R.string.create_website_step_look,
+            R.string.create_website_step_space,
+        ),
+        color = TeamilyMarks.tileWebsite,
     ),
     CreateTile(
-        "document", "Document", "Write a document",
-        "A report, brief or notes as an editable document.",
-        "What should it be about? Mention the audience and length…",
-        listOf("Give the topic and audience", "Review the outline", "The document opens in the library"),
-        null,
+        key = "document",
+        titleRes = R.string.create_document_title,
+        headlineRes = R.string.create_document_headline,
+        subtitleRes = R.string.create_document_subtitle,
+        placeholderRes = R.string.create_document_placeholder,
+        stepResIds = listOf(
+            R.string.create_document_step_topic,
+            R.string.create_document_step_outline,
+            R.string.create_document_step_library,
+        ),
+        color = null,
     ),
     CreateTile(
-        "slides", "Slides", "Create slides",
-        "A deck or pitch with complete slides and a template.",
-        "How many slides, and on what topic?…",
-        listOf("Give the story and slide count", "Choose a template", "The deck opens in preview"),
-        TeamilyMarks.tileSlides,
+        key = "slides",
+        titleRes = R.string.create_slides_title,
+        headlineRes = R.string.create_slides_headline,
+        subtitleRes = R.string.create_slides_subtitle,
+        placeholderRes = R.string.create_slides_placeholder,
+        stepResIds = listOf(
+            R.string.create_slides_step_topic,
+            R.string.create_slides_step_look,
+            R.string.create_slides_step_space,
+        ),
+        color = TeamilyMarks.tileSlides,
     ),
     CreateTile(
-        "build", "Build", "Change code",
-        "Have Dua write a change in your GitHub repo. You approve the PR.",
-        "What should change in the repo? Name the file or feature…",
-        listOf("Enter the repo (owner/name)", "Dua reads the files and proposes a change", "Review it, then tap Create PR"),
-        TeamilyMarks.tileSheet,
+        key = "build",
+        titleRes = R.string.create_build_title,
+        headlineRes = R.string.create_build_headline,
+        subtitleRes = R.string.create_build_subtitle,
+        placeholderRes = R.string.create_build_placeholder,
+        stepResIds = listOf(
+            R.string.create_build_step_repo,
+            R.string.create_build_step_propose,
+            R.string.create_build_step_pr,
+        ),
+        color = TeamilyMarks.tileSheet,
     ),
     CreateTile(
-        "image", "Image", "Create an image",
-        "An illustration, banner or icon from a prompt.",
-        "What should it show? Describe the style, mood and ratio…",
-        listOf("Describe the scene and style", "Choose the ratio", "The image appears in the gallery"),
-        TeamilyMarks.tileImage,
+        key = "image",
+        titleRes = R.string.create_image_title,
+        headlineRes = R.string.create_image_headline,
+        subtitleRes = R.string.create_image_subtitle,
+        placeholderRes = R.string.create_image_placeholder,
+        stepResIds = listOf(
+            R.string.create_image_step_scene,
+            R.string.create_image_step_ratio,
+            R.string.create_image_step_gallery,
+        ),
+        color = TeamilyMarks.tileImage,
     ),
     CreateTile(
-        "video", "Video", "Create a video",
-        "Short clips from text or a reference image.",
-        "What happens in the clip? Describe the camera and mood…",
-        listOf("Give a prompt or reference image", "Choose the duration and ratio", "You get the rendered clip"),
-        TeamilyMarks.tileVideo,
+        key = "video",
+        titleRes = R.string.create_video_title,
+        headlineRes = R.string.create_video_headline,
+        subtitleRes = R.string.create_video_subtitle,
+        placeholderRes = R.string.create_video_placeholder,
+        stepResIds = listOf(
+            R.string.create_video_step_prompt,
+            R.string.create_video_step_duration,
+            R.string.create_video_step_clip,
+        ),
+        color = TeamilyMarks.tileVideo,
         pro = true,
     ),
 )
@@ -129,13 +166,13 @@ internal fun CreateKindScreen(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
-    val promptCd = stringResource(R.string.create_prompt_cd, tile.headline)
+    val promptCd = stringResource(R.string.create_prompt_cd, stringResource(tile.headlineRes))
     val ink = tile.color ?: MaterialTheme.colorScheme.onSurface
     var draft by rememberSaveable(kind) { mutableStateOf("") }
     var busy by remember(kind) { mutableStateOf(false) }
     var error by remember(kind) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    FlowPage(title = tile.title, onBack = onBack) {
+    FlowPage(title = stringResource(tile.titleRes), onBack = onBack) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -143,14 +180,14 @@ internal fun CreateKindScreen(
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            Text(text = tile.subtitle, style = DuaGenAITextStyles.rowTitle, color = ink)
+            Text(text = stringResource(tile.subtitleRes), style = DuaGenAITextStyles.rowTitle, color = ink)
             DuaTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = promptCd },
-                placeholder = { Text(tile.placeholder) },
+                placeholder = { Text(stringResource(tile.placeholderRes)) },
                 minLines = 4,
             )
             Text(
@@ -158,24 +195,9 @@ internal fun CreateKindScreen(
                 style = DuaGenAITextStyles.eyebrow,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val steps = if (kind == "website") {
-                listOf(
-                    stringResource(R.string.create_website_step_topic),
-                    stringResource(R.string.create_website_step_look),
-                    stringResource(R.string.create_website_step_space),
-                )
-            } else if (kind == "slides") {
-                listOf(
-                    stringResource(R.string.create_slides_step_topic),
-                    stringResource(R.string.create_slides_step_look),
-                    stringResource(R.string.create_slides_step_space),
-                )
-            } else {
-                tile.steps
-            }
-            for ((index, step) in steps.withIndex()) {
+            for ((index, stepRes) in tile.stepResIds.withIndex()) {
                 Text(
-                    text = stringResource(R.string.create_step, index + 1, step),
+                    text = stringResource(R.string.create_step, index + 1, stringResource(stepRes)),
                     style = DuaGenAITextStyles.snippet,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

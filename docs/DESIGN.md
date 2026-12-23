@@ -16,6 +16,6 @@ New UI follows the Dua app design (Dua Warm) palette and is approved by the owne
 
 ## Using the tokens
 
-Use `MaterialTheme.colorScheme.*` or the tokens in `core/designsystem/` (`Color.kt`, `TeamilyTokens.kt`, `DuaGenAITheme.kt`, `TeamilyTypography.kt`, `Shape.kt`, `TeamilyEffects.kt`). Screens use these tokens and the shared components in `core/ui/`, never their own colour, font or size. `FACT:` the rule holds today, 0 matches.
+Use `MaterialTheme.colorScheme.*`, `MaterialTheme.typography.*`, `DuaGenAITextStyles.*`, or the tokens in `core/designsystem/` (`Color.kt`, `TeamilyTokens.kt`, `DuaGenAITheme.kt`, `TeamilyTypography.kt`, `Shape.kt`, `TeamilyEffects.kt`). Screens use these tokens and the shared components in `core/ui/`, never their own colour, font, size, or raw `TextStyle(` outside `core/designsystem/`. `FACT:` the rule holds today, 0 matches.
 
-All app text is English (owner decision 23 Dec 2026); do not add Hinglish labels, hints or error messages. `app/src/main/res/values/strings.xml` is the one copy source. `FACT:` 0 `text = "..."` literals remain in `app/src/main/java`, 0 `Text("...")` literals and 0 `contentDescription = "..."` literals. Do not add more.
+All app text is English (owner decision 23 Dec 2026); do not add Hinglish labels, hints or error messages. `app/src/main/res/values/strings.xml` is the one copy source. `FACT:` 0 `text = "..."` literals remain in `app/src/main/java`, 0 `Text("...")` literals, 0 `contentDescription = "..."` literals, 0 `SheetColumn(title = "...")` literals, 0 `SheetSectionLabel("...")` literals, 0 `SectionLabel("...")` literals and 0 `const val *_LABEL = "..."` declarations. Do not add more.

@@ -1,22 +1,10 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
-import ai.duagenai.design.core.common.artifactTime
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.core.model.AgentInstructionItem
-import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.model.SkillItem
-
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -25,77 +13,32 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.core.ui.ComposerChatInfoSheet
-import ai.duagenai.design.core.ui.replyLanguageOptions
-import ai.duagenai.design.core.ui.AgentAvatar
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaTitlePill
-import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.rememberDuaHaptics
-import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.model.ArtifactItem
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.rememberCoroutineScope
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -104,37 +47,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.touchTarget48
-import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSwitch
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import ai.duagenai.design.core.common.briefWhenText
-import ai.duagenai.design.core.common.CreateAgentNameMaxChars
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.common.shownChatTitle
-import ai.duagenai.design.core.ui.chatRowSubtitle
-import ai.duagenai.design.core.common.formatChatTime
-import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
@@ -188,26 +113,9 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */
 @Composable
-private fun rememberAgentColors(): AgentColors {
+internal fun rememberAgentColors(): AgentColors {
     val p = teamilyPalette()
     return remember(p) { agentColors(p, dark = p.textPrimary.luminance() > 0.5f) }
-}
-
-// ---------------------------------------------------------------------------
-// Type — Lato family from the theme, sizes / line heights from the SVGs
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun t(size: Int, line: Int, bold: Boolean = false): TextStyle {
-    val fontFamily = MaterialTheme.typography.bodyLarge.fontFamily
-    return remember(fontFamily, size, line, bold) {
-        TextStyle(
-            fontFamily = fontFamily,
-            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            fontSize = size.sp,
-            lineHeight = line.sp,
-        )
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -260,7 +168,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * ([touchTarget48]), and the pressed ripple stays clipped to [visual].
  */
 @Composable
-private fun Modifier.tap48(
+internal fun Modifier.tap48(
     onClick: () -> Unit,
     visual: Modifier,
     label: String? = null,
@@ -289,13 +197,13 @@ private fun Modifier.tap48(
 }
 
 @Composable
-private fun Hairline(c: AgentColors) {
+internal fun Hairline(c: AgentColors) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
 }
 
 /** 56dp app bar. [center] centres icon + title; [close] swaps back for ×. */
 @Composable
-private fun AgentAppBar(
+internal fun AgentAppBar(
     title: String,
     c: AgentColors,
     onBack: () -> Unit,
@@ -335,10 +243,10 @@ private fun AgentAppBar(
                         AgentIcon(icon, 18.dp, c.wellInk)
                     }
                 }
-                Text(title, style = t(18, 24, true), color = titleColor)
+                Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor)
             }
         } else {
-            Text(title, style = t(18, 24, true), color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, modifier = Modifier.align(Alignment.CenterStart).padding(start = 56.dp))
         }
         trailing?.invoke(this)
     }
@@ -349,7 +257,7 @@ private fun AgentAppBar(
  * subtitle and hairline.
  */
 @Composable
-private fun AgentTop(
+internal fun AgentTop(
     c: AgentColors,
     subtitle: String? = null,
     hairline: Boolean = true,
@@ -360,7 +268,7 @@ private fun AgentTop(
         if (subtitle != null) {
             Box {
                 bar()
-                Text(subtitle, style = t(13, 18), color = c.ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp))
+                Text(subtitle, style = DuaGenAITextStyles.snippet, color = c.ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp))
             }
             Spacer(Modifier.height(10.dp))
         } else {
@@ -371,7 +279,7 @@ private fun AgentTop(
     }
 }
 
-private fun launchAgentShare(
+internal fun launchAgentShare(
     context: Context,
     shareTitle: String,
     shareText: String,
@@ -394,7 +302,7 @@ private fun launchAgentShare(
 // 01 – 05  Profile
 // ---------------------------------------------------------------------------
 
-private enum class Trail { None, ChevRight, ChevDown, ChevUp, Toggle }
+internal enum class Trail { None, ChevRight, ChevDown, ChevUp, Toggle }
 
 /**
  * A Dua Warm settings row: a 48dp `surface-muted` tile with the icon in the brand
@@ -403,7 +311,7 @@ private enum class Trail { None, ChevRight, ChevDown, ChevUp, Toggle }
  * switch keeps the switch as its own control.
  */
 @Composable
-private fun ProfileRow(
+internal fun ProfileRow(
     c: AgentColors,
     icon: String,
     title: String,
@@ -427,9 +335,9 @@ private fun ProfileRow(
             AgentIcon(icon, 24.dp, c.primaryInk)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = t(16, 24, true), color = c.ink)
-            if (subtitle != null) Text(subtitle, style = t(12, 16), color = c.ink2)
-            if (link != null) Text(link, style = t(13, 18, true), color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
+            Text(title, style = DuaGenAITextStyles.cardTitle, color = c.ink)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.ink2)
+            if (link != null) Text(link, style = DuaGenAITextStyles.button, color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
         }
         when (trail) {
             Trail.ChevRight, Trail.ChevDown, Trail.ChevUp -> AgentIcon(
@@ -446,485 +354,12 @@ private fun ProfileRow(
     }
 }
 
-/**
- * Agent profile — SVG 01 (top), 02 (scrolled), 03 (more-sheet), 04 (Skills
- * open) and 05 (Connectors open). ONE screen for every agent: [agentId] picks
- * the avatar and [agentName] the title. The `initial*` parameters exist so
- * previews and tests can open each frame directly; the app passes none of them.
- *
- * Action pill (reference order): robot → Agent workspace · id card → Overview
- * (the full profile) · person+ → New Group · ⋯ → more-sheet (Share, Clear Chat
- * History, Delete agent).
- *
- * Mute / Pin are hoisted when the caller passes their handlers (the nav host
- * keeps them per agent); otherwise the screen keeps its own copy (previews).
- */
-@Composable
-fun DuaAgentProfileScreen(
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    onOpenWorkspace: () -> Unit = {},
-    /** Opens Live Voice. */
-    onOpenVoiceCall: () -> Unit = {},
-    agentName: String = DUA_AI_TITLE,
-    agentId: String = AGENT_CHAT_ID,
-    onOpenOverview: () -> Unit = {},
-    skillsList: List<SkillItem> = emptyList(),
-    /** Dua AI's reply language (null = follow the user's language). */
-    replyLanguage: String? = null,
-    /** Non-null only on Dua AI: shows the Chat info row (reply language) and saves the choice. */
-    onReplyLanguageChange: ((String?) -> Unit)? = null,
-    instructionsList: List<AgentInstructionItem> = emptyList(),
-    instructionsLoading: Boolean = false,
-    instructionsError: String? = null,
-    onRetryInstructions: () -> Unit = {},
-    triggersList: List<AgentTriggerItem> = emptyList(),
-    triggersLoading: Boolean = false,
-    triggersError: String? = null,
-    onRetryTriggers: () -> Unit = {},
-    onAddSkill: () -> Unit = {},
-    onRunTrigger: (String) -> Unit = {},
-    runningTriggerId: String? = null,
-    triggerNotice: String? = null,
-    onConsumeTriggerNotice: () -> Unit = {},
-    muted: Boolean = false,
-    onMutedChange: ((Boolean) -> Unit)? = null,
-    pinned: Boolean = false,
-    onPinnedChange: ((Boolean) -> Unit)? = null,
-    /** Clear Chat History, after the confirm dialog. */
-    onClearHistory: () -> Unit = {},
-    /** Delete agent, after the confirm dialog. Only called when [canDelete]. */
-    canDelete: Boolean = isUserMadeAgent(agentId),
-    onDelete: () -> Unit = {},
-    initialSkillsExpanded: Boolean = false,
-    initialSheetOpen: Boolean = false,
-    initialScrollToEnd: Boolean = false,
-    scrollState: ScrollState = rememberScrollState(),
-    /** The agent's own avatar (`look:` value or small picture). Null on Dua AI keeps its default mark. */
-    avatar: String? = null,
-    /** True when this account may edit the agent (one it owns, or Dua AI for its owner). */
-    canEditLook: Boolean = false,
-    /** Opens Edit agent (avatar, name, description) from the avatar's edit badge. */
-    onOpenSettings: () -> Unit = {},
-) {
-    val c = rememberAgentColors()
-    var chatInfoSheet by rememberSaveable { mutableStateOf(false) }
-    var skills by rememberSaveable { mutableStateOf(initialSkillsExpanded) }
-    var sheet by rememberSaveable { mutableStateOf(initialSheetOpen) }
-    // "clear" / "delete" while its confirm dialog is up.
-    var confirm by rememberSaveable { mutableStateOf<String?>(null) }
-    val toggles = remember { mutableStateMapOf<String, Boolean>() }
-    fun on(key: String) = toggles[key] == true
-    val isMuted = if (onMutedChange != null) muted else on("mute")
-    val setMuted: (Boolean) -> Unit = onMutedChange ?: { toggles["mute"] = it }
-    val isPinned = if (onPinnedChange != null) pinned else on("pin")
-    val setPinned: (Boolean) -> Unit = onPinnedChange ?: { toggles["pin"] = it }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val shareFailedMsg = stringResource(R.string.agent_share_failed)
-    val clearedMsg = stringResource(R.string.agent_history_cleared)
-    val shareText = stringResource(R.string.agent_share_text, agentName)
-    val shareTitle = stringResource(R.string.agent_share)
-    fun toast(msg: String) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(msg)
-        }
-    }
-    if (initialScrollToEnd) LaunchedEffect(Unit) { scrollState.scrollTo(scrollState.maxValue) }
-    LaunchedEffect(triggerNotice) {
-        val msg = triggerNotice ?: return@LaunchedEffect
-        toast(msg)
-        onConsumeTriggerNotice()
-    }
-    val titleInk = if (sheet) c.dim else c.ink
-
-    Box(modifier.fillMaxSize().background(c.body)) {
-        Column(Modifier.fillMaxSize()) {
-            // Dua Warm top bar: Back circle + name pill (same pieces as the chat header).
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(c.topbar)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    AgentIcon("back", 24.dp, titleInk)
-                }
-                Spacer(Modifier.width(8.dp))
-                DuaTitlePill(modifier = Modifier.weight(1f, fill = false)) {
-                    Text(
-                        text = agentName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = titleInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).navigationBarsPadding()) {
-                // Dua Warm AgentProfileScreen header: centred avatar (edit badge when the
-                // look can change), name + AI chip, and a muted capsule of four round actions.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(c.body)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box {
-                        AgentAvatar(agentId, avatar, size = 96.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
-                        if (canEditLook) {
-                            DuaIconButton(
-                                onClick = onOpenSettings,
-                                contentDescription = stringResource(R.string.agent_settings_title),
-                                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
-                            ) {
-                                Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            agentName,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = titleInk,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Text(
-                            stringResource(R.string.agent_ai_badge),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(c.recessed)
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val actions = listOf<Triple<String, String, () -> Unit>>(
-                            Triple("robot", stringResource(R.string.agent_action_workspace), onOpenWorkspace),
-                            Triple("idcard", stringResource(R.string.agent_action_full_profile), onOpenOverview),
-                            Triple("more", stringResource(R.string.agent_action_more), { sheet = true }),
-                        )
-                        for ((icon, label, action) in actions) {
-                            Box(
-                                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = action)
-                                    .semantics { contentDescription = label },
-                                contentAlignment = Alignment.Center,
-                            ) { AgentIcon(icon, 24.dp, MaterialTheme.colorScheme.onSurface) }
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(c.body)
-                        .padding(top = 10.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    // One surface-card with hairline; every row is a muted tile + label (Dua Warm AgentProfileScreen).
-                    DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            ProfileRow(c, "phone", stringResource(R.string.agent_voice_call), trail = Trail.ChevRight, onClick = onOpenVoiceCall)
-                            val skillCount = skillsList.size
-                            ProfileRow(
-                                c, "puzzle", stringResource(R.string.agent_skills),
-                                subtitle = pluralStringResource(R.plurals.agent_skills_active, skillCount, skillCount),
-                                trail = if (skills) Trail.ChevUp else Trail.ChevDown, onClick = { skills = !skills },
-                            )
-                            if (skills) {
-                                Column(Modifier.fillMaxWidth().padding(start = 64.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (skillsList.isNotEmpty()) {
-                                        for (item in skillsList) {
-                                            Column {
-                                                Text(item.name, style = t(14, 20, true), color = c.ink)
-                                                Text(item.description, style = t(12, 16), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                        }
-                                    } else {
-                                        Column {
-                                            Text(stringResource(R.string.agent_skills_empty_title), style = t(14, 20, true), color = c.ink)
-                                            Text(stringResource(R.string.agent_skills_empty_body), style = t(12, 16), color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                    DuaButton(onClick = onAddSkill, modifier = Modifier.fillMaxWidth(), variant = DuaButtonVariant.Outline) { Text(stringResource(R.string.agent_add_skill), maxLines = 1) }
-                                }
-                            }
-                            if (onReplyLanguageChange != null) {
-                                ProfileRow(
-                                    c, "translate", stringResource(R.string.chat_info_title),
-                                    subtitle = stringResource(R.string.chat_reply_language) + ": " + (replyLanguage ?: stringResource(R.string.chat_reply_language_auto)),
-                                    trail = Trail.ChevRight, onClick = { chatInfoSheet = true },
-                                )
-                            }
-                            ProfileRow(c, "bell", stringResource(R.string.agent_mute), trail = Trail.Toggle, checked = isMuted, onToggle = setMuted)
-                            ProfileRow(c, "pin", stringResource(R.string.agent_pin), trail = Trail.Toggle, checked = isPinned, onToggle = setPinned)
-                        }
-                    }
-                    DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProfileRow(
-                                c,
-                                "book",
-                                stringResource(R.string.agent_instructions_title),
-                                subtitle = if (!instructionsLoading && instructionsError == null && instructionsList.isNotEmpty()) {
-                                    pluralStringResource(R.plurals.agent_instructions_count, instructionsList.size, instructionsList.size)
-                                } else {
-                                    null
-                                },
-                            )
-                            when {
-                                instructionsLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_instructions_loading_cd)
-                                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp).semantics { contentDescription = loadingCd },
-                                        )
-                                    }
-                                }
-                                instructionsError != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(instructionsError, style = t(13, 18), color = c.dangerInk)
-                                    DuaButton(onClick = onRetryInstructions, variant = DuaButtonVariant.Outline) {
-                                        Text(stringResource(R.string.action_retry), maxLines = 1)
-                                    }
-                                }
-                                instructionsList.isEmpty() -> Text(
-                                    stringResource(R.string.agent_instructions_empty),
-                                    style = t(13, 18),
-                                    color = c.ink2,
-                                )
-                                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    instructionsList.forEachIndexed { index, item ->
-                                        if (index > 0) Hairline(c)
-                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(
-                                                text = item.instruction,
-                                                style = t(14, 20, item.isActive),
-                                                color = if (item.isActive) c.ink else c.ink2,
-                                            )
-                                            if (!item.isActive) {
-                                                Text(
-                                                    text = stringResource(R.string.agent_instruction_inactive),
-                                                    style = t(12, 16),
-                                                    color = c.ink2,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProfileRow(
-                                c,
-                                "bolt",
-                                stringResource(R.string.agent_triggers_title),
-                                subtitle = if (!triggersLoading && triggersError == null && triggersList.isNotEmpty()) {
-                                    pluralStringResource(R.plurals.agent_triggers_count, triggersList.size, triggersList.size)
-                                } else {
-                                    null
-                                },
-                            )
-                            when {
-                                triggersLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_triggers_loading_cd)
-                                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp).semantics { contentDescription = loadingCd },
-                                        )
-                                    }
-                                }
-                                triggersError != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(triggersError, style = t(13, 18), color = c.dangerInk)
-                                    DuaButton(onClick = onRetryTriggers, variant = DuaButtonVariant.Outline) {
-                                        Text(stringResource(R.string.action_retry), maxLines = 1)
-                                    }
-                                }
-                                triggersList.isEmpty() -> Text(
-                                    stringResource(R.string.agent_triggers_empty),
-                                    style = t(13, 18),
-                                    color = c.ink2,
-                                )
-                                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    triggersList.forEachIndexed { index, trigger ->
-                                        if (index > 0) Hairline(c)
-                                        val title = trigger.prompt.ifBlank { stringResource(R.string.schedule_untitled) }
-                                        val whenText = briefWhenText(trigger)
-                                        val pausedLabel = stringResource(R.string.agent_trigger_paused)
-                                        val lastRunLabel = trigger.lastRunAt?.takeIf { it.isNotBlank() }?.let {
-                                            stringResource(R.string.automations_last_run, it)
-                                        }
-                                        val subtitle = buildString {
-                                            append(whenText)
-                                            if (!trigger.enabled) {
-                                                append(" · ")
-                                                append(pausedLabel)
-                                            }
-                                            if (lastRunLabel != null) {
-                                                append(" · ")
-                                                append(lastRunLabel)
-                                            }
-                                        }
-                                        val runLabel = stringResource(R.string.agent_trigger_run)
-                                        val runCd = stringResource(R.string.agent_trigger_run_cd, title)
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(
-                                                    text = title,
-                                                    style = t(14, 20, true),
-                                                    color = c.ink,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = subtitle,
-                                                    style = t(12, 16),
-                                                    color = c.ink2,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            DuaButton(
-                                                onClick = { onRunTrigger(trigger.id) },
-                                                enabled = runningTriggerId == null,
-                                                variant = DuaButtonVariant.Outline,
-                                                modifier = Modifier
-                                                    .testTag("trigger_run_${trigger.id}")
-                                                    .semantics { contentDescription = runCd },
-                                            ) {
-                                                Text(runLabel, maxLines = 1)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (sheet) {
-            Box(Modifier.fillMaxSize().background(c.scrim).clickable { sheet = false })
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .clip(TeamilyShapes.actionSheetTop).background(c.sheet)
-                    .navigationBarsPadding()
-                    .padding(bottom = 24.dp),
-            ) {
-                Box(Modifier.fillMaxWidth().height(32.dp)) {
-                    Box(
-                        Modifier.align(Alignment.TopCenter).offset(y = 10.dp).size(36.dp, 4.dp)
-                            .clip(TeamilyShapes.capsule).background(c.handle),
-                    )
-                }
-                val items = listOf<Triple<String, String, Color>>(
-                    Triple("share", stringResource(R.string.agent_share), c.ink),
-                    Triple("eraser", stringResource(R.string.agent_clear_history), c.dangerInk),
-                    Triple("trash", stringResource(R.string.agent_delete), c.dangerInk),
-                )
-                items.forEachIndexed { i, (icon, label, ink) ->
-                    // Built-in agents cannot be deleted: their Delete row is
-                    // shown dimmed and disabled instead of answering a tap.
-                    val enabled = i != 2 || canDelete
-                    val rowInk = if (enabled) ink else ink.copy(alpha = 0.38f)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button) {
-                            if (!enabled) return@clickable
-                            sheet = false
-                            when (i) {
-                                0 -> launchAgentShare(
-                                    context = context,
-                                    shareTitle = shareTitle,
-                                    shareText = shareText,
-                                    shareFailedMsg = shareFailedMsg,
-                                    onError = ::toast,
-                                )
-                                1 -> confirm = "clear"
-                                else -> confirm = "delete"
-                            }
-                        }
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        AgentIcon(icon, 24.dp, rowInk)
-                        Text(label, style = t(16, 24), color = rowInk)
-                    }
-                }
-            }
-        }
-        if (chatInfoSheet && onReplyLanguageChange != null) {
-            ComposerChatInfoSheet(
-                options = replyLanguageOptions(),
-                selectedLanguage = replyLanguage,
-                onSelectLanguage = { language ->
-                    chatInfoSheet = false
-                    onReplyLanguageChange(language)
-                },
-                onDismiss = { chatInfoSheet = false },
-            )
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
-    }
-
-    when (confirm) {
-        "clear" -> DuaAlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
-            text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
-            confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
-                    confirm = null
-                    onClearHistory()
-                    toast(clearedMsg)
-                }) { Text(stringResource(R.string.agent_clear_confirm)) }
-            },
-            dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
-            },
-        )
-        "delete" -> DuaAlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text(stringResource(R.string.agent_delete_confirm_title, agentName)) },
-            text = { Text(stringResource(R.string.agent_delete_confirm_body)) },
-            confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
-                    confirm = null
-                    onDelete()
-                }) { Text(stringResource(R.string.agent_delete_confirm)) }
-            },
-            dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
-            },
-        )
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Shared list row (07, 08)
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun ConversationRow(
+internal fun ConversationRow(
     c: AgentColors,
     title: String,
     subtitle: String,
@@ -942,15 +377,15 @@ private fun ConversationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                title, style = t(14, 18, true), color = c.ink, maxLines = 1,
+                title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            Text(time, style = t(11, 14), color = c.ink2)
+            Text(time, style = DuaGenAITextStyles.meta, color = c.ink2)
         }
         Text(
             text = subtitle,
-            style = t(12, 16),
+            style = MaterialTheme.typography.bodySmall,
             color = c.ink2,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -959,857 +394,5 @@ private fun ConversationRow(
                 .padding(start = 64.dp, end = 16.dp, bottom = 6.dp)
                 .fillMaxWidth(),
         )
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 07  Agent workspace
-// ---------------------------------------------------------------------------
-
-enum class AgentWorkspaceDestination { Overview, Artifacts, NextActions }
-
-/**
- * SVG 07 — Agent workspace matching official Teamily AI app parity.
- * The Manage grid has Overview, Artifacts and Next Actions; CHAT section displays active team conversations.
- */
-@Composable
-fun DuaAgentWorkspaceScreen(
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    onOpen: (AgentWorkspaceDestination) -> Unit = {},
-    agentName: String = DUA_AI_TITLE,
-    agentId: String = AGENT_CHAT_ID,
-    onAgentHome: () -> Unit = onBack,
-    conversations: List<ConversationItem> = emptyList(),
-    onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
-    tab: String = "hub",
-    /** Opens Edit agent from the hub's pencil and the Overview's "Edit profile". Null hides the one and disables the other. */
-    onOpenSettings: (() -> Unit)? = null,
-    /** The agent's own avatar. Null on Dua AI keeps its default mark. */
-    avatar: String? = null,
-    artifacts: List<ArtifactItem>? = emptyList(),
-    artifactsLoadError: String? = null,
-    onRetryArtifacts: () -> Unit = {},
-    onNewArtifact: () -> Unit = {},
-    onOpenArtifact: (ArtifactItem) -> Unit = {},
-) {
-    val c = rememberAgentColors()
-    val haptics = rememberDuaHaptics()
-    if (tab != "hub") {
-        val tabDefs = listOf(
-            "overview" to stringResource(R.string.agent_overview_title),
-            "artifacts" to stringResource(R.string.agent_artifacts_title),
-        )
-        var activeTab by rememberSaveable(tab) { mutableStateOf(tab) }
-        val selectedIndex = tabDefs.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
-        Column(modifier.fillMaxSize().background(c.body)) {
-            AgentTop(c, hairline = false) {
-                AgentAppBar(stringResource(R.string.agent_workspace_title), c, onBack, center = true) {
-                    if (activeTab == "artifacts") {
-                        DuaIconButton(
-                            onClick = onNewArtifact,
-                            contentDescription = stringResource(R.string.agent_artifacts_new),
-                            primary = true,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 12.dp)
-                                .testTag("agent_artifacts_new"),
-                        ) {
-                            Icon(DuaIcons.Add, contentDescription = null)
-                        }
-                    }
-                }
-            }
-            SecondaryScrollableTabRow(
-                selectedTabIndex = selectedIndex,
-                containerColor = c.body,
-                contentColor = c.primaryInk,
-                edgePadding = 16.dp,
-                indicator = {
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = false),
-                        color = c.primaryInk,
-                    )
-                },
-            ) {
-                tabDefs.forEachIndexed { index, (tabKey, label) ->
-                    val selected = index == selectedIndex
-                    Tab(
-                        selected = selected,
-                        onClick = {
-                            haptics.segmentTick()
-                            activeTab = tabKey
-                        },
-                        selectedContentColor = c.primaryInk,
-                        unselectedContentColor = c.ink2,
-                        text = {
-                            Text(
-                                text = label,
-                                style = t(13, 18, selected),
-                            )
-                        },
-                    )
-                }
-            }
-            when (activeTab) {
-                "artifacts" -> DuaAgentArtifactsScreen(
-                    modifier = Modifier.weight(1f),
-                    onBack = onBack,
-                    agentName = agentName,
-                    artifacts = artifacts,
-                    loadError = artifactsLoadError,
-                    onRetry = onRetryArtifacts,
-                    onNew = onNewArtifact,
-                    onOpen = onOpenArtifact,
-                    showTopBar = false,
-                )
-                else -> DuaAgentOverviewScreen(
-                    modifier = Modifier.weight(1f),
-                    onBack = onBack,
-                    agentName = agentName,
-                    agentId = agentId,
-                    conversations = conversations,
-                    onOpenConversation = onOpenConversation,
-                    showTopBar = false,
-                    // AgentItem carries no public URL, so this stays null and
-                    // "View public profile" renders disabled instead of dead.
-                    publicUrl = null,
-                    onEditProfile = onOpenSettings,
-                    avatar = avatar,
-                )
-            }
-        }
-        return
-    }
-    val tapToOpen = stringResource(R.string.home_tap_to_open)
-    var query by rememberSaveable { mutableStateOf("") }
-    val shown = conversations.filter { query.isBlank() || shownChatTitle(it).contains(query.trim(), ignoreCase = true) }
-    Column(modifier.fillMaxSize().background(c.body)) {
-        // Dua Warm: Back circle + centred title.
-        Box(Modifier.fillMaxWidth().background(c.topbar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back), modifier = Modifier.align(Alignment.CenterStart)) {
-                AgentIcon("back", 24.dp, c.ink)
-            }
-            Text(
-                stringResource(R.string.agent_workspace_title),
-                style = t(18, 24, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
-            )
-            if (onOpenSettings != null) {
-                DuaIconButton(
-                    onClick = onOpenSettings,
-                    contentDescription = stringResource(R.string.agent_settings_title),
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
-                }
-            }
-        }
-        LazyColumn(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-        ) {
-            item(key = "workspace_header") {
-            Column {
-            Spacer(Modifier.height(10.dp))
-            DuaCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AgentAvatar(agentId, avatar, size = 44.dp, contentDescription = stringResource(R.string.cd_avatar, agentName))
-                    Column {
-                        Text(agentName, style = t(16, 22, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row(
-                            Modifier.minTouchTarget().clickable(role = Role.Button, onClick = onAgentHome),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(R.string.agent_workspace_home_link), style = t(13, 18, true), color = c.primaryInk)
-                            AgentIcon("arrow_up_right", 14.dp, c.primaryInk)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.agent_workspace_manage), style = t(10, 14, true), color = c.ink2, modifier = Modifier.padding(start = 16.dp))
-            Spacer(Modifier.height(5.dp))
-            val tiles = listOf(
-                Triple("bars", stringResource(R.string.agent_overview_title), AgentWorkspaceDestination.Overview),
-                Triple("layers", stringResource(R.string.agent_artifacts_title), AgentWorkspaceDestination.Artifacts),
-                Triple("check", stringResource(R.string.next_actions_title), AgentWorkspaceDestination.NextActions),
-            )
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (rowTiles in tiles.chunked(3)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((icon, label, dest) in rowTiles) {
-                            DuaCard(Modifier.weight(1f), onClick = { onOpen(dest) }) {
-                                Column(
-                                    Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                                ) {
-                                    AgentIcon(icon, 24.dp, c.primaryInk)
-                                    Text(label, style = t(12, 16, true), color = c.ink, textAlign = TextAlign.Center, maxLines = 2)
-                                }
-                            }
-                        }
-                        // Keep tile widths equal on a short last row.
-                        repeat(3 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.agent_workspace_chat), style = t(10, 14, true), color = c.ink2)
-                Text(
-                    conversations.size.toString(), style = t(11, 14), color = c.ink2,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
-            }
-            Spacer(Modifier.height(5.dp))
-            DuaSearchField(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(R.string.home_search_placeholder),
-                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-            )
-            Spacer(Modifier.height(6.dp))
-            }
-            }
-            if (shown.isEmpty()) {
-                item(key = "workspace_empty") {
-                    Text(
-                        stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                    )
-                }
-            } else {
-                items(shown, key = { it.id }) { row ->
-                    ConversationRow(
-                        c = c,
-                        title = shownChatTitle(row),
-                        subtitle = chatRowSubtitle(row, tapToOpen),
-                        time = formatChatTime(row.lastMessageAt),
-                        onClick = { onOpenConversation(row.id, row.title) },
-                        avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, shownChatTitle(row))) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 08  Overview
-// ---------------------------------------------------------------------------
-
-/**
- * SVG 08 — Overview, for any agent: [agentId] picks the avatar and
- * [agentName] fills the card and "Pick up where … left off".
- */
-@Composable
-fun DuaAgentOverviewScreen(
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    agentName: String = DUA_AI_TITLE,
-    agentId: String = AGENT_CHAT_ID,
-    conversations: List<ConversationItem> = emptyList(),
-    onOpenConversation: (chatId: String, title: String) -> Unit = { _, _ -> },
-    showTopBar: Boolean = true,
-    /**
-     * The agent's public URL, when the backend has one. Null (the only value
-     * the app can supply today — `AgentItem` carries no URL field) leaves
-     * "View public profile" disabled rather than opening a dead end.
-     */
-    publicUrl: String? = null,
-    onShare: (() -> Unit)? = null,
-    /** Opens Edit agent (avatar, name, description). Null disables "Edit profile". */
-    onEditProfile: (() -> Unit)? = null,
-    onViewPublicProfile: (() -> Unit)? = null,
-    /** The agent's own avatar. Null on Dua AI keeps its default mark. */
-    avatar: String? = null,
-) {
-    val description = if (isOfficialAgentThread(agentId)) {
-        stringResource(R.string.dua_ai_pinned_subtitle)
-    } else {
-        stringResource(R.string.agent_overview_description, agentName)
-    }
-    val tapToOpen = stringResource(R.string.home_tap_to_open)
-    val c = rememberAgentColors()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val urlOpener = rememberUrlOpener()
-    val shareText = stringResource(R.string.agent_share_text, agentName)
-    val shareTitle = stringResource(R.string.agent_share)
-    val shareFailedMsg = stringResource(R.string.agent_share_failed)
-    // Share is the one action that needs no destination: the platform share
-    // sheet is always available, so it is never disabled.
-    val handleShare = onShare ?: {
-        launchAgentShare(
-            context = context,
-            shareTitle = shareTitle,
-            shareText = shareText,
-            shareFailedMsg = shareFailedMsg,
-            onError = { msg ->
-                scope.launch {
-                    snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(msg)
-                }
-            },
-        )
-    }
-    val viewUrl = publicUrl?.takeIf { it.isNotBlank() }
-    val canViewPublicProfile = onViewPublicProfile != null || viewUrl != null
-    val handleViewPublicProfile: () -> Unit = onViewPublicProfile ?: {
-        viewUrl?.let { urlOpener.open(it) }
-    }
-    val editEnabled = onEditProfile != null
-    Box(modifier.fillMaxSize().background(c.body)) {
-        Column(Modifier.fillMaxSize()) {
-            if (showTopBar) {
-                AgentTop(c, subtitle = stringResource(R.string.agent_overview_subtitle)) {
-                    AgentAppBar(stringResource(R.string.agent_overview_title), c, onBack, center = true, icon = "bars")
-                }
-            }
-            LazyColumn(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-            ) {
-                item(key = "overview_header") {
-                Column {
-                Spacer(Modifier.height(15.dp))
-                Box(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(208.dp).clip(TeamilyShapes.card)
-                        .background(c.chrome).border(1.dp, c.border, TeamilyShapes.card),
-                ) {
-                    AgentAvatar(agentId, avatar, size = 52.dp, contentDescription = stringResource(R.string.cd_avatar, agentName), modifier = Modifier.offset(16.dp, 16.dp))
-                    Text(stringResource(R.string.agent_overview_id_not_set), style = t(12, 16), color = c.ink2, modifier = Modifier.offset(80.dp, 14.dp))
-                    Text(
-                        agentName, style = t(18, 26, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(80.dp, 36.dp).padding(end = 96.dp),
-                    )
-                    Text(
-                        description, style = t(14, 20), color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.offset(y = 80.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                    )
-                    Row(Modifier.offset(16.dp, 116.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(viewUrl ?: stringResource(R.string.agent_overview_url_not_set), style = t(12, 16), color = c.ink2)
-                        AgentIcon("copy", 14.dp, c.ink2, Modifier.offset(y = 1.dp))
-                    }
-                    Box(
-                        // Share sits 8dp above Edit / View public profile, so its 48dp
-                        // box grows 2dp more upward and meets theirs without overlap.
-                        Modifier.align(Alignment.TopEnd).padding(top = 108.dp, end = 16.dp).tap48(
-                            handleShare,
-                            Modifier.size(96.dp, 36.dp).clip(TeamilyShapes.capsule).background(c.body)
-                                .border(1.dp, c.border, TeamilyShapes.capsule),
-                            label = shareTitle,
-                            shiftUp = 2.dp,
-                        ),
-                    ) {
-                        AgentIcon("share", 20.dp, c.ink, Modifier.offset(14.dp, 8.dp))
-                        Text(stringResource(R.string.agent_share), style = t(14, 20, true), color = c.ink, modifier = Modifier.offset(38.dp, 8.dp))
-                    }
-                    Row(
-                        Modifier.offset(y = 152.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(Modifier.weight(145.36f)) {
-                            Row(
-                                Modifier.tap48(
-                                    { onEditProfile?.invoke() },
-                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
-                                        .background(c.button).alpha(if (editEnabled) 1f else 0.38f),
-                                    label = stringResource(R.string.agent_overview_edit_profile),
-                                    enabled = editEnabled,
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AgentIcon("pencil", 18.dp, c.buttonInk)
-                                Text(stringResource(R.string.agent_overview_edit_profile), style = t(13, 18, true), color = c.buttonInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                        Box(Modifier.weight(170.64f)) {
-                            Row(
-                                Modifier.tap48(
-                                    handleViewPublicProfile,
-                                    Modifier.fillMaxWidth().height(40.dp).clip(TeamilyShapes.card)
-                                        .border(1.25.dp, c.ink, TeamilyShapes.card).alpha(if (canViewPublicProfile) 1f else 0.38f),
-                                    label = stringResource(R.string.agent_overview_view_public_profile),
-                                    enabled = canViewPublicProfile,
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AgentIcon("arrow_up_right", 16.dp, c.ink)
-                                Text(stringResource(R.string.agent_overview_view_public_profile), style = t(13, 18, true), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    stringResource(R.string.agent_overview_pick_up, agentName), style = t(20, 26, true), color = c.ink,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-                Spacer(Modifier.height(8.dp))
-                }
-                }
-                if (conversations.isEmpty()) {
-                    item(key = "overview_empty") {
-                        Text(
-                            stringResource(R.string.agent_no_conversations), style = t(14, 20), color = c.ink2,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                        )
-                    }
-                } else {
-                    items(conversations, key = { it.id }) { row ->
-                        ConversationRow(
-                            c = c,
-                            title = shownChatTitle(row),
-                            subtitle = chatRowSubtitle(row, tapToOpen),
-                            time = formatChatTime(row.lastMessageAt),
-                            onClick = { onOpenConversation(row.id, row.title) },
-                            avatar = { DuaMark(size = 40.dp, contentDescription = stringResource(R.string.cd_avatar, shownChatTitle(row))) },
-                        )
-                    }
-                }
-            }
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 09  Artifacts (empty)
-// ---------------------------------------------------------------------------
-
-/** The type chips on an agent's artifacts folder, each with the backend `kind` it keeps. */
-enum class AgentArtifactKind(val kind: String?) { All(null), Docs("document"), Code("code"), Web("website"), Images("image") }
-
-/** True when [artifact] belongs under [filter]; an empty `kind` falls back to the type name. */
-internal fun AgentArtifactKind.matches(artifact: ArtifactItem): Boolean {
-    val wanted = kind ?: return true
-    val actual = artifact.kind.ifBlank { artifact.type }.lowercase()
-    return actual == wanted
-}
-
-/**
- * An agent's artifacts folder: a summary card,
- * type chips and the agent's files in one outlined card. [artifacts] null means
- * still loading; [loadError] shows a retry. [onNew] starts a chat to make one.
- */
-@Composable
-fun DuaAgentArtifactsScreen(
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    agentName: String = DUA_AI_TITLE,
-    artifacts: List<ArtifactItem>? = emptyList(),
-    loadError: String? = null,
-    onRetry: () -> Unit = {},
-    onNew: () -> Unit = {},
-    onOpen: (ArtifactItem) -> Unit = {},
-    showTopBar: Boolean = true,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val space = LocalDuaGenAISpacing.current
-    var filter by rememberSaveable { mutableStateOf(AgentArtifactKind.All) }
-    val all = artifacts.orEmpty()
-    val shown = all.filter { filter.matches(it) }
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(scheme.background)
-            .then(if (showTopBar) Modifier.statusBarsPadding() else Modifier)
-            .navigationBarsPadding(),
-    ) {
-        if (showTopBar) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.Back, contentDescription = null)
-                }
-                Text(
-                    stringResource(R.string.agent_artifacts_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    modifier = Modifier.weight(1f).padding(horizontal = space.md),
-                )
-                DuaIconButton(
-                    onClick = onNew,
-                    contentDescription = stringResource(R.string.agent_artifacts_new),
-                    primary = true,
-                    modifier = Modifier.testTag("agent_artifacts_new"),
-                ) {
-                    Icon(DuaIcons.Add, contentDescription = null)
-                }
-            }
-        }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = space.lg, vertical = space.xs),
-            verticalArrangement = Arrangement.spacedBy(space.lg),
-        ) {
-            DuaCard(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.padding(space.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space.md),
-                ) {
-                    Box(
-                        Modifier.size(48.dp).background(scheme.primary, TeamilyShapes.md),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = scheme.onPrimary)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
-                        Text(
-                            stringResource(R.string.agent_artifacts_subtitle),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                        )
-                        Text(
-                            pluralStringResource(R.plurals.agent_artifacts_count, all.size, all.size, agentName),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(space.smd),
-            ) {
-                AgentArtifactKind.entries.forEach { option ->
-                    DuaChip(
-                        label = stringResource(
-                            when (option) {
-                                AgentArtifactKind.All -> R.string.agent_artifacts_filter_all
-                                AgentArtifactKind.Docs -> R.string.agent_artifacts_filter_docs
-                                AgentArtifactKind.Code -> R.string.agent_artifacts_filter_code
-                                AgentArtifactKind.Web -> R.string.agent_artifacts_filter_web
-                                AgentArtifactKind.Images -> R.string.agent_artifacts_filter_images
-                            },
-                        ),
-                        selected = filter == option,
-                        onClick = { filter = option },
-                        role = Role.RadioButton,
-                    )
-                }
-            }
-            Text(
-                stringResource(R.string.agent_artifacts_files),
-                style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = space.xs),
-            )
-            when {
-                loadError != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                    Text(loadError, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
-                    DuaButton(onClick = onRetry, variant = DuaButtonVariant.Outline) {
-                        Text(stringResource(R.string.agent_artifacts_retry))
-                    }
-                }
-                artifacts == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                shown.isEmpty() -> Text(
-                    stringResource(R.string.agent_artifacts_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = space.xs),
-                )
-                else -> DuaCard(Modifier.fillMaxWidth()) {
-                    Column {
-                        shown.forEachIndexed { index, artifact ->
-                            if (index > 0) DuaDivider()
-                            AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val space = LocalDuaGenAISpacing.current
-    val isDoc = AgentArtifactKind.Docs.matches(artifact)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = space.md, vertical = space.smd)
-            .testTag("agent_artifact_${artifact.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space.md),
-    ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .background(if (isDoc) scheme.primaryContainer else scheme.surfaceVariant, TeamilyShapes.md),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                when {
-                    isDoc -> Icons.Outlined.Description
-                    AgentArtifactKind.Code.matches(artifact) -> Icons.Outlined.Code
-                    AgentArtifactKind.Web.matches(artifact) -> Icons.Outlined.Language
-                    AgentArtifactKind.Images.matches(artifact) -> Icons.Outlined.Image
-                    else -> Icons.Outlined.Inventory2
-                },
-                contentDescription = null,
-                tint = if (isDoc) teamilyPalette().accentText else scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                artifact.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val time = artifactTime(artifact)
-            if (time.isNotBlank()) {
-                Text(
-                    time,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = scheme.onSurfaceVariant,
-        )
-    }
-}
-
-/**
- * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
- * until something changes; [onSave] returns true when it was stored (the caller then goes back).
- */
-@Composable
-fun DuaAgentSettingsScreen(
-    agentId: String,
-    agentName: String,
-    description: String,
-    avatar: String?,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-    /** [avatar] is null when it was not changed. */
-    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
-) {
-    val scheme = MaterialTheme.colorScheme
-    var name by rememberSaveable { mutableStateOf(agentName) }
-    var about by rememberSaveable { mutableStateOf(description) }
-    // The avatar chosen here, until Save. Dua AI keeps its mark, so it has no options (owner 23 Dec 2026).
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val newAvatar = picked?.takeIf { it != (avatar ?: AgentLook.fromSeed(agentId).encode()) }
-    var saving by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val failedMsg = stringResource(R.string.agent_settings_save_failed)
-    val changed = name.trim() != agentName || about.trim() != description || newAvatar != null
-    val canSave = changed && name.trim().isNotEmpty() && !saving
-    Box(modifier.fillMaxSize().background(scheme.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                DuaIconButton(
-                    onClick = onBack,
-                    contentDescription = stringResource(R.string.back),
-                    modifier = Modifier.align(Alignment.CenterStart),
-                ) { AgentIcon("back", 24.dp, scheme.onSurface) }
-                Text(
-                    stringResource(R.string.agent_settings_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = scheme.onBackground,
-                )
-                DuaButton(
-                    onClick = {
-                        saving = true
-                        scope.launch {
-                            val ok = try {
-                                onSave(name.trim(), about.trim(), newAvatar)
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                false
-                            }
-                            saving = false
-                            if (ok) onBack() else snackbar.showSnackbar(failedMsg)
-                        }
-                    },
-                    enabled = canSave,
-                    modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp).testTag("agent_settings_save"),
-                ) { Text(stringResource(R.string.agent_settings_save)) }
-            }
-            // Above the scroll, so every pick shows on it at once.
-            AgentAvatar(
-                agentId = agentId,
-                avatar = picked ?: avatar,
-                size = 96.dp,
-                contentDescription = stringResource(R.string.cd_avatar, agentName),
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (!isOfficialAgentThread(agentId)) {
-                    Text(
-                        stringResource(R.string.agent_settings_avatar).uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    val current = picked ?: avatar
-                    val bot = if (current == null) AgentLook.fromSeed(agentId) else AgentLook.parse(current)
-                    AgentLookPicker(
-                        look = bot ?: AgentLook.fromSeed(agentId),
-                        selected = bot != null,
-                        onLookChange = { picked = it.encode() },
-                    )
-                }
-                Text(
-                    stringResource(R.string.agent_settings_basic_info).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-                Text(stringResource(R.string.agent_settings_nickname), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                DuaTextField(
-                    value = name,
-                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
-                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-                )
-                Text(stringResource(R.string.agent_settings_description), style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-                DuaTextField(
-                    value = about,
-                    onValueChange = { about = it.take(500) },
-                    modifier = Modifier.fillMaxWidth().testTag("agent_settings_description"),
-                    minLines = 4,
-                )
-            }
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Previews — light + dark for each approved SVG (390 × 844)
-// ---------------------------------------------------------------------------
-
-@Preview(name = "Agent 01 · Profile — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent01ProfileLight() = DuaGenAITheme(darkTheme = false) { DuaAgentProfileScreen() }
-
-@Preview(name = "Agent 01 · Profile — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent01ProfileDark() = DuaGenAITheme(darkTheme = true) { DuaAgentProfileScreen() }
-
-@Preview(name = "Agent 02 · Profile scrolled — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent02ProfileScrolledLight() = DuaGenAITheme(darkTheme = false) { DuaAgentProfileScreen(initialScrollToEnd = true) }
-
-@Preview(name = "Agent 02 · Profile scrolled — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent02ProfileScrolledDark() = DuaGenAITheme(darkTheme = true) { DuaAgentProfileScreen(initialScrollToEnd = true) }
-
-@Preview(name = "Agent 03 · More sheet — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent03MoreSheetLight() = DuaGenAITheme(darkTheme = false) { DuaAgentProfileScreen(initialSheetOpen = true) }
-
-@Preview(name = "Agent 03 · More sheet — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent03MoreSheetDark() = DuaGenAITheme(darkTheme = true) { DuaAgentProfileScreen(initialSheetOpen = true) }
-
-@Preview(name = "Agent 04 · Skills expanded — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent04SkillsExpandedLight() = DuaGenAITheme(darkTheme = false) { DuaAgentProfileScreen(initialSkillsExpanded = true, initialScrollToEnd = true) }
-
-@Preview(name = "Agent 04 · Skills expanded — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent04SkillsExpandedDark() = DuaGenAITheme(darkTheme = true) { DuaAgentProfileScreen(initialSkillsExpanded = true, initialScrollToEnd = true) }
-
-@Preview(name = "Agent 07 · Agent workspace — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent07AgentWorkspaceLight() = DuaGenAITheme(darkTheme = false) { DuaAgentWorkspaceScreen() }
-
-@Preview(name = "Agent 07 · Agent workspace — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent07AgentWorkspaceDark() = DuaGenAITheme(darkTheme = true) { DuaAgentWorkspaceScreen() }
-
-@Preview(name = "Agent 08 · Overview — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent08OverviewLight() = DuaGenAITheme(darkTheme = false) { DuaAgentOverviewScreen() }
-
-@Preview(name = "Agent 08 · Overview — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent08OverviewDark() = DuaGenAITheme(darkTheme = true) { DuaAgentOverviewScreen() }
-
-@Preview(name = "Agent 09 · Artifacts — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent09ArtifactsLight() = DuaGenAITheme(darkTheme = false) { DuaAgentArtifactsScreen() }
-
-@Preview(name = "Agent 09 · Artifacts — dark", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun Agent09ArtifactsDark() = DuaGenAITheme(darkTheme = true) { DuaAgentArtifactsScreen() }
-
-@Preview(name = "tap48 — light", showBackground = true)
-@Composable
-private fun Tap48Preview() = DuaGenAITheme(darkTheme = false) {
-    val c = rememberAgentColors()
-    Box(
-        modifier = Modifier
-            .background(c.body)
-            .padding(16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .tap48(
-                    onClick = {},
-                    visual = Modifier
-                        .height(36.dp)
-                        .clip(TeamilyShapes.capsule)
-                        .background(c.plusFill),
-                    label = stringResource(R.string.create_agent_action),
-                )
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.create_agent_action),
-                style = t(16, 22, true),
-                color = c.plusIcon,
-            )
-        }
     }
 }

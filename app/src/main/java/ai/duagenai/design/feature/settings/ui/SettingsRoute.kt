@@ -36,7 +36,7 @@ fun SettingsRoute(
         displayName = uiState.profileName,
         accountDataSource = accountDataSource ?: RemoteAccountDataSource(),
         themeModeLabel = uiState.themeModeLabel,
-        notificationsLabel = uiState.notificationsLabel,
+        notificationsLabel = notificationSummaryText(uiState.notifications),
         onOpenProfile = onOpenProfile,
         onOpenLogin = onOpenLogin,
         onBack = onBack,

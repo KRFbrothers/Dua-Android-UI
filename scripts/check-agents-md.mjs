@@ -738,6 +738,26 @@ claim("6.12", "0 hardcoded colors outside designsystem/ and theme/", () => {
   return eq(0, n);
 });
 
+claim("6.12", "0 raw TextStyle( calls outside core/designsystem/", () => {
+  // Word boundary excludes PlatformTextStyle(, ProvideTextStyle(, and
+  // NotificationCompat.BigTextStyle( while catching raw TextStyle( calls.
+  const re = /\bTextStyle\(/;
+  const files = walkFiles("app/src/main/java/ai/duagenai/design", { exts: [".kt"] })
+    .filter((f) => !f.includes("/core/designsystem/"));
+  const hits = [];
+  for (const f of files) {
+    const lines = read(f).split("\n");
+    lines.forEach((line, i) => {
+      if (re.test(line)) hits.push(`${f}:${i + 1}`);
+    });
+  }
+  return {
+    ok: hits.length === 0,
+    expected: "0 raw TextStyle( calls",
+    actual: hits.length ? `${hits.length} (${hits.join(", ")})` : "0",
+  };
+});
+
 claim("6.13", "TouchTargets.kt exists", () =>
   present("app/src/main/java/ai/duagenai/design/core/ui/TouchTargets.kt"),
 );
@@ -764,6 +784,26 @@ claim("6.14", "contentDescription literal count in app/src/main/java matches AGE
   numberClaim("the contentDescription literal count", /(\d+) `contentDescription = "\.\.\."` literals/, () =>
     // Non-empty only: `contentDescription = ""` is a deliberate decorative marker.
     grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "SheetColumn(title = \"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SheetColumn title literal count", /(\d+) `SheetColumn\(title = "\.\.\."\)` literals/, () =>
+    grepLineCount(/SheetColumn\([^)]*title\s*=\s*"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "SheetSectionLabel(\"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SheetSectionLabel literal count", /(\d+) `SheetSectionLabel\("\.\.\."\)` literals/, () =>
+    grepLineCount(/SheetSectionLabel\s*\(\s*(?:text\s*=\s*)?"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "SectionLabel(\"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SectionLabel literal count", /(\d+) `SectionLabel\("\.\.\."\)` literals/, () =>
+    grepLineCount(/\bSectionLabel\s*\(\s*(?:text\s*=\s*)?"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "const val *_LABEL = \"...\" declaration count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the const val *_LABEL declaration count", /(\d+) `const val \*_LABEL = "\.\.\."` declarations/, () =>
+    grepLineCount(/^\s*(?:(?:public|internal)\s+)?const\s+val\s+[A-Z0-9_]*_LABEL\s*=\s*"/, ["app/src/main/java"], { exts: [".kt"] }),
   ),
 );
 
@@ -1134,9 +1174,9 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
   const ok = shell.includes("space_new_button") && !shell.includes("space_global_search_button")
     && !shell.includes("DuaCollapsingTopBar")
     && !shell.includes("DuaCollapsingLargeTitle")
-    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt").includes("private fun ArtifactTypeTile(")
+    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("private fun ArtifactTypeTile(")
     && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
-    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt").includes("Dua-Duet `MemorySpaceItemCard`")
+    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryCards.kt").includes("Dua-Duet `MemorySpaceItemCard`")
     && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
     && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
   return {
@@ -1170,7 +1210,9 @@ claim("6.19", "the Code screen, Soon rows and demo create tiles are deleted, Cod
   const codeEntries = read("app/src/main/java/ai/duagenai/design/feature/code/navigation/CodeEntries.kt");
   const drawer = read("app/src/main/java/ai/duagenai/design/core/ui/SidebarDrawer.kt");
   const features = read("app/src/main/java/ai/duagenai/design/core/common/DuaFeatures.kt");
-  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt")
+    + "\n"
+    + read("app/src/main/java/ai/duagenai/design/core/ui/QuickActionSheetContent.kt");
   const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/code/ui/DuaCodeScreen.kt");
   const ok = gone
@@ -1205,7 +1247,7 @@ claim("6.19", "the Skill library screen is deleted and SkillLibrary goes straigh
 claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back", () => {
   const entries = read("app/src/main/java/ai/duagenai/design/feature/avatar/navigation/AvatarEntries.kt");
   const create = read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt");
-  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaWorkScreens.kt");
+  const settings = read("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/DuaAgentSettingsScreen.kt");
   const agents = readRules();
   const gone = !existsSync("app/src/main/java/ai/duagenai/design/feature/avatar/ui/AvatarEditorScreen.kt")
     && !existsSync("app/src/main/java/ai/duagenai/design/core/ui/AgentLookSheet.kt");
@@ -1374,7 +1416,7 @@ claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
 claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsScreen.kt");
   const agents = readRules();
-  const settings = screen.slice(screen.indexOf("fun SettingsScreen("), screen.indexOf("fun AppearanceScreen("));
+  const settings = screen.slice(screen.indexOf("fun SettingsScreen("));
   const ok = screen.includes("private fun SettingsHeaderCircle(") && screen.includes("internal fun SettingsDuetCard(")
     && settings.includes("settings_header_search_button") && settings.includes("settings_account_card")
     && !settings.includes("DuaSubScreenTopBar(") && !settings.includes("segmentedShape(")
@@ -1501,8 +1543,9 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
 
 claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () => {
   const memory = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemorySheets.kt");
   const agents = readRules();
-  const ok = memory.includes("internal fun MemoryCreateSheetContent(")
+  const ok = sheets.includes("internal fun MemoryCreateSheetContent(")
     && /MemoryCreateSheetContent\(\s*onCancel/.test(memory)
     && !memory.includes("title = { Text(stringResource(R.string.memory_create_title)) }");
   const docs = agents.includes("Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent`");
@@ -1527,11 +1570,11 @@ claim("1", "Sign-in screen follows the Dua app design", () => {
 });
 
 claim("1", "Canvases filter sheet uses Duet pills", () => {
-  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
+  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactFilterSheet.kt");
   const agents = readRules();
   const sheet = artifacts.slice(artifacts.indexOf("internal fun FilterSheetContent("), artifacts.indexOf("private fun ArtifactFilterPill("));
   const ok = sheet.includes("ArtifactFilterPill(") && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
-    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactsScreen.kt`) uses the same Duet sheet look");
+    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look");
   return {
     ok,
     expected: "FilterSheetContent draws ArtifactFilterPill pills and a Done pill, no DuaChip",
@@ -1569,9 +1612,9 @@ claim("6.19", "the hidden demo screens are deleted and only two parts stay hidde
   const base = "app/src/main/java/ai/duagenai/design/";
   const features = read(base + "core/common/DuaFeatures.kt");
   const keys = read(base + "nav/DuaNavKeys.kt");
-  const agent = read(base + "feature/agentprofile/ui/DuaWorkScreens.kt");
+  const agent = walkFiles(base + "feature/agentprofile/ui", { exts: [".kt"] }).map(read).join("\n");
   const sections = read(base + "feature/settings/ui/SettingsSections.kt");
-  const settings = read(base + "feature/settings/ui/SettingsScreen.kt");
+  const settings = walkFiles(base + "feature/settings/ui", { exts: [".kt"] }).map(read).join("\n");
   const hidden = (features.match(/var \w+: Boolean = false/g) || []).map((m) => m.split(/[ :]/)[1]).sort().join(",");
   const ok = hidden === "agentKindBadge,mentionPickerEverywhere"
     && !/AgentConnectApp|AgentNewGroup|STORAGE|CONNECTORS|CHANNELS|LANGUAGE|LIVE_SITES|MAIL/.test(keys)
@@ -1592,7 +1635,7 @@ claim("6.19", "websiteTile defaults to true and setAll does not clear it", () =>
   const setAll = setAllStart >= 0 ? features.slice(setAllStart) : "";
   const bodyEnd = setAll.indexOf("\n    }");
   const body = bodyEnd > 0 ? setAll.slice(0, bodyEnd) : "";
-  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/ComposerSheets.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/core/ui/QuickActionSheetContent.kt");
   const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactsScreen.kt");
   const agents = readRules();
   const ok = features.includes("var websiteTile: Boolean = true")
