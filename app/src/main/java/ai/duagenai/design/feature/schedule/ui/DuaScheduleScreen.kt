@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.schedule.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.outlined.Schedule
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -43,7 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -228,13 +230,21 @@ fun DuaScheduleScreen(
                     } else when (load) {
                         ScheduleLoad.Demo -> ScheduleEmpty(newSchedule)
                         ScheduleLoad.Loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.testTag("schedule_loading"))
+                            DuaLoadingIndicator(
+                                contentDescription = stringResource(R.string.schedule_loading_cd),
+                                modifier = Modifier.testTag("schedule_loading"),
+                            )
                         }
                         is ScheduleLoad.Failed -> Column(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(load.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                            DuaStatusMessage(
+                                text = load.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                                liveRegionMode = LiveRegionMode.Assertive,
+                            )
                             DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
                                 Text(stringResource(R.string.schedule_retry), color = teamilyPalette().accentText)
                             }

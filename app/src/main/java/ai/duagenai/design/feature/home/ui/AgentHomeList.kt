@@ -730,7 +730,7 @@ internal fun AgentHomeList(
                         val item = regularChats[index]
                         ListedConversationRow(
                             item = item,
-                            subtitle = homeChatRowSubtitle(item, tapToOpen),
+                            emptyText = tapToOpen,
                             onOpen = { onOpenListedChat(item.id, item.title) },
                             onTogglePin = { onTogglePinConversation(item) },
                             onRequestDelete = { onRequestDeleteConversation(item) },
@@ -746,7 +746,7 @@ internal fun AgentHomeList(
 @Composable
 private fun ListedConversationRow(
     item: ConversationItem,
-    subtitle: String,
+    emptyText: String,
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
     onRequestDelete: () -> Unit,
@@ -756,13 +756,18 @@ private fun ListedConversationRow(
     val palette = teamilyPalette()
     val context = LocalContext.current
     val shareChooserTitle = stringResource(R.string.home_chat_share_chooser)
-    val shareTitle = homeChatRowTitle(item)
+    val failed = item.id in LocalFailedChatIds.current
+    val failedText = stringResource(R.string.home_last_message_failed)
+    val (title, subtitle) = remember(item.title, item.isGroup, item.lastMessagePreview, failed, failedText, emptyText) {
+        homeChatRowText(item, failed = failed, failedText = failedText, emptyText = emptyText)
+    }
+    val time = remember(item.lastMessageAt) { formatChatTime(item.lastMessageAt) }
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         CanvasChatRow(
-            title = homeChatRowTitle(item),
+            title = title,
             subtitle = subtitle,
-            time = formatChatTime(item.lastMessageAt),
+            time = time,
             onClick = onOpen,
             onLongClick = { menuOpen = true },
         ) {
@@ -799,7 +804,7 @@ private fun ListedConversationRow(
                 onClick = {
                     menuOpen = false
                     // The platform share sheet: the chat's title and its latest line.
-                    val body = if (subtitle.isBlank()) shareTitle else "$shareTitle\n\n$subtitle"
+                    val body = if (subtitle.isBlank()) title else "$title\n\n$subtitle"
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, body)
@@ -876,7 +881,7 @@ private fun AgentHomeHeaderBlock(
                 pinnedChats.forEach { item ->
                     ListedConversationRow(
                         item = item,
-                        subtitle = homeChatRowSubtitle(item, tapToOpen),
+                        emptyText = tapToOpen,
                         onOpen = { onOpenListedChat(item.id, item.title) },
                         onTogglePin = { onTogglePinConversation(item) },
                         onRequestDelete = { onRequestDeleteConversation(item) },
@@ -937,12 +942,3 @@ internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText
 @Composable
 internal fun homeChatRowTitle(item: ConversationItem): String =
     homeChatRowText(item, item.id in LocalFailedChatIds.current, "", "").first
-
-@Composable
-private fun homeChatRowSubtitle(item: ConversationItem, emptyText: String): String =
-    homeChatRowText(
-        item,
-        failed = item.id in LocalFailedChatIds.current,
-        failedText = stringResource(R.string.home_last_message_failed),
-        emptyText = emptyText,
-    ).second

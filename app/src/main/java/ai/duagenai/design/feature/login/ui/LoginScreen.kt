@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.login.ui
 
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import ai.duagenai.design.core.ui.DuaAlertDialog
@@ -241,11 +243,12 @@ fun LoginScreen(
                         }
                         val googleFailure = googleError
                         if (googleFailure != null) {
-                            Text(
+                            DuaStatusMessage(
                                 text = googleFailure,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
+                                liveRegionMode = LiveRegionMode.Assertive,
                                 modifier = Modifier.testTag("login_google_error"),
                             )
                         }
@@ -341,10 +344,11 @@ fun LoginScreen(
 
                     val currentError = validationError
                     if (currentError != null) {
-                        Text(
+                        DuaStatusMessage(
                             text = currentError,
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
                             modifier = Modifier.testTag("login_error_text"),
                         )
                     }
@@ -759,18 +763,20 @@ private fun SignInDialog(
                 }
                 val info = infoMessage
                 if (info != null) {
-                    Text(
+                    DuaStatusMessage(
                         text = info,
                         style = DuaGenAITextStyles.meta,
                         color = teamilyPalette().accentText,
+                        liveRegionMode = LiveRegionMode.Polite,
                     )
                 }
                 val message = error
                 if (message != null) {
-                    Text(
+                    DuaStatusMessage(
                         text = message,
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
                     )
                 }
             }

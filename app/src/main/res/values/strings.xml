@@ -765,6 +765,14 @@
     <string name="memory_graph_title">Graph</string>
     <string name="memory_graph_hint">Dot = page. Line = same topic or tag. Tap a dot to open its page.</string>
     <string name="memory_graph_cd">Memory graph. Pages: %1$d. Links: %2$d</string>
+    <plurals name="memory_graph_node_cd">
+        <item quantity="one">%1$s, %2$d connection. Open memory page</item>
+        <item quantity="other">%1$s, %2$d connections. Open memory page</item>
+    </plurals>
+    <string name="memory_scope_make_global">Make Global</string>
+    <string name="memory_scope_make_group">Make Group</string>
+    <string name="memory_menu_expanded">Expanded</string>
+    <string name="memory_menu_collapsed">Collapsed</string>
     <string name="memory_overview_hint">Tap Reorganize to build your profile and next actions from your global memories. Group chats are not included.</string>
     <!-- Create Agent TalkBack -->
     <string name="create_agent_preview_cd">Agent preview: %1$s, %2$s</string>
@@ -1520,4 +1528,16 @@
     <string name="memory_options_long_click_label">Open memory options</string>
     <string name="chat_message_options_long_click_label">Open message options</string>
     <string name="profile_agent_fallback_subtitle">Your agent</string>
+    <!-- Accessible loading indicator labels (DuaLoadingIndicator) -->
+    <string name="space_loading_more_cd">Loading more items</string>
+    <string name="channel_info_rules_loading_cd">Loading channel rules</string>
+    <string name="channel_info_schedules_loading_cd">Loading schedules</string>
+    <string name="computers_loading_cd">Loading computers</string>
+    <string name="tasks_action_busy_cd">Updating task</string>
+    <string name="tasks_detail_running_cd">Task is running</string>
+    <string name="artifacts_revisions_loading_cd">Loading revisions</string>
+    <string name="chat_tasks_loading_cd">Loading tasks</string>
+    <string name="plan_card_planning_cd">Planning steps</string>
+    <string name="notifications_loading_cd">Loading notifications</string>
+    <string name="schedule_loading_cd">Loading schedules</string>
 </resources>

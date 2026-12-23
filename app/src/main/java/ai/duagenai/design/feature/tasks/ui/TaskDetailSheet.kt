@@ -10,8 +10,11 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaShimmerStyle
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextShimmer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,7 +44,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -205,10 +207,11 @@ internal fun TaskDetailSheet(
                     Text(task.prompt, style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary)
                 }
                 if (copied) {
-                    Text(
-                        stringResource(R.string.tasks_detail_copied),
+                    DuaStatusMessage(
+                        text = stringResource(R.string.tasks_detail_copied),
                         style = MaterialTheme.typography.labelMedium,
                         color = palette.accentText,
+                        liveRegionMode = LiveRegionMode.Polite,
                         modifier = Modifier.testTag("task_view_copied"),
                     )
                 }
@@ -276,7 +279,8 @@ internal fun TaskDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
-                            CircularProgressIndicator(
+                            DuaLoadingIndicator(
+                                contentDescription = stringResource(R.string.tasks_detail_running_cd),
                                 modifier = Modifier.size(sizes.iconChevron),
                                 color = palette.accentText,
                                 strokeWidth = sizes.strokeThin * 2,
@@ -302,7 +306,12 @@ internal fun TaskDetailSheet(
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = palette.danger,
                             )
-                            Text(task.error, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                            DuaStatusMessage(
+                                text = task.error,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textPrimary,
+                                liveRegionMode = LiveRegionMode.Assertive,
+                            )
                         }
                     }
                 }

@@ -113,7 +113,7 @@ class AppContainerTest {
     }
 
     @Test
-    fun `all 6 repositories survive refreshSession and rebuild on sign-out and account switch`() {
+    fun `all 6 repositories survive refreshSession and rebuild on sign-out and account switch`() = runBlocking {
         ApiConfig.overrideBaseUrl = "https://api.example"
         val container = DefaultAppContainer(context)
         val jwtA1 = fakeJwt(sub = "user-a", jti = "1")

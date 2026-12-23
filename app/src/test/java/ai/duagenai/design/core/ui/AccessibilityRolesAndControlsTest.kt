@@ -380,7 +380,14 @@ class AccessibilityRolesAndControlsTest {
                     MemoryCard(
                         memory = memory,
                         badge = null,
-                        onLongPress = {},
+                        menuOpen = false,
+                        onOpenMenu = {},
+                        onMenuDismiss = {},
+                        onOpen = {},
+                        onEditPage = {},
+                        onToggleScope = {},
+                        onForget = {},
+                        onDelete = {},
                         onClick = {},
                     )
                     AgentBubble(

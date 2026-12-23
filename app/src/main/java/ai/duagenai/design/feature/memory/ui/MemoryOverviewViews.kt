@@ -7,6 +7,7 @@ import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
 import java.util.Locale
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
@@ -14,26 +15,37 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
@@ -44,9 +56,12 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import kotlin.math.hypot
 
 /**
  * One memory, as a card.
@@ -138,8 +153,9 @@ internal fun MemoryOverview(
 
 /**
  * The memory graph: pages as dots on a circle, a line between two pages that share a topic or a tag.
- * A tap on a dot opens that page; the list below stays the accessible way to every page. Shown only
- * with two or more pages. Colours come from the theme.
+ * Each dot is a focusable 48dp button; when adjacent dots fall under 24dp apart on a dense graph,
+ * a [FlowRow] of 48dp [DuaChip] buttons sits below the graph so every node stays reachable without
+ * overlapping targets. Shown only with two or more pages. Colours come from the theme.
  */
 @Composable
 internal fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem) -> Unit) {
@@ -147,8 +163,17 @@ internal fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem
     if (graph.nodes.size < 2) return
     val spacing = LocalDuaGenAISpacing.current
     val positions = remember(graph) { memoryGraphPositions(graph.nodes.size) }
+    val connectionCounts = remember(graph) {
+        IntArray(graph.nodes.size).also { counts ->
+            graph.edges.forEach { (a, b) ->
+                counts[a]++
+                counts[b]++
+            }
+        }
+    }
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
+    val focusRingColor = MaterialTheme.colorScheme.onSurface
     val cd = stringResource(R.string.memory_graph_cd, graph.nodes.size, graph.edges.size)
     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
         Text(
@@ -156,32 +181,109 @@ internal fun MemoryGraphView(memories: List<MemoryItem>, onOpenPage: (MemoryItem
             style = DuaGenAITextStyles.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .testTag("memory_graph")
-                .semantics { contentDescription = cd }
-                .pointerInput(graph) {
-                    detectTapGestures { tap ->
-                        // The nearest dot within a 24dp reach (48dp wide) opens its page.
-                        val reach = 24.dp.toPx()
-                        val hit = positions.indices.minByOrNull { i ->
-                            val dx = positions[i].first * size.width - tap.x
-                            val dy = positions[i].second * size.height - tap.y
-                            dx * dx + dy * dy
-                        }?.takeIf { i ->
-                            val dx = positions[i].first * size.width - tap.x
-                            val dy = positions[i].second * size.height - tap.y
-                            dx * dx + dy * dy <= reach * reach
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val graphWidth = maxWidth
+            val graphHeight = 220.dp
+            val minAdjacentSpacingDp = remember(positions, graphWidth, graphHeight) {
+                positions.indices.minOf { i ->
+                    val next = (i + 1) % positions.size
+                    val dx = (positions[next].first - positions[i].first) * graphWidth.value
+                    val dy = (positions[next].second - positions[i].second) * graphHeight.value
+                    hypot(dx, dy)
+                }
+            }
+            val denseGraph = minAdjacentSpacingDp < 24f
+
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(graphHeight)
+                        .testTag("memory_graph")
+                        .semantics { contentDescription = cd },
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        fun at(i: Int) = Offset(positions[i].first * size.width, positions[i].second * size.height)
+                        graph.edges.forEach { (a, b) -> drawLine(lineColor, at(a), at(b), strokeWidth = 1.dp.toPx()) }
+                        if (denseGraph) {
+                            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 4.dp.toPx(), center = at(i)) }
                         }
-                        if (hit != null) onOpenPage(graph.nodes[hit])
                     }
-                },
-        ) {
-            fun at(i: Int) = Offset(positions[i].first * size.width, positions[i].second * size.height)
-            graph.edges.forEach { (a, b) -> drawLine(lineColor, at(a), at(b), strokeWidth = 1.dp.toPx()) }
-            graph.nodes.indices.forEach { i -> drawCircle(dotColor, radius = 4.dp.toPx(), center = at(i)) }
+                    if (!denseGraph) {
+                        graph.nodes.forEachIndexed { i, node ->
+                            val title = node.title.ifBlank { node.text }
+                            val nodeCd = pluralStringResource(
+                                R.plurals.memory_graph_node_cd,
+                                connectionCounts[i],
+                                title,
+                                connectionCounts[i],
+                            )
+                            val centerX = graphWidth * positions[i].first
+                            val centerY = graphHeight * positions[i].second
+                            var focused by remember(node.id) { mutableStateOf(false) }
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = centerX - MinTouchTarget / 2, y = centerY - MinTouchTarget / 2)
+                                    .minTouchTarget()
+                                    .size(MinTouchTarget)
+                                    .clip(CircleShape)
+                                    .onFocusChanged { focused = it.isFocused }
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClick = { onOpenPage(node) },
+                                    )
+                                    .semantics { contentDescription = nodeCd }
+                                    .testTag("memory_graph_node_${node.id}"),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (focused) 16.dp else 8.dp)
+                                        .then(
+                                            if (focused) {
+                                                Modifier
+                                                    .border(2.dp, focusRingColor, CircleShape)
+                                                    .padding(4.dp)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clip(CircleShape)
+                                        .background(dotColor),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (denseGraph) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("memory_graph_node_chips"),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        graph.nodes.forEachIndexed { i, node ->
+                            val title = node.title.ifBlank { node.text }
+                            val nodeCd = pluralStringResource(
+                                R.plurals.memory_graph_node_cd,
+                                connectionCounts[i],
+                                title,
+                                connectionCounts[i],
+                            )
+                            DuaChip(
+                                label = title,
+                                onClick = { onOpenPage(node) },
+                                role = Role.Button,
+                                modifier = Modifier
+                                    .minTouchTarget()
+                                    .semantics { contentDescription = nodeCd }
+                                    .testTag("memory_graph_chip_${node.id}"),
+                            )
+                        }
+                    }
+                }
+            }
         }
         Text(
             text = stringResource(R.string.memory_graph_hint),

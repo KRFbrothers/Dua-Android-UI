@@ -4,6 +4,7 @@ package ai.duagenai.design.feature.memory.ui
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.MoreVert
+import ai.duagenai.design.core.common.ISO_FRACTIONAL_SECONDS_REGEX
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
@@ -59,9 +60,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,7 +106,7 @@ internal fun SwipeToDeleteMemoryRow(
     onEditPage: () -> Unit,
     onSwipeDelete: () -> Unit,
     menuOpen: Boolean,
-    onLongPress: () -> Unit,
+    onOpenMenu: () -> Unit,
     onMenuDismiss: () -> Unit,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
@@ -141,32 +145,23 @@ internal fun SwipeToDeleteMemoryRow(
             }
         },
     ) {
-        // The row and its context menu share a Box, so the menu anchors to the
-        // ROW the user pressed rather than to the screen. The menu is only
-        // reachable from the loaded list, so it is automatically unavailable
-        // while loading or in error.
-        Box {
-            MemoryCard(
-                memory = memory,
-                badge = badge,
-                onLongPress = onLongPress,
-                // A plain tap opens the DETAIL dialog — the same surface the
-                // menu's URL-less "Open" falls back to. It is the one place the
-                // "Open source" button lives, so a memory with a URL is reachable
-                // by tap as well as by long-press.
-                onClick = onOpenDetail,
-            )
-            MemoryContextMenu(
-                memory = memory,
-                expanded = menuOpen,
-                onDismiss = onMenuDismiss,
-                onOpen = onOpen,
-                onDelete = onDelete,
-                onForget = onForget,
-                onToggleScope = onToggleScope,
-                onEditPage = onEditPage,
-            )
-        }
+        MemoryCard(
+            memory = memory,
+            badge = badge,
+            menuOpen = menuOpen,
+            onOpenMenu = onOpenMenu,
+            onMenuDismiss = onMenuDismiss,
+            onOpen = onOpen,
+            onEditPage = onEditPage,
+            onToggleScope = onToggleScope,
+            onForget = onForget,
+            onDelete = onDelete,
+            // A plain tap opens the DETAIL dialog — the same surface the
+            // menu's URL-less "Open" falls back to. It is the one place the
+            // "Open source" button lives, so a memory with a URL is reachable
+            // by tap as well as by menu.
+            onClick = onOpenDetail,
+        )
     }
 }
 
@@ -213,7 +208,10 @@ private fun MemoryContextMenu(
                 .minTouchTarget()
                 .semantics { contentDescription = editPageCd },
         )
-        val scopeLabel = if (memory.scope.startsWith("group")) "Make Global" else "Make Group"
+        val scopeLabel = stringResource(
+            if (memory.scope.startsWith("group")) R.string.memory_scope_make_global
+            else R.string.memory_scope_make_group,
+        )
         val scopeCd = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title)
         DropdownMenuItem(
             text = { Text(scopeLabel, style = DuaGenAITextStyles.rowTitle) },
@@ -299,7 +297,14 @@ private fun MemoryDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
 internal fun MemoryCard(
     memory: MemoryItem,
     badge: MemoryBadge?,
-    onLongPress: () -> Unit,
+    menuOpen: Boolean,
+    onOpenMenu: () -> Unit,
+    onMenuDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onEditPage: () -> Unit,
+    onToggleScope: () -> Unit,
+    onForget: () -> Unit,
+    onDelete: () -> Unit,
     onClick: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -309,6 +314,16 @@ internal fun MemoryCard(
     val cardCd = stringResource(R.string.memory_card_cd, memory.title)
     val optionsLongClickLabel = stringResource(R.string.memory_options_long_click_label)
     val moreCd = stringResource(R.string.memory_more_cd, displayTitle)
+    val menuExpandedState = stringResource(R.string.memory_menu_expanded)
+    val menuCollapsedState = stringResource(R.string.memory_menu_collapsed)
+    val openLabel = stringResource(R.string.memory_open)
+    val editPageLabel = stringResource(R.string.memory_action_edit_page)
+    val scopeLabel = stringResource(
+        if (memory.scope.startsWith("group")) R.string.memory_scope_make_global
+        else R.string.memory_scope_make_group,
+    )
+    val forgetLabel = stringResource(R.string.memory_forget)
+    val deleteLabel = stringResource(R.string.action_delete)
     val chatSourceLabel = stringResource(R.string.memory_source_chat)
     val taskSourceLabel = stringResource(R.string.memory_source_task)
     val provenanceSummary = remember(memory.sourceType, memory.sourceLabel, memory.createdAt, memory.createdAtMs, memory.timestamp, chatSourceLabel, taskSourceLabel) {
@@ -328,12 +343,21 @@ internal fun MemoryCard(
                 role = Role.Button,
                 onLongClickLabel = optionsLongClickLabel,
                 onClick = onClick,
-                onLongClick = onLongPress,
+                onLongClick = onOpenMenu,
             )
-            // A stable handle for the swipe gesture: the card's own text is
-            // several nodes, so a test (and a screen reader) needs one node that
-            // IS the card.
-            .semantics { contentDescription = cardCd },
+            // A stable handle for the swipe gesture and screen reader custom actions: the card's
+            // own text is several nodes, so a test (and a screen reader) needs one node that IS
+            // the card.
+            .semantics {
+                contentDescription = cardCd
+                customActions = listOf(
+                    CustomAccessibilityAction(openLabel) { onOpen(); true },
+                    CustomAccessibilityAction(editPageLabel) { onEditPage(); true },
+                    CustomAccessibilityAction(scopeLabel) { onToggleScope(); true },
+                    CustomAccessibilityAction(forgetLabel) { onForget(); true },
+                    CustomAccessibilityAction(deleteLabel) { onDelete(); true },
+                )
+            },
     ) {
     Column(
         modifier = Modifier.padding(start = spacing.s12, top = spacing.xs, end = spacing.xs, bottom = spacing.s12),
@@ -388,18 +412,33 @@ internal fun MemoryCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(
-                onClick = onLongPress,
-                modifier = Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = moreCd }
-                    .testTag("memory_more_${memory.id}"),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(sizes.iconBase),
+            Box {
+                IconButton(
+                    onClick = onOpenMenu,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .semantics {
+                            contentDescription = moreCd
+                            stateDescription = if (menuOpen) menuExpandedState else menuCollapsedState
+                        }
+                        .testTag("memory_more_${memory.id}"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase),
+                    )
+                }
+                MemoryContextMenu(
+                    memory = memory,
+                    expanded = menuOpen,
+                    onDismiss = onMenuDismiss,
+                    onOpen = onOpen,
+                    onDelete = onDelete,
+                    onForget = onForget,
+                    onToggleScope = onToggleScope,
+                    onEditPage = onEditPage,
                 )
             }
         }
@@ -637,23 +676,36 @@ internal fun memoryProvenanceSummary(
     return if (date.isNotEmpty()) "$source \u00b7 $date" else source
 }
 
+private val MEMORY_UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
+private val MEMORY_ISO_PARSER = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+}
+private val MEMORY_DATE_ONLY_PARSER = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+}
+private val MEMORY_DATE_OUTPUT_FORMAT = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat = SimpleDateFormat("d MMM yyyy", Locale.US)
+}
+
 private fun formatMemoryProvenanceDate(iso: String?, epochMs: Long): String {
+    val defaultZone = TimeZone.getDefault()
     val date: Date? = when {
         !iso.isNullOrBlank() -> {
+            val trimmed = iso.trim()
             // minSdk 24 SimpleDateFormat cannot parse fractional seconds, so strip them.
-            val normalized = iso.trim().replace(Regex("\\.\\d+"), "").let {
+            val normalized = trimmed.replace(ISO_FRACTIONAL_SECONDS_REGEX, "").let {
                 if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
             }
             runCatching {
-                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                }.parse(normalized)
+                MEMORY_ISO_PARSER.get()!!.apply { timeZone = MEMORY_UTC_TIME_ZONE }.parse(normalized)
             }.getOrNull() ?: runCatching {
-                SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso.trim().take(10))
+                MEMORY_DATE_ONLY_PARSER.get()!!.apply { timeZone = defaultZone }.parse(trimmed.take(10))
             }.getOrNull()
         }
         epochMs > 0L -> Date(epochMs)
         else -> null
     }
-    return date?.let { SimpleDateFormat("d MMM yyyy", Locale.US).format(it) }.orEmpty()
+    return date?.let {
+        MEMORY_DATE_OUTPUT_FORMAT.get()!!.apply { timeZone = defaultZone }.format(it)
+    }.orEmpty()
 }

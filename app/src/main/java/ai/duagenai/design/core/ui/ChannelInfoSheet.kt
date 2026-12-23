@@ -50,8 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -472,13 +472,17 @@ fun ChannelInfoContent(
                 )
                 when (rules) {
                     ChannelRulesState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(sizes.iconXl).testTag("channel_info_loading"))
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.channel_info_rules_loading_cd),
+                            modifier = Modifier.size(sizes.iconXl).testTag("channel_info_loading"),
+                        )
                     }
                     ChannelRulesState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        DuaStatusMessage(
                             text = stringResource(R.string.channel_info_rules_failed),
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
                             modifier = Modifier.weight(1f),
                         )
                         DuaTextButton(onClick = onRetry, modifier = Modifier.testTag("channel_info_retry")) {
@@ -502,10 +506,11 @@ fun ChannelInfoContent(
                     }
                 }
                 if (deleteFailed) {
-                    Text(
+                    DuaStatusMessage(
                         text = stringResource(R.string.channel_info_delete_failed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
                         modifier = Modifier.testTag("channel_info_delete_failed"),
                     )
                 }
@@ -520,7 +525,10 @@ fun ChannelInfoContent(
                     )
                     when {
                         schedules == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"))
+                            DuaLoadingIndicator(
+                                contentDescription = stringResource(R.string.channel_info_schedules_loading_cd),
+                                modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"),
+                            )
                         }
                         schedules.isEmpty() -> Text(
                             text = stringResource(R.string.channel_info_schedules_empty),

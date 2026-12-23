@@ -7,6 +7,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -36,8 +38,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -135,12 +137,15 @@ fun ComputersScreen(
                     ComputersUiState.Loading -> Box(
                         Modifier.fillMaxWidth().padding(space.lg).testTag("computers_loading"),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator() }
+                    ) {
+                        DuaLoadingIndicator(contentDescription = stringResource(R.string.computers_loading_cd))
+                    }
                     is ComputersUiState.Error -> {
-                        Text(
-                            uiState.message ?: stringResource(R.string.computers_load_error),
+                        DuaStatusMessage(
+                            text = uiState.message ?: stringResource(R.string.computers_load_error),
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
                             modifier = Modifier.padding(horizontal = space.xs),
                         )
                         LinkText(stringResource(R.string.computers_retry), onRetry)

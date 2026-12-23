@@ -1,6 +1,9 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
@@ -18,7 +21,6 @@ import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.data.artifactSizeLabel
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -226,17 +227,19 @@ internal fun ArtifactRevisionSheet(
                         .height(80.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
+                    DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.artifacts_revisions_loading_cd),
                         color = teamilyPalette().accentText,
                         modifier = Modifier.size(24.dp),
                     )
                 }
             } else {
                 errorText?.let { message ->
-                    Text(
+                    DuaStatusMessage(
                         text = message,
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.error,
+                        liveRegionMode = LiveRegionMode.Assertive,
                     )
                     Spacer(modifier = Modifier.height(spacing.sm))
                 }

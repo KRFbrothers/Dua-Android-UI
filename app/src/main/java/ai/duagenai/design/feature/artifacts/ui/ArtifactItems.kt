@@ -167,7 +167,7 @@ internal fun ArtifactRow(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                val time = artifactTime(artifact)
+                val time = remember(artifact.createdAt, artifact.timestamp) { artifactTime(artifact) }
                 if (time.isNotBlank()) {
                     Text(
                         text = time,
@@ -397,8 +397,9 @@ internal fun ArtifactCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val time = remember(artifact.createdAt, artifact.timestamp) { artifactTime(artifact) }
                 Text(
-                    text = listOf(artifact.type, artifact.preview.ifBlank { artifactTime(artifact) })
+                    text = listOf(artifact.type, artifact.preview.ifBlank { time })
                         .filter { it.isNotBlank() }
                         .joinToString(stringResource(R.string.meta_separator)),
                     style = MaterialTheme.typography.bodySmall,

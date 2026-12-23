@@ -151,4 +151,200 @@ class SearchScreenTest {
         assertEquals(listOf(0 to 3, 14 to 17), text.spanStyles.map { it.start to it.end })
         assertTrue(highlightMatches("abc", " ", mark).spanStyles.isEmpty())
     }
+
+    @Test
+    fun singlePassFilterAndCountsMatchReferenceAcrossAllScopes() {
+        val mixed = listOf(
+            SearchResult("c1", SearchKind.Chat, "Launch plan", "Chat"),
+            SearchResult(
+                id = "msg_c1_0",
+                kind = SearchKind.Chat,
+                title = "Launch plan",
+                meta = "Discuss launch timeline",
+                scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+                conversationId = "c1",
+            ),
+            SearchResult("t1", SearchKind.Task, "Prepare launch checklist", "Running"),
+            SearchResult("a1", SearchKind.Agent, "Launch strategist", "Agent"),
+            SearchResult("m1", SearchKind.Memory, "Q4 launch notes", "Memory"),
+            SearchResult(
+                id = "s_doc",
+                kind = SearchKind.Space,
+                title = "Launch brief.md",
+                meta = "Space · document",
+                scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+            ),
+            SearchResult(
+                id = "s_media",
+                kind = SearchKind.Space,
+                title = "Launch banner.png",
+                meta = "Space · image",
+                scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Media),
+            ),
+            SearchResult(
+                id = "s_link",
+                kind = SearchKind.Space,
+                title = "Launch portal",
+                meta = "Space · link",
+                scopes = setOf(SearchScope.Artifacts, SearchScope.Links),
+            ),
+            SearchResult("c2", SearchKind.Chat, "Unrelated topic", "Chat"),
+        )
+
+        val q = "  LAUNCH  ".trim()
+        val pass = filterAndCountSearchResults(mixed, q)
+
+        // Compare against reference SearchResult.matches across all 11 SearchScope entries.
+        SearchScope.entries.forEach { scope ->
+            val expectedRows = mixed.filter { it.matches(q, scope) }
+            val actualRows = if (scope == SearchScope.All) {
+                pass.textMatched
+            } else {
+                pass.textMatched.filter { scope in it.scopes }
+            }
+            assertEquals("Mismatch in rows for $scope", expectedRows, actualRows)
+            assertEquals("Mismatch in count for $scope", expectedRows.size, pass.counts[scope])
+        }
+
+        // Verify multi-scope items incremented each of their scopes once and All once.
+        assertEquals(8, pass.counts[SearchScope.All])
+        assertEquals(2, pass.counts[SearchScope.Chats])
+        assertEquals(1, pass.counts[SearchScope.Messages])
+        assertEquals(1, pass.counts[SearchScope.Tasks])
+        assertEquals(1, pass.counts[SearchScope.Agents])
+        assertEquals(1, pass.counts[SearchScope.Memory])
+        assertEquals(3, pass.counts[SearchScope.Artifacts])
+        assertEquals(2, pass.counts[SearchScope.Files])
+        assertEquals(1, pass.counts[SearchScope.Docs])
+        assertEquals(1, pass.counts[SearchScope.Media])
+        assertEquals(1, pass.counts[SearchScope.Links])
+    }
+
+    @Test
+    fun blankQuerySkipsScanAndReturnsEmptyCounts() {
+        val pass = filterAndCountSearchResults(results, "")
+        assertTrue(pass.textMatched === results)
+        assertTrue(pass.counts.isEmpty())
+    }
+
+    @Test
+    fun groupAllSectionsFollowsAllOrderAndHandlesMultiScopeItems() {
+        val chat = SearchResult("c1", SearchKind.Chat, "Chat", "meta")
+        val msg = SearchResult("m1", SearchKind.Chat, "Chat", "hello", scopes = setOf(SearchScope.Messages, SearchScope.Chats))
+        val task = SearchResult("t1", SearchKind.Task, "Task", "meta")
+        val doc = SearchResult(
+            "s1",
+            SearchKind.Space,
+            "Doc",
+            "meta",
+            scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs, SearchScope.Media, SearchScope.Links),
+        )
+
+        val grouped = groupAllSections(listOf(doc, chat, msg, task))
+
+        assertEquals(
+            listOf(SearchScope.Tasks, SearchScope.Chats, SearchScope.Messages, SearchScope.Artifacts),
+            grouped.map { it.first },
+        )
+        assertEquals(listOf(task), grouped[0].second)
+        assertEquals(listOf(chat, msg), grouped[1].second)
+        assertEquals(listOf(msg), grouped[2].second)
+        assertEquals(listOf(doc), grouped[3].second)
+        assertTrue(groupAllSections(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun duplicateKindAndIdItemsGetUniqueKeysAndRenderSafely() {
+        val duplicates = listOf(
+            SearchResult("dup", SearchKind.Chat, "First chat", "Chat"),
+            SearchResult("dup", SearchKind.Chat, "Second chat", "Chat"),
+            SearchResult("dup#1", SearchKind.Chat, "Third chat", "Chat"),
+        )
+        val keys = searchItemKeys(duplicates)
+        assertEquals(duplicates.size, keys.toSet().size)
+        assertEquals("Chat_dup", keys[0])
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                SearchScreen(results = duplicates)
+            }
+        }
+        compose.onNodeWithText("Chats").performClick()
+        compose.onNodeWithText("First chat").assertIsDisplayed()
+        compose.onNodeWithText("Second chat").assertIsDisplayed()
+        compose.onNodeWithText("Third chat").assertIsDisplayed()
+    }
+
+    @Test
+    fun singlePassRegressionAndBenchmarkOverFiveThousandItems() {
+        val corpus = List(5_000) { i ->
+            when (i % 6) {
+                0 -> SearchResult("c$i", SearchKind.Chat, "Roadmap chat $i", "Discussion $i")
+                1 -> SearchResult(
+                    "msg_$i",
+                    SearchKind.Chat,
+                    "Roadmap chat $i",
+                    "Message body about launch $i",
+                    scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+                )
+                2 -> SearchResult("a$i", SearchKind.Agent, "Research agent $i", "Helps with launch $i")
+                3 -> SearchResult(
+                    "s$i",
+                    SearchKind.Space,
+                    "Launch doc $i.md",
+                    "Space · document",
+                    scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+                )
+                4 -> SearchResult("t$i", SearchKind.Task, "Task launch $i", "Running")
+                else -> SearchResult("m$i", SearchKind.Memory, "Memory note $i", "Launch summary")
+            }
+        }
+        val query = "launch"
+        val allOrderScopes = listOf(
+            SearchScope.Tasks,
+            SearchScope.Agents,
+            SearchScope.Chats,
+            SearchScope.Messages,
+            SearchScope.Memory,
+            SearchScope.Artifacts,
+        )
+
+        // Warm-up
+        repeat(3) {
+            filterAndCountSearchResults(corpus, query)
+            SearchScope.entries.associateWith { option -> corpus.count { it.matches(query, option) } }
+        }
+
+        val iterations = 10
+        var legacyShown: List<SearchResult> = emptyList()
+        var legacyCounts: Map<SearchScope, Int> = emptyMap()
+        var legacySections: List<Pair<SearchScope, List<SearchResult>>> = emptyList()
+        val legacyStartNs = System.nanoTime()
+        repeat(iterations) {
+            legacyShown = corpus.filter { it.matches(query, SearchScope.All) }
+            legacyCounts = SearchScope.entries.associateWith { option -> corpus.count { it.matches(query, option) } }
+            legacySections = allOrderScopes.mapNotNull { section ->
+                val inSection = legacyShown.filter { section in it.scopes }
+                if (inSection.isNotEmpty()) section to inSection else null
+            }
+        }
+        val legacyAvgMs = (System.nanoTime() - legacyStartNs) / (iterations * 1_000_000.0)
+
+        var singlePass = SearchFilterPass(emptyList(), emptyMap())
+        var singleSections: List<Pair<SearchScope, List<SearchResult>>> = emptyList()
+        val singleStartNs = System.nanoTime()
+        repeat(iterations) {
+            singlePass = filterAndCountSearchResults(corpus, query)
+            singleSections = groupAllSections(singlePass.textMatched)
+        }
+        val singleAvgMs = (System.nanoTime() - singleStartNs) / (iterations * 1_000_000.0)
+
+        assertEquals(legacyShown, singlePass.textMatched)
+        assertEquals(legacyCounts, singlePass.counts)
+        assertEquals(legacySections, singleSections)
+        println(
+            "SearchScreen 5,000-item benchmark: legacy=%.3f ms/keystroke, singlePass=%.3f ms/keystroke (%.2fx faster)"
+                .format(legacyAvgMs, singleAvgMs, if (singleAvgMs > 0.0) legacyAvgMs / singleAvgMs else 0.0),
+        )
+    }
 }
