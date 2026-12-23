@@ -55,13 +55,14 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
 ) {
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
-        val name = key.name
         val resolvedAgentId = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
         val remoteSkills = agentsState.skills
         val matchedAgent = remoteAgents.firstOrNull { it.id == id || it.id == resolvedAgentId }
+        // The saved name, so a rename shows here at once.
+        val name = matchedAgent?.name ?: key.name
         val instructionsLoadFailed = stringResource(R.string.agent_instructions_load_failed)
         val triggersLoadFailed = stringResource(R.string.agent_triggers_load_failed)
         val triggerRunSuccess = stringResource(R.string.agent_trigger_run_success)
@@ -177,7 +178,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             },
             canDelete = !isOfficialAgentThread(id) &&
                 (matchedAgent?.let { !it.isOfficial && !isOfficialAgentId(it.id) && it.editable } ?: isUserMadeAgent(id)),
-            avatar = matchedAgent?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+            avatar = matchedAgent?.avatar,
             canEditLook = matchedAgent?.editable == true,
             onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
             onDelete = {
@@ -190,8 +191,10 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     }
     entry<DuaNavKey.AgentWorkspace> { key ->
         val id = key.agentId
-        val name = key.name
         val owner = if (isOfficialAgentThread(id)) OFFICIAL_AGENT_ID else id
+        val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val agent = agentsState.agents.firstOrNull { it.id == id || it.id == owner }
+        val name = agent?.name ?: key.name
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsLoad = artifactsState.loadState
@@ -207,7 +210,12 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             agentName = name,
             tab = key.tab,
             onBack = navigator::popBack,
-            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
+            onOpenSettings = if (agent?.editable == true) {
+                { navigator.navigate(DuaNavKey.AgentSettings(id, name)) }
+            } else {
+                null
+            },
+            avatar = agent?.avatar,
             artifacts = filteredArtifacts,
             artifactsLoadError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
             onRetryArtifacts = artifactsViewModel::retry,
@@ -232,16 +240,17 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     }
     entry<DuaNavKey.AgentSettings> { key ->
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
-        val agent = agentsState.agents.firstOrNull { it.id == key.agentId }
+        val owner = if (isOfficialAgentThread(key.agentId)) OFFICIAL_AGENT_ID else key.agentId
+        val agent = agentsState.agents.firstOrNull { it.id == key.agentId || it.id == owner }
         DuaAgentSettingsScreen(
             agentId = key.agentId,
             agentName = agent?.name ?: key.name,
             description = agent?.description.orEmpty(),
-            avatar = agent?.let { if (it.isOfficial) it.avatar else it.avatarOrDefault },
+            avatar = agent?.avatar,
             onBack = navigator::popBack,
-            onSave = { name, description, look ->
+            onSave = { name, description, avatar ->
                 agent != null &&
-                    agentsRepository.update(agent.copy(name = name, description = description, avatar = look)) is WriteResult.Success
+                    agentsRepository.update(agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)) is WriteResult.Success
             },
         )
     }

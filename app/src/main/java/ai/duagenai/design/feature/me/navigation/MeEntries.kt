@@ -25,7 +25,7 @@ internal fun EntryProviderScope<NavKey>.meEntries(
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             displayName = settingsState.profileName,
             username = settingsState.profileUsername,
-            agents = agentsState.agents.map { it.name },
+            agents = agentsState.agents,
             photoPath = settingsState.profilePhotoPath,
             onEditProfile = { navigator.navigate(DuaNavKey.Profile) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },

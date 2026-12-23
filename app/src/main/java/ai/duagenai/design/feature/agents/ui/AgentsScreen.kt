@@ -87,7 +87,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.AgentKindBadge
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
@@ -676,12 +676,7 @@ private fun AgentCard(
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing.s14),
         ) {
-            DuaAvatar(
-                seed = agent.id,
-                avatar = agent.avatarOrDefault,
-                size = MinTouchTarget,
-                modifier = Modifier.semantics { contentDescription = agent.name },
-            )
+            AgentAvatar(agent.id, agent.avatar, size = MinTouchTarget, contentDescription = agent.name)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),

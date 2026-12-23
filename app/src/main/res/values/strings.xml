@@ -985,10 +985,33 @@
     <string name="agent_kind_personal">Personal</string>
     <string name="agent_kind_team">Team</string>
     <string name="next_actions_add_prompt">Help me add a new task to my next actions.</string>
-    <!-- Agent look builder (Customize sheet) -->
     <string name="look_cancel">Cancel</string>
-    <string name="look_customize">Customize look</string>
-    <string name="agent_settings_title">Agent settings</string>
+    <!-- Edit agent: avatar options -->
+    <string name="look_tab_color">Color</string>
+    <string name="look_tab_face">Face</string>
+    <string name="look_tab_hat">Hat</string>
+    <string name="look_tab_glasses">Glasses</string>
+    <string name="look_tab_item">Item</string>
+    <string name="look_none">None</string>
+    <string name="look_color_mint">Mint</string>
+    <string name="look_color_pink">Pink</string>
+    <string name="look_color_cyan">Cyan</string>
+    <string name="look_color_cream">Cream</string>
+    <string name="look_color_lilac">Lilac</string>
+    <string name="look_color_sky">Sky</string>
+    <string name="look_face_smile">Smile</string>
+    <string name="look_face_calm">Calm</string>
+    <string name="look_face_wow">Wow</string>
+    <string name="look_hat_beret">Beret</string>
+    <string name="look_hat_headset">Headset</string>
+    <string name="look_hat_crown">Crown</string>
+    <string name="look_glasses_round">Round</string>
+    <string name="look_glasses_shades">Shades</string>
+    <string name="look_item_coffee">Coffee</string>
+    <string name="look_item_chart">Chart</string>
+    <string name="look_item_laptop">Laptop</string>
+    <string name="agent_settings_title">Edit agent</string>
+    <string name="agent_settings_avatar">Avatar</string>
     <string name="agent_settings_save">Save</string>
     <string name="agent_settings_save_failed">Could not save. Try again.</string>
     <string name="agent_settings_basic_info">Basic info</string>

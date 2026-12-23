@@ -262,7 +262,7 @@ internal fun PublicProfileScreen(
     onBack: () -> Unit = {},
     displayName: String = "",
     username: String = "",
-    agents: List<String> = emptyList(),
+    agents: List<AgentItem> = emptyList(),
     photoPath: String? = null,
     onEditProfile: () -> Unit = {},
     /** Opens the notifications inbox from the bell; null hides the bell. */
@@ -419,7 +419,7 @@ internal fun PublicProfileScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                agents.forEach { name -> PublicAgentRow(name) }
+                agents.forEach { agent -> PublicAgentRow(agent) }
             }
             Spacer(Modifier.navigationBarsPadding().height(spacing.lg))
         }
@@ -427,7 +427,7 @@ internal fun PublicProfileScreen(
 }
 
 @Composable
-private fun PublicAgentRow(name: String) {
+private fun PublicAgentRow(agent: AgentItem) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     Row(
@@ -437,10 +437,10 @@ private fun PublicAgentRow(name: String) {
             .padding(horizontal = spacing.lg, vertical = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuaAvatar(seed = name, size = sizes.controlButton)
+        DuaAvatar(seed = agent.id, avatar = agent.avatarOrDefault, size = sizes.controlButton)
         Spacer(Modifier.width(spacing.s12))
         Text(
-            text = name,
+            text = agent.name,
             style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

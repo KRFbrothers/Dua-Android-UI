@@ -1145,10 +1145,14 @@ claim("6.19", "the Avatar editor is deleted and AvatarPicker goes straight back"
     && entries.includes("navigator.popBack()")
     && !create.includes("AvatarEditorScreen") && !settings.includes("AvatarEditorScreen")
     && !settings.includes("agent_settings_change_photo")
-    && agents.includes("the Avatar editor is deleted for agents too");
+    && settings.includes("if (!isOfficialAgentThread(agentId)) {")
+    && settings.includes("AgentLookPicker(")
+    && existsSync("app/src/main/java/ai/duagenai/design/feature/agentprofile/ui/AgentLookPicker.kt")
+    && agents.includes("the Avatar editor is deleted for agents too")
+    && agents.includes("`AgentLookPicker` in `feature/agentprofile/ui/AgentLookPicker.kt`");
   return {
     ok,
-    expected: "AvatarEditorScreen.kt and AgentLookSheet.kt gone, no editor in Create Agent or agent settings, AvatarEntries pops back",
+    expected: "AvatarEditorScreen.kt and AgentLookSheet.kt gone, no full-screen editor, AgentLookPicker inside Edit agent for all but Dua AI, AvatarEntries pops back",
     actual: ok ? "holds" : "the Avatar editor is still in the code or AGENTS.md drifted",
   };
 });

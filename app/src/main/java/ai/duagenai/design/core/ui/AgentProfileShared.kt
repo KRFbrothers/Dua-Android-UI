@@ -58,6 +58,16 @@ fun ThreadMark(size: Dp, contentDescription: String) {
     }
 }
 
+/** An agent's face: its saved [avatar], the Dua mark for Dua AI while it has none, else the look made from its id. */
+@Composable
+fun AgentAvatar(agentId: String, avatar: String?, size: Dp, contentDescription: String?, modifier: Modifier = Modifier) {
+    if (avatar == null && isOfficialAgentThread(agentId)) {
+        DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
+    } else {
+        DuaAvatar(size = size, seed = agentId, avatar = avatar, contentDescription = contentDescription, modifier = modifier)
+    }
+}
+
 /**
  * An agent thread's header, following the approved Chat design: ONE
  * 56dp pill, 16dp from the screen edges, `composerBg` fill with a 1dp

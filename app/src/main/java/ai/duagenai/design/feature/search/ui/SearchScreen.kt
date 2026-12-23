@@ -13,7 +13,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTaskState
-import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
@@ -133,6 +133,8 @@ data class SearchResult(
     val highlightText: String? = null,
     /** A task's state, for its glyph on the row; null for every other kind. */
     val taskState: DuaTaskState? = null,
+    /** An agent's saved avatar, if it has one; null for every other kind. */
+    val avatar: String? = null,
 )
 
 private fun SearchKind.defaultScope(): SearchScope = when (this) {
@@ -551,7 +553,7 @@ private fun SearchRow(
         leading = {
             val state = result.taskState
             if (result.kind == SearchKind.Agent && icon == null) {
-                DuaAvatar(size = SEARCH_LEADING_SIZE, seed = result.title)
+                AgentAvatar(result.id, result.avatar, size = SEARCH_LEADING_SIZE, contentDescription = null)
             } else if (state != null) {
                 // Dua-Duet: a task's row leads with its state glyph in the muted circle.
                 Box(
