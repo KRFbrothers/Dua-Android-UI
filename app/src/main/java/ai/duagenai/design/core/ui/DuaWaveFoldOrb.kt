@@ -105,7 +105,7 @@ private fun smoothstep(e0: Float, e1: Float, x: Float): Float {
 
 /**
  * The Dua orb: 180 dots that morph between a sphere and a wave fold, drawn in
- * [drawWithCache]. Colours come only from [duaOrbPalette] (Aibo Brand Clay).
+ * [drawWithCache]. Colours come only from [duaOrbPalette] (Dua Warm 5).
  *
  * The frame loop writes [mutableFloatStateOf] values that are read in the draw
  * phase only, so the orb animates without recomposition or per-frame

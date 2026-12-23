@@ -873,8 +873,7 @@ fun ArtifactsScreen(
         )
     }
 
-    if (revisionSubject != null) {
-        val artifact = revisionSubject!!
+    revisionSubject?.let { artifact ->
         ArtifactRevisionSheet(
             artifact = artifact,
             onDismiss = { revisionSubject = null },
