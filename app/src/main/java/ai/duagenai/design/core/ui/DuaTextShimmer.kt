@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,11 +84,7 @@ fun Modifier.duaTextShimmer(
     reduceMotion: Boolean,
     enabled: Boolean = true,
 ): Modifier {
-    if (!enabled) return this
-
-    if (reduceMotion) {
-        return this
-    }
+    if (!enabled || reduceMotion) return this
 
     return this
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -150,22 +147,27 @@ fun DuaTextShimmer(
     }
     val highlightAlpha = if (isDark) 0.95f else 0.85f
 
-    val infiniteTransition = rememberInfiniteTransition(label = "dua_text_shimmer")
-    val progressState = infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = pace.durationMillis, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "dua_shimmer_progress",
-    )
+    val runSweep = active && !reduceMotion && style != DuaShimmerStyle.CrossFadeWhisper
+    val progressState: State<Float> = if (runSweep) {
+        val infiniteTransition = rememberInfiniteTransition(label = "dua_text_shimmer")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = pace.durationMillis, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "dua_shimmer_progress",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
 
     val displayPhrases = remember(text, whisperPhrases) {
         if (whisperPhrases.isNotEmpty()) whisperPhrases else listOf(text)
     }
 
-    if (style == DuaShimmerStyle.CrossFadeWhisper && active && displayPhrases.size > 1) {
+    if (style == DuaShimmerStyle.CrossFadeWhisper && active && displayPhrases.size > 1 && !reduceMotion) {
         var currentIndex by remember(displayPhrases) { mutableIntStateOf(0) }
         LaunchedEffect(displayPhrases, whisperIntervalMillis) {
             while (true) {
@@ -177,12 +179,8 @@ fun DuaTextShimmer(
             targetState = displayPhrases[currentIndex],
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
             transitionSpec = {
-                if (reduceMotion) {
-                    fadeIn(tween(180)) togetherWith fadeOut(tween(150))
-                } else {
-                    (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 4 }) togetherWith
-                        (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 4 })
-                }
+                (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 4 }) togetherWith
+                    (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 4 })
             },
             label = "dua_whisper_crossfade",
         ) { phrase ->
@@ -197,8 +195,9 @@ fun DuaTextShimmer(
         return
     }
 
+    val staticText = if (style == DuaShimmerStyle.CrossFadeWhisper) displayPhrases.first() else text
     Text(
-        text = text,
+        text = staticText,
         style = textStyle,
         color = resolvedBaseColor,
         maxLines = maxLines,
@@ -210,7 +209,7 @@ fun DuaTextShimmer(
                 highlightColor = resolvedHighlightColor,
                 highlightAlpha = highlightAlpha,
                 reduceMotion = reduceMotion,
-                enabled = active && style != DuaShimmerStyle.CrossFadeWhisper,
+                enabled = runSweep,
             ),
     )
 }
