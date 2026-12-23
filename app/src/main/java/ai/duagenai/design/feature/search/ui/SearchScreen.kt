@@ -24,7 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import java.util.EnumMap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -284,19 +284,25 @@ fun SearchScreen(
     val palette = teamilyPalette()
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(SearchScope.All) }
+    val activeScope = scope
     val q = query.trim()
-    val idle = q.isEmpty() && scope == SearchScope.All
+    val idle = q.isEmpty() && activeScope == SearchScope.All
     val filterPass = remember(results, q) { filterAndCountSearchResults(results, q) }
     val textMatched = filterPass.textMatched
     val counts = filterPass.counts
-    val shown = remember(textMatched, scope) {
-        if (scope == SearchScope.All) textMatched else textMatched.filter { scope in it.scopes }
+    val shown = remember(textMatched, activeScope) {
+        if (activeScope == SearchScope.All) textMatched else textMatched.filter { activeScope in it.scopes }
     }
-    val allSections = remember(shown, scope, idle) {
-        if (scope == SearchScope.All && !idle) groupAllSections(shown) else emptyList()
+    val allSections = remember(shown, activeScope, idle) {
+        if (activeScope == SearchScope.All && !idle) groupAllSections(shown) else emptyList()
     }
-    val shownKeys = remember(shown, scope) {
-        if (scope != SearchScope.All) searchItemKeys(shown) else emptyList()
+    val shownWithKeys = remember(shown, activeScope) {
+        if (activeScope != SearchScope.All) {
+            val keys = searchItemKeys(shown)
+            shown.mapIndexed { index, item -> keys[index] to item }
+        } else {
+            emptyList()
+        }
     }
     // Tasks, memories and single messages wait for a word or their pill, as Duet keeps them out of the idle list.
     val recent = remember(results) {
@@ -342,7 +348,7 @@ fun SearchScreen(
                     inputTestTag = "search_field",
                 )
                 SearchScopePills(
-                    selected = scope,
+                    selected = activeScope,
                     counts = counts,
                     onSelect = { scope = it },
                 )
@@ -387,7 +393,7 @@ fun SearchScreen(
                             item {
                                 SearchEmpty(
                                     query = q,
-                                    onShowAll = if (scope != SearchScope.All) ({ scope = SearchScope.All }) else null,
+                                    onShowAll = if (activeScope != SearchScope.All) ({ scope = SearchScope.All }) else null,
                                     onClear = if (q.isNotEmpty()) ({
                                         query = ""
                                         onQueryChange?.invoke("")
@@ -395,7 +401,7 @@ fun SearchScreen(
                                 )
                             }
                         }
-                        scope == SearchScope.All -> item {
+                        activeScope == SearchScope.All -> item {
                             Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
                                 allSections.forEach { (section, inSection) ->
                                     // One Column per section, so its tag covers the header and its rows.
@@ -416,9 +422,9 @@ fun SearchScreen(
                             }
                         }
                         else -> {
-                            item { SearchSectionHeader(title = scopeLabel(scope), count = shown.size) }
-                            itemsIndexed(shown, key = { index, _ -> shownKeys[index] }) { _, result ->
-                                SearchRow(result, q, rowIcon(scope), onClick = { onOpen(result) })
+                            item { SearchSectionHeader(title = scopeLabel(activeScope), count = shownWithKeys.size) }
+                            items(shownWithKeys, key = { it.first }) { (_, result) ->
+                                SearchRow(result, q, rowIcon(activeScope), onClick = { onOpen(result) })
                             }
                         }
                     }
