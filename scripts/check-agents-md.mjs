@@ -738,6 +738,26 @@ claim("6.12", "0 hardcoded colors outside designsystem/ and theme/", () => {
   return eq(0, n);
 });
 
+claim("6.12", "0 raw TextStyle( calls outside core/designsystem/", () => {
+  // Word boundary excludes PlatformTextStyle(, ProvideTextStyle(, and
+  // NotificationCompat.BigTextStyle( while catching raw TextStyle( calls.
+  const re = /\bTextStyle\(/;
+  const files = walkFiles("app/src/main/java/ai/duagenai/design", { exts: [".kt"] })
+    .filter((f) => !f.includes("/core/designsystem/"));
+  const hits = [];
+  for (const f of files) {
+    const lines = read(f).split("\n");
+    lines.forEach((line, i) => {
+      if (re.test(line)) hits.push(`${f}:${i + 1}`);
+    });
+  }
+  return {
+    ok: hits.length === 0,
+    expected: "0 raw TextStyle( calls",
+    actual: hits.length ? `${hits.length} (${hits.join(", ")})` : "0",
+  };
+});
+
 claim("6.13", "TouchTargets.kt exists", () =>
   present("app/src/main/java/ai/duagenai/design/core/ui/TouchTargets.kt"),
 );
