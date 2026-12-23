@@ -6,7 +6,6 @@ import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -29,11 +27,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Computer
@@ -42,7 +38,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,7 +58,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import ai.duagenai.design.core.ui.DuaIcons
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -71,7 +65,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.ui.DuaSearchField
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -324,7 +317,7 @@ internal fun RuntimesScreen(
  * A backend row: its name, what it serves, and the status the probe returned.
  *
  * The status is a separate line rather than a suffix on the subtitle, because a
- * failure sentence ("Ready nahi · supabase fail") is longer than a word and
+ * failure sentence ("Not ready · supabase failed") is longer than a word and
  * would be truncated inside a one-line subtitle.
  */
 @Composable
@@ -488,33 +481,12 @@ internal fun SkillConfigScreen(
             }
 
             // Search Bar
-            val skillsSearchCd = stringResource(R.string.skills_search_cd)
-            DuaTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter)
-                    .height(48.dp)
-                    .semantics { contentDescription = skillsSearchCd },
-                placeholder = { Text(stringResource(R.string.skills_search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Filled.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(DuaIcons.Close, contentDescription = stringResource(R.string.skills_clear_search_cd))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = TeamilyShapes.dialog,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            DuaSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = stringResource(R.string.skills_search_hint),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
+                inputTestTag = "skills_search",
             )
 
             // Category Filter Chips

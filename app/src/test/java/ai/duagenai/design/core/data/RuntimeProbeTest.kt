@@ -56,6 +56,19 @@ class RuntimeProbeTest {
         )
     }
 
+    /** The row draws "Ready · detail" and "Not ready · detail", so the detail never says it again. */
+    @Test
+    fun theDetailDoesNotRepeatTheStatusWord() = runBlocking {
+        val ready = probe {
+            RuntimeHttpResponse(200, """{"status":"ready","checks":{"supabase":{"ok":true}}}""")
+        }.probeApi()
+        val notReady = probe {
+            RuntimeHttpResponse(503, """{"status":"not_ready","failed":["supabase"]}""")
+        }.probeApi()
+        assertEquals(RuntimeStatus.Ready("supabase"), ready)
+        assertEquals(RuntimeStatus.NotReady("supabase failed"), notReady)
+    }
+
     /** A 503 is an ANSWER, not an exception: it must become NotReady with the reason. */
     @Test
     fun aNotReadyBackendIsReportedWithTheDependencyThatFailed() = runBlocking {

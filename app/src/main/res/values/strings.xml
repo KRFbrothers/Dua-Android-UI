@@ -70,6 +70,7 @@
     <string name="back">Back</string>
     <!-- Agent thread header pill + composer (every agent's chat) -->
     <string name="chat_placeholder_empty">Ask Dua...</string>
+    <string name="chat_placeholder_agent">Message %1$s</string>
     <string name="chat_placeholder_empty_focused">Ask Dua</string>
     <string name="chat_placeholder_active">What\'s next?</string>
     <string name="chat_attach_cd">Attach</string>
@@ -435,7 +436,7 @@
         <item quantity="one">%1$d Active</item>
         <item quantity="other">%1$d Active</item>
     </plurals>
-    <string name="capability_engine_body">Configure personas, native ADK execution tools, and Model Context Protocol (MCP) servers connected to Dua Gen AI.</string>
+    <string name="capability_engine_body">Turn personas on or off, and see the tools built into Dua Gen AI.</string>
     <string name="capability_active">Active</string>
     <string name="create_how_it_works">HOW IT WORKS</string>
     <string name="create_step">%1$d. %2$s</string>
@@ -757,9 +758,7 @@
     <string name="settings_sign_out_title">Sign out?</string>
     <string name="settings_sign_out_body">You will be signed out of Dua Gen AI. Your chats, memories and canvases stay safe and will be here when you sign in again.</string>
     <string name="skills_config_title">Tool &amp; Skill Configuration</string>
-    <string name="skills_search_hint">Search tools, skills, or MCP…</string>
-    <string name="skills_search_cd">Search skills and tools</string>
-    <string name="skills_clear_search_cd">Clear search</string>
+    <string name="skills_search_hint">Search tools and skills</string>
     <string name="settings_group_ai">AI &amp; Agent Setup</string>
     <string name="settings_group_preferences">Preferences &amp; Security</string>
     <string name="settings_group_profile">Profile &amp; Device</string>

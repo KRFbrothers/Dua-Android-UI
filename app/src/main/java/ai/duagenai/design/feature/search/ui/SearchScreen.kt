@@ -90,12 +90,15 @@ enum class SearchKind { Chat, Agent, Space, Task, Memory }
 
 /**
  * The tabs under the search field (canvas `GlobalSearchAll`): All, Chats,
- * Agents, Artifacts, Files, Docs, Media, Links. Every tab but [All] is also a
- * card on the All tab, in [allOrder].
+ * Agents, Artifacts, Files, Docs, Media, Links. The All tab shows the ones in
+ * [allOrder] as cards.
  */
 enum class SearchScope { All, Chats, Messages, Tasks, Agents, Memory, Artifacts, Files, Docs, Media, Links }
 
-/** The All tab's cards, top to bottom, as the canvas orders them. */
+/**
+ * The All tab's cards, top to bottom. Files, Docs, Media and Links are left out: each of their results
+ * is an artifact too, so the All tab would show it twice. Their pills still filter to them.
+ */
 private val allOrder = listOf(
     SearchScope.Tasks,
     SearchScope.Agents,
@@ -103,10 +106,6 @@ private val allOrder = listOf(
     SearchScope.Messages,
     SearchScope.Memory,
     SearchScope.Artifacts,
-    SearchScope.Files,
-    SearchScope.Docs,
-    SearchScope.Media,
-    SearchScope.Links,
 )
 
 /** How many rows a section on the All tab shows before "View all". */

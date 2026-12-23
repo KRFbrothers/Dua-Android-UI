@@ -2,11 +2,14 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
+import ai.duagenai.design.core.ui.LocalThreadAgent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -83,6 +86,43 @@ class ChatEdgesTest {
     fun theTopBarButtonsDoNotTouch() {
         val gap = described(R.string.tasks_detail_more_cd).left - described(R.string.chat_search_cd).right
         assertDp(8f, gap)
+    }
+}
+
+/** A chat with an agent the owner made speaks for that agent; a Dua AI chat keeps Dua's own hint. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class ChatAgentHintTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun openEmptyChat(agent: AgentItem?) {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CompositionLocalProvider(LocalThreadAgent provides agent) {
+                    ChatScreen(
+                        uiState = ChatUiState(chatId = "agent-sql", chatTitle = "SQL Helper"),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun anAgentsEmptyChatNamesTheAgent() {
+        openEmptyChat(AgentItem(id = "agent-sql", name = "SQL Helper"))
+        compose.onNodeWithText("Message SQL Helper", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Ask Dua...", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aDuaChatKeepsItsHint() {
+        openEmptyChat(null)
+        compose.onNodeWithText("Ask Dua...", useUnmergedTree = true).assertExists()
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.model.AgentItem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -41,6 +43,20 @@ import androidx.compose.ui.unit.Dp
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.rrect
+
+/** The agent the open chat belongs to, when it is one the owner made; null in a Dua AI chat. */
+val LocalThreadAgent = staticCompositionLocalOf<AgentItem?> { null }
+
+/** The face beside a chat's name and replies: the thread agent's own avatar, or the Dua mark. */
+@Composable
+fun ThreadMark(size: Dp, contentDescription: String) {
+    val agent = LocalThreadAgent.current
+    if (agent == null) {
+        DuaMark(size = size, contentDescription = contentDescription)
+    } else {
+        DuaAvatar(size = size, seed = agent.id, avatar = agent.avatarOrDefault, contentDescription = contentDescription)
+    }
+}
 
 /**
  * An agent thread's header, following the approved Chat design: ONE
@@ -90,7 +106,7 @@ fun AgentChatHeaderPill(
             onClick = onOpenProfile,
             onClickLabel = profileLabel,
         ) {
-            DuaMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
+            ThreadMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
             Spacer(Modifier.width(8.dp))
             Text(
                 text = name,

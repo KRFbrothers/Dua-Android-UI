@@ -231,21 +231,19 @@ class RuntimeProbe(
             RuntimeStatus.Unreachable("The check failed.", retryable = true)
         }
 
-    /** "supabase ok" — the checks the service reported, in words. */
+    /** "supabase" — the checks that passed. The row already says Ready, so this never repeats it. */
     private fun checksSummary(payload: JSONObject?): String {
-        val checks = payload?.optJSONObject("checks") ?: return "The backend is ready."
+        val checks = payload?.optJSONObject("checks") ?: return ""
         val names = checks.keys().asSequence().toList()
-        if (names.isEmpty()) return "The backend is ready."
-        val ok = names.filter { checks.optJSONObject(it)?.optBoolean("ok") == true }
-        return if (ok.isEmpty()) "The backend is ready." else "Ready · ${ok.joinToString(", ")}"
+        return names.filter { checks.optJSONObject(it)?.optBoolean("ok") == true }.joinToString(", ")
     }
 
-    /** "supabase" — which dependency failed, when the service names it. */
+    /** "supabase failed" — which dependency failed, when the service names it. */
     private fun failedSummary(payload: JSONObject?): String? {
         val failed = payload?.optJSONArray("failed") ?: return null
         if (failed.length() == 0) return null
         val names = (0 until failed.length()).mapNotNull { failed.optString(it).takeIf(String::isNotEmpty) }
         if (names.isEmpty()) return null
-        return "Not ready · ${names.joinToString(", ")} failed"
+        return "${names.joinToString(", ")} failed"
     }
 }

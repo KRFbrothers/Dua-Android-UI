@@ -23,7 +23,8 @@ import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsRepository
 
-import ai.duagenai.design.core.ui.DuaMark
+import ai.duagenai.design.core.ui.LocalThreadAgent
+import ai.duagenai.design.core.ui.ThreadMark
 import ai.duagenai.design.core.designsystem.DemoBadge
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -1226,9 +1227,13 @@ fun ChatScreen(
                         }
                     }
                 }
+                val threadAgent = LocalThreadAgent.current
                 ChatBar(
                     state = draftState,
                     hasMessages = messages.isNotEmpty(),
+                    placeholder = if (threadAgent != null && messages.isEmpty() && !agentTyping) {
+                        stringResource(R.string.chat_placeholder_agent, threadAgent.name)
+                    } else "",
                     onSend = { followBottom = true; send() },
                     onAttachClick = { sheet = ComposerSheet.Plus },
                     onDictateClick = handleDictate,
@@ -1939,7 +1944,7 @@ private fun TypingBubble(
         stringResource(R.string.chat_progress_cd, activeStatus)
     }
     Row(verticalAlignment = Alignment.Top) {
-        DuaMark(
+        ThreadMark(
             size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
@@ -2125,7 +2130,7 @@ private fun AgentApprovalCard(
     }
 
     Row(verticalAlignment = Alignment.Top) {
-        DuaMark(
+        ThreadMark(
             size = AGENT_AVATAR_SIZE,
             contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
         )
@@ -2372,7 +2377,7 @@ private fun AgentBubble(
         verticalAlignment = Alignment.Top,
     ) {
         if (showHeader) {
-            DuaMark(
+            ThreadMark(
                 size = AGENT_AVATAR_SIZE,
                 contentDescription = stringResource(R.string.chat_bubble_cd, effectiveTitle),
             )
