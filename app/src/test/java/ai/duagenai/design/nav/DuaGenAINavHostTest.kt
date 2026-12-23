@@ -3,7 +3,6 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.feature.home.ui.homeDockTag
 import ai.duagenai.design.core.common.DuaFeatures
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsEnabled

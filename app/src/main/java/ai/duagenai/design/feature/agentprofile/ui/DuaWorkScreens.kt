@@ -45,7 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -131,7 +130,6 @@ import ai.duagenai.design.core.common.CreateAgentNameMaxChars
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 import ai.duagenai.design.core.ui.AgentIcon
-import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.ui.chatRowSubtitle
@@ -170,16 +168,8 @@ data class AgentColors(
     val ink: Color, val ink2: Color, val dim: Color, val border: Color, val chrome: Color,
     val recessed: Color, val topbar: Color, val body: Color, val hairline: Color,
     val plusFill: Color, val plusIcon: Color, val primaryInk: Color, val dangerInk: Color,
-    val aiFill: Color, val aiInk: Color,
-    val wellInk: Color, val wellConnectors: Color, val wellConnectorsInk: Color,
-    val wellMute: Color, val wellMuteInk: Color, val wellPin: Color, val wellPinInk: Color,
-    val scrim: Color, val sheet: Color,
-    val button: Color, val buttonInk: Color,
-    val focusRing: Color, val dashed: Color, val emptyIconBg: Color,
-    val handle: Color, val navSelected: Color, val navSelectedInk: Color,
-    val isDark: Boolean,
-    /** The agent badge on an avatar (theme accent; mint in dark) and its glyph ink. */
-    val badge: Color, val badgeInk: Color,
+    val wellInk: Color, val scrim: Color, val sheet: Color,
+    val button: Color, val buttonInk: Color, val emptyIconBg: Color, val handle: Color,
 )
 
 fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
@@ -189,23 +179,11 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     topbar = p.topbarBg, body = p.bgElevated,
     hairline = if (dark) TeamilyMarks.hairlineDark else p.border,
     plusFill = p.plusFill, plusIcon = p.plusIcon, primaryInk = p.primaryInk, dangerInk = p.dangerInk,
-    aiFill = if (dark) TeamilyMarks.aiFillDark else p.primarySoft, aiInk = p.primaryInk,
     wellInk = if (dark) p.primaryInk else p.accent,
-    wellConnectors = if (dark) TeamilyMarks.wellConnectorsDark else TeamilyMarks.wellConnectorsLight,
-    wellConnectorsInk = if (dark) TeamilyMarks.wellConnectorsInkDark else TeamilyMarks.wellConnectorsInkLight,
-    wellMute = if (dark) TeamilyMarks.wellMuteDark else TeamilyMarks.wellMuteLight,
-    wellMuteInk = if (dark) TeamilyMarks.wellMuteInkDark else TeamilyMarks.wellMuteInkLight,
-    wellPin = if (dark) TeamilyMarks.wellPinDark else TeamilyMarks.wellPinLight,
-    wellPinInk = if (dark) TeamilyMarks.wellPinInkDark else TeamilyMarks.wellPinInkLight,
     scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
-    focusRing = if (dark) p.accentHover else p.accent,
-    dashed = if (dark) TeamilyMarks.dashedDark else (p.borderStrong ?: TeamilyMarks.dashedLight),
     emptyIconBg = p.chromeFill,
     handle = if (dark) p.navSelected else (p.borderStrong ?: TeamilyMarks.dashedLight),
-    navSelected = p.navSelected, navSelectedInk = p.navSelectedContent,
-    isDark = dark,
-    badge = if (dark) p.logoMint else p.accent, badgeInk = p.accentContrast,
 )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */
