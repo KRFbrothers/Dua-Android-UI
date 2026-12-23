@@ -370,7 +370,6 @@ private const val ARTIFACTS_LAST_ITEM = "Meeting Notes"
  * opened rather than merely that the route changed.
  */
 private const val APPEARANCE_HEADING = "Appearance"
-private const val STORAGE_HEADING = "Storage"
 private const val NOTIFICATIONS_HEADING = "Notifications"
 
 /** The Appearance screen's three choices, in order. */
@@ -379,10 +378,6 @@ private val THEME_CHOICES = listOf("System default", "Light", "Dark")
 /** The Notifications screen's three switches, in order. */
 private val NOTIFICATION_SWITCHES =
     listOf("Push notifications", "Task updates", "Weekly summary")
-
-/** The Storage screen's Clear-cache action and its confirmation. */
-private const val CLEAR_CACHE = "Clear cache"
-private const val CLEAR_CACHE_CONFIRM = "Clear"
 
 /** The drawer's footer settings circle: "Settings, Not signed in" / "Settings, Signed in". */
 private const val DRAWER_PROFILE = "Settings, "
@@ -672,7 +667,6 @@ private class FailingWriteMemoryDataSource(
         if (failDelete) throw IllegalStateException("boom")
     }
 }
-
 
 /** A conversations source whose fetch never completes — used to pin the Loading UI. */
 private class HangingConversationsDataSource : ConversationsDataSource by InMemoryConversationsDataSource() {
@@ -1082,7 +1076,6 @@ class DuaGenAINavHostTest {
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
     }
-
 
     /** Agents opens from the Agents chats top bar's robot button (owner decision 23 Dec 2026), not the dock. */
     private fun openAgentsFromTopBar() {
@@ -1558,8 +1551,7 @@ class DuaGenAINavHostTest {
      * "Demo" label — and wherever the sample content was removed, the surface
      * says so honestly instead of wearing a Demo badge over a fake list.
      *
-     * Still demo-labelled: the Profile plan (no billing exists yet) and the
-     * offline canned reply. Honestly empty now: the drawer history, Agent
+     * Still demo-labelled: the offline canned reply. Honestly empty now: the drawer history, Agent
      * home's Chats section and the Agents roster.
      */
     @Test
@@ -1574,14 +1566,14 @@ class DuaGenAINavHostTest {
         assertNotVisible("Friend groups")
         assertEquals("drawer ships no demo sample", 0, demoCount())
 
-        // Profile plan is still a placeholder and says so.
+        // The plan pill and its Demo badge are deleted, so Profile claims nothing.
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Settings, currentKey())
         compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Profile, currentKey())
-        assertTrue("profile plan carries Demo", demoCount() >= 1)
+        assertEquals("profile carries no Demo badge", 0, demoCount())
         // Profile was opened from Settings, so one Back lands on Settings and
         // a second Back returns to Home — the stack the rest of this test needs.
         compose.activity.onBackPressedDispatcher.onBackPressed()
@@ -1715,7 +1707,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("drawer_me").performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Me, currentKey())
-        assertVisible("Likes & Saves")
+        compose.onNodeWithTag("me_back").assertExists()
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
@@ -3977,38 +3969,6 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The Storage row opens the Storage screen, and Clear cache asks first.
-     *
-     * The row is wired to [SettingsSections.STORAGE]; the screen shows the usage
-     * and a Clear-cache action that opens a confirmation dialog before it
-     * writes anything — the destructive-action guard.
-     */
-    @Test
-    fun theStorageRowOpensTheStorageScreenAndClearCacheConfirms() {
-        launch()
-        openSettingsFromHome()
-        compose.onNodeWithText("Storage").performScrollTo()
-        compose.waitForIdle()
-
-        compose.onNodeWithText("Storage").performClick()
-        compose.waitForIdle()
-
-        assertEquals(
-            "the Storage row must open the storage section",
-            DuaNavKey.SettingsSection(SettingsSections.STORAGE),
-            currentKey(),
-        )
-        assertVisible(STORAGE_HEADING)
-        assertVisible(CLEAR_CACHE)
-
-        // Tapping Clear cache opens the confirmation, not a silent wipe.
-        compose.onNodeWithText(CLEAR_CACHE).performClick()
-        compose.waitForIdle()
-        assertVisible("Clear cache?")
-        assertVisible(CLEAR_CACHE_CONFIRM)
-    }
-
-    /**
      * The Notifications row opens the Notifications screen with its switches.
      *
      * The row is wired to [SettingsSections.NOTIFICATIONS]; the screen lists the
@@ -4246,8 +4206,8 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Quick Actions' Connectors row opens the MCP sheet: the master switch (on by default),
-     * no invented external servers, and the built-in tool ids as status chips.
+     * Quick Actions' Connectors row opens the MCP sheet: no
+     * invented external servers, and the built-in tool ids as status chips.
      */
     @Test
     fun thePlusSheetOpensTheMcpSheetWithTheBuiltInTools() {
@@ -4257,13 +4217,10 @@ class DuaGenAINavHostTest {
         compose.onNode(hasText("Connectors") and hasContentDescription("Connectors")).performClick()
         compose.waitForIdle()
 
-        compose.onNode(hasContentDescription(MCP_LABEL) and isOn()).assertExists()
         compose.onNodeWithText("None configured").assertExists()
         for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
-
-        compose.onNode(hasContentDescription(MCP_LABEL) and isOn()).performClick()
-        compose.waitForIdle()
-        compose.onNode(hasContentDescription(MCP_LABEL) and isOff()).assertExists()
+        // The sheet is status only: no master switch (owner decision, 23 Dec 2026).
+        assertVisibleDescCount(MCP_LABEL, 0)
     }
 
     /** Attach `+` opens the plus sheet, which hands off to the Skills sheet. */
@@ -5508,27 +5465,12 @@ class DuaGenAINavHostTest {
         )
     }
 
-    /** Invite now lives on the profile: its New Group action opens New Group with that agent selected. */
-    @Test
-    fun theProfileNewGroupOpensThatAgentsNewGroup() {
-        openWebpageDeveloperProfile()
-        compose.onNodeWithContentDescription("Create New Group").performClick()
-        compose.waitForIdle()
-        val newGroupKey = currentKey() as DuaNavKey.AgentNewGroup
-        assertEquals("chat_webpage_developer", newGroupKey.agentId)
-        assertVisible("New Group")
-        assertVisibleDescCount(avatarLabel("Webpage Developer"), 1)
-    }
-
     /**
-     * Owner decision (Dec 2026): the profile's Connectors row (fixed "2 apps connected" and
-     * switches that did nothing) and New Group (a fixed agent list) are hidden behind
-     * [DuaFeatures.agentConnectorsRow] and [DuaFeatures.createGroup]. Both are off by default;
-     * [showHiddenParts] turns them on, so this test turns them off first.
+     * Owner decision (23 Dec 2026): the profile's Connectors row (fixed "2 apps connected" and
+     * switches that did nothing) and New Group (a fixed agent list) are deleted.
      */
     @Test
-    fun theProfileHidesConnectorsAndNewGroupWhenTheirFlagsAreOff() {
-        DuaFeatures.resetForTests()
+    fun theProfileHasNoConnectorsOrNewGroup() {
         openWebpageDeveloperProfile()
 
         assertTrue(currentKey() is DuaNavKey.AgentProfile)
@@ -5536,15 +5478,6 @@ class DuaGenAINavHostTest {
         assertEquals(0, compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("GitHub").fetchSemanticsNodes().size)
-    }
-
-    /** The same profile with the flags on still draws the row, so the hide is the flag and nothing else. */
-    @Test
-    fun theProfileDrawsConnectorsWhenTheFlagIsOn() {
-        openWebpageDeveloperProfile()
-
-        assertTrue(compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().isNotEmpty())
     }
 
     /** Dua home's plugin button opens the read-only sheet; signed out it asks for a sign-in, not "None configured". */
@@ -6134,7 +6067,6 @@ class DuaGenAINavHostTest {
             assertEquals(listOf(OFFICIAL_AGENT_ID), ds.fetch().map { it.id })
         }
     }
-
 
     // ------------------------------------------- Loading / Error are not empty
 

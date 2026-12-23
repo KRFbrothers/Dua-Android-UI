@@ -303,7 +303,6 @@ private fun Message.toSaved(): SavedMessage = SavedMessage(
 internal const val AGENT_REPLY =
     "Got it — I've picked that up and I'm on it. I'll report back here as soon as it's done."
 
-
 /** Larger than any thread, so a scroll by it always lands on the end. */
 private const val SCROLL_TO_END_PX = 1_000_000f
 
@@ -542,8 +541,6 @@ fun ChatScreen(
     // the @Previews) compiling: with no handler the screen keeps its own copy.
     enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: ((String) -> Unit)? = null,
-    mcpEnabled: Boolean = true,
-    onToggleMcp: ((Boolean) -> Unit)? = null,
     // Agent threads only (every agent, built-in or made): non-null swaps the
     // top bar for the agent header pill, whose avatar / name open THIS agent's
     // profile. Null (Dua threads, people, groups) keeps the plain top bar.
@@ -615,8 +612,6 @@ fun ChatScreen(
         onBack = onBack,
         enabledSkillIds = enabledSkillIds,
         onToggleSkill = onToggleSkill,
-        mcpEnabled = mcpEnabled,
-        onToggleMcp = onToggleMcp,
         onOpenAgentProfile = onOpenAgentProfile,
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
@@ -671,8 +666,6 @@ fun ChatScreen(
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: (String) -> Unit = {},
-    mcpEnabled: Boolean = true,
-    onToggleMcp: (Boolean) -> Unit = {},
     onOpenAgentProfile: (() -> Unit)? = null,
     onOpenCreate: ((String) -> Unit)? = null,
     onOpenVoiceLive: () -> Unit = {},
@@ -732,8 +725,6 @@ fun ChatScreen(
     val retryOnBubble = showError && retryText.isNotEmpty() && lastUserMessage != null
     val skills = enabledSkillIds
     val toggleSkill = onToggleSkill
-    val mcp = mcpEnabled
-    val toggleMcp = onToggleMcp
 
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
@@ -1587,8 +1578,6 @@ fun ChatScreen(
         }
         ComposerSheet.Mcp -> ComposerMcpSheet(
             connectors = uiState.connectors.orEmpty(),
-            mcpEnabled = mcp,
-            onToggleMcp = toggleMcp,
             onDismiss = { sheet = ComposerSheet.None },
         )
         ComposerSheet.AgentMode -> ComposerAgentModeSheet(

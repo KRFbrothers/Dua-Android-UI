@@ -523,7 +523,7 @@ object TeamilyMotion {
  *
  * Screens and the cube read these names. Hex literals stay in this file:
  * Brand Clay, Ember, and semantic colors stay in the palette; product marks
- * (Gmail, Slack, Drive, create tiles) stay here so a composable never
+ * (create tiles) stay here so a composable never
  * inlines `Color(0x...)`.
  */
 object TeamilyMarks {
@@ -553,9 +553,6 @@ object TeamilyMarks {
     val dashedDark = Color(0xFF4B5750)
     val dashedLight = Color(0xFFC9D5CD)
 
-    val assistantSlides = Color(0xFFE07A3D)
-    val assistantTravel = Color(0xFF2DD4BF)
-
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)
     val tileSlides = Color(0xFFF4B400)
@@ -563,19 +560,6 @@ object TeamilyMarks {
     val tileImage = Color(0xFFAB47BC)
     val tileVideo = Color(0xFFEC407A)
 
-    val gmail = Color(0xFFEA4335)
-    val gmailFold = Color(0xFFC5221F)
-    val googleBlue = Color(0xFF4285F4)
-    val googleGreen = Color(0xFF34A853)
-    val googleYellow = Color(0xFFFBBC05)
-    val googleBlueDeep = Color(0xFF1967D2)
-    val slackMagenta = Color(0xFFE01E5A)
-    val slackCyan = Color(0xFF36C5F0)
-    val slackGreen = Color(0xFF2EB67D)
-    val slackYellow = Color(0xFFECB22E)
-    val supabase = Color(0xFF3ECF8E)
-    val microsoft = Color(0xFF0078D4)
-    val twitter = Color(0xFF1DA1F2)
 }
 
 /**

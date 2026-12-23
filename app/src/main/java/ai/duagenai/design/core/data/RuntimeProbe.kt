@@ -20,9 +20,8 @@ import ai.duagenai.design.core.network.ApiConfig
  *  the screen claimed a healthy environment on a plane, on a dead backend, and
  *  on a build pointed at a host that does not exist.
  *
- *  This is the same defect [McpToolDiscovery] was written to remove from the MCP
- *  list: a status that nothing measured. The fix is the same shape — ask, and
- *  report the answer, including "I could not ask".
+ *  That is a status nothing measured. The fix is to ask, and report the answer,
+ *  including "I could not ask".
  *
  *  WHAT CAN AND CANNOT BE PROBED
  *  -----------------------------
@@ -33,11 +32,8 @@ import ai.duagenai.design.core.network.ApiConfig
  *    - the Python engine's `/`, which answers 200 with a JSON banner while it
  *      is running.
  *
- *  The three rows the screen lists — Python, Node.js, Chromium — are the
- *  SANDBOX runtimes an agent's code runs inside. No endpoint reports them, and
- *  the app cannot see inside a sandbox. So they are reported as
- *  [RuntimeStatus.NotReported], never as `Ready`. A version number next to them
- *  is the documented sandbox image, not a measurement, and the screen says so.
+ *  The SANDBOX runtimes an agent's code runs inside (Python, Node.js, Chromium)
+ *  are not: no endpoint reports them, so the screen does not list them.
  *
  *  TESTABILITY
  *  -----------

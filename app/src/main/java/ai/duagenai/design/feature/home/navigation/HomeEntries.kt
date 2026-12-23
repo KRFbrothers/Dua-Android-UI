@@ -98,8 +98,6 @@ private fun PluginsSheet(signedIn: Boolean, onDismiss: () -> Unit) {
                 else -> R.string.mcp_none_configured
             },
         ),
-        mcpEnabled = true,
-        onToggleMcp = {},
         onDismiss = onDismiss,
     )
 }

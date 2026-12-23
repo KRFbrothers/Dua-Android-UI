@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
  *
  * What stays here, not in the ViewModel: the composer draft (a
  * `rememberSaveable` TextFieldState the text field edits directly), the
- * preview-only local skill / MCP fallback, and the [SnackbarHostState].
+ * preview-only local skill fallback, and the [SnackbarHostState].
  */
 @Composable
 fun ChatRoute(
@@ -58,8 +58,6 @@ fun ChatRoute(
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: ((String) -> Unit)? = null,
-    mcpEnabled: Boolean = true,
-    onToggleMcp: ((Boolean) -> Unit)? = null,
     onOpenAgentProfile: (() -> Unit)? = null,
     onOpenCreate: ((String) -> Unit)? = null,
     onOpenVoiceLive: () -> Unit = {},
@@ -193,13 +191,10 @@ fun ChatRoute(
 
     // Local fallback for the agent tools when no caller hoists them (previews).
     var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }
-    var localMcp by rememberSaveable { mutableStateOf(mcpEnabled) }
     val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
     val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
         localSkills = if (id in localSkills) localSkills - id else localSkills + id
     }
-    val mcp = if (onToggleMcp != null) mcpEnabled else localMcp
-    val toggleMcp: (Boolean) -> Unit = onToggleMcp ?: { localMcp = it }
     val currentSkills by rememberUpdatedState(skills)
 
     // Nav callback, not state: attached while this route is composed.
@@ -258,8 +253,6 @@ fun ChatRoute(
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,
-        mcpEnabled = mcp,
-        onToggleMcp = toggleMcp,
         onOpenAgentProfile = onOpenAgentProfile,
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
