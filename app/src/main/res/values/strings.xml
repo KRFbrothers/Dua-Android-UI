@@ -1301,6 +1301,10 @@
     <string name="chat_action_pin">Pin</string>
     <string name="chat_action_unpin">Unpin</string>
     <string name="chat_action_save_space">Save to Space</string>
+    <string name="chat_action_save_memory">Save to Memory</string>
+    <string name="chat_action_create_task">Create task</string>
+    <string name="chat_task_plan_busy">Another plan is still being made. Try again when it is ready.</string>
+    <string name="chat_task_too_long">This text is too long for a task. The limit is 4,000 characters.</string>
     <string name="chat_action_forward">Forward</string>
     <string name="chat_action_select">Select</string>
     <string name="chat_action_delete">Delete</string>

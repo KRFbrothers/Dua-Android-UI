@@ -23,6 +23,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -50,6 +51,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -107,7 +109,9 @@ import androidx.compose.ui.unit.dp
  * The agent-mode chip and the Prompts chip sit in a row above the capsule, only
  * while the field holds text; an empty composer is the capsule alone. Every
  * control keeps a 48dp target. While a reply streams, a short progress line runs
- * inside the capsule's top, centred so it stays clear of the round ends.
+ * inside the capsule's top, centred so it stays clear of the round ends. When
+ * the draft spans multiple lines or holds context chips, the capsule corners
+ * soften to the card radius (22dp).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -365,14 +369,21 @@ fun ChatBar(
             }
         }
     }
+    val expandCorners = isMultiLine || contextChips.isNotEmpty()
+    val cornerRadius by animateDpAsState(
+        targetValue = if (expandCorners) 22.dp else 29.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "ComposerCornerRadius",
+    )
+    val composerShape = RoundedCornerShape(cornerRadius)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = LocalDuaGenAISpacing.current.gutter)
             .testTag("chat_bar_capsule")
-            .frostedChromeShadow(CircleShape)
-            .frostedGlass(CircleShape),
-        shape = CircleShape,
+            .frostedChromeShadow(composerShape)
+            .frostedGlass(composerShape),
+        shape = composerShape,
         color = Color.Transparent,
         border = frostedGlassBorder(LocalDuaGenAISizes.current.strokeThin),
         shadowElevation = 0.dp,
@@ -388,7 +399,7 @@ fun ChatBar(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                // A third of the width, not a side inset: the ends get rounder as the draft grows taller.
+                // A third of the width, centred, so it stays clear of the rounded corners.
                 Box(
                     modifier = Modifier
                         .padding(top = LocalDuaGenAISpacing.current.xs)

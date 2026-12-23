@@ -151,6 +151,101 @@ class ChatActionPillsDuetTest {
         assertTrue(compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
+    @Test
+    fun officialReplyMoreSheetOffersSaveToMemoryAndCreateTaskWithTheReplyAsWritten() {
+        val savedMemories = mutableListOf<String>()
+        val createdTasks = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "dua-actions",
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.AGENT, "**Book flights** before Friday", "10:00", serverId = "m-1"),
+                        ),
+                        isOfficialAgent = true,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onSaveMessageToMemory = { savedMemories += it },
+                    onStartNewTask = { createdTasks += it },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Save to Memory").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Create task").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(listOf("**Book flights** before Friday"), savedMemories)
+        assertEquals(listOf("**Book flights** before Friday"), createdTasks)
+    }
+
+    @Test
+    fun aReplyStillBeingWrittenOffersNeitherSaveToMemoryNorCreateTask() {
+        // The typing row shimmers without end, so the clock is stepped by hand.
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    ChatScreen(
+                        uiState = ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages = listOf(
+                                SavedMessage(SavedMessage.AGENT, "First half", "10:00", serverId = "m-1"),
+                            ),
+                            isOfficialAgent = true,
+                            isStreaming = true,
+                        ),
+                        draftState = TextFieldState(),
+                        snackbarHostState = SnackbarHostState(),
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(1_000)
+            assertEquals(1, compose.onAllNodesWithText("Save to Space").fetchSemanticsNodes().size)
+            assertEquals(0, compose.onAllNodesWithText("Save to Memory").fetchSemanticsNodes().size)
+            assertEquals(0, compose.onAllNodesWithText("Create task").fetchSemanticsNodes().size)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun nonOfficialReplyMoreSheetHidesCreateTaskButKeepsSaveToMemory() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "agent-123",
+                        chatTitle = "Researcher",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.AGENT, "Summary notes", "10:00", serverId = "m-1"),
+                        ),
+                        isOfficialAgent = false,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText("Save to Memory").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Create task").fetchSemanticsNodes().size)
+    }
+
     /** A new Dua chat, saved with the default title "Dua", with one pinned reply. */
     private fun showUnnamedChat() {
         compose.setContent {
