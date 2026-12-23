@@ -766,6 +766,26 @@ claim("6.14", "contentDescription literal count in app/src/main/java matches AGE
     grepLineCount(/contentDescription = "[^"]/, ["app/src/main/java"], { exts: [".kt"] }),
   ),
 );
+claim("6.14", "SheetColumn(title = \"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SheetColumn title literal count", /(\d+) `SheetColumn\(title = "\.\.\."\)` literals/, () =>
+    grepLineCount(/SheetColumn\([^)]*title\s*=\s*"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "SheetSectionLabel(\"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SheetSectionLabel literal count", /(\d+) `SheetSectionLabel\("\.\.\."\)` literals/, () =>
+    grepLineCount(/SheetSectionLabel\s*\(\s*(?:text\s*=\s*)?"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "SectionLabel(\"...\") literal count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the SectionLabel literal count", /(\d+) `SectionLabel\("\.\.\."\)` literals/, () =>
+    grepLineCount(/\bSectionLabel\s*\(\s*(?:text\s*=\s*)?"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
+claim("6.14", "const val *_LABEL = \"...\" declaration count in app/src/main/java matches AGENTS.md", () =>
+  numberClaim("the const val *_LABEL declaration count", /(\d+) `const val \*_LABEL = "\.\.\."` declarations/, () =>
+    grepLineCount(/^\s*(?:(?:public|internal)\s+)?const\s+val\s+[A-Z0-9_]*_LABEL\s*=\s*"/, ["app/src/main/java"], { exts: [".kt"] }),
+  ),
+);
 
 claim("6.16", "no Room, no schema directory, no migration file, no SQL", () => {
   const sql = countFiles("app/src", ".sql");

@@ -10,6 +10,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
 import ai.duagenai.design.core.model.SkillItem
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +144,7 @@ internal fun SettingsDirectory(
             DirRow(
                 // Its own card under the groups, with no label.
                 "",
-                SETTINGS_SIGN_OUT_LABEL,
+                stringResource(R.string.settings_sign_out_label),
                 stringResource(R.string.settings_sign_out_row_subtitle),
                 danger = true,
                 icon = Icons.AutoMirrored.Outlined.Logout,
@@ -238,7 +239,7 @@ internal fun SettingsDirectory(
                 DuaButton(onClick = {
                     confirmSignOut = false
                     onSignOut()
-                }) { Text(SETTINGS_SIGN_OUT_LABEL) }
+                }) { Text(stringResource(R.string.settings_sign_out_label)) }
             },
             dismissButton = {
                 DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
@@ -381,19 +382,19 @@ private fun BackendRow(
 
 internal data class AdkBuiltInTool(
     val id: String,
-    val name: String,
-    val description: String,
+    @StringRes val nameRes: Int,
+    @StringRes val descriptionRes: Int,
     val enabled: Boolean = true,
 )
 
 private val DEFAULT_ADK_TOOLS = listOf(
-    AdkBuiltInTool("google_search", "Google Search", "Live real-time web search and information retrieval"),
-    AdkBuiltInTool("fetch_url", "Web Page Reader", "Extract markdown content from public web pages"),
-    AdkBuiltInTool("run_python", "Python Sandbox", "Run dynamic calculations, data transforms and scripts"),
-    AdkBuiltInTool("generate_image", "Image Studio", "Generate visuals and edit UI assets from text prompts"),
-    AdkBuiltInTool("remember", "Vector Memory", "Persist conversational facts to long-term memory"),
-    AdkBuiltInTool("recall", "Memory Recall", "Query relevant user context from past sessions"),
-    AdkBuiltInTool("search_documents", "Document Index", "Search workspace reference documents and manuals"),
+    AdkBuiltInTool("google_search", R.string.adk_tool_google_search_name, R.string.adk_tool_google_search_desc),
+    AdkBuiltInTool("fetch_url", R.string.adk_tool_fetch_url_name, R.string.adk_tool_fetch_url_desc),
+    AdkBuiltInTool("run_python", R.string.adk_tool_run_python_name, R.string.adk_tool_run_python_desc),
+    AdkBuiltInTool("generate_image", R.string.adk_tool_generate_image_name, R.string.adk_tool_generate_image_desc),
+    AdkBuiltInTool("remember", R.string.adk_tool_remember_name, R.string.adk_tool_remember_desc),
+    AdkBuiltInTool("recall", R.string.adk_tool_recall_name, R.string.adk_tool_recall_desc),
+    AdkBuiltInTool("search_documents", R.string.adk_tool_search_documents_name, R.string.adk_tool_search_documents_desc),
 )
 
 @Composable
@@ -621,19 +622,22 @@ internal fun SkillConfigScreen(
 
             // Section 2: Built-in ADK Tools
             if (selectedCategoryIndex == 0 || selectedCategoryIndex == 2) {
-                val matchingTools = DEFAULT_ADK_TOOLS.filter {
-                    query.isEmpty() || it.name.lowercase().contains(query) || it.description.lowercase().contains(query)
+                val resolvedTools = DEFAULT_ADK_TOOLS.map { tool ->
+                    Triple(tool, stringResource(tool.nameRes), stringResource(tool.descriptionRes))
+                }
+                val matchingTools = resolvedTools.filter { (_, name, description) ->
+                    query.isEmpty() || name.lowercase().contains(query) || description.lowercase().contains(query)
                 }
 
                 if (matchingTools.isNotEmpty()) {
-                    SectionLabel("Native Engine Tools")
+                    SectionLabel(stringResource(R.string.skills_native_tools_section))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.gutter),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
-                        for (tool in matchingTools) {
+                        for ((_, name, description) in matchingTools) {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = TeamilyShapes.md,
@@ -664,12 +668,12 @@ internal fun SkillConfigScreen(
                                     }
                                     Column(Modifier.weight(1f)) {
                                         Text(
-                                            text = tool.name,
+                                            text = name,
                                             style = DuaGenAITextStyles.rowTitle,
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
-                                            text = tool.description,
+                                            text = description,
                                             style = DuaGenAITextStyles.snippet,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )

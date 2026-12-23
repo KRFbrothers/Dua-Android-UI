@@ -702,7 +702,7 @@ fun ComposerSkillsSheet(
         ),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        SheetColumn(title = "Skills") {
+        SheetColumn(title = stringResource(R.string.composer_skills_sheet_title)) {
             if (!skills.isNullOrEmpty()) {
                 skills.forEach { skill ->
                     DuaSwitchRow(
@@ -743,7 +743,7 @@ fun ComposerSkillsSheet(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ComposerMcpSheet(
-    title: String = "MCP Tools",
+    title: String = stringResource(R.string.mcp_tools_title),
     connectors: List<String> = ADK_MCP_SERVERS,
     /** Shown in place of the server chips when [connectors] is empty. */
     emptyNote: String = stringResource(R.string.mcp_none_configured),
@@ -759,7 +759,7 @@ fun ComposerMcpSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = title) {
-            SheetSectionLabel("Server & MCP Capabilities")
+            SheetSectionLabel(stringResource(R.string.mcp_capabilities_section))
             Column {
                 Text(
                     text = stringResource(R.string.mcp_servers_label),
