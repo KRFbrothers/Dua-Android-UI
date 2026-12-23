@@ -734,7 +734,7 @@ internal fun channelColorLabel(key: String): Int = when (key) {
 
 /**
  * Dua Warm 5 vector drawable resource for a channel's `icon` key (`dua_chat_channels.icon`).
- * Backed by the imported 32 Topic & Channel icons in [DuaIcons].
+ * Backed by the Topic & Channel icons in [DuaIcons].
  */
 @androidx.annotation.DrawableRes
 internal fun channelIconRes(key: String): Int = when (key) {
