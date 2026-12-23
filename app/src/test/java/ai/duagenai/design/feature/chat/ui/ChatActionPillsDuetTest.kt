@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -74,6 +75,41 @@ class ChatActionPillsDuetTest {
         val tops = listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate", "chat_message_more")
             .map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
         assertEquals(tops.toString(), 1, tops.toSet().size)
+    }
+
+    @Test
+    fun anOlderReplyKeepsOnlyMoreAndIsRatedFromItsMenu() {
+        val rated = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "dua-actions",
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.AGENT, "Older reply", "10:00", serverId = "m-1"),
+                            SavedMessage(SavedMessage.USER, "And now?", "10:01"),
+                            SavedMessage(SavedMessage.AGENT, "Newest reply", "10:01", serverId = "m-2"),
+                        ),
+                        isOfficialAgent = true,
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                    onRateFeedback = { msg, rating -> rated += "${msg.serverId}:$rating" },
+                )
+            }
+        }
+        compose.waitForIdle()
+        listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate").forEach { tag ->
+            assertEquals(tag, 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
+        }
+        assertEquals(2, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)
+
+        compose.onAllNodes(hasTestTag("chat_message_more"))[0].performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Not helpful").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(listOf("m-1:down"), rated)
     }
 
     @Test
