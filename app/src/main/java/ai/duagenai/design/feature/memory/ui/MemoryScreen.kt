@@ -614,7 +614,7 @@ fun MemoryScreen(
                                         },
                                         onSwipeDelete = { pendingDeleteId = memory.id },
                                         menuOpen = menuFor?.id == memory.id,
-                                        onLongPress = { menuFor = memory },
+                                        onOpenMenu = { menuFor = memory },
                                         onMenuDismiss = { menuFor = null },
                                         // Open: the SHARED helper first. A URL
                                         // goes to the platform; no URL falls back
@@ -805,10 +805,38 @@ fun MemoryScreen(
                 val copiedText = stringResource(R.string.memory_copied_toast)
                 val copyMemoryCd = stringResource(R.string.memory_copy_text_cd)
                 val shareMemoryCd = stringResource(R.string.memory_share_cd)
+                val scopeLabel = stringResource(
+                    if (memory.scope.startsWith("group")) R.string.memory_scope_make_global
+                    else R.string.memory_scope_make_group,
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
                 ) {
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = {
+                            detailFor = null
+                            onOpenPage(memory)
+                        },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("memory_detail_edit_page"),
+                    ) {
+                        Text(stringResource(R.string.memory_action_edit_page), style = DuaGenAITextStyles.button)
+                    }
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = {
+                            detailFor = null
+                            onToggleScope(memory)
+                        },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("memory_detail_toggle_scope"),
+                    ) {
+                        Text(scopeLabel, style = DuaGenAITextStyles.button)
+                    }
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
                         onClick = {
@@ -859,6 +887,18 @@ fun MemoryScreen(
                         ) {
                             Text(stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
                         }
+                    }
+                    DuaButton(
+                        variant = DuaButtonVariant.Destructive,
+                        onClick = {
+                            detailFor = null
+                            pendingForgetId = memory.id
+                        },
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("memory_detail_forget"),
+                    ) {
+                        Text(stringResource(R.string.memory_forget), style = DuaGenAITextStyles.button)
                     }
                     DuaButton(
                         variant = DuaButtonVariant.Destructive,
