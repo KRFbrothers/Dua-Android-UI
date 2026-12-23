@@ -1383,16 +1383,6 @@
     <string name="chat_attach_memory_search">Search memories\u2026</string>
     <string name="chat_forward_mode_combine">Combine</string>
     <string name="chat_forward_mode_one_by_one">One by one</string>
-    <!-- Dua Smart Pill (Dua home, above the dock): tap opens Dua AI, hold opens Voice Live. -->
-    <string name="smart_pill_ask">Ask Dua</string>
-    <string name="smart_pill_thinking">Thinking\u2026</string>
-    <string name="smart_pill_listening">Listening\u2026</string>
-    <plurals name="smart_pill_approvals">
-        <item quantity="one">%d Approval</item>
-        <item quantity="other">%d Approvals</item>
-    </plurals>
-    <string name="smart_pill_cd">%1$s. Tap to open, hold to speak</string>
-    <string name="smart_pill_action_voice">Speak to Dua</string>
     <!-- Everything Hub (01 · Home — Dua Mode) -->
     <string name="everything_hub_open">Everything Hub</string>
     <string name="everything_hub_title">Everything</string>

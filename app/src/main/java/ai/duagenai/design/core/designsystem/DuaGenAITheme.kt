@@ -245,11 +245,7 @@ data class DuaGenAISizes(
     val listCardMin: Dp = 64.dp,
     /** Dua-Duet `DuaBottomNavigation`: 58dp dock capsule and Agents circle. */
     val dockHeight: Dp = 58.dp,
-    /** 66dp — the Smart Pill's collapsed orb (Dua home, above the dock). */
-    val orbFab: Dp = 66.dp,
-    /** 38dp — the orb inside the expanded Smart Pill, next to its label. */
-    val orbPill: Dp = 38.dp,
-    /** 4dp — the soft lift under floating glass chrome (dock, composer, expanded Smart Pill). */
+    /** 4dp — the soft lift under floating glass chrome (dock, composer). */
     val chromeShadow: Dp = 4.dp,
     /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
     val pillShadow: Dp = 6.dp,
@@ -353,13 +349,6 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
-        )
-
-    /** The Smart Pill's label: labelLarge at 13.5sp SemiBold (Dua-Duet `DuaSmartPillFab`). */
-    val smartPill: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.5.sp,
         )
 
     /** The label of a pill button ("Chat", "Create"): 14/20 semibold. */
