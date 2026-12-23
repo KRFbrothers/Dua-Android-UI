@@ -82,6 +82,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 import java.util.ArrayList
 
 /**
@@ -271,6 +272,13 @@ class ChatViewModel(
 
     /** Active realtime sync job; cancelled and replaced when a newer event arrives for this thread. */
     private var realtimeRefreshJob: Job? = null
+
+    /**
+     * A realtime event that arrived while [postStreamBackfillJob] was still running. It is
+     * replayed once the backfill has merged server IDs and hidden Regenerate's replaced rows.
+     */
+    private var pendingRealtimeRefresh = false
+    private var pendingRealtimeConversationId: String? = null
 
     /** Decoupled message feedback lookup triggered after history loads. */
     private var feedbackJob: Job? = null
@@ -1184,6 +1192,9 @@ class ChatViewModel(
         replyJob?.cancel()
         postStreamBackfillJob?.cancel()
         postStreamBackfillJob = null
+        // A refresh started before this turn must not land after it and merge stale rows.
+        realtimeRefreshJob?.cancel()
+        realtimeRefreshJob = null
         replyBubbleStarted = false
         resetStreamBuffers()
         replyJob = viewModelScope.launch {
@@ -1401,15 +1412,26 @@ class ChatViewModel(
                         POST_STREAM_BACKFILL_LIMIT
                     }
                     postStreamBackfillJob?.cancel()
+                    // Realtime refreshes wait for this backfill (see [refreshFromRealtime]).
+                    realtimeRefreshJob?.cancel()
+                    realtimeRefreshJob = null
                     postStreamBackfillJob = viewModelScope.launch {
-                        runCatching {
+                        try {
                             val saved = withContext(ioDispatcher) {
                                 conversations().fetchMessages(serverId, limit = backfillLimit)
                             }
-                            transcriptStore.mergeServerMessageIds(chatId, saved)
-                            if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
-                            syncMessages()
-                        }.onFailure { if (it is CancellationException) throw it }
+                            // Cleared meanwhile (for example from the agent profile): do not bring it back.
+                            if (!transcriptStore.threads.value[chatId].isNullOrEmpty()) {
+                                transcriptStore.mergeServerMessageIds(chatId, saved)
+                                if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
+                                syncMessages()
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                        } finally {
+                            replayPendingRealtimeRefresh(coroutineContext[Job])
+                        }
                     }
                 }
             }
@@ -1782,6 +1804,13 @@ class ChatViewModel(
         val convId = activeServerConversationId() ?: return
         if (!targetConversationId.isNullOrBlank() && !targetConversationId.equals(convId, ignoreCase = true)) return
         if (sessionToken() == null || _uiState.value.isStreaming) return
+        // Between the end of a reply and the end of its backfill the replaced rows of a
+        // Regenerate are not hidden yet, so a merge now could add them back. Replay later.
+        if (postStreamBackfillJob?.isActive == true) {
+            pendingRealtimeRefresh = true
+            pendingRealtimeConversationId = targetConversationId
+            return
+        }
         realtimeRefreshJob?.cancel()
         realtimeRefreshJob = viewModelScope.launch {
             try {
@@ -1808,6 +1837,24 @@ class ChatViewModel(
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** Runs the one realtime refresh deferred while the post-stream backfill was running, if it is still safe. */
+    private fun replayPendingRealtimeRefresh(finished: Job?) {
+        if (!pendingRealtimeRefresh) return
+        val target = pendingRealtimeConversationId
+        pendingRealtimeRefresh = false
+        pendingRealtimeConversationId = null
+        // A newer backfill took over: it replays the event when it finishes.
+        val active = postStreamBackfillJob
+        if (active != null && active !== finished && active.isActive) {
+            pendingRealtimeRefresh = true
+            pendingRealtimeConversationId = target
+            return
+        }
+        if (_uiState.value.isStreaming) return
+        if (transcriptStore.threads.value[chatId].isNullOrEmpty()) return
+        refreshFromRealtime(target)
     }
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
@@ -1850,7 +1897,11 @@ class ChatViewModel(
         postStreamBackfillJob = null
         realtimeRefreshJob?.cancel()
         realtimeRefreshJob = null
+        pendingRealtimeRefresh = false
+        pendingRealtimeConversationId = null
         if (sessionToken() == null) {
+            // Stop a reply still streaming, so it cannot write into the cleared thread.
+            replyJob?.cancel()
             transcriptStore.clear(chatId)
             _uiState.update { it.copy(pinnedMessages = emptyList()) }
             syncMessages()
@@ -1865,6 +1916,9 @@ class ChatViewModel(
                     return@launch
                 }
                 withContext(ioDispatcher) { conversations().clearMessages(convId) }
+                // Stop a reply still streaming, so it cannot write into the cleared thread.
+                replyJob?.cancel()
+                postStreamBackfillJob?.cancel()
                 transcriptStore.clear(chatId)
                 _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
                 syncMessages()
