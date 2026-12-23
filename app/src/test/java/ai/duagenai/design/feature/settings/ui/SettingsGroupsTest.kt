@@ -3,9 +3,14 @@ package ai.duagenai.design.feature.settings.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,5 +39,17 @@ class SettingsGroupsTest {
         compose.onNodeWithTag("settings_group_profiledevice").assertExists()
         compose.onNodeWithTag("settings_group_aiagentsetup").assertDoesNotExist()
         compose.onNodeWithTag("settings_group_preferencessecurity").assertDoesNotExist()
+    }
+
+    @Test
+    fun chooseAgentsAutomaticallyIsASwitchThatStartsOn() {
+        val asked = mutableListOf<Boolean>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { SettingsScreen(onToggleAutoAgent = { asked += it }) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Choose agents automatically").performScrollTo().assertIsOn().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(false), asked)
     }
 }

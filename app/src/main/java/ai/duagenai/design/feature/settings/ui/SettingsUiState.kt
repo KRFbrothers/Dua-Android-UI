@@ -17,6 +17,7 @@ data class SettingsUiState(
     val profilePhotoVersion: Long = 0L,
     val profileLook: String? = null,
     val replyLanguage: String? = null,
+    val autoAgent: Boolean = true,
     val profileName: String = "",
     val profileAbout: String = "",
     val profileUsername: String = "",

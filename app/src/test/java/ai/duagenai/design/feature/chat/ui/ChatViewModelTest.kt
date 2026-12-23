@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.data.AgentSuggestion
 import ai.duagenai.design.core.data.AgentActionResult
+import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
@@ -351,7 +352,10 @@ class ChatViewModelTest {
         private val memoryFact: String? = null,
         private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
         private val streamOverride: AgentStreamOverride? = null,
+        /** The agent Dua AI chooses on each send (id to name); null or past the end is Dua AI itself. */
+        private val chosenAgents: List<Pair<String, String>?> = emptyList(),
     ) : ChatDataSource {
+        val autoTurns = mutableListOf<AutoAgentTurn?>()
         val actions = mutableListOf<List<String>>()
         val modes = mutableListOf<String?>()
         val thinkingLevels = mutableListOf<String?>()
@@ -396,6 +400,10 @@ class ChatViewModelTest {
             viaApiSends += viaApi
             actions += contextActions
             if (fail) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+            // What RemoteChatDataSource does for an agent_selected event of this reply.
+            val turn = kotlin.coroutines.coroutineContext[AutoAgentTurn]
+            autoTurns += turn
+            chosenAgents.getOrNull(autoTurns.lastIndex)?.let { (id, name) -> turn?.onSelected?.invoke(id, name) }
             if (streamOverride == null) {
                 onChunk(null, null, "ok")
             } else {
@@ -617,6 +625,39 @@ class ChatViewModelTest {
         assertEquals("hello @CodeHelper " to 18, applyAgentMention("hello @Co", 9, "CodeHelper"))
         assertEquals("@CodeHelper  tail" to 12, applyAgentMention("@Co tail", 3, "CodeHelper"))
         assertNull(applyAgentMention("plain", 5, "CodeHelper"))
+    }
+
+    @Test
+    fun `the agent Dua AI chooses owns the reply and is named on the next send`() = runTest(dispatcher) {
+        val source = ModeRecordingSource(chosenAgents = listOf("writer" to "Writer", null))
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+        for (text in listOf("blog likho", "aaj kaun sa din hai", "theek hai")) {
+            vm.send(text, emptySet())
+            advanceUntilIdle()
+        }
+
+        val replies = vm.uiState.value.messages.filter { it.who == SavedMessage.AGENT }
+        assertEquals(listOf("writer" to "Writer", null to null, null to null), replies.map { it.agentId to it.agentName })
+        // The follow-up names the writer; after Dua AI's own reply nothing is named.
+        assertEquals(listOf(null, "writer", null), source.autoTurns.map { it!!.previousAgentId })
+    }
+
+    @Test
+    fun `the auto agent is asked for only in a Dua AI chat with the setting on`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val agents = listOf(AgentItem(id = "writer", name = "Writer"))
+        val dua = viewModel(source = source, chatId = AGENT_CHAT_ID, mentionAgents = agents)
+        dua.send("@Writer blog likho", emptySet())
+        advanceUntilIdle()
+        dua.setAutoAgent(false)
+        dua.send("blog likho", emptySet())
+        advanceUntilIdle()
+        val other = viewModel(source = source, chatId = "chat_1")
+        other.send("hi", emptySet())
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, null, null), source.autoTurns)
     }
 
     @Test

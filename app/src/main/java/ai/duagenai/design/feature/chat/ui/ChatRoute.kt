@@ -67,6 +67,8 @@ fun ChatRoute(
     onOpenWorkspace: () -> Unit = {},
     /** Dua AI's reply language from Settings (null follows the user's language); the profile's Chat info sets it. */
     replyLanguage: String? = null,
+    /** Settings > "Choose agents automatically". */
+    autoAgent: Boolean = true,
     transcriptStore: ChatTranscriptStore = viewModel(),
     chatDataSource: ChatDataSource? = null,
     conversationsSource: ConversationsDataSource? = null,
@@ -183,6 +185,7 @@ fun ChatRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
     LaunchedEffect(replyLanguage) { viewModel.selectReplyLanguage(replyLanguage) }
+    LaunchedEffect(autoAgent) { viewModel.setAutoAgent(autoAgent) }
 
     // The composer's draft, keyed on chatId so drafts do not leak between
     // threads. ONE short string, so it belongs in the saved-instance Bundle.

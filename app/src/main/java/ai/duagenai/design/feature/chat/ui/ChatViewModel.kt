@@ -32,6 +32,7 @@ import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.ChannelRuleSink
+import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.auth.TokenStore
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.EmptyCoroutineContext
 import java.util.ArrayList
 
 /**
@@ -518,6 +520,11 @@ class ChatViewModel(
         _uiState.update { it.copy(replyLanguage = language) }
     }
 
+    /** Settings > "Choose agents automatically": whether Dua AI may hand a message to one of the owner's agents. */
+    fun setAutoAgent(on: Boolean) {
+        _uiState.update { it.copy(autoAgent = on) }
+    }
+
     /** Adds a Quick Actions context chip (Memory, Recall) once. */
     fun addContextChip(chip: String) {
         if (chip in _uiState.value.contextChips) return
@@ -670,14 +677,14 @@ class ChatViewModel(
      * A Dua AI thought-summary chunk: the live Thought card while no answer
      * text has arrived, then the reply bubble's own card.
      */
-    private fun appendThinking(delta: String) {
+    private fun appendThinking(delta: String, agentId: String?) {
         var live = false
         _uiState.update { state ->
             live = state.isStreaming && !replyBubbleStarted
             if (live) state.copy(liveThinking = state.liveThinking + delta) else state
         }
         if (!live) {
-            transcriptStore.appendThinking(chatId, delta)
+            transcriptStore.appendThinking(chatId, delta, agentId)
             syncMessages()
         }
     }
@@ -939,7 +946,20 @@ class ChatViewModel(
                 }
                 // A rule Dua saved for this channel (`channel_rule_saved`) shows as "Rule saved".
                 val ruleSink = ChannelRuleSink { rule -> if (official) _events.trySend(ChatUiEvent.RuleSaved(rule)) }
-                withContext(ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink) {
+                // The agent Dua AI chose for THIS reply (`agent_selected`); its text deltas are untagged like Dua AI's own.
+                var chosenAgent: Pair<String, String>? = null
+                val autoAgent = if (official && !viaApi && _uiState.value.autoAgent) {
+                    AutoAgentTurn(
+                        previousAgentId = history.lastOrNull { it.who == SavedMessage.AGENT }?.agentId
+                            ?.takeUnless { isOfficialAgentId(it) },
+                        onSelected = { id, name -> chosenAgent = id to name },
+                    )
+                } else {
+                    EmptyCoroutineContext
+                }
+                withContext(
+                    ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink + autoAgent,
+                ) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
                         // is the home thread's; the transcript stays under chatId.
@@ -967,9 +987,9 @@ class ChatViewModel(
                                 }
                             }
                         },
-                        // Thought summaries: Dua AI's own reply only (agentId null).
+                        // Thought summaries: Dua AI's own run only (agentId null), also when a chosen agent answers.
                         onThinking = { agentId, _, delta ->
-                            if (official && agentId == null) appendThinking(delta)
+                            if (official && agentId == null) appendThinking(delta, chosenAgent?.first)
                         },
                         onChunk = { agentId, agentName, delta ->
                             streamedAny = true
@@ -982,8 +1002,8 @@ class ChatViewModel(
                             }
                             transcriptStore.appendOrUpdateStreaming(
                                 chatId = chatId,
-                                agentId = agentId,
-                                agentName = agentName,
+                                agentId = agentId ?: chosenAgent?.first,
+                                agentName = if (agentId == null) chosenAgent?.second else agentName,
                                 delta = delta,
                                 time = nowLabel(),
                                 thinking = thoughts,

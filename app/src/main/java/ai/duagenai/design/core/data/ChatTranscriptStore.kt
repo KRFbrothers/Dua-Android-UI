@@ -265,14 +265,14 @@ class ChatTranscriptStore : ViewModel() {
 
     /**
      * Adds a Dua AI thought-summary chunk that arrived after the answer began
-     * to the thread's last message, when that is Dua AI's own reply
-     * (agentId null).
+     * to the thread's last message, when that is the reply of [agentId]
+     * (null for Dua AI's own, an id for an agent Dua AI chose).
      */
-    fun appendThinking(chatId: String, delta: String) {
+    fun appendThinking(chatId: String, delta: String, agentId: String? = null) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             val last = existing.lastOrNull()
-            if (last == null || last.who != SavedMessage.AGENT || last.agentId != null) {
+            if (last == null || last.who != SavedMessage.AGENT || last.agentId != agentId) {
                 current
             } else {
                 val updatedLast = last.copy(thinking = last.thinking + delta)
@@ -399,6 +399,22 @@ class ChannelRuleSink(val onSaved: (rule: String) -> Unit) : AbstractCoroutineCo
  */
 class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) : AbstractCoroutineContextElement(ReplySuggestionSink) {
     companion object Key : CoroutineContext.Key<ReplySuggestionSink>
+}
+
+/**
+ * Lets Dua AI hand this turn to one of the owner's own agents (engine `agentAuto: true`, Dua-Backend
+ * `agent_suggest.py`), carried in the coroutine context of the `streamMessage` call like [SpaceSaveSink].
+ * Without it the engine answers as Dua AI, and the request body is unchanged.
+ *
+ * @param previousAgentId the agent that wrote the last reply, so a follow-up can stay with it; null after Dua AI.
+ * @param onSelected called before the first text when an agent answers (engine `type: "agent_selected"`).
+ *   The text deltas that follow carry no agent of their own.
+ */
+class AutoAgentTurn(
+    val previousAgentId: String?,
+    val onSelected: (agentId: String, agentName: String) -> Unit,
+) : AbstractCoroutineContextElement(AutoAgentTurn) {
+    companion object Key : CoroutineContext.Key<AutoAgentTurn>
 }
 
 /**
@@ -794,10 +810,11 @@ class RemoteChatDataSource(
         memory: String?,
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
+        val autoAgent = coroutineContext[AutoAgentTurn]
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
-            replyLanguage = replyLanguage, memory = memory,
+            replyLanguage = replyLanguage, memory = memory, autoAgent = autoAgent,
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
@@ -821,6 +838,7 @@ class RemoteChatDataSource(
             },
             onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
             onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
+            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
         )
 
         try {
@@ -895,6 +913,7 @@ class RemoteChatDataSource(
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
         memory: String? = null,
+        autoAgent: AutoAgentTurn? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -949,6 +968,11 @@ class RemoteChatDataSource(
             if (actions.isNotEmpty()) payload.put("contextActions", JSONArray(actions))
             // Dua-Backend engine `replySuggestions` (Duet quick replies, `reply_suggest.py`); an older engine ignores it.
             if (stream) payload.put("replySuggestions", true)
+            // Dua-Backend engine `agentAuto` and `previousAgentId` (`agent_suggest.py`); an older engine ignores them.
+            if (stream && autoAgent != null) {
+                payload.put("agentAuto", true)
+                autoAgent.previousAgentId?.let { payload.put("previousAgentId", it) }
+            }
             // Dua-Backend engine `canvasLinks`: the app opens `dua://canvas/<id>` itself (Duet inline link).
             payload.put("canvasLinks", true)
             // Dua-Backend engine `channelRules` (a `channel_rule_saved` event after a saved rule) and
@@ -1181,6 +1205,7 @@ internal class ChatStreamParser(
     private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
     private val onReplySuggestions: (List<String>) -> Unit = {},
     private val onChannelRuleSaved: (rule: String) -> Unit = {},
+    private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> },
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1266,6 +1291,7 @@ internal class ChatStreamParser(
                     onSuggestion(AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)))
                 }
             }
+            "agent_selected" -> if (agentId != null && agentName != null) onAgentSelected(agentId, agentName)
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
             "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
             "channel_rule_saved" -> obj.optString("rule").trim().take(CHANNEL_RULE_SHOWN_MAX)

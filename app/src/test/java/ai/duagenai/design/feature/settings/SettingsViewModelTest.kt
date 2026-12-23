@@ -70,6 +70,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun autoAgentIsOnUntilTheOwnerTurnsItOff() = runTest(dispatcher) {
+        val repo = FakeSettingsRepository()
+        val vm = SettingsViewModel(initialSettings = repo)
+        advanceUntilIdle()
+        assertEquals(true, vm.uiState.value.autoAgent)
+
+        vm.setAutoAgent(false)
+        advanceUntilIdle()
+        assertEquals(false, repo.autoAgent.value)
+        assertEquals(false, vm.uiState.value.autoAgent)
+    }
+
+    @Test
     fun setNotificationTogglesTheMapAndSummary() = runTest(dispatcher) {
         val repo = FakeSettingsRepository()
         val vm = SettingsViewModel(initialSettings = repo)
@@ -178,6 +191,7 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override val themeMode = MutableStateFlow(ThemeMode.System)
     override val notifications = MutableStateFlow(defaultNotificationState)
+    override val autoAgent = MutableStateFlow(true)
     override val profilePhotoPath = MutableStateFlow<String?>(null)
     override val profilePhotoVersion = MutableStateFlow(0L)
     override val profileName = MutableStateFlow("")
@@ -206,6 +220,7 @@ private class FakeSettingsRepository : SettingsRepository {
         throwIfNeeded()
         notifications.value = notifications.value + (setting to enabled)
     }
+    override suspend fun setAutoAgent(on: Boolean) { throwIfNeeded(); autoAgent.value = on }
     override suspend fun setProfileName(value: String) { throwIfNeeded(); profileName.value = value }
     override suspend fun setProfileAbout(value: String) { throwIfNeeded(); profileAbout.value = value }
     override suspend fun setProfileUsername(value: String) { throwIfNeeded(); profileUsername.value = value }

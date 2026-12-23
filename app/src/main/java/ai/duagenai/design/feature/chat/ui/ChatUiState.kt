@@ -93,6 +93,8 @@ data class ChatUiState(
     val connectors: List<String>? = null,
     /** The chat info drawer's reply language (one of [ChatReplyLanguages.all]); null = follow the user's language. */
     val replyLanguage: String? = null,
+    /** Settings > "Choose agents automatically": Dua AI may hand a message to one of the owner's agents. */
+    val autoAgent: Boolean = true,
     /** Server-saved rating (`"up"`, `"down"`) keyed by message [SavedMessage.serverId]. */
     val feedbackRatings: Map<String, String> = emptyMap(),
     /** Message IDs whose feedback submission is currently in flight. */
