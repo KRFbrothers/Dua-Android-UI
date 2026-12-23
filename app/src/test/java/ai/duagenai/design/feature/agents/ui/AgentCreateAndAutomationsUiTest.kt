@@ -4,21 +4,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.MaterialTheme
-import org.robolectric.annotation.GraphicsMode
 import org.junit.Assert.assertNull
 import org.junit.After
 import java.util.TimeZone
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -51,7 +43,6 @@ import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.feature.schedule.ui.ScheduleLoad
 import ai.duagenai.design.feature.schedule.ui.DuaScheduleScreen
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.core.ui.FilterTabs
 import ai.duagenai.design.core.common.circle
 
 /**
@@ -286,37 +277,6 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNode(hasContentDescription("Agent Teams") and isNotSelected()).performClick()
         compose.onNode(hasContentDescription("Automations") and isNotSelected()).performClick()
         assertEquals(listOf(AgentsTab.Teams, AgentsTab.Automations), picked)
-    }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `filter tabs scroll on a narrow screen so Automations is never cut`() {
-        var fullWidth = 0
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                // The width "Automations" needs on one line, in the tab's own text style.
-                val measurer = rememberTextMeasurer()
-                val tabStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                fullWidth = measurer.measure("Automations", tabStyle, maxLines = 1).size.width
-                Box(Modifier.width(240.dp)) {
-                    FilterTabs(
-                        labels = listOf("Agents", "Agent Teams", "Automations"),
-                        selectedIndex = 0,
-                        onSelect = {},
-                    )
-                }
-            }
-        }
-        // The three labels need more than 240dp, so the row must scroll instead of squeezing the last one.
-        compose.onNode(hasScrollAction()).assertExists()
-        val label = compose.onNode(hasText("Automations"), useUnmergedTree = true)
-        label.performScrollTo().assertIsDisplayed()
-        val drawnWidth = label.fetchSemanticsNode().boundsInRoot.width
-        assertTrue("the label must have measured text, got $fullWidth", fullWidth > 0)
-        assertTrue(
-            "Automations is drawn $drawnWidth px wide but needs $fullWidth px, so it is cut",
-            drawnWidth + 1f >= fullWidth,
-        )
     }
 
     @Test

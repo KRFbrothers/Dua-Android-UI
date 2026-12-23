@@ -6,7 +6,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMarks
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.data.ArtifactsUiState
@@ -16,7 +15,6 @@ import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.ConversationItem
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +26,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -44,19 +38,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.common.LocalFailedChatIds
@@ -112,70 +102,6 @@ internal fun VerifiedCheck() {
             color = TeamilyMarks.paper,
             style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
-    }
-}
-
-/**
- * The filter tabs of the Agents and Me headers (Dua Warm `dw-filters`):
- * the selected label sits on a `surface-muted` 10dp highlight, the rest stay
- * `onSurfaceVariant`. With [fillWidth] the tabs split the row into equal columns;
- * without it the row scrolls sideways when the labels are wider than the screen.
- */
-@Composable
-internal fun FilterTabs(
-    labels: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    /** True splits the row into equal columns (the Me profile's tabs). */
-    fillWidth: Boolean = false,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    val scrollState = rememberScrollState()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Without equal columns the row scrolls sideways when the labels do not fit,
-            // so a label is never cut ("Automati"). fillWidth rows keep their columns.
-            .then(if (fillWidth) Modifier else Modifier.horizontalScroll(scrollState))
-            .padding(horizontal = spacing.lg)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.s14),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        labels.forEachIndexed { index, label ->
-            val active = index == selectedIndex
-            Box(
-                modifier = Modifier
-                    .then(if (fillWidth) Modifier.weight(1f) else Modifier)
-                    .heightIn(min = sizes.touchTarget)
-                    .clip(TeamilyShapes.xs)
-                    .clickable(role = Role.Button, onClick = { onSelect(index) })
-                    .semantics {
-                        contentDescription = label
-                        this.selected = active
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (active) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                    modifier = Modifier
-                        .background(
-                            if (active) palette.navTabFill else Color.Transparent,
-                            TeamilyShapes.xs,
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
-        }
     }
 }
 

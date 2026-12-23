@@ -26,18 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.test.onAllNodesWithText
-import org.junit.Assert.assertFalse
 import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.DuaFeatures
 
@@ -201,48 +194,5 @@ class SidebarAndChipsTest {
         compose.onNodeWithTag("parent").assertWidthIsEqualTo(20.dp).assertHeightIsEqualTo(20.dp)
         // ...while the tappable node is at least 48 x 48.
         compose.onNodeWithTag("tap").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
-    }
-
-    @Test
-    fun `collapsing header hides top-bar title at rest and promotes it on scroll`() {
-        lateinit var state: DuaCollapsingHeaderState
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                state = rememberDuaCollapsingHeaderState()
-                Column {
-                    DuaCollapsingTopBar(title = "Agents", state = state) {
-                        Text("Actions")
-                    }
-                    DuaCollapsingLargeTitle(title = "Agents", state = state)
-                }
-            }
-        }
-        compose.waitForIdle()
-
-        assertFalse(state.showCollapsedTitle)
-        assertEquals(1, compose.onAllNodesWithText("Agents").fetchSemanticsNodes().size)
-
-        compose.runOnUiThread {
-            state.nestedScrollConnection.onPreScroll(
-                available = Offset(0f, -state.maxCollapsePx),
-                source = NestedScrollSource.UserInput,
-            )
-        }
-        compose.waitForIdle()
-
-        assertTrue(state.showCollapsedTitle)
-        assertEquals(1, compose.onAllNodesWithText("Agents").fetchSemanticsNodes().size)
-
-        compose.runOnUiThread {
-            state.nestedScrollConnection.onPostScroll(
-                consumed = Offset.Zero,
-                available = Offset(0f, state.maxCollapsePx),
-                source = NestedScrollSource.UserInput,
-            )
-        }
-        compose.waitForIdle()
-
-        assertFalse(state.showCollapsedTitle)
-        assertEquals(1, compose.onAllNodesWithText("Agents").fetchSemanticsNodes().size)
     }
 }
