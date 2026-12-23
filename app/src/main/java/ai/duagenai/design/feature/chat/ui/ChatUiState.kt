@@ -227,7 +227,7 @@ fun shouldShowMentionSuggestions(
     isAgentChat: Boolean,
     isGroup: Boolean,
     mentionPickerEverywhere: Boolean,
-    draft: String,
+    draft: CharSequence,
 ): Boolean {
     val enabledForThread = isOfficialAgent || (mentionPickerEverywhere && (isAgentChat || isGroup))
     return enabledForThread && MENTION.findAll(draft).count() < CHAT_MENTION_MAX

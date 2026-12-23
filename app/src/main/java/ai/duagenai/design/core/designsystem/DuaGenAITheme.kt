@@ -254,8 +254,6 @@ data class DuaGenAISizes(
     val pillShadowDark: Dp = 10.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
-    /** 75dp — the hero card's maximum height, so the card is a fixed 75dp. */
-    val heroMax: Dp = 75.dp,
 
     /* ---- Strokes ---- */
     /** 1dp — a standard border, and the verified tick's stroke. */
@@ -616,7 +614,7 @@ object DuaGenAITheme {
         onSurface = p.textPrimary,
         surfaceVariant = DuagenAIHeroCard,
         onSurfaceVariant = p.textSecondary,
-        outline = p.borderStrong ?: p.border,
+        outline = p.borderStrong,
         outlineVariant = p.border,
         error = p.danger,
         onError = DuagenAIErrorOn,
@@ -660,7 +658,7 @@ object DuaGenAITheme {
         onSurface = p.textPrimary,
         surfaceVariant = DuagenAISurfaceDarkMuted,
         onSurfaceVariant = p.textSecondary,
-        outline = p.borderStrong ?: p.border,
+        outline = p.borderStrong,
         outlineVariant = p.border,
         error = DuagenAIErrorDark,
         onError = DuagenAIErrorDarkOn,
