@@ -95,10 +95,13 @@ internal fun profileChatRows(conversations: List<ConversationItem>): List<Profil
  * plus the agents the user really made in Create Agent. The sample guild chats
  * that used to fill this list are gone — they were not the user's agents.
  */
-internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = buildList {
+internal fun profileAgentRows(
+    created: List<String>,
+    fallbackSubtitle: String = "",
+): List<ProfileListRow> = buildList {
     add(ProfileListRow(AGENT_CHAT_ID, DUA_AI_TITLE, DUA_AI_PINNED_SUBTITLE))
     created.forEachIndexed { index, line ->
-        add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), "Your agent"))
+        add(ProfileListRow(madeAgentId(line, index), madeAgentName(line), fallbackSubtitle))
     }
 }
 
@@ -106,14 +109,17 @@ internal fun profileAgentRows(created: List<String>): List<ProfileListRow> = bui
  * The Profile "Agents" list from the server roster: user-made agents only, excluding Dua AI.
  */
 @JvmName("profileAgentRowsFromServer")
-internal fun profileAgentRows(agents: List<AgentItem>): List<ProfileListRow> =
+internal fun profileAgentRows(
+    agents: List<AgentItem>,
+    fallbackSubtitle: String = "",
+): List<ProfileListRow> =
     agents
         .filterNot { it.isOfficial || isOfficialAgentId(it.id) }
         .map { agent ->
             ProfileListRow(
                 id = agent.id,
                 title = agent.name,
-                subtitle = agent.description.ifBlank { "Your agent" },
+                subtitle = agent.description.ifBlank { fallbackSubtitle },
             )
         }
 

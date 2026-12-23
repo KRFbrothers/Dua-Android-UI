@@ -9,6 +9,7 @@ import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
+import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
 /** The three segments of the Agents tab switcher. */
@@ -29,7 +30,7 @@ enum class AgentsSort { Recent, Newest, Name }
 data class ReadyMadeDetail(
     val item: AgentCatalogItem,
     val instructions: String? = null,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /** The Ready-made list of the Agents sub-tab. [items] is null until the first load ends. */
@@ -38,7 +39,7 @@ data class ReadyMadeAgentsState(
     /** True while the "Ready-made" pill is selected. */
     val showing: Boolean = false,
     val items: List<AgentCatalogItem>? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val retryable: Boolean = true,
     /** Slugs being added right now. */
     val busySlugs: Set<String> = emptySet(),
@@ -73,7 +74,7 @@ data class AgentsUiState(
     /** True while a schedule change is in flight, so a second tap does nothing. */
     val triggerBusy: Boolean = false,
     val automationsNotice: AutomationsNotice? = null,
-    val automationsError: String? = null,
+    val automationsError: UiText? = null,
     /** A starter template's prompt to open the new-schedule form with, or null. */
     val automationsDraft: String? = null,
     /**
@@ -91,11 +92,11 @@ data class AgentsUiState(
     /** Every agent's schedules for "My Automations"; null until first loaded. */
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
-    val allTriggersError: String? = null,
+    val allTriggersError: UiText? = null,
     /** Workflow execution runs from `GET /api/workflow-executions`. */
     val workflowRuns: List<WorkflowExecutionItem>? = null,
     val workflowRunsLoading: Boolean = false,
-    val workflowRunsError: String? = null,
+    val workflowRunsError: UiText? = null,
     val workflowRunBusy: Boolean = false,
 )
 

@@ -112,7 +112,7 @@ internal fun ReadyMadeAgentsPane(
     val visible = visibleReadyMade(state.items.orEmpty(), query)
     when {
         state.error != null -> ListErrorState(
-            message = state.error,
+            message = state.error.asString(),
             onRetry = actions.onRetry,
             retryable = state.retryable,
             onSignIn = onSignIn,
@@ -310,7 +310,7 @@ private fun ReadyMadeDetailSheet(
                 )
                 when {
                     detail.error != null ->
-                        AgentCatalogErrorRow(detail.error, onRetry = { actions.onOpenDetail(item) })
+                        AgentCatalogErrorRow(detail.error.asString(), onRetry = { actions.onOpenDetail(item) })
                     detail.instructions == null -> AgentCatalogLoadingRow()
                     else -> Text(
                         text = detail.instructions.ifBlank { stringResource(R.string.agents_ready_made_no_prompt) },

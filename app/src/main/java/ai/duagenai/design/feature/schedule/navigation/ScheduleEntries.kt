@@ -40,7 +40,7 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(
             filterId == null -> all
             else -> all.filter { it.agentId == filterId }
         }
-        val banner = agentsState.automationsError ?: when (agentsState.automationsNotice) {
+        val banner = agentsState.automationsError?.asString() ?: when (agentsState.automationsNotice) {
             AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
             AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
             AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
@@ -50,7 +50,7 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(
             onBack = navigator::popBack,
             sharedTriggers = if (signedIn) shown else null,
             sharedLoading = signedIn && shown == null && agentsState.allTriggersError == null,
-            sharedError = if (signedIn && shown == null) agentsState.allTriggersError else null,
+            sharedError = if (signedIn && shown == null) agentsState.allTriggersError?.asString() else null,
             onSetEnabled = if (signedIn) agentsViewModel::setTriggerEnabled else null,
             onSave = if (signedIn) agentsViewModel::saveTrigger else null,
             onRun = if (signedIn) agentsViewModel::runTrigger else null,

@@ -12,10 +12,12 @@ import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.ui.UiText
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertIsEnabled
@@ -179,7 +181,11 @@ class AgentCreateAndAutomationsUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentAutomationsScreen(
-                    state = AgentAutomationsUi(agent, loading = true, error = "Could not load schedules."),
+                    state = AgentAutomationsUi(
+                        agent,
+                        loading = true,
+                        error = UiText.StringResource(R.string.automations_schedules_load_failed),
+                    ),
                     onBack = {},
                     onOpenSchedule = {},
                 )
@@ -221,9 +227,9 @@ class AgentCreateAndAutomationsUiTest {
 
     @Test
     fun `nextRunSummary formats common cron presets and ignores invalid expressions`() {
-        assertEquals("08:00 IST", nextRunSummary("0 8 * * *"))
-        assertEquals("Every 30m", nextRunSummary("*/30 * * * *"))
-        assertEquals("Next hour (:00)", nextRunSummary("0 * * * *"))
+        assertEquals(UiText.StringResource(R.string.automations_next_run_daily, 8, 0), nextRunSummary("0 8 * * *"))
+        assertEquals(UiText.StringResource(R.string.automations_next_run_interval, "30"), nextRunSummary("*/30 * * * *"))
+        assertEquals(UiText.StringResource(R.string.automations_next_run_hourly), nextRunSummary("0 * * * *"))
         assertEquals(null, nextRunSummary("0 8 * * 1-5"))
         assertEquals(null, nextRunSummary("0 8 * *"))
         assertEquals(null, nextRunSummary(null))
