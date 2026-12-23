@@ -77,7 +77,7 @@ The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner 
 
 While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small spinner and the status in the shimmer, `DuaTextShimmer`, with no card), and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
-Under a reply, `MessageFeedbackBar` is Duet's action row: outlined capsule pills (`ChatActionPill`) for Copy, Helpful, Not helpful, Regenerate on the latest reply, and the More circle; Duet's Create task and Save to Memory pills are not ported.
+Under a reply, `MessageFeedbackBar` is Duet's action row: outlined capsule pills (`ChatActionPill`) for Copy, Helpful, Not helpful, Regenerate on the latest reply, and the More circle; Duet's Create task and Save to Memory pills are not ported. Regenerate keeps the old reply until the new text starts, then the new one takes its place; the server keeps both rows, so a chat loaded again from the server shows both.
 
 An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`): a muted 22dp card with the green sparkle and "No messages yet" (the thread's name stays in the top bar), a hint, and outlined prompt pills ("Ask for next steps →" and three starters) that send on a tap; Duet's Thinking High / Low pill is not ported.
 

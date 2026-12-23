@@ -326,6 +326,7 @@ class ChatViewModel(
     private var lastTurnFiles: List<ChatFilePayload> = emptyList()
     private var lastTurnActions: List<String> = emptyList()
     private var lastTurnMemory: String? = null
+    private var lastTurnReplacing: SavedMessage? = null
     private val uploadedAudioMeta = HashMap<String, Triple<String, String, Long>>()
 
     /**
@@ -371,7 +372,7 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, memory = lastTurnMemory)
+        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, memory = lastTurnMemory, replacing = lastTurnReplacing)
     }
 
     /**
@@ -879,12 +880,15 @@ class ChatViewModel(
         contextActions: List<String> = emptyList(),
         userAudioPath: String? = null,
         memory: String? = null,
+        /** The reply this turn answers again (Regenerate): it stays until the new text starts, then gives way. */
+        replacing: SavedMessage? = null,
     ) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || _uiState.value.isStreaming) return
         lastTurnFiles = files
         lastTurnActions = contextActions
         lastTurnMemory = memory
+        lastTurnReplacing = replacing
         val official = isOfficialAgent
         // A Dua AI turn that @mentions one of the user's own agents goes to the
         // Node chat, where that agent answers in this same conversation.
@@ -895,7 +899,8 @@ class ChatViewModel(
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
         val history = chatHistoryBefore(
-            transcript = transcriptStore.threads.value[chatId].orEmpty(),
+            transcript = transcriptStore.threads.value[chatId].orEmpty()
+                .let { shown -> if (replacing == null) shown else shown.takeWhile { it.localId != replacing.localId } },
             text = text,
             alreadyRecorded = !recordUser,
             skipAgentText = AGENT_REPLY,
@@ -939,6 +944,7 @@ class ChatViewModel(
             }
             val actualSource = source ?: remoteChat()
             var streamedAny = false
+            var toReplace = replacing
             try {
                 // Space saves and quick replies of THIS reply come back through their sinks.
                 val replySink = ReplySuggestionSink { replies ->
@@ -992,6 +998,8 @@ class ChatViewModel(
                             if (official && agentId == null) appendThinking(delta, chosenAgent?.first)
                         },
                         onChunk = { agentId, agentName, delta ->
+                            toReplace?.let(::removeReplaced)
+                            toReplace = null
                             streamedAny = true
                             // The live thoughts move onto the reply bubble that starts here.
                             val thoughts = if (agentId == null) _uiState.value.liveCardText else ""
@@ -1115,6 +1123,7 @@ class ChatViewModel(
                     runCatching {
                         val saved = withContext(ioDispatcher) { conversations().fetchMessages(serverId) }
                         transcriptStore.mergeServerMessageIds(chatId, saved)
+                        if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
                         syncMessages()
                     }
                 }
@@ -1181,7 +1190,27 @@ class ChatViewModel(
         }
     }
 
-    /** Marks a reply as regenerated (`POST /api/messages/:id/feedback`) and resends the preceding prompt. */
+    /** Takes the regenerated reply out of the thread; found by its local id, since a refresh may have given it a server id. */
+    private fun removeReplaced(replaced: SavedMessage) {
+        val row = transcriptStore.threads.value[chatId].orEmpty().firstOrNull { it.localId == replaced.localId } ?: return
+        row.serverId?.takeIf { it.isNotBlank() }?.let { transcriptStore.hideServerRows(listOf(it)) }
+        transcriptStore.removeMessage(chatId, row)
+    }
+
+    /** The server saved the prompt a second time and kept the old reply: neither belongs in the open thread. */
+    private fun hideReplacedRows(saved: List<SavedMessage>, prompt: String, replaced: SavedMessage) {
+        val shown = transcriptStore.threads.value[chatId].orEmpty().mapNotNull { it.serverId }.toSet()
+        transcriptStore.hideServerRows(
+            saved.filter { row ->
+                row.serverId !in shown && when (row.who) {
+                    SavedMessage.USER -> row.text.trim() == prompt.trim()
+                    else -> row.text.trim() == replaced.text.trim()
+                }
+            }.mapNotNull { it.serverId },
+        )
+    }
+
+    /** Marks a reply as regenerated (`POST /api/messages/:id/feedback`) and resends the preceding prompt; the new reply takes its place. */
     fun regenerateReply(message: SavedMessage, skills: Set<String>) {
         if (_uiState.value.isStreaming) return
         val msgs = _uiState.value.messages
@@ -1197,7 +1226,7 @@ class ChatViewModel(
                 }
             }
         }
-        launchReply(prompt, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions)
+        launchReply(prompt, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, replacing = message)
     }
 
     /** Loads the owner's recent Dua AI tasks for the header Task History drawer (`GET /api/tasks`). */
