@@ -245,7 +245,7 @@ class MemoryPagesViewModelTest {
         vm.reorganize { "done" }
         advanceUntilIdle()
         val event = vm.events.first() as MemoryUiEvent.ShowSnackbar
-        assertEquals("Memory reorganize yahan available nahi hai.", event.message)
+        assertEquals("Memory reorganize is not available here.", event.message)
         assertTrue(event.longDuration)
         assertFalse(vm.uiState.value.reorganizing)
     }

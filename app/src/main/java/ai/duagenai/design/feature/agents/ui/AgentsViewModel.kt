@@ -157,7 +157,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, "Schedules load nahi ho paye."))
+                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, "Could not load schedules."))
                 }
             }
         }
@@ -249,7 +249,7 @@ class AgentsViewModel(
             } catch (e: Exception) {
                 schedulePendingIds = null
                 _uiState.update {
-                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Schedules load nahi ho paye."))
+                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, "Could not load schedules."))
                 }
             }
         }
@@ -270,7 +270,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, "Workflow runs load nahi ho paye."))
+                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, "Could not load workflow runs."))
                 }
             }
         }
@@ -303,7 +303,7 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, "Workflow run update nahi ho paya."))
+                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, "Could not update the workflow run."))
                 }
             }
         }
@@ -329,7 +329,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, "Schedule save nahi ho paya.")) }
+                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, "Could not save the schedule.")) }
             }
         }
     }
@@ -343,7 +343,7 @@ class AgentsViewModel(
             ?: _uiState.value.automationsAgentId
             ?: _uiState.value.scheduleAgentId
             ?: OFFICIAL_AGENT_ID
-        triggerOp(agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, id, list ->
+        triggerOp(agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, id, list ->
             if (existing == null) {
                 list + repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)
             } else {
@@ -358,7 +358,7 @@ class AgentsViewModel(
 
     /** Turns [trigger] on or off. */
     fun toggleTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, agentId, list ->
             list.map {
                 if (it.id == trigger.id) {
                     repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, !trigger.enabled)
@@ -368,7 +368,7 @@ class AgentsViewModel(
 
     /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
     fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Schedule save nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, "Could not save the schedule.") { repo, agentId, list ->
             list.map {
                 if (it.id == trigger.id) {
                     repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, enabled)
@@ -378,13 +378,13 @@ class AgentsViewModel(
 
     /** Runs [trigger] now and shows its new last-run time. */
     fun runTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Ran, "Run shuru nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Ran, "Could not start the run.") { repo, agentId, list ->
             val ran = repo.runTrigger(agentId, trigger.id)
             list.map { if (it.id == trigger.id) ran else it }
         }
 
     fun deleteTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Deleted, "Schedule delete nahi ho paya.") { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Deleted, "Could not delete the schedule.") { repo, agentId, list ->
             repo.deleteTrigger(agentId, trigger.id)
             list.filter { it.id != trigger.id }
         }

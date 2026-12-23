@@ -2817,7 +2817,7 @@ private fun HomeAgentLoadingDark() = DuaGenAITheme(darkTheme = true) {
 private fun HomeAgentErrorLight() = DuaGenAITheme(darkTheme = false) {
     HomeScreen(
         mode = HomeMode.Agent,
-        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+        conversationsState = ConversationsUiState.Error("Could not load conversations."),
     )
 }
 
@@ -2826,7 +2826,7 @@ private fun HomeAgentErrorLight() = DuaGenAITheme(darkTheme = false) {
 private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
     HomeScreen(
         mode = HomeMode.Agent,
-        conversationsState = ConversationsUiState.Error("Conversations load nahi ho paye."),
+        conversationsState = ConversationsUiState.Error("Could not load conversations."),
     )
 }
 

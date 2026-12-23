@@ -174,14 +174,14 @@ class RuntimeProbe(
                         RuntimeStatus.Ready(detail = checksSummary(payload))
                     } else {
                         // A 2xx that does not say "ready" is not a ready service.
-                        RuntimeStatus.NotReady(detail = "Backend ne ready nahi kaha.")
+                        RuntimeStatus.NotReady(detail = "The backend did not say it is ready.")
                     }
                 }
                 response.status == 503 -> RuntimeStatus.NotReady(
-                    detail = failedSummary(payload) ?: "Backend ready nahi hai.",
+                    detail = failedSummary(payload) ?: "The backend is not ready.",
                 )
                 else -> RuntimeStatus.Unreachable(
-                    detail = "Backend ne HTTP ${response.status} diya.",
+                    detail = "The backend returned HTTP ${response.status}.",
                     retryable = response.status >= 500 || response.status == 429,
                 )
             }
@@ -202,11 +202,11 @@ class RuntimeProbe(
                 if (banner.isNotEmpty()) {
                     RuntimeStatus.Ready(detail = banner)
                 } else {
-                    RuntimeStatus.Ready(detail = "Engine jawab de raha hai.")
+                    RuntimeStatus.Ready(detail = "The engine is responding.")
                 }
             } else {
                 RuntimeStatus.Unreachable(
-                    detail = "Engine ne HTTP ${response.status} diya.",
+                    detail = "The engine returned HTTP ${response.status}.",
                     retryable = response.status >= 500 || response.status == 429,
                 )
             }
@@ -226,22 +226,22 @@ class RuntimeProbe(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SocketTimeoutException) {
-            RuntimeStatus.Unreachable("Jawab time out ho gaya.", retryable = true)
+            RuntimeStatus.Unreachable("The request timed out.", retryable = true)
         } catch (e: IOException) {
-            RuntimeStatus.Unreachable("Server tak nahi pahunch paye.", retryable = true)
+            RuntimeStatus.Unreachable("Could not reach the server.", retryable = true)
         } catch (e: Exception) {
             // Never surface `e.message`: it can carry a hostname or a class
             // name, neither of which belongs on screen.
-            RuntimeStatus.Unreachable("Probe fail ho gayi.", retryable = true)
+            RuntimeStatus.Unreachable("The check failed.", retryable = true)
         }
 
     /** "supabase ok" — the checks the service reported, in words. */
     private fun checksSummary(payload: JSONObject?): String {
-        val checks = payload?.optJSONObject("checks") ?: return "Backend ready hai."
+        val checks = payload?.optJSONObject("checks") ?: return "The backend is ready."
         val names = checks.keys().asSequence().toList()
-        if (names.isEmpty()) return "Backend ready hai."
+        if (names.isEmpty()) return "The backend is ready."
         val ok = names.filter { checks.optJSONObject(it)?.optBoolean("ok") == true }
-        return if (ok.isEmpty()) "Backend ready hai." else "Ready · ${ok.joinToString(", ")}"
+        return if (ok.isEmpty()) "The backend is ready." else "Ready · ${ok.joinToString(", ")}"
     }
 
     /** "supabase" — which dependency failed, when the service names it. */
@@ -250,6 +250,6 @@ class RuntimeProbe(
         if (failed.length() == 0) return null
         val names = (0 until failed.length()).mapNotNull { failed.optString(it).takeIf(String::isNotEmpty) }
         if (names.isEmpty()) return null
-        return "Ready nahi · ${names.joinToString(", ")} fail"
+        return "Not ready · ${names.joinToString(", ")} failed"
     }
 }

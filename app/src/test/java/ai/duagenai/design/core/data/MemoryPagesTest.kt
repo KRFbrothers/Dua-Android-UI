@@ -155,7 +155,7 @@ class MemoryPagesTest {
         assertTrue(repo.updatePage("m1", tags = listOf("bad,tag")) is WriteResult.Failure)
         assertTrue(repo.updatePage("m1", topic = "x".repeat(41)) is WriteResult.Failure)
         val missing = repo.updatePage("nope", body = "x")
-        assertEquals(WriteResult.Failure("Ye memory nahi mili."), missing)
+        assertEquals(WriteResult.Failure("Memory not found."), missing)
         assertEquals("Body", (repo.state.value as MemoryUiState.Loaded).memories.single().body)
     }
 
@@ -169,7 +169,7 @@ class MemoryPagesTest {
         val repo = MemoryRepository(dataSource = bare)
         repo.load()
         val result = repo.updatePage("m1", body = "x")
-        assertEquals(WriteResult.Failure("Memory pages yahan available nahi hain."), result)
+        assertEquals(WriteResult.Failure("Memory pages are not available here."), result)
     }
 
     @Test
@@ -202,7 +202,7 @@ class MemoryPagesTest {
         assertTrue(parseMemoryReorganize("""{"aiSkipped":true}""").aiSkipped)
         val (result, write) = MemoryRepository(loadDelayMs = 0).reorganize()
         assertNull(result)
-        assertEquals(WriteResult.Failure("Memory reorganize yahan available nahi hai."), write)
+        assertEquals(WriteResult.Failure("Memory reorganize is not available here."), write)
         assertTrue(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "", "", "next_actions").isGeneratedPage)
         assertFalse(MemoryItem("mem_x", "X", "", "", "Note").isGeneratedPage)
     }
@@ -261,7 +261,7 @@ class MemoryPagesTest {
         val (after, _) = repo.versions("m1")
         assertEquals(listOf("Second", "First"), after!!.map { it.body })
 
-        assertEquals(WriteResult.Failure("Ye version nahi mila."), repo.restoreVersion("m1", 999))
+        assertEquals(WriteResult.Failure("Version not found."), repo.restoreVersion("m1", 999))
     }
 
     @Test
@@ -275,8 +275,8 @@ class MemoryPagesTest {
         repo.load()
         val (versions, result) = repo.versions("m1")
         assertNull(versions)
-        assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), result)
-        assertEquals(WriteResult.Failure("Memory history yahan available nahi hai."), repo.restoreVersion("m1", 1))
+        assertEquals(WriteResult.Failure("Memory history is not available here."), result)
+        assertEquals(WriteResult.Failure("Memory history is not available here."), repo.restoreVersion("m1", 1))
     }
 
 

@@ -165,13 +165,13 @@ class McpToolDiscovery(
             if (url.startsWith("http://", ignoreCase = true)) {
                 // Plain http would send the request (and any header) in the clear.
                 return@withContext McpDiscoveryResult.Failed(
-                    message = "Sirf https:// URL chalega. http:// server se connect nahi hota.",
+                    message = "Only https:// URLs work. The app does not connect to http:// servers.",
                     retryable = false,
                 )
             }
             if (!url.startsWith("https://", ignoreCase = true)) {
                 return@withContext McpDiscoveryResult.Failed(
-                    message = "Endpoint https:// URL nahi hai.",
+                    message = "The endpoint is not an https:// URL.",
                     retryable = false,
                 )
             }
@@ -195,24 +195,24 @@ class McpToolDiscovery(
                 )
                 if (response.status !in 200..299) {
                     return@withContext McpDiscoveryResult.Failed(
-                        message = "Server ne HTTP ${response.status} diya.",
+                        message = "The server returned HTTP ${response.status}.",
                         retryable = response.status >= 500 || response.status == 429,
                     )
                 }
                 val payload = jsonPayloadOf(response.body)
                     ?: return@withContext McpDiscoveryResult.Failed(
-                        message = "Server ka jawab JSON-RPC nahi tha.",
+                        message = "The server did not answer with JSON-RPC.",
                         retryable = true,
                     )
                 payload.optJSONObject("error")?.let { error ->
                     return@withContext McpDiscoveryResult.Failed(
-                        message = error.optString("message", "Server ne error diya."),
+                        message = error.optString("message", "The server returned an error."),
                         retryable = false,
                     )
                 }
                 val tools = payload.optJSONObject("result")?.optJSONArray("tools")
                     ?: return@withContext McpDiscoveryResult.Failed(
-                        message = "Jawab me tools list nahi thi.",
+                        message = "The answer had no tools list.",
                         retryable = true,
                     )
                 McpDiscoveryResult.Found(parseTools(tools))
@@ -220,13 +220,13 @@ class McpToolDiscovery(
                 // A cancelled coroutine is not a failed discovery.
                 throw e
             } catch (e: SocketTimeoutException) {
-                McpDiscoveryResult.Failed("Server ne time out kar diya.", retryable = true)
+                McpDiscoveryResult.Failed("The server timed out.", retryable = true)
             } catch (e: IOException) {
-                McpDiscoveryResult.Failed("Server tak nahi pahunch paye.", retryable = true)
+                McpDiscoveryResult.Failed("Could not reach the server.", retryable = true)
             } catch (e: Exception) {
                 // Never surface `e.message`: it can carry a hostname or a class
                 // name, neither of which belongs on screen.
-                McpDiscoveryResult.Failed("Discovery fail ho gayi.", retryable = true)
+                McpDiscoveryResult.Failed("Discovery failed.", retryable = true)
             }
         }
 
@@ -281,8 +281,8 @@ class McpToolDiscovery(
         if (response.status !in 200..299) {
             return InitializeOutcome.Rejected(
                 message = when (response.status) {
-                    401, 403 -> "Server ne token accept nahi kiya (HTTP ${response.status})."
-                    else -> "Server ne handshake pe HTTP ${response.status} diya."
+                    401, 403 -> "The server did not accept the token (HTTP ${response.status})."
+                    else -> "The server returned HTTP ${response.status} on the handshake."
                 },
                 retryable = response.status >= 500 || response.status == 429,
             )

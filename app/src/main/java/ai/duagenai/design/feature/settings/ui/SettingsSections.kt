@@ -223,12 +223,12 @@ internal data class ChannelRow(
  * channels and six unread messages on a device with no channel connected.
  */
 internal fun defaultChannels(): List<ChannelRow> = listOf(
-    ChannelRow("whatsapp", "WhatsApp", "Personal number pe Dua Gen AI", false),
-    ChannelRow("telegram", "Telegram", "Bot handle se messages", false),
-    ChannelRow("slack", "Slack", "Workspace channels me mention", false),
-    ChannelRow("email", "Email", "Agent ka apna inbox address", false),
-    ChannelRow("web", "Web widget", "Website pe embed chat box", false),
-    ChannelRow("api", "Agent API", "Apne apps se direct calls", false),
+    ChannelRow("whatsapp", "WhatsApp", "Dua Gen AI on your personal number", false),
+    ChannelRow("telegram", "Telegram", "Messages through a bot handle", false),
+    ChannelRow("slack", "Slack", "Mentions in workspace channels", false),
+    ChannelRow("email", "Email", "The agent's own inbox address", false),
+    ChannelRow("web", "Web widget", "A chat box embedded in a website", false),
+    ChannelRow("api", "Agent API", "Direct calls from your own apps", false),
 )
 
 internal fun encodeChannels(rows: List<ChannelRow>): String =
@@ -241,24 +241,27 @@ internal fun encodeChannels(rows: List<ChannelRow>): String =
  * `whenLabel`/`unread`/`fresh` columns are read and discarded: their values
  * were invented, so carrying them forward would preserve the lie.
  */
-internal fun decodeChannels(raw: String): List<ChannelRow> =
-    if (raw.isBlank()) defaultChannels()
-    else raw.lineSequence().filter { it.isNotBlank() }.map { line ->
+internal fun decodeChannels(raw: String): List<ChannelRow> {
+    if (raw.isBlank()) return defaultChannels()
+    val own = defaultChannels().associate { it.key to it.subtitle }
+    return raw.lineSequence().filter { it.isNotBlank() }.map { line ->
         val p = line.split('\t')
         ChannelRow(
             key = p.getOrElse(0) { "" },
             label = p.getOrElse(1) { "" },
-            subtitle = p.getOrElse(2) { "" },
+            // The app's own words win over the saved copy, which may be old.
+            subtitle = own[p[0]] ?: p.getOrElse(2) { "" },
             on = p.getOrElse(3) { "0" } == "1",
         )
     }.filter { it.key.isNotEmpty() }.toList()
+}
 
 internal val DEFAULT_CHANNEL_STATE: String = encodeChannels(defaultChannels())
 
 internal data class LanguageOption(val id: String, val label: String, val subtitle: String)
 
 internal val APP_LANGUAGES = listOf(
-    LanguageOption("en", "English", "App aur replies English me"),
+    LanguageOption("en", "English", "App and replies in English"),
     LanguageOption("hi", "Hinglish", "Hindi + English mix"),
     LanguageOption("hi-in", "हिन्दी", "पूरा हिंदी में"),
     LanguageOption("ar", "العربية", "Right-to-left layout"),

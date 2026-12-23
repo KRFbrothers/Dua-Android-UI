@@ -149,7 +149,7 @@ class CreateDocumentWiringTest {
 
         val result = runBlocking { repository.createDocument("   ") }
 
-        assertEquals("Topic likho.", (result as WriteResult.Failure).message)
+        assertEquals("Enter a topic.", (result as WriteResult.Failure).message)
         assertTrue(repository.state.value is ArtifactsUiState.Loading)
     }
 
@@ -160,7 +160,7 @@ class CreateDocumentWiringTest {
 
         val result = runBlocking { repository.createDocument("ek page") }
 
-        assertEquals("Document likha nahi gaya.", (result as WriteResult.Failure).message)
+        assertEquals("Could not write the document.", (result as WriteResult.Failure).message)
         assertTrue(source.items.isEmpty())
     }
 
@@ -181,9 +181,9 @@ class CreateDocumentWiringTest {
             }
         }
 
-        compose.onNodeWithText("Banao").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Document likho prompt").performTextInput("school project")
-        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.onNodeWithText("Create").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Write a document prompt").performTextInput("school project")
+        compose.onNodeWithText("Create").assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals("school project", sent)
     }
@@ -202,7 +202,7 @@ class CreateDocumentWiringTest {
         }
 
         compose.onNodeWithText("Sign in").assertIsEnabled()
-        assertEquals(0, compose.onAllNodesWithText("Banao").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Create").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -211,7 +211,7 @@ class CreateDocumentWiringTest {
             dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
         )
 
-        val result = runBlocking { repository.createWebsite("mera cafe page", "Page nahi bani. Kuch save nahi hua.") }
+        val result = runBlocking { repository.createWebsite("mera cafe page", "Could not create the page. Nothing was saved.") }
 
         assertTrue(result is WriteResult.Success)
         val loaded = repository.state.value as ArtifactsUiState.Loaded
@@ -230,9 +230,9 @@ class CreateDocumentWiringTest {
             dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
         )
 
-        val result = runBlocking { repository.createWebsite("   ", "Page nahi bani. Kuch save nahi hua.") }
+        val result = runBlocking { repository.createWebsite("   ", "Could not create the page. Nothing was saved.") }
 
-        assertEquals("Topic likho.", (result as WriteResult.Failure).message)
+        assertEquals("Enter a topic.", (result as WriteResult.Failure).message)
         assertTrue(repository.state.value is ArtifactsUiState.Loading)
         assertNull(repository.pendingOpenId.value)
     }
@@ -242,9 +242,9 @@ class CreateDocumentWiringTest {
         val source = BlankReviseSource()
         val repository = ArtifactsRepository(dataSource = source)
 
-        val result = runBlocking { repository.createWebsite("ek page", "Page nahi bani. Kuch save nahi hua.") }
+        val result = runBlocking { repository.createWebsite("ek page", "Could not create the page. Nothing was saved.") }
 
-        assertEquals("Page nahi bani. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertEquals("Could not create the page. Nothing was saved.", (result as WriteResult.Failure).message)
         assertTrue(source.items.isEmpty())
         assertNull(repository.pendingOpenId.value)
     }
@@ -266,13 +266,13 @@ class CreateDocumentWiringTest {
             }
         }
 
-        compose.onNodeWithText("Banao").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe page")
-        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.onNodeWithText("Create").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Create a website prompt").performTextInput("cafe page")
+        compose.onNodeWithText("Create").assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals("cafe page", sent)
         compose.onNodeWithText("Publish karke live URL lo", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Page Space mein khulega", substring = true).assertExists()
+        compose.onNodeWithText("The page opens in Space", substring = true).assertExists()
     }
 
     @Test
@@ -283,15 +283,15 @@ class CreateDocumentWiringTest {
                     kind = "website",
                     onBack = {},
                     signedIn = true,
-                    onBanao = { WriteResult.Failure("Page nahi bani. Kuch save nahi hua.") },
+                    onBanao = { WriteResult.Failure("Could not create the page. Nothing was saved.") },
                 )
             }
         }
 
-        compose.onNodeWithContentDescription("Website banao prompt").performTextInput("cafe")
-        compose.onNodeWithText("Banao").performClick()
+        compose.onNodeWithContentDescription("Create a website prompt").performTextInput("cafe")
+        compose.onNodeWithText("Create").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Page nahi bani. Kuch save nahi hua.").assertExists()
+        compose.onNodeWithText("Could not create the page. Nothing was saved.").assertExists()
     }
 
     @Test
@@ -377,7 +377,7 @@ class CreateDocumentWiringTest {
             dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
         )
 
-        val result = runBlocking { repository.createSlides("pitch deck for my cafe", "Deck nahi bana. Kuch save nahi hua.") }
+        val result = runBlocking { repository.createSlides("pitch deck for my cafe", "Could not create the deck. Nothing was saved.") }
 
         assertTrue(result is WriteResult.Success)
         val loaded = repository.state.value as ArtifactsUiState.Loaded
@@ -397,11 +397,11 @@ class CreateDocumentWiringTest {
             dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
         )
 
-        val empty = runBlocking { repository.createSlides("   ", "Deck nahi bana. Kuch save nahi hua.") }
-        val long = runBlocking { repository.createSlides("a".repeat(5001), "Deck nahi bana. Kuch save nahi hua.") }
+        val empty = runBlocking { repository.createSlides("   ", "Could not create the deck. Nothing was saved.") }
+        val long = runBlocking { repository.createSlides("a".repeat(5001), "Could not create the deck. Nothing was saved.") }
 
-        assertEquals("Topic likho.", (empty as WriteResult.Failure).message)
-        assertEquals("Topic 5000 characters se chhota rakho.", (long as WriteResult.Failure).message)
+        assertEquals("Enter a topic.", (empty as WriteResult.Failure).message)
+        assertEquals("Keep the topic under 5000 characters.", (long as WriteResult.Failure).message)
         assertTrue(repository.state.value is ArtifactsUiState.Loading)
         assertNull(repository.pendingOpenId.value)
     }
@@ -411,9 +411,9 @@ class CreateDocumentWiringTest {
         val source = BlankReviseSource()
         val repository = ArtifactsRepository(dataSource = source)
 
-        val result = runBlocking { repository.createSlides("ek deck", "Deck nahi bana. Kuch save nahi hua.") }
+        val result = runBlocking { repository.createSlides("ek deck", "Could not create the deck. Nothing was saved.") }
 
-        assertEquals("Deck nahi bana. Kuch save nahi hua.", (result as WriteResult.Failure).message)
+        assertEquals("Could not create the deck. Nothing was saved.", (result as WriteResult.Failure).message)
         assertTrue(source.items.isEmpty())
         assertNull(repository.pendingOpenId.value)
     }
@@ -435,12 +435,12 @@ class CreateDocumentWiringTest {
             }
         }
 
-        compose.onNodeWithText("Banao").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Slides banao prompt").performTextInput("cafe pitch")
-        compose.onNodeWithText("Banao").assertIsEnabled().performClick()
+        compose.onNodeWithText("Create").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Create slides prompt").performTextInput("cafe pitch")
+        compose.onNodeWithText("Create").assertIsEnabled().performClick()
         compose.waitForIdle()
         assertEquals("cafe pitch", sent)
-        compose.onNodeWithText("Deck Space mein khulega", substring = true).assertExists()
+        compose.onNodeWithText("The deck opens in Space", substring = true).assertExists()
     }
 }
 

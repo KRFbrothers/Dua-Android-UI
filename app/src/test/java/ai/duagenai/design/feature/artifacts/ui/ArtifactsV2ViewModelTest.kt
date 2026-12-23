@@ -140,11 +140,11 @@ class ArtifactsV2ViewModelTest {
         val vm = remember { ArtifactsViewModel(initialRepository = repo) }
         vm.retry()
         advanceUntilIdle()
-        vm.toggleBookmark("old", syncFailedMessage = "Bookmark sirf is phone par save hua.")
+        vm.toggleBookmark("old", syncFailedMessage = "Bookmark saved on this phone only.")
         advanceUntilIdle()
         assertTrue("old" in vm.uiState.value.bookmarkedIds)
         assertFalse(vm.uiState.value.artifacts.first { it.id == "old" }.saved)
-        assertEquals(ArtifactsUiEvent.ShowSnackbar("Bookmark sirf is phone par save hua."), vm.events.first())
+        assertEquals(ArtifactsUiEvent.ShowSnackbar("Bookmark saved on this phone only."), vm.events.first())
     }
 
     @Test

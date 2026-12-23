@@ -78,11 +78,11 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
 
     /** One catalog agent with its `systemPrompt` (`GET /api/agents/catalog/:slug`). */
     suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem =
-        throw ApiError(status = 404, retryable = false, userMessage = "Agent nahi mila.")
+        throw ApiError(status = 404, retryable = false, userMessage = "Agent not found.")
 
     /** Copies a catalog agent into the caller's own agents (`POST /api/agents/install`). */
     suspend fun installAgent(slug: String): AgentItem =
-        throw ApiError(status = 503, retryable = true, userMessage = "Agent catalog abhi available nahi hai.")
+        throw ApiError(status = 503, retryable = true, userMessage = "The agent catalog is not available right now.")
 
     /** Agent team templates (`GET /api/teams/templates`). The default is none, so a source without them stays honest. */
     suspend fun fetchTeamTemplates(): List<TeamTemplate> = emptyList()
@@ -92,7 +92,7 @@ interface AgentsDataSource : RemoteDataSource<AgentItem> {
      * and the agents are assigned. The group owner pays for its AI.
      */
     suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
-        throw ApiError(status = 503, retryable = true, userMessage = "Agent teams abhi available nahi hain.")
+        throw ApiError(status = 503, retryable = true, userMessage = "Agent teams are not available right now.")
 }
 
 /** Builds `/api/agents/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
@@ -532,7 +532,7 @@ class AgentsRepository(
     override fun errorState(message: String, retryable: Boolean): AgentsUiState = AgentsUiState.Error(message, retryable)
     override fun itemsOf(state: AgentsUiState): List<AgentItem>? = (state as? AgentsUiState.Loaded)?.agents
     override fun withId(item: AgentItem, id: String): AgentItem = item.copy(id = id)
-    override val errorFallback: String = "Agents load nahi ho paye."
+    override val errorFallback: String = "Could not load agents."
 
     val agentsSource: AgentsDataSource get() = source as AgentsDataSource
 
@@ -592,7 +592,7 @@ class AgentsRepository(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Agent add nahi ho paya.")
+        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Could not add the agent.")
     }
 
     /** Team templates. Throws [ApiError] on failure; the Teams view shows it with Retry. */
@@ -604,6 +604,6 @@ class AgentsRepository(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Team nahi ban payi.")
+        null to WriteResult.Failure((e as? ApiError)?.userMessage ?: "Could not create the team.")
     }
 }

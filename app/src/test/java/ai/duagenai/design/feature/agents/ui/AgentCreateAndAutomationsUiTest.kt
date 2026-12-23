@@ -188,15 +188,15 @@ class AgentCreateAndAutomationsUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentAutomationsScreen(
-                    state = AgentAutomationsUi(agent, loading = true, error = "Schedules load nahi ho paye."),
+                    state = AgentAutomationsUi(agent, loading = true, error = "Could not load schedules."),
                     onBack = {},
                     onOpenSchedule = {},
                 )
             }
         }
-        compose.onNodeWithText("Schedules load ho rahe hain…").assertExists()
-        compose.onNodeWithText("Schedules load nahi ho paye.").assertExists()
-        compose.onNodeWithText("Schedule mein kholo").assertExists()
+        compose.onNodeWithText("Loading schedules…").assertExists()
+        compose.onNodeWithText("Could not load schedules.").assertExists()
+        compose.onNodeWithText("Open in Schedule").assertExists()
         compose.onNodeWithTag("automation_add").assertDoesNotExist()
         assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
     }
@@ -222,7 +222,7 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithTag("automation_edit_t1").assertDoesNotExist()
         compose.onNodeWithTag("automation_delete_t1").assertDoesNotExist()
         assertTrue(compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isEmpty())
-        compose.onNodeWithText("Schedule mein kholo").performClick()
+        compose.onNodeWithText("Open in Schedule").performClick()
         assertEquals("all", opened)
         compose.onNodeWithTag("my_automation_t1").performClick()
         assertEquals("a1", opened)

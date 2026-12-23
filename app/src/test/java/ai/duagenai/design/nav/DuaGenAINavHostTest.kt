@@ -333,7 +333,7 @@ private val BUILT_IN_TOOLS = listOf(
 private const val DUA_ASK_HINT = "Ask Dua..."
 
 /** res/values/strings.xml composer_coming_soon. */
-private const val COMING_SOON = "Jaldi aa raha hai"
+private const val COMING_SOON = "Coming soon"
 
 /**
  * The Memory placeholder screen's markers (`MemoryScreen.kt`).
@@ -346,7 +346,7 @@ private const val MEMORY_HEADING = "Memory"
 
 /** The Space screen's Artifact | Memory segmented control's Memory cell. */
 private const val MEMORY_PANE_LABEL = "Memory"
-private const val MEMORY_EMPTY = "Abhi koi memory nahi hai"
+private const val MEMORY_EMPTY = "No memories yet"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
 private const val ARTIFACTS_HEADING = "Space"
@@ -442,7 +442,7 @@ private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner, Image"
  */
 private const val MEMORY_CHIP_PREFERENCE = "Filter: Preference"
 private const val MEMORY_CHIP_TASK = "Filter: Task"
-private const val MEMORY_NO_MATCH = "Koi memory nahi mili"
+private const val MEMORY_NO_MATCH = "No memories found"
 private const val MEMORY_NO_MATCH_CLEAR = "Clear filters"
 private const val MEMORY_SEARCH_HINT = "Search topics"
 private const val MEMORY_PREFERENCE_ITEM = "Brand green is #087C45"
@@ -2222,7 +2222,7 @@ class DuaGenAINavHostTest {
         assertVisible(MEMORY_LAST_ITEM)
         // A category chip and a timestamp from the first card.
         assertVisible("Project")
-        assertVisible("2 din pehle")
+        assertVisible("2 days ago")
         assertNotVisible(MEMORY_EMPTY)
     }
 
@@ -2326,7 +2326,7 @@ class DuaGenAINavHostTest {
         assertVisible(ARTIFACTS_FIRST_ITEM)
         // A type badge and the plain date from the first row.
         assertVisible("Webpage")
-        assertVisibleSubstring("Aaj")
+        assertVisibleSubstring("Today")
         assertNotVisible(ARTIFACTS_EMPTY)
 
         // The list is a LazyColumn, so the last row is reached by scrolling —
@@ -2402,7 +2402,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // The panel names the filter and offers the way out — never a blank area.
-        assertVisibleSubstring("Koi Link canvas nahi mila")
+        assertVisibleSubstring("No Link canvases found")
         assertVisible(ARTIFACTS_NO_MATCH_CLEAR)
         assertNotVisible(ARTIFACTS_FIRST_ITEM)
 
@@ -4861,7 +4861,7 @@ class DuaGenAINavHostTest {
         val message = (result as WriteResult.Failure).message
         assertEquals(
             "the failure must be the feature's own sentence",
-            "Canvas delete nahi ho paya.",
+            "Could not delete the canvas.",
             message,
         )
         assertTrue("the raw exception text must not leak", !message.contains("boom"))
@@ -4895,7 +4895,7 @@ class DuaGenAINavHostTest {
             loaded.artifacts.none { it.id == "art_refused" },
         )
         assertEquals(
-            "Canvas save nahi ho paya.",
+            "Could not save the canvas.",
             (result as WriteResult.Failure).message,
         )
     }
@@ -4925,7 +4925,7 @@ class DuaGenAINavHostTest {
 
         // The row is still there, and the screen says the delete failed.
         assertVisible(ARTIFACTS_IMAGE_ITEM)
-        assertVisible("Canvas delete nahi ho paya.")
+        assertVisible("Could not delete the canvas.")
         assertNotVisible(ARTIFACT_DELETED_SNACK)
         assertNotVisible(ARTIFACT_UNDO)
     }
@@ -4955,7 +4955,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertVisible(MEMORY_PREFERENCE_ITEM)
-        assertVisible("Memory delete nahi ho payi.")
+        assertVisible("Could not delete the memory.")
         assertNotVisible(MEMORY_DELETED_SNACK)
         assertNotVisible(MEMORY_UNDO)
     }
@@ -4992,7 +4992,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // The restore failed, and the screen says so instead of pretending.
-        assertVisible("Canvas restore nahi ho paya.")
+        assertVisible("Could not restore the canvas.")
         assertNotVisible(ARTIFACTS_IMAGE_ITEM)
     }
 
@@ -6151,13 +6151,13 @@ class DuaGenAINavHostTest {
     fun agentHomeShowsRetryWhenConversationsFailAndNotTheEmptyCta() {
         val repo = ConversationsRepository(
             FailingConversationsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Conversations load nahi ho paye."),
+                ApiError(status = 500, retryable = true, userMessage = "Could not load conversations."),
             ),
         )
         launch(conversationsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_conversations_error").assertExists()
-        assertVisible("Conversations load nahi ho paye.")
+        assertVisible("Could not load conversations.")
         assertVisible("Retry")
         assertNotVisible("No conversations yet")
         assertNotVisible("Start a chat")
@@ -6201,14 +6201,14 @@ class DuaGenAINavHostTest {
     fun agentsScreenShowsRetryWhenAgentsFailAndNotTheEmptyCta() {
         val repo = AgentsRepository(
             FailingAgentsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Agents load nahi ho paye."),
+                ApiError(status = 500, retryable = true, userMessage = "Could not load agents."),
             ),
         )
         launch(agentsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
         openAgentsFromTopBar()
         compose.onNodeWithTag("agents_error").assertExists()
-        assertVisible("Agents load nahi ho paye.")
+        assertVisible("Could not load agents.")
         assertVisible("Retry")
         assertNotVisible("No agents yet")
         assertEquals(1, repo.loadCount)

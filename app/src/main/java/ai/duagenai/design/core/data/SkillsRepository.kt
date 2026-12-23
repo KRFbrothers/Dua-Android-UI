@@ -39,7 +39,7 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
 
     /** Copies a catalog entry into the caller's own skills (`POST /api/skills/install`). */
     suspend fun installSkill(slug: String): SkillItem =
-        throw ApiError(status = 503, retryable = true, userMessage = "Skill catalog abhi available nahi hai.")
+        throw ApiError(status = 503, retryable = true, userMessage = "The skill catalog is not available right now.")
 }
 
 /** The catalog page size the Quick Skills sheet asks for. The server caps `limit` at 50. */
@@ -245,7 +245,7 @@ class SkillsRepository(
     override fun errorState(message: String, retryable: Boolean): SkillsUiState = SkillsUiState.Error(message, retryable)
     override fun itemsOf(state: SkillsUiState): List<SkillItem>? = (state as? SkillsUiState.Loaded)?.skills
     override fun withId(item: SkillItem, id: String): SkillItem = item.copy(id = id)
-    override val errorFallback: String = "Skills load nahi ho paye."
+    override val errorFallback: String = "Could not load skills."
 
     val skillsSource: SkillsDataSource get() = source as SkillsDataSource
 
@@ -277,7 +277,7 @@ class SkillsRepository(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Skill add nahi ho paya.")
+        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Could not add the skill.")
     }
 
     /** `PUT /api/skills/:id` with only `enabled` changed (the `✓ Added` toggle). */
