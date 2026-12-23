@@ -38,7 +38,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun Modifier.teamilyPressScale(
     interactionSource: InteractionSource,
     reduceMotion: Boolean = false,
-    targetScale: Float = 0.97f,
+    targetScale: Float = 0.98f,
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val target = if (pressed && !reduceMotion) targetScale else 1f
