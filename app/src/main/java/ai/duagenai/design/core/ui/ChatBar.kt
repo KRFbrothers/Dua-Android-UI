@@ -164,6 +164,9 @@ fun ChatBar(
     val hasText by remember(state) {
         computedStateOf { state.text.isNotBlank() }
     }
+    val hasNewline by remember(state) {
+        computedStateOf { state.text.contains('\n') }
+    }
     val hasSendableContent = hasText || contextChips.isNotEmpty()
     val canSend = enabled && hasSendableContent && !sending
     val showStop = sending && onStop != null
@@ -171,7 +174,7 @@ fun ChatBar(
     // Enter sends while the draft is one line; once it wraps or holds a
     // newline, Enter adds a line and the Send button sends.
     var lineCount by remember(state) { mutableIntStateOf(1) }
-    val isMultiLine = lineCount > 1 || state.text.contains('\n')
+    val isMultiLine = lineCount > 1 || hasNewline
 
     val scrollState = rememberScrollState()
     var isFocused by remember { mutableStateOf(false) }
@@ -425,7 +428,7 @@ fun ChatBar(
                                 .fillMaxWidth()
                                 .height(4.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
+                                .background(palette.accentText),
                         )
                     } else {
                         LinearWavyProgressIndicator(
@@ -433,7 +436,7 @@ fun ChatBar(
                                 .fillMaxWidth()
                                 .height(4.dp)
                                 .clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = palette.accentText,
                             trackColor = Color.Transparent,
                         )
                     }
@@ -460,7 +463,7 @@ fun ChatBar(
                             enabled = enabled,
                             shape = TeamilyShapes.md,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, teamilyPalette().borderStrong),
                             modifier = Modifier.semantics { contentDescription = removeCd },
                         ) {
                             Row(
@@ -551,7 +554,7 @@ private fun ComposerChip(
     val ink = if (accent) teamilyPalette().accentText else scheme.onSurface
     Box(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
@@ -559,17 +562,17 @@ private fun ComposerChip(
     ) {
         Row(
             modifier = Modifier
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .background(scheme.surface, CircleShape)
                 .border(1.dp, scheme.outline, CircleShape)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }
-            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink, maxLines = 1)
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = ink)
             if (trailingIcon != null) {
                 Icon(trailingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
             }

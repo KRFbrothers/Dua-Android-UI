@@ -69,10 +69,13 @@ enum class DuaShimmerPace(val durationMillis: Int) {
 /** The sweep band is at least this wide, so short labels still show it. */
 private val MIN_BAND_WIDTH = 48.dp
 
+/** Minimum opacity preserved under reduced motion so secondary text stays above WCAG AA contrast. */
+internal const val SHIMMER_REDUCE_MOTION_MIN_ALPHA = 1.0f
+
 /**
  * Draw-phase shimmer. [progress] is read only while drawing, so streaming text
  * never recomposes per frame. Under reduced motion the sweep is dropped and the
- * text renders statically at full opacity (1.0) to preserve WCAG AA contrast.
+ * text stays at full opacity ([SHIMMER_REDUCE_MOTION_MIN_ALPHA]) to preserve contrast.
  */
 fun Modifier.duaTextShimmer(
     progress: State<Float>,

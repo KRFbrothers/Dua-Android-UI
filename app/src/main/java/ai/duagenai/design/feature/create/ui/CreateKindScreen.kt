@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -449,11 +451,13 @@ private fun ImagineStudioPanel(
                 try {
                     val image = imagine.generateImage(text.take(ImagineApi.MAX_PROMPT_CHARS))
                     val bytes = imagine.download(image.url)
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (bitmap == null) {
+                    val decoded = withContext(Dispatchers.Default) {
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }
+                    if (decoded == null) {
                         error = failed
                     } else {
-                        picture = bitmap.asImageBitmap()
+                        picture = decoded
                         picturePrompt = text.take(ImagineApi.MAX_PROMPT_CHARS)
                     }
                 } catch (e: CancellationException) {

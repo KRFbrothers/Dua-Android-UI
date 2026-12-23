@@ -294,7 +294,7 @@ private fun HomeNoMatch(
  * The ONE filled card on Agent home: the official Dua AI agent.
  *
  * As the the Chats screen screen: a flat `cardHeroColor` tint with the 20dp
- * card corners, no shadow and no border, and the 0.97 press scale. A fixed
+ * card corners, no shadow and no border, and the 0.97 press scale. At least
  * 75dp tall, 8dp from each screen edge. The 40dp avatar is the default mark
  * with the verified badge.
  */
@@ -315,8 +315,8 @@ internal fun DuaAiHeroCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            // A fixed 75dp; this stops the fill growing.
-            .heightIn(min = sizes.heroMin, max = sizes.heroMax)
+            // At least 75dp; grows vertically when font scale increases.
+            .heightIn(min = sizes.heroMin)
             .testTag("home_hero_card")
             .teamilyPressScale(interactionSource, rememberReduceMotion())
             .clip(heroShape)
@@ -356,8 +356,6 @@ internal fun DuaAiHeroCard(
                         text = heroTitle,
                         style = DuaGenAITextStyles.heroTitle,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).testTag("home_hero_title"),
                     )
                     Spacer(Modifier.width(spacing.xs))
@@ -368,8 +366,6 @@ internal fun DuaAiHeroCard(
                     text = heroSubtitle,
                     style = DuaGenAITextStyles.supportingText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // No timestamp: the card has no real last-message time yet, and a
@@ -771,7 +767,7 @@ private fun ListedConversationRow(
             onLongClick = { menuOpen = true },
         ) {
             DuaBadgedAvatar(
-                ring = if (palette.borderStrong == null) palette.bgCanvas else TeamilyMarks.paper,
+                ring = TeamilyMarks.paper,
                 miniBadge = false,
                 size = sizes.avatarList,
             ) {

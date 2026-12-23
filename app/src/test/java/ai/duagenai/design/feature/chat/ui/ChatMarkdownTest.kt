@@ -175,4 +175,137 @@ class ChatMarkdownTest {
         compose.onNodeWithText("Open").performFirstLinkClick()
         compose.runOnIdle { assertEquals(listOf("https://a.b/c"), opened) }
     }
+
+    @Test
+    fun `incremental ChatBlockCache matches one-pass parseChatBlocks and formatChatMarkdown across streamed reply`() {
+        val channelId = "11111111-2222-4333-8444-555555555555"
+        val reply = buildString {
+            append("# Launch Plan\n")
+            append("First paragraph with **bold**, *italic*, `code`, and unclosed [brackets [everywhere.\n\n")
+            append("Second paragraph with [Docs](https://example.com/docs), ")
+            append("[Trip](dua://canvas/art_42), and [Open](dua://channel/$channelId).\n\n")
+            append("```kotlin\n")
+            append("val items = listOf(\"[a\", \"[b\")\n")
+            append("println(items)\n")
+            append("```\n\n")
+            append("| Metric | Target |\n")
+            append("| --- | --- |\n")
+            append("| Latency | < 50ms |\n")
+            append("| Drops | 0 |\n\n")
+            append("---\n")
+            append("Final paragraph with plain [status] and [unclosed bracket.")
+        }
+
+        val cache = ChatBlockCache()
+        for (end in 0..reply.length) {
+            val prefix = reply.take(end)
+            assertEquals("mismatch at prefix length $end", parseChatBlocks(prefix), cache.parse(prefix))
+        }
+
+        val finalIncremental = cache.parse(reply)
+        val finalOnePass = parseChatBlocks(reply)
+        assertEquals(finalOnePass, finalIncremental)
+
+        val openCanvas: (String) -> Unit = {}
+        val openChannel: (String) -> Unit = {}
+        val openLink: (String) -> Unit = {}
+        finalOnePass.zip(finalIncremental).forEach { (expected, actual) ->
+            if (expected is ChatBlock.Text && actual is ChatBlock.Text) {
+                val expectedStyled = formatChatMarkdown(expected.raw, onOpenCanvas = openCanvas, onOpenChannel = openChannel, onOpenLink = openLink)
+                val actualStyled = formatChatMarkdown(actual.raw, onOpenCanvas = openCanvas, onOpenChannel = openChannel, onOpenLink = openLink)
+                assertEquals(expectedStyled.text, actualStyled.text)
+                assertEquals(expectedStyled.spanStyles, actualStyled.spanStyles)
+                assertEquals(
+                    expectedStyled.getLinkAnnotations(0, expectedStyled.length).map { Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag) },
+                    actualStyled.getLinkAnnotations(0, actualStyled.length).map { Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag) },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `streamed 4000-char markdown benchmark cuts parse time by at least 75 percent`() {
+        val reply = buildString {
+            repeat(14) { section ->
+                append("## Section $section\n")
+                append("Paragraph $section with **bold**, *italic*, `inlineCode()`, unclosed [bracket [notes, and [link](https://example.com/$section).\n")
+                append("- Bullet item $section with [status] tag and details about streaming performance.\n")
+                append("- Second item $section with more text to keep realistic paragraph length.\n\n")
+                if (section % 3 == 0) {
+                    append("```kotlin\nfun step$section(x: Int) = x * 2 // [note\n```\n\n")
+                } else if (section % 3 == 1) {
+                    append("| Col A | Col B |\n| --- | --- |\n| val $section | ok |\n\n")
+                } else {
+                    append("---\n\n")
+                }
+            }
+        }
+        assertTrue("reply should be >= 4000 chars, was ${reply.length}", reply.length >= 4_000)
+
+        val chunkSize = 20
+        val prefixes = (chunkSize..reply.length step chunkSize).map { reply.substring(0, it) } +
+            if (reply.length % chunkSize != 0) listOf(reply) else emptyList()
+
+        fun runUncached(): List<ChatBlock> {
+            var last: List<ChatBlock> = emptyList()
+            for (prefix in prefixes) {
+                val blocks = parseChatBlocks(prefix)
+                for (block in blocks) {
+                    when (block) {
+                        is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
+                        is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
+                        is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach { formatChatMarkdown(it) {} }
+                        is ChatBlock.Code, ChatBlock.Rule -> Unit
+                    }
+                }
+                last = blocks
+            }
+            return last
+        }
+
+        fun runIncremental(): List<ChatBlock> {
+            val cache = ChatBlockCache()
+            val formattedBlocks = HashMap<ChatBlock, Unit>()
+            var last: List<ChatBlock> = emptyList()
+            for (prefix in prefixes) {
+                val blocks = cache.parse(prefix)
+                for (block in blocks) {
+                    if (formattedBlocks.putIfAbsent(block, Unit) == null) {
+                        when (block) {
+                            is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
+                            is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
+                            is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach { formatChatMarkdown(it) {} }
+                            is ChatBlock.Code, ChatBlock.Rule -> Unit
+                        }
+                    }
+                }
+                last = blocks
+            }
+            return last
+        }
+
+        // Warm up JIT.
+        assertEquals(runUncached(), runIncremental())
+
+        val iterations = 5
+        val uncachedStart = System.nanoTime()
+        repeat(iterations) { runUncached() }
+        val uncachedNs = (System.nanoTime() - uncachedStart) / iterations
+
+        val incrementalStart = System.nanoTime()
+        repeat(iterations) { runIncremental() }
+        val incrementalNs = (System.nanoTime() - incrementalStart) / iterations
+
+        val reductionPct = ((uncachedNs - incrementalNs).toDouble() / uncachedNs) * 100.0
+        println(
+            "BENCHMARK_MARKDOWN_4K: chars=${reply.length} chunks=${prefixes.size} " +
+                "uncachedMs=${"%.2f".format(uncachedNs / 1e6)} cachedMs=${"%.2f".format(incrementalNs / 1e6)} " +
+                "reduction=${"%.1f".format(reductionPct)}%",
+        )
+        assertTrue(
+            "expected >= 75% parse time reduction, got ${"%.1f".format(reductionPct)}% " +
+                "(uncached=${uncachedNs / 1e6}ms, cached=${incrementalNs / 1e6}ms)",
+            reductionPct >= 75.0,
+        )
+    }
 }

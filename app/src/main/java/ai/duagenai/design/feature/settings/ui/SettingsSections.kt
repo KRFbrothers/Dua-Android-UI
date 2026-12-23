@@ -550,7 +550,7 @@ internal fun SkillConfigScreen(
                                     .semantics { contentDescription = personaCd },
                                 shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, if (on) palette.primaryInk.copy(alpha = 0.5f) else palette.border),
+                                border = BorderStroke(1.dp, if (on) palette.accentText else palette.border),
                             ) {
                                 Row(
                                     modifier = Modifier
