@@ -61,9 +61,7 @@ enum class DuaShimmerStyle {
 }
 
 enum class DuaShimmerPace(val durationMillis: Int) {
-    CALM(2800),
     BALANCED(2000),
-    BRISK(1300),
 }
 
 /** The sweep band is at least this wide, so short labels still show it. */

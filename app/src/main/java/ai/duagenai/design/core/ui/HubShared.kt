@@ -248,10 +248,7 @@ private fun HubResolvedTaskRow(
 /** Fixed layout size of the morphing hero orb so [DuaWaveFoldOrb] never rebuilds brushes per scroll frame. */
 internal val HubMorphOrbSize: Dp = 78.dp
 
-/** Target visual diameter of the orb once folded into the collapsed frosted pill. */
-internal val HubMorphMiniOrbSize: Dp = 28.dp
-
-/** Draw-phase scale factor that shrinks [HubMorphOrbSize] to [HubMorphMiniOrbSize] inside `graphicsLayer`. */
+/** Draw-phase scale factor that shrinks [HubMorphOrbSize] to 28dp inside `graphicsLayer`. */
 internal const val HubMorphOrbCollapsedScale: Float = 28f / 78f
 
 /**

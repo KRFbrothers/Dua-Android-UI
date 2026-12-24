@@ -71,10 +71,6 @@ data class DuaGenAIColors(
     val brandSoft: Color,
     /** Ink on [brandSoft]. */
     val onBrandSoft: Color,
-    /** `--nv-brand-product`: the mint dot / brand accent. */
-    val logoMint: Color,
-    /** Ink on [logoMint] (the PRO badge). */
-    val onLogoMint: Color,
     /** Field / pill fill for the drawer's search row. */
     val field: Color,
     /** The 1dp divider the settings lists draw between rows. */
@@ -95,12 +91,8 @@ data class DuaGenAIShapes(
     val sheet: Shape,
     /** Agent chat bubble: 20dp with the 6dp tail at the bottom start. */
     val agentBubble: Shape,
-    /** Small avatar inside a chat bubble (28dp art in a 10dp round). */
-    val avatarMessage: Shape,
     /** Avatar in a list row (40dp art in a 12dp round). */
     val avatarList: Shape,
-    /** The big Profile avatar (72dp art in an 18dp round). */
-    val avatarProfile: Shape,
     /** The rounded stat tile on Dua AI's workspace. */
     val statTile: Shape,
 )
@@ -164,8 +156,6 @@ data class DuaGenAISpacing(
      */
     /** 3dp — the mode toggle's track padding and the filter glyph's bar gap. */
     val s3: Dp = 3.dp,
-    /** 5dp — the unread dot's vertical offset. */
-    val s5: Dp = 5.dp,
     /** 9dp — gap between the Smart Pill's orb and its label (Dua-Duet `DuaSmartPillFab`). */
     val s9: Dp = 9.dp,
     /** 12dp — the Agents list's row gap and the header's vertical padding. */
@@ -518,9 +508,7 @@ object DuaGenAITheme {
         pill = TeamilyShapes.capsule,
         sheet = TeamilyShapes.sheet,
         agentBubble = DuagenAIShapeTokens.chatBubbleAgent,
-        avatarMessage = RoundedCornerShape(10.dp),
         avatarList = RoundedCornerShape(12.dp),
-        avatarProfile = RoundedCornerShape(18.dp),
         statTile = TeamilyShapes.lg,
     )
 
@@ -532,8 +520,6 @@ object DuaGenAITheme {
     private val LightColors = DuaGenAIColors(
         brandSoft = TeamilyLightPalette.accentSoft,
         onBrandSoft = TeamilyLightPalette.primaryInk,
-        logoMint = TeamilyLightPalette.logoMint,
-        onLogoMint = TeamilyLightPalette.tileInk,
         field = TeamilyLightPalette.chromeFill,
         hairline = TeamilyLightPalette.border,
     )
@@ -541,8 +527,6 @@ object DuaGenAITheme {
     private val DarkColors = DuaGenAIColors(
         brandSoft = TeamilyDarkPalette.accentSoft,
         onBrandSoft = TeamilyDarkPalette.primaryInk,
-        logoMint = TeamilyDarkPalette.logoMint,
-        onLogoMint = TeamilyDarkPalette.tileInk,
         field = TeamilyDarkPalette.chromeFill,
         hairline = TeamilyDarkPalette.border,
     )
