@@ -154,13 +154,14 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `a channel row and the Everything chat circle open that channel`() {
+    fun `a channel row opens that channel and Everything has no chat button`() {
         val opened = mutableListOf<String>()
         drawer(channels = channels, onOpenChannel = { opened += it.id })
         compose.onNodeWithTag("drawer_channel_d1").performClick()
-        compose.onNodeWithContentDescription("Open Everything chat").performClick()
+        compose.onNodeWithTag("drawer_open_everything").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Open Everything chat").assertDoesNotExist()
         compose.waitForIdle()
-        assertEquals(listOf("d1", "e1"), opened)
+        assertEquals(listOf("d1"), opened)
     }
 
     @Test
