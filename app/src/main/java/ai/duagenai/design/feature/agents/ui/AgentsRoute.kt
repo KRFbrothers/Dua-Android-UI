@@ -87,10 +87,12 @@ fun AgentsRoute(
             loading = uiState.allTriggersLoading,
             busy = uiState.triggerBusy,
             error = uiState.allTriggersError,
+            errorRetryable = uiState.allTriggersRetryable,
             workflowRuns = uiState.workflowRuns,
             workflowRunsLoading = uiState.workflowRunsLoading,
             workflowRunsError = uiState.workflowRunsError,
-            workflowRunBusy = uiState.workflowRunBusy,
+            workflowRunsErrorRetryable = uiState.workflowRunsRetryable,
+            workflowRunBusy = uiState.workflowRunBusy
         ),
         onLoadMyAutomations = viewModel::loadAllTriggers,
         onStartTemplate = { prompt ->
@@ -98,6 +100,6 @@ fun AgentsRoute(
         },
         onLoadWorkflowRuns = viewModel::loadWorkflowRuns,
         onCancelWorkflowRun = viewModel::cancelWorkflowRun,
-        onRetryWorkflowRun = viewModel::retryWorkflowRun,
+        onRetryWorkflowRun = viewModel::retryWorkflowRun
     )
 }

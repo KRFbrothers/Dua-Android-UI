@@ -6144,7 +6144,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("Retry")
         clickVisibleText("Sign in")
         compose.waitForIdle()
-        assertEquals(DuaNavKey.Settings, currentKey())
+        assertEquals(DuaNavKey.Login, currentKey())
     }
 
     @Test
