@@ -11,7 +11,9 @@ import ai.duagenai.design.core.model.ImagineImage
 import ai.duagenai.design.core.model.ImagineVideoJob
 import ai.duagenai.design.core.model.ImagineVideoStatus
 import ai.duagenai.design.core.network.ApiError
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -121,7 +123,9 @@ class CreateStudioViewModelTest {
     private fun createViewModel(
         imagineApi: ImagineApi = FakeImagineApi(),
         buildApi: BuildApi = FakeBuildApi(),
-        decodeImage: suspend (ByteArray) -> ImageBitmap? = { ImageBitmap(1, 1) },
+        decodeImage: suspend (ByteArray) -> ImageBitmap? = {
+            Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
+        },
     ): CreateStudioViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -194,7 +198,7 @@ class CreateStudioViewModelTest {
 
     @Test
     fun generateImageDecodesAndRetainsPictureAndPrompt() = runTest(dispatcher) {
-        val bitmap = ImageBitmap(2, 2)
+        val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
         val imagine = FakeImagineApi()
         val vm = createViewModel(imagineApi = imagine, decodeImage = { bitmap })
 

@@ -6,6 +6,7 @@ import ai.duagenai.design.core.model.ArtifactVersionItem
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -30,7 +31,9 @@ class ArtifactRevisionSheetSaveableTest {
 
     @Test
     fun boundedStringSaverRoundTripsNormalStringsAndSkipsOversizedOnes() {
-        val scope = SaverScope { true }
+        val scope = object : SaverScope {
+            override fun canBeSaved(value: Any): Boolean = true
+        }
         val normal = "Updated draft content"
         val savedNormal = with(BoundedStringSaver) { scope.save(normal) }
         assertEquals(normal, savedNormal)
@@ -79,7 +82,9 @@ class ArtifactRevisionSheetSaveableTest {
                 )
             }
         }
-        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("artifact_edit_toggle")).fetchSemanticsNodes().isNotEmpty()
+        }
 
         compose.onNodeWithTag("artifact_edit_toggle").performClick()
         compose.waitForIdle()
@@ -88,7 +93,9 @@ class ArtifactRevisionSheetSaveableTest {
         compose.waitForIdle()
 
         restorationTester.emulateSavedInstanceStateRestore()
-        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("artifact_edit_field")).fetchSemanticsNodes().isNotEmpty()
+        }
 
         val editText = compose.onNodeWithTag("artifact_edit_field")
             .fetchSemanticsNode().config[SemanticsProperties.EditableText].text
