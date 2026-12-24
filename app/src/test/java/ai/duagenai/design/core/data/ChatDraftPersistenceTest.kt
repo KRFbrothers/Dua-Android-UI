@@ -5,11 +5,12 @@ import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.chat.ui.ChatStrings
 import ai.duagenai.design.feature.chat.ui.ChatViewModel
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -116,7 +117,7 @@ class ChatDraftPersistenceTest {
             chipLabel = "photo.jpg",
             promptBlock = "[Attached photo: photo.jpg]",
             file = photo,
-            previewImage = ImageBitmap(4, 4)
+            previewImage = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap()
         )
 
         val vm1 = ChatViewModel(
