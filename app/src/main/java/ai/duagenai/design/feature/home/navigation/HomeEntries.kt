@@ -113,7 +113,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
-    onConversationDeleted: (String) -> Unit,
+    onConversationDeleted: (String) -> Unit
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
