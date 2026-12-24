@@ -739,6 +739,23 @@ claim("3", "debug-apk-release.yml scopes contents: write to build-and-publish", 
   const ok = Boolean(publishMatch && publishMatch[1].includes("contents: write"));
   return { ok, expected: "contents: write in build-and-publish job", actual: ok ? "present" : "missing" };
 });
+claim("3", "debug-apk-release.yml has id-token: write and attestations: write", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("id-token: write") && src.includes("attestations: write");
+  return { ok, expected: "id-token: write and attestations: write", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml publishes SHA256SUMS.txt and attests build provenance", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok =
+    src.includes("SHA256SUMS.txt") &&
+    src.includes("actions/attest-build-provenance") &&
+    src.includes("subject-checksums: SHA256SUMS.txt");
+  return {
+    ok,
+    expected: "SHA256SUMS.txt and actions/attest-build-provenance with subject-checksums",
+    actual: ok ? "present" : "missing",
+  };
+});
 claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or connectedDebugAndroidTest", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const bad = ["lintDebug", "assembleRelease", "connectedDebugAndroidTest"].filter((t) => src.includes(t));
