@@ -14,7 +14,9 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
@@ -117,6 +119,7 @@ fun DuaScheduleScreen(
     var editing by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
     var cron by rememberSaveable { mutableStateOf("") }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val triggers = (load as? ScheduleLoad.Loaded)?.triggers.orEmpty()
     val existing = triggers.firstOrNull { it.id == editing }
     LaunchedEffect(draftPrompt) {
@@ -268,7 +271,7 @@ fun DuaScheduleScreen(
                                                 cron = trigger.cronExpr.orEmpty()
                                                 editing = trigger.id
                                             },
-                                            onDelete = onDelete?.let { delete -> { delete(trigger) } },
+                                            onDelete = onDelete?.let { { pendingDeleteId = trigger.id } },
                                         )
                                     } else {
                                         DuaSwitchRow(
@@ -293,6 +296,36 @@ fun DuaScheduleScreen(
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(spacing.lg))
+    }
+
+    triggers.firstOrNull { it.id == pendingDeleteId }?.let { trigger ->
+        val title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) }
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text(stringResource(R.string.schedule_delete_title)) },
+            text = { Text(stringResource(R.string.schedule_delete_body, title)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteId = null
+                        onDelete?.invoke(trigger)
+                    },
+                    modifier = Modifier.testTag("schedule_delete_confirm"),
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteId = null },
+                    modifier = Modifier.testTag("schedule_delete_cancel"),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -422,7 +455,7 @@ private fun ScheduleTriggerCard(
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_delete_${trigger.id}"),
                 ) {
-                    Text(stringResource(R.string.automation_delete), style = action, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.automation_delete), style = action, color = MaterialTheme.colorScheme.error)
                 }
             }
         }

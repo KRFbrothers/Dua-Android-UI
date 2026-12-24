@@ -71,6 +71,16 @@ class ChannelInfoSheetTest {
         compose.onNodeWithText("Only important mails").assertExists()
         compose.onNodeWithContentDescription("Delete rule: Only important mails").performClick()
         compose.waitForIdle()
+        assertEquals(emptyList<ChannelRule>(), deleted)
+        compose.onNodeWithText("Delete rule?").assertExists()
+        compose.onNodeWithTag("channel_rule_delete_cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<ChannelRule>(), deleted)
+        compose.onNodeWithText("Delete rule?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete rule: Only important mails").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel_rule_delete_confirm").performClick()
+        compose.waitForIdle()
         assertEquals(listOf(rule), deleted)
     }
 

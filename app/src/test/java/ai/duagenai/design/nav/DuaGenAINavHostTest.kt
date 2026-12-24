@@ -3605,6 +3605,8 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("channel_rule_r1").assertExists()
         compose.onNodeWithTag("channel_rule_delete_r1").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
+        compose.onNodeWithTag("channel_rule_delete_confirm").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("channel_rule_r1").assertDoesNotExist()
         compose.onNodeWithTag("channel_rule_r2").assertExists()
         val left = kotlinx.coroutines.runBlocking { repository.rules(email.id) }
