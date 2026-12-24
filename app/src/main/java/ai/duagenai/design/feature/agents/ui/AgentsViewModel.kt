@@ -96,7 +96,8 @@ class AgentsViewModel(
         _uiState.update {
             it.copy(
                 allTriggers = null, allTriggersLoading = false, allTriggersError = null,
-                readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing),
+                allTriggersRetryable = true,
+                readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing)
             )
         }
         catalogJob?.cancel()
@@ -120,7 +121,7 @@ class AgentsViewModel(
                         agents = agents,
                         visibleAgents = visibleAgents(agents, it.searchQuery, it.sort, it.lastChatAt),
                         isRefreshing = refreshing,
-                        readyMade = if (gone.isEmpty()) it.readyMade else it.readyMade.withInstalled(gone, false),
+                        readyMade = if (gone.isEmpty()) it.readyMade else it.readyMade.withInstalled(gone, false)
                     )
                 }
             }
@@ -138,7 +139,7 @@ class AgentsViewModel(
                 _uiState.update {
                     it.copy(
                         lastChatAt = times,
-                        visibleAgents = visibleAgents(it.agents, it.searchQuery, it.sort, times),
+                        visibleAgents = visibleAgents(it.agents, it.searchQuery, it.sort, times)
                     )
                 }
             }
@@ -174,8 +175,8 @@ class AgentsViewModel(
                         readyMade = it.readyMade.copy(
                             items = null,
                             error = triggerErrorText(e, R.string.agents_ready_made_load_failed),
-                            retryable = (e as? ApiError)?.retryable ?: true,
-                        ),
+                            retryable = (e as? ApiError)?.retryable ?: true
+                        )
                     )
                 }
             }
@@ -222,8 +223,8 @@ class AgentsViewModel(
             it.copy(
                 readyMade = it.readyMade.copy(
                     busySlugs = it.readyMade.busySlugs + slug,
-                    addErrors = it.readyMade.addErrors - slug,
-                ),
+                    addErrors = it.readyMade.addErrors - slug
+                )
             )
         }
         viewModelScope.launch {
@@ -235,7 +236,7 @@ class AgentsViewModel(
                     readyMade = when (result) {
                         is WriteResult.Success -> ready.withInstalled(setOf(slug), true)
                         is WriteResult.Failure -> ready.copy(addErrors = ready.addErrors + (slug to result.message))
-                    },
+                    }
                 )
             }
         }
@@ -255,7 +256,7 @@ class AgentsViewModel(
                 _uiState.update {
                     it.copy(
                         skillsState = state,
-                        skills = (state as? SkillsUiState.Loaded)?.skills,
+                        skills = (state as? SkillsUiState.Loaded)?.skills
                     )
                 }
             }
@@ -272,7 +273,7 @@ class AgentsViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = query,
-                visibleAgents = visibleAgents(it.agents, query, it.sort, it.lastChatAt),
+                visibleAgents = visibleAgents(it.agents, query, it.sort, it.lastChatAt)
             )
         }
     }
@@ -282,7 +283,7 @@ class AgentsViewModel(
         _uiState.update {
             it.copy(
                 sort = sort,
-                visibleAgents = visibleAgents(it.agents, it.searchQuery, sort, it.lastChatAt),
+                visibleAgents = visibleAgents(it.agents, it.searchQuery, sort, it.lastChatAt)
             )
         }
     }
@@ -295,20 +296,29 @@ class AgentsViewModel(
         val repo = boundAgents ?: return
         _uiState.update {
             it.copy(
-                automationsAgentId = agentId, triggers = emptyList(), triggersLoading = true,
-                triggerBusy = false, automationsNotice = null, automationsError = null,
-                automationsDraft = draftPrompt,
+                automationsAgentId = agentId,
+                triggers = emptyList(),
+                triggersLoading = true,
+                triggerBusy = false,
+                automationsNotice = null,
+                automationsError = null,
+                automationsDraft = draftPrompt
             )
         }
         viewModelScope.launch {
             try {
                 val list = repo.fetchTriggers(agentId)
-                _uiState.update { if (it.automationsAgentId == agentId) it.copy(triggers = list, triggersLoading = false) else it }
+                _uiState.update {
+                    if (it.automationsAgentId == agentId) it.copy(triggers = list, triggersLoading = false) else it
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(triggersLoading = false, automationsError = triggerErrorText(e, R.string.automations_schedules_load_failed))
+                    it.copy(
+                        triggersLoading = false,
+                        automationsError = triggerErrorText(e, R.string.automations_schedules_load_failed)
+                    )
                 }
             }
         }
@@ -317,8 +327,15 @@ class AgentsViewModel(
     fun closeAutomations() {
         val wasLoaded = _uiState.value.allTriggers != null
         _uiState.update {
-            it.copy(automationsAgentId = null, triggers = emptyList(), triggersLoading = false, triggerBusy = false,
-                automationsNotice = null, automationsError = null, automationsDraft = null)
+            it.copy(
+                automationsAgentId = null,
+                triggers = emptyList(),
+                triggersLoading = false,
+                triggerBusy = false,
+                automationsNotice = null,
+                automationsError = null,
+                automationsDraft = null
+            )
         }
         // A schedule may have been added, changed or deleted there.
         if (wasLoaded) loadAllTriggers()
@@ -339,7 +356,11 @@ class AgentsViewModel(
      */
     fun openScheduleForChannel(channelId: String, title: String) {
         _uiState.update {
-            it.copy(scheduleAgentId = OFFICIAL_AGENT_ID, scheduleDraft = null, scheduleChannel = ScheduleChannel(channelId, title))
+            it.copy(
+                scheduleAgentId = OFFICIAL_AGENT_ID,
+                scheduleDraft = null,
+                scheduleChannel = ScheduleChannel(channelId, title)
+            )
         }
         ensureSchedulesLoaded()
     }
@@ -376,8 +397,7 @@ class AgentsViewModel(
         loadAllTriggers(scheduleIds())
     }
 
-    private fun scheduleIds(): Set<String> =
-        (_uiState.value.agents.map { it.id } + OFFICIAL_AGENT_ID).toSet()
+    private fun scheduleIds(): Set<String> = (_uiState.value.agents.map { it.id } + OFFICIAL_AGENT_ID).toSet()
 
     private fun loadAllTriggers(ids: Set<String>) {
         val repo = boundAgents ?: return
@@ -387,6 +407,7 @@ class AgentsViewModel(
             it.copy(
                 allTriggersLoading = it.allTriggers == null,
                 allTriggersError = null,
+                allTriggersRetryable = true
             )
         }
         triggersJob = viewModelScope.launch {
@@ -409,7 +430,11 @@ class AgentsViewModel(
             } catch (e: Exception) {
                 schedulePendingIds = null
                 _uiState.update {
-                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, R.string.automations_schedules_load_failed))
+                    it.copy(
+                        allTriggersLoading = false,
+                        allTriggersError = triggerErrorText(e, R.string.automations_schedules_load_failed),
+                        allTriggersRetryable = (e as? ApiError)?.retryable ?: true
+                    )
                 }
             }
         }
@@ -418,10 +443,17 @@ class AgentsViewModel(
     /** Loads workflow execution history (`GET /api/workflow-executions`). */
     fun loadWorkflowRuns() {
         if (ai.duagenai.design.core.auth.TokenStore.token == null) {
-            _uiState.update { it.copy(workflowRuns = emptyList(), workflowRunsLoading = false, workflowRunsError = null) }
+            _uiState.update {
+                it.copy(
+                    workflowRuns = null,
+                    workflowRunsLoading = false,
+                    workflowRunsError = UiText.StringResource(R.string.automations_runs_sign_in_required),
+                    workflowRunsRetryable = false
+                )
+            }
             return
         }
-        _uiState.update { it.copy(workflowRunsLoading = true, workflowRunsError = null) }
+        _uiState.update { it.copy(workflowRunsLoading = true, workflowRunsError = null, workflowRunsRetryable = true) }
         viewModelScope.launch {
             try {
                 val runs = workflowsSource.fetchExecutions()
@@ -430,7 +462,11 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_runs_load_failed))
+                    it.copy(
+                        workflowRunsLoading = false,
+                        workflowRunsError = triggerErrorText(e, R.string.automations_workflow_runs_load_failed),
+                        workflowRunsRetryable = (e as? ApiError)?.retryable ?: true
+                    )
                 }
             }
         }
@@ -444,9 +480,7 @@ class AgentsViewModel(
         workflowsSource.retry(run.id, run.attempt)
     }
 
-    private fun workflowRunAction(
-        op: suspend () -> WorkflowExecutionItem,
-    ) {
+    private fun workflowRunAction(op: suspend () -> WorkflowExecutionItem) {
         if (_uiState.value.workflowRunBusy) return
         _uiState.update { it.copy(workflowRunBusy = true, workflowRunsError = null) }
         viewModelScope.launch {
@@ -455,14 +489,18 @@ class AgentsViewModel(
                 _uiState.update { state ->
                     state.copy(
                         workflowRunBusy = false,
-                        workflowRuns = state.workflowRuns?.map { if (it.id == updated.id) updated else it },
+                        workflowRuns = state.workflowRuns?.map { if (it.id == updated.id) updated else it }
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_run_update_failed))
+                    it.copy(
+                        workflowRunBusy = false,
+                        workflowRunsError = triggerErrorText(e, R.string.automations_workflow_run_update_failed),
+                        workflowRunsRetryable = (e as? ApiError)?.retryable ?: true
+                    )
                 }
             }
         }
@@ -476,19 +514,30 @@ class AgentsViewModel(
         viewModelScope.launch {
             try {
                 val saved = repo.updateTrigger(
-                    trigger.agentId, trigger.id, trigger.triggerType, trigger.cronExpr,
-                    trigger.prompt, trigger.conversationId, !trigger.enabled,
+                    trigger.agentId,
+                    trigger.id,
+                    trigger.triggerType,
+                    trigger.cronExpr,
+                    trigger.prompt,
+                    trigger.conversationId,
+                    !trigger.enabled
                 )
                 _uiState.update { state ->
                     state.copy(
                         triggerBusy = false,
-                        allTriggers = state.allTriggers?.map { if (it.id == trigger.id) saved else it },
+                        allTriggers = state.allTriggers?.map { if (it.id == trigger.id) saved else it }
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed)) }
+                _uiState.update {
+                    it.copy(
+                        triggerBusy = false,
+                        allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed),
+                        allTriggersRetryable = (e as? ApiError)?.retryable ?: true
+                    )
+                }
             }
         }
     }
@@ -508,8 +557,18 @@ class AgentsViewModel(
             } else {
                 list.map {
                     if (it.id == existing.id) {
-                        repo.updateTrigger(id, existing.id, existing.triggerType, cron, prompt, existing.conversationId, enabled)
-                    } else it
+                        repo.updateTrigger(
+                            id,
+                            existing.id,
+                            existing.triggerType,
+                            cron,
+                            prompt,
+                            existing.conversationId,
+                            enabled
+                        )
+                    } else {
+                        it
+                    }
                 }
             }
         }
@@ -517,33 +576,69 @@ class AgentsViewModel(
 
     /** Turns [trigger] on or off. */
     fun toggleTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) {
+                repo,
+                agentId,
+                list
+            ->
             list.map {
                 if (it.id == trigger.id) {
-                    repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, !trigger.enabled)
-                } else it
+                    repo.updateTrigger(
+                        agentId,
+                        trigger.id,
+                        trigger.triggerType,
+                        trigger.cronExpr,
+                        trigger.prompt,
+                        trigger.conversationId,
+                        !trigger.enabled
+                    )
+                } else {
+                    it
+                }
             }
         }
 
     /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
     fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) {
+                repo,
+                agentId,
+                list
+            ->
             list.map {
                 if (it.id == trigger.id) {
-                    repo.updateTrigger(agentId, trigger.id, trigger.triggerType, trigger.cronExpr, trigger.prompt, trigger.conversationId, enabled)
-                } else it
+                    repo.updateTrigger(
+                        agentId,
+                        trigger.id,
+                        trigger.triggerType,
+                        trigger.cronExpr,
+                        trigger.prompt,
+                        trigger.conversationId,
+                        enabled
+                    )
+                } else {
+                    it
+                }
             }
         }
 
     /** Runs [trigger] now and shows its new last-run time. */
     fun runTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Ran, R.string.automations_schedule_run_failed) { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Ran, R.string.automations_schedule_run_failed) {
+                repo,
+                agentId,
+                list
+            ->
             val ran = repo.runTrigger(agentId, trigger.id)
             list.map { if (it.id == trigger.id) ran else it }
         }
 
     fun deleteTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Deleted, R.string.automations_schedule_delete_failed) { repo, agentId, list ->
+        triggerOp(trigger.agentId, AutomationsNotice.Deleted, R.string.automations_schedule_delete_failed) {
+                repo,
+                agentId,
+                list
+            ->
             repo.deleteTrigger(agentId, trigger.id)
             list.filter { it.id != trigger.id }
         }
@@ -561,7 +656,7 @@ class AgentsViewModel(
         agentId: String,
         notice: AutomationsNotice,
         @StringRes fallbackRes: Int,
-        op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>,
+        op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>
     ) {
         val repo = boundAgents ?: return
         if (_uiState.value.triggerBusy) return
@@ -585,7 +680,7 @@ class AgentsViewModel(
                             state.allTriggers
                         },
                         triggerBusy = false,
-                        automationsNotice = notice,
+                        automationsNotice = notice
                     )
                 }
             } catch (e: CancellationException) {
@@ -627,7 +722,7 @@ class AgentsViewModel(
         fun create(extras: CreationExtras): AgentsViewModel = AgentsViewModel(
             initialAgents = extras[AGENTS_REPOSITORY_KEY],
             initialSkills = extras[SKILLS_REPOSITORY_KEY],
-            savedState = extras.savedStateOrNull(),
+            savedState = extras.savedStateOrNull()
         )
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {

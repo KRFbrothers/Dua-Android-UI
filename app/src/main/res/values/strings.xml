@@ -192,15 +192,18 @@
     <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_video_label">Video</string>
-    <string name="voice_live_add_label">Add</string>
     <string name="voice_live_mute_label">Mute</string>
     <string name="voice_live_unmute_label">Unmute</string>
     <string name="voice_live_end_label">End</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
-    <string name="voice_live_add_cd">Add context</string>
     <string name="voice_live_mic_cd">Microphone toggle</string>
     <string name="voice_live_end_cd">End voice session</string>
-    <string name="voice_live_captions_cd">Captions toggle</string>
+    <string name="voice_live_captions_on_cd">Hide live captions</string>
+    <string name="voice_live_captions_off_cd">Show live captions</string>
+    <string name="voice_live_captions_title">Live captions</string>
+    <string name="voice_live_captions_empty">Live captions will appear here as you speak.</string>
+    <string name="voice_live_caption_speaker_you">You</string>
+    <string name="voice_live_caption_speaker_dua">Dua Gen AI</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
     <string name="voice_live_mic_permission_needed">Microphone access needed</string>
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
@@ -327,8 +330,8 @@
     <string name="automation_empty">No schedules yet. Tap Add schedule and the agent will work on its own at the set time.</string>
     <string name="automation_prompt_label">What should the agent do?</string>
     <string name="automation_schedule_label">When (IST)</string>
-    <string name="automation_cron_label">Cron (5 fields)</string>
-    <string name="automation_cron_hint">Minute, hour, day, month, weekday, for example 0 8 * * *</string>
+    <string name="automation_cron_label">Custom schedule</string>
+    <string name="automation_cron_hint">Minute, hour, day, month, weekday — for example 0 8 * * * for 8:00 AM daily</string>
     <string name="automation_sched_daily_8">Daily at 8 AM</string>
     <string name="automation_sched_daily_18">Daily at 6 PM</string>
     <string name="automation_sched_hourly">Every hour</string>
@@ -476,18 +479,18 @@
     <string name="runtimes_unreachable">Unreachable</string>
     <string name="runtimes_not_reported">Status not reported</string>
     <string name="runtimes_recheck">Check again</string>
-    <string name="runtimes_api_title">Node API</string>
+    <string name="runtimes_api_title">Dua service</string>
     <string name="runtimes_api_subtitle">Chats, agents, canvases, memory</string>
-    <string name="runtimes_engine_title">Python engine</string>
+    <string name="runtimes_engine_title">AI chat service</string>
     <string name="runtimes_engine_subtitle">Dua Gen AI agent chat</string>
-    <!-- Token Login & EncryptedSharedPreferences UI -->
+    <!-- Token Login & Encrypted Storage UI -->
     <string name="login_screen_title">Sign in</string>
     <string name="login_screen_heading">Sign in to Dua</string>
     <string name="login_screen_subtitle">Pick how you want to sign in. You can change it later in Settings.</string>
-    <string name="login_section_token">API BEARER TOKEN</string>
+    <string name="login_section_token">API ACCESS TOKEN</string>
     <string name="login_token_label">User Token</string>
-    <string name="login_token_placeholder">Paste bearer token (e.g. eyJhbGci…)</string>
-    <string name="login_token_helper">A leading Bearer prefix is stripped automatically so headers are never duplicated.</string>
+    <string name="login_token_placeholder">Paste your access token</string>
+    <string name="login_token_helper">Extra prefixes are cleaned up automatically before signing in.</string>
     <string name="login_token_show_cd">Show token</string>
     <string name="login_token_hide_cd">Hide token</string>
     <string name="login_token_paste">Paste</string>
@@ -499,14 +502,13 @@
     <string name="login_status_section">ENCRYPTED STORAGE STATUS</string>
     <string name="login_status_active">Encrypted token active</string>
     <string name="login_status_inactive">No token stored (anonymous mode)</string>
-    <string name="login_status_scheme">EncryptedSharedPreferences · AES-256-GCM</string>
+    <string name="login_status_scheme">Encrypted device storage</string>
     <string name="login_status_header_preview">Authorization: Bearer %1$s</string>
     <string name="login_clear_stored_token">Clear Stored Token</string>
     <string name="login_email_action">Continue with Email</string>
     <string name="login_advanced">Advanced: sign in with an API token</string>
     <string name="settings_token_login_title">Token Login</string>
-    <string name="settings_token_login_subtitle">Store a user bearer token in EncryptedSharedPreferences.</string>
-    <string name="settings_token_manage_subtitle">Update or clear the encrypted API bearer token.</string>
+    <string name="settings_token_manage_subtitle">Update or clear your saved access token.</string>
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
     <string name="sign_in_email_label">Email</string>
@@ -566,19 +568,19 @@
     <string name="agent_instructions_load_failed">Instructions could not load.</string>
     <string name="agent_instructions_empty">No instructions yet.</string>
     <string name="agent_instruction_inactive">Paused</string>
-    <string name="agent_triggers_title">Triggers</string>
+    <string name="agent_triggers_title">Schedules</string>
     <plurals name="agent_triggers_count">
-        <item quantity="one">%1$d trigger</item>
-        <item quantity="other">%1$d triggers</item>
+        <item quantity="one">%1$d schedule</item>
+        <item quantity="other">%1$d schedules</item>
     </plurals>
-    <string name="agent_triggers_loading_cd">Loading triggers</string>
-    <string name="agent_triggers_load_failed">Triggers could not load.</string>
-    <string name="agent_triggers_empty">No triggers yet.</string>
+    <string name="agent_triggers_loading_cd">Loading schedules</string>
+    <string name="agent_triggers_load_failed">Schedules could not load.</string>
+    <string name="agent_triggers_empty">No schedules yet.</string>
     <string name="agent_trigger_paused">Paused</string>
     <string name="agent_trigger_run">Run</string>
     <string name="agent_trigger_run_cd">Run %1$s</string>
-    <string name="agent_trigger_run_success">Trigger started.</string>
-    <string name="agent_trigger_run_failed">Could not run trigger. Try again.</string>
+    <string name="agent_trigger_run_success">Schedule started.</string>
+    <string name="agent_trigger_run_failed">Could not run schedule. Try again.</string>
     <string name="agent_workspace_title">Agent workspace</string>
     <string name="agent_workspace_home_link">Agent home</string>
     <string name="agent_workspace_manage">MANAGE</string>
@@ -1491,9 +1493,10 @@
     <string name="adk_tool_search_documents_desc">Search workspace reference documents and manuals</string>
     <!-- Composer sheets (ComposerSheets) -->
     <string name="composer_skills_sheet_title">Skills</string>
-    <string name="mcp_tools_title">MCP Tools</string>
-    <string name="mcp_capabilities_section">Server &amp; MCP Capabilities</string>
+    <string name="mcp_tools_title">Connected Tools</string>
+    <string name="mcp_capabilities_section">Connected &amp; Built-in Tools</string>
     <!-- Settings labels and summaries (SettingsScreen) -->
+    <string name="settings_save_failed">Could not save setting. Try again.</string>
     <string name="settings_edit_profile_label">Edit profile</string>
     <string name="settings_sign_in_label">Sign in</string>
     <string name="settings_sign_out_label">Sign out</string>
@@ -1551,4 +1554,13 @@
     <string name="plan_card_planning_cd">Planning steps</string>
     <string name="notifications_loading_cd">Loading notifications</string>
     <string name="schedule_loading_cd">Loading schedules</string>
+    <!-- Offline connectivity banner -->
+    <string name="offline_banner_message">You\'re offline</string>
+    <string name="offline_banner_state">Network requests will retry automatically when you reconnect</string>
+    <!-- Signed-out inline prompts -->
+    <string name="everything_hub_signed_out_title">Sign in to see your tasks and canvases</string>
+    <string name="everything_hub_signed_out_body">Your pending tasks, recent canvases, and workspace activity appear here once you sign in.</string>
+    <string name="tasks_signed_out_title">Sign in to see your tasks</string>
+    <string name="tasks_signed_out_body">Sign in to load your saved tasks and keep them synced across sessions.</string>
+    <string name="automations_runs_sign_in_required">Sign in to view your workflow run history.</string>
 </resources>

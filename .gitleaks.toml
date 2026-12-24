@@ -1,0 +1,24 @@
+title = "Dua-Android-UI Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Verified synthetic invite code test fixture in FriendInvitesTest.kt"
+condition = "AND"
+paths = [
+  '''^app/src/test/java/ai/duagenai/design/data/FriendInvitesTest\.kt$''',
+]
+regexes = [
+  '''DUA-7K3P-QX9M''',
+]
+
+[[allowlists]]
+description = "Verified localStorage key name in archived prototype HTML"
+condition = "AND"
+paths = [
+  '''^webpages/m3-prototype_v26/index\.html$''',
+]
+regexes = [
+  '''m3-signed-out''',
+]

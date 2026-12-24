@@ -2,6 +2,7 @@ package ai.duagenai.design.core.di
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.ApiConfig
@@ -113,6 +114,13 @@ class AppContainerTest {
     }
 
     @Test
+    fun `view model factory creates the create studio view model`() {
+        val container = DefaultAppContainer(context)
+        val vm: ViewModel = container.viewModelFactory.create(CreateStudioViewModel::class.java, CreationExtras.Empty)
+        assertTrue(vm is CreateStudioViewModel)
+    }
+
+    @Test
     fun `all 6 repositories survive refreshSession and rebuild on sign-out and account switch`() = runBlocking {
         ApiConfig.overrideBaseUrl = "https://api.example"
         val container = DefaultAppContainer(context)
@@ -170,12 +178,13 @@ class AppContainerTest {
     }
 
     @Test
-    fun `syncRealtimeConnection pushes rotated token in place without re-fetching session or reconnecting`() = runBlocking {
-        ApiConfig.overrideBaseUrl = "https://api.example"
-        var sessionFetches = 0
-        val accountTransport = HttpTransport { _, url, _, _ ->
-            if (url.endsWith("/api/account/session")) sessionFetches++
-            """
+    fun `syncRealtimeConnection pushes rotated token in place without re-fetching session or reconnecting`() =
+        runBlocking {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            var sessionFetches = 0
+            val accountTransport = HttpTransport { _, url, _, _ ->
+                if (url.endsWith("/api/account/session")) sessionFetches++
+                """
             {
               "configured": true,
               "aiAccess": true,
@@ -187,73 +196,75 @@ class AppContainerTest {
                 "tables": ["dua_messages"]
               }
             }
-            """.trimIndent()
-        }
-        val accountDataSource = RemoteAccountDataSource(
-            JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider),
-        )
-        val sentFrames = mutableListOf<String>()
-        var socketCount = 0
-        val listeners = mutableListOf<LiveSocketListener>()
-        val socketFactory = LiveSocketFactory { _, listener ->
-            socketCount++
-            listeners += listener
-            object : LiveSocket {
+                """.trimIndent()
+            }
+            val accountDataSource = RemoteAccountDataSource(
+                JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider)
+            )
+            val sentFrames = mutableListOf<String>()
+            var socketCount = 0
+            val listeners = mutableListOf<LiveSocketListener>()
+            val socketFactory = LiveSocketFactory { _, listener ->
+                socketCount++
+                listeners += listener
+                object : LiveSocket {
+                    override fun send(text: String): Boolean {
+                        sentFrames += text
+                        return true
+                    }
+
+                    override fun close(code: Int) {}
+                }
+            }
+            val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
+            val container = DefaultAppContainer(
+                context = context,
+                accountDataSourceOverride = accountDataSource,
+                realtimeClientOverride = realtimeClient
+            )
+
+            val jwtA1 = fakeJwt(sub = "user-a", jti = "1")
+            val jwtA2 = fakeJwt(sub = "user-a", jti = "2")
+            TokenStore.token = jwtA1
+            TokenStore.rememberRefreshToken("refresh-1")
+
+            container.syncRealtimeConnection(jwtA1)
+            assertEquals(1, sessionFetches)
+            assertEquals(1, socketCount)
+            val fakeSock = object : LiveSocket {
                 override fun send(text: String): Boolean {
                     sentFrames += text
                     return true
                 }
+
                 override fun close(code: Int) {}
             }
-        }
-        val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
-        val container = DefaultAppContainer(
-            context = context,
-            accountDataSourceOverride = accountDataSource,
-            realtimeClientOverride = realtimeClient,
-        )
+            listeners[0].onOpen(fakeSock)
+            assertEquals(1, sentFrames.size)
 
-        val jwtA1 = fakeJwt(sub = "user-a", jti = "1")
-        val jwtA2 = fakeJwt(sub = "user-a", jti = "2")
-        TokenStore.token = jwtA1
-        TokenStore.rememberRefreshToken("refresh-1")
-
-        container.syncRealtimeConnection(jwtA1)
-        assertEquals(1, sessionFetches)
-        assertEquals(1, socketCount)
-        val fakeSock = object : LiveSocket {
-            override fun send(text: String): Boolean {
-                sentFrames += text
-                return true
+            // Rotate token via refreshSession and sync Realtime again.
+            val refreshTransport = HttpTransport { _, _, _, _ ->
+                """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-2"}}"""
             }
-            override fun close(code: Int) {}
+            assertEquals(jwtA2, TokenStore.refreshSession(jwtA1, refreshTransport))
+            container.syncRealtimeConnection(jwtA2)
+
+            assertEquals(1, sessionFetches)
+            assertEquals(1, socketCount)
+            assertEquals(2, sentFrames.size)
+            val updateJson = JSONObject(sentFrames[1])
+            assertEquals("realtime:public", updateJson.getString("topic"))
+            assertEquals("access_token", updateJson.getString("event"))
+            assertEquals(jwtA2, updateJson.getJSONObject("payload").getString("access_token"))
+
+            container.syncRealtimeConnection(null)
         }
-        listeners[0].onOpen(fakeSock)
-        assertEquals(1, sentFrames.size)
-
-        // Rotate token via refreshSession and sync Realtime again.
-        val refreshTransport = HttpTransport { _, _, _, _ ->
-            """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-2"}}"""
-        }
-        assertEquals(jwtA2, TokenStore.refreshSession(jwtA1, refreshTransport))
-        container.syncRealtimeConnection(jwtA2)
-
-        assertEquals(1, sessionFetches)
-        assertEquals(1, socketCount)
-        assertEquals(2, sentFrames.size)
-        val updateJson = JSONObject(sentFrames[1])
-        assertEquals("realtime:public", updateJson.getString("topic"))
-        assertEquals("access_token", updateJson.getString("event"))
-        assertEquals(jwtA2, updateJson.getJSONObject("payload").getString("access_token"))
-
-        container.syncRealtimeConnection(null)
-    }
 
     private fun fakeJwt(sub: String, jti: String): String {
         val enc = { s: String ->
             Base64.encodeToString(
                 s.toByteArray(Charsets.UTF_8),
-                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
             )
         }
         return "${enc("""{"alg":"HS256","typ":"JWT"}""")}.${enc("""{"sub":"$sub","jti":"$jti"}""")}.sig"

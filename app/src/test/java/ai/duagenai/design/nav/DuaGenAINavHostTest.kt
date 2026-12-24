@@ -303,7 +303,7 @@ private const val APP_NAME_TEXT = "Dua Gen AI"
 /* The composer's controls, by their TalkBack descriptions. */
 private const val ATTACH_LABEL = "Attach"
 private const val SKILLS_LABEL = "Skills"
-private const val MCP_LABEL = "MCP Tools"
+private const val MCP_LABEL = "Connected Tools"
 private const val SEND_LABEL = "Send message"
 private const val STOP_LABEL = "Stop"
 private const val VOICE_LABEL = "Voice input"
@@ -4350,8 +4350,8 @@ class DuaGenAINavHostTest {
 
         assertTrue("a non-2xx must throw", error is IllegalStateException)
         assertEquals(
-            "the failure must carry the feature label",
-            "Memory request failed: HTTP 500",
+            "the failure must carry the feature label without raw HTTP status",
+            "Memory request could not be completed. Try again.",
             error?.message,
         )
     }
@@ -6145,7 +6145,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("Retry")
         clickVisibleText("Sign in")
         compose.waitForIdle()
-        assertEquals(DuaNavKey.Settings, currentKey())
+        assertEquals(DuaNavKey.Login, currentKey())
     }
 
     @Test
