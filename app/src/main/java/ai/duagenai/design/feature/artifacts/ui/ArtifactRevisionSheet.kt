@@ -9,11 +9,18 @@ import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import android.webkit.WebView
 import androidx.compose.ui.viewinterop.AndroidView
+import ai.duagenai.design.feature.chat.ui.ChatMarkdown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -73,7 +80,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.rememberUrlOpener
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ArtifactRevisionSheet(
     artifact: ArtifactItem,
@@ -88,6 +95,8 @@ internal fun ArtifactRevisionSheet(
     onOpenFile: (suspend () -> Boolean)? = null,
     /** Downloads the artifact file when available. */
     onDownload: (() -> Unit)? = null,
+    /** Shares the artifact, receiving the active version's content when loaded and non-blank. */
+    onShare: ((String?) -> Unit)? = null,
     /** Opens the chat the artifact came from; null when it has none. */
     onOpenSourceChat: (() -> Unit)? = null,
     /** Asks for the delete confirmation; null hides Delete. */
@@ -97,6 +106,7 @@ internal fun ArtifactRevisionSheet(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     val currentUrlOpener by rememberUpdatedState(urlOpener)
     var versions by remember { mutableStateOf<List<ArtifactVersionItem>>(emptyList()) }
     // Which version's content the viewer shows; null shows the newest.
@@ -106,11 +116,19 @@ internal fun ArtifactRevisionSheet(
     var isSubmitting by remember { mutableStateOf(false) }
     var isEditing by remember { mutableStateOf(false) }
     var draftContent by remember { mutableStateOf("") }
+    var copied by remember(artifact.id) { mutableStateOf(false) }
+    var isExpanded by remember(artifact.id) { mutableStateOf(false) }
     // 0 = Code, 1 = Mobile preview, 2 = Desktop preview
     var previewMode by remember { mutableStateOf(0) }
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }
+    val shown = versions.firstOrNull { it.id == shownVersionId } ?: versions.firstOrNull()
+    val activeContent = shown?.content?.takeIf { it.isNotBlank() }
+
+    LaunchedEffect(shown?.id) {
+        copied = false
+    }
     // Hoisted: `stringResource` is @Composable, but the LaunchedEffect body and
     // the revise coroutine are not. Reading the two failure strings here keeps
     // them out of those scopes.
@@ -136,11 +154,13 @@ internal fun ArtifactRevisionSheet(
 
     DuaSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = spacing.gutter)
@@ -163,29 +183,61 @@ internal fun ArtifactRevisionSheet(
             )
             Spacer(modifier = Modifier.height(spacing.lg))
 
-            if (onOpenSourceChat != null || onDelete != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                    onOpenSourceChat?.let { openChat ->
-                        DuaButton(
-                            variant = DuaButtonVariant.Outline,
-                            onClick = openChat,
-                            modifier = Modifier.minTouchTarget().testTag("artifact_open_source_chat"),
-                        ) {
-                            Text(text = stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
-                        }
-                    }
-                    onDelete?.let { delete ->
-                        DuaButton(
-                            variant = DuaButtonVariant.Destructive,
-                            onClick = delete,
-                            modifier = Modifier.minTouchTarget().testTag("artifact_sheet_delete"),
-                        ) {
-                            Text(text = stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
-                        }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = {
+                        val contentToCopy = activeContent ?: return@DuaButton
+                        clipboard.setText(AnnotatedString(contentToCopy))
+                        copied = true
+                    },
+                    enabled = !isLoading && activeContent != null,
+                    modifier = Modifier.minTouchTarget().testTag("artifact_copy"),
+                ) {
+                    Text(text = stringResource(R.string.artifacts_copy_action), style = DuaGenAITextStyles.button)
+                }
+                onShare?.let { share ->
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = { share(activeContent) },
+                        modifier = Modifier.minTouchTarget().testTag("artifact_share"),
+                    ) {
+                        Text(text = stringResource(R.string.artifacts_action_share), style = DuaGenAITextStyles.button)
                     }
                 }
-                Spacer(modifier = Modifier.height(spacing.smd))
+                onOpenSourceChat?.let { openChat ->
+                    DuaButton(
+                        variant = DuaButtonVariant.Outline,
+                        onClick = openChat,
+                        modifier = Modifier.minTouchTarget().testTag("artifact_open_source_chat"),
+                    ) {
+                        Text(text = stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
+                    }
+                }
+                onDelete?.let { delete ->
+                    DuaButton(
+                        variant = DuaButtonVariant.Destructive,
+                        onClick = delete,
+                        modifier = Modifier.minTouchTarget().testTag("artifact_sheet_delete"),
+                    ) {
+                        Text(text = stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
+                    }
+                }
             }
+            if (copied) {
+                Spacer(modifier = Modifier.height(spacing.xs))
+                DuaStatusMessage(
+                    text = stringResource(R.string.artifacts_copied),
+                    style = DuaGenAITextStyles.meta,
+                    color = teamilyPalette().accentText,
+                    liveRegionMode = LiveRegionMode.Polite,
+                    modifier = Modifier.testTag("artifact_copied"),
+                )
+            }
+            Spacer(modifier = Modifier.height(spacing.smd))
 
             onOpenFile?.let { open ->
                 val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
@@ -261,11 +313,11 @@ internal fun ArtifactRevisionSheet(
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                } else {
+                } else if (shown != null) {
                     // The viewer: the chosen version's content (newest by default),
-                    // selectable so it can be copied, with manual Edit and Website WebView preview.
-                    val shown = versions.firstOrNull { it.id == shownVersionId } ?: versions.first()
+                    // selectable so it can be copied, with manual Edit, Expand, and Website WebView preview.
                     val isHtmlContent = isHtmlArtifact(artifact.kind, artifact.type, shown.content)
+                    val isCodeContent = isCodeArtifact(artifact.kind, artifact.type)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -276,21 +328,39 @@ internal fun ArtifactRevisionSheet(
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        DuaTextButton(
-                            onClick = {
-                                if (!isEditing) {
-                                    draftContent = shown.content
-                                    isEditing = true
-                                } else {
-                                    isEditing = false
-                                }
-                            },
-                            modifier = Modifier.minTouchTarget().testTag("artifact_edit_toggle"),
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = stringResource(if (isEditing) R.string.action_cancel else R.string.artifacts_edit_action),
-                                style = DuaGenAITextStyles.button,
-                            )
+                            if (!isEditing && !(isHtmlContent && previewMode != 0)) {
+                                DuaTextButton(
+                                    onClick = { isExpanded = !isExpanded },
+                                    modifier = Modifier.minTouchTarget().testTag("artifact_expand_toggle"),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (isExpanded) R.string.artifacts_collapse_action else R.string.artifacts_expand_action,
+                                        ),
+                                        style = DuaGenAITextStyles.button,
+                                    )
+                                }
+                            }
+                            DuaTextButton(
+                                onClick = {
+                                    if (!isEditing) {
+                                        draftContent = shown.content
+                                        isEditing = true
+                                    } else {
+                                        isEditing = false
+                                    }
+                                },
+                                modifier = Modifier.minTouchTarget().testTag("artifact_edit_toggle"),
+                            ) {
+                                Text(
+                                    text = stringResource(if (isEditing) R.string.action_cancel else R.string.artifacts_edit_action),
+                                    style = DuaGenAITextStyles.button,
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(spacing.xs))
@@ -398,7 +468,7 @@ internal fun ArtifactRevisionSheet(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 240.dp)
+                                    .heightIn(max = if (isExpanded) 520.dp else 240.dp)
                                     .clip(DuaGenAITheme.shapes.card)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .verticalScroll(rememberScrollState())
@@ -406,15 +476,26 @@ internal fun ArtifactRevisionSheet(
                                     .testTag("artifact_content"),
                             ) {
                                 SelectionContainer {
-                                    Text(
-                                        text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
-                                        style = if (isHtmlContent) {
-                                            DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle)
-                                        } else {
-                                            DuaGenAITextStyles.snippet
-                                        },
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
+                                    if (shown.content.isBlank()) {
+                                        Text(
+                                            text = stringResource(R.string.artifacts_content_empty),
+                                            style = DuaGenAITextStyles.snippet,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    } else if (isHtmlContent || isCodeContent) {
+                                        Text(
+                                            text = shown.content,
+                                            style = DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            softWrap = false,
+                                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        )
+                                    } else {
+                                        ChatMarkdown(
+                                            raw = shown.content,
+                                            urlOpener = currentUrlOpener,
+                                        )
+                                    }
                                 }
                             }
                         }

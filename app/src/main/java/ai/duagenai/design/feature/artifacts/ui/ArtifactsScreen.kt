@@ -182,6 +182,32 @@ internal fun isHtmlArtifact(kind: String, type: String, content: String): Boolea
         content.trimStart().startsWith("<")
 
 /**
+ * True when the viewer should render this artifact's content in monospace code style.
+ */
+internal fun isCodeArtifact(kind: String, type: String): Boolean =
+    kind == "code" || type.equals("Code", ignoreCase = true)
+
+/**
+ * Formats the plain-text share body for an artifact. Prefers [contentOverride]
+ * when non-blank (for example, the full loaded version in [ArtifactRevisionSheet]),
+ * otherwise falls back to [resolvedUrl] or [ArtifactItem.preview].
+ */
+internal fun formatArtifactShareBody(
+    item: ArtifactItem,
+    resolvedUrl: String? = null,
+    contentOverride: String? = null,
+): String = buildString {
+    append(item.title)
+    val body = contentOverride?.takeIf { it.isNotBlank() }
+        ?: resolvedUrl?.takeIf { it.isNotBlank() }
+        ?: item.preview.takeIf { it.isNotBlank() }
+    if (body != null) {
+        append("\n")
+        append(body)
+    }
+}
+
+/**
  * The one WebView lock-down for HTML artifacts: JavaScript, file/content access,
  * outbound network loads, storage, cache, and multiple windows are all OFF.
  */
@@ -426,19 +452,18 @@ fun ArtifactsScreen(
             uploadSuccessText,
         )
     }
-    val shareArtifact: (ArtifactItem) -> Unit = { item ->
+    fun shareArtifact(item: ArtifactItem, contentOverride: String? = null) {
         scope.launch {
-            val resolvedUrl = item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
-            val shareBody = buildString {
-                append(item.title)
-                if (!resolvedUrl.isNullOrBlank()) {
-                    append("\n")
-                    append(resolvedUrl)
-                } else if (item.preview.isNotBlank()) {
-                    append("\n")
-                    append(item.preview)
-                }
+            val resolvedUrl = if (contentOverride.isNullOrBlank()) {
+                item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
+            } else {
+                null
             }
+            val shareBody = formatArtifactShareBody(
+                item = item,
+                resolvedUrl = resolvedUrl,
+                contentOverride = contentOverride,
+            )
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_SUBJECT, item.title)
@@ -854,6 +879,7 @@ fun ArtifactsScreen(
             onDownload = if (!artifact.filePath.isNullOrBlank() || !artifact.url.isNullOrBlank()) {
                 { downloadArtifact(artifact) }
             } else null,
+            onShare = { content -> shareArtifact(artifact, content) },
             onOpenSourceChat = if (onOpenSourceChat != null && !artifact.conversationId.isNullOrBlank()) {
                 {
                     revisionSubject = null
