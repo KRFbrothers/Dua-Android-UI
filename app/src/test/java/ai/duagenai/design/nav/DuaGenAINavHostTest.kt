@@ -3555,9 +3555,12 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Hub, currentKey())
         compose.onNodeWithTag("chat_name_pill").assertDoesNotExist()
 
+        // Through Agents chats, which shares the Home entry: the dock must mark Chats again.
+        switchTo(HomeMode.Agent)
         switchTo(HomeMode.Dua)
         assertEquals(DuaNavKey.Home, currentKey())
         compose.onNodeWithTag("chat_name_pill").assertExists()
+        assertTabSelected(HomeTab.Dua.label)
     }
 
     /** A channel in the Sidebar opens its Dua AI conversation (`dua-<uuid>`) with the channel's title. */
