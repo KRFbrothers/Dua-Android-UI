@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,18 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.rememberUrlOpener
+
+/**
+ * Maximum character length persisted in [rememberSaveable] for sheet text fields
+ * (~128 KB in UTF-16) so large HTML/document artifacts never trigger Android's
+ * Binder TransactionTooLargeException on configuration change.
+ */
+internal const val MAX_SAVEABLE_TEXT_CHARS = 64 * 1024
+
+internal val BoundedStringSaver: Saver<String, String> = Saver(
+    save = { value -> value.takeIf { it.length <= MAX_SAVEABLE_TEXT_CHARS } },
+    restore = { it },
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,14 +113,14 @@ internal fun ArtifactRevisionSheet(
     val currentUrlOpener by rememberUpdatedState(urlOpener)
     var versions by remember { mutableStateOf<List<ArtifactVersionItem>>(emptyList()) }
     // Which version's content the viewer shows; null shows the newest.
-    var shownVersionId by remember { mutableStateOf<String?>(null) }
+    var shownVersionId by rememberSaveable(artifact.id) { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
-    var instructionText by remember { mutableStateOf("") }
+    var instructionText by rememberSaveable(artifact.id, stateSaver = BoundedStringSaver) { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
-    var isEditing by remember { mutableStateOf(false) }
-    var draftContent by remember { mutableStateOf("") }
+    var isEditing by rememberSaveable(artifact.id) { mutableStateOf(false) }
+    var draftContent by rememberSaveable(artifact.id, stateSaver = BoundedStringSaver) { mutableStateOf("") }
     // 0 = Code, 1 = Mobile preview, 2 = Desktop preview
-    var previewMode by remember { mutableStateOf(0) }
+    var previewMode by rememberSaveable(artifact.id) { mutableStateOf(0) }
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }

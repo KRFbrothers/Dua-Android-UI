@@ -40,6 +40,7 @@ import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -275,6 +276,7 @@ class DefaultAppContainer internal constructor(
             initializer { ArtifactsViewModel.create(this) }
             initializer { SettingsViewModel.create(this) }
             initializer { ComputersViewModel.create(this) }
+            initializer { CreateStudioViewModel.create(this) }
         }
     }
 }

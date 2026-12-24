@@ -496,11 +496,12 @@ fun ArtifactsScreen(
     // Local UI state: the menu is a transient surface, not something a
     // rotation should resurrect.
     var menuFor by remember { mutableStateOf<ArtifactItem?>(null) }
-    var revisionSubject by remember { mutableStateOf<ArtifactItem?>(null) }
+    // The artifact whose revision sheet is open, by id (looked up from the list).
+    var revisionSubjectId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(openArtifactId, all) {
         val id = openArtifactId ?: return@LaunchedEffect
         val item = all.firstOrNull { it.id == id } ?: return@LaunchedEffect
-        revisionSubject = item
+        revisionSubjectId = item.id
         onOpenArtifactConsumed(id)
     }
     // The artifact whose rename dialog is open, by id (looked up from the list).
@@ -656,7 +657,7 @@ fun ArtifactsScreen(
                                             onMenuDismiss = { menuFor = null },
                                             onOpen = {
                                                 menuFor = null
-                                                revisionSubject = artifact
+                                                revisionSubjectId = artifact.id
                                             },
                                             onRename = {
                                                 menuFor = null
@@ -671,7 +672,7 @@ fun ArtifactsScreen(
                                             },
                                             onRevise = {
                                                 menuFor = null
-                                                revisionSubject = artifact
+                                                revisionSubjectId = artifact.id
                                             },
                                             onShare = {
                                                 menuFor = null
@@ -718,7 +719,7 @@ fun ArtifactsScreen(
                                             onMenuDismiss = { menuFor = null },
                                             onOpen = {
                                                 menuFor = null
-                                                revisionSubject = artifact
+                                                revisionSubjectId = artifact.id
                                             },
                                             onRename = {
                                                 menuFor = null
@@ -730,7 +731,7 @@ fun ArtifactsScreen(
                                             },
                                             onRevise = {
                                                 menuFor = null
-                                                revisionSubject = artifact
+                                                revisionSubjectId = artifact.id
                                             },
                                             onShare = {
                                                 menuFor = null
@@ -834,10 +835,10 @@ fun ArtifactsScreen(
         )
     }
 
-    revisionSubject?.let { artifact ->
+    all.firstOrNull { it.id == revisionSubjectId }?.let { artifact ->
         ArtifactRevisionSheet(
             artifact = artifact,
-            onDismiss = { revisionSubject = null },
+            onDismiss = { revisionSubjectId = null },
             onFetchVersions = { onFetchVersions(artifact.id) },
             onRevise = { instruction ->
                 onRevise(artifact.id, instruction)
@@ -856,12 +857,12 @@ fun ArtifactsScreen(
             } else null,
             onOpenSourceChat = if (onOpenSourceChat != null && !artifact.conversationId.isNullOrBlank()) {
                 {
-                    revisionSubject = null
+                    revisionSubjectId = null
                     onOpenSourceChat(artifact)
                 }
             } else null,
             onDelete = {
-                revisionSubject = null
+                revisionSubjectId = null
                 pendingDeleteId = artifact.id
             },
             urlOpener = urlOpener,

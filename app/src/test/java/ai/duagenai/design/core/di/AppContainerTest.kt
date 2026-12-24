@@ -2,6 +2,7 @@ package ai.duagenai.design.core.di
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.ApiConfig
@@ -110,6 +111,13 @@ class AppContainerTest {
         val container = DefaultAppContainer(context)
         val vm: ViewModel = container.viewModelFactory.create(ChatTranscriptStore::class.java, CreationExtras.Empty)
         assertTrue(vm is ChatTranscriptStore)
+    }
+
+    @Test
+    fun `view model factory creates the create studio view model`() {
+        val container = DefaultAppContainer(context)
+        val vm: ViewModel = container.viewModelFactory.create(CreateStudioViewModel::class.java, CreationExtras.Empty)
+        assertTrue(vm is CreateStudioViewModel)
     }
 
     @Test
