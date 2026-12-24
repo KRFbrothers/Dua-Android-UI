@@ -25,12 +25,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Release assets are written with the run's own token, so the job needs write
-# access to repository contents. `pull-requests: read` lets the guard below
-# look up which PR (if any) produced the commit.
+# Workflow-level permissions stay read-only. Each job declares only the extra
+# permissions it needs: `test` adds `pull-requests: read` for the merge guard,
+# and `build-and-publish` requests `contents: write` only after `test` passes.
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 
 # One release per push. Do not cancel a run that is already publishing, or a
 # half-created release could be left behind.
@@ -39,10 +38,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-release:
-    name: Build debug APK and publish release
+  test:
+    name: Release guard and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
 
     steps:
       # RELEASE GUARD. Branch protection on `main` already blocks a direct push.
@@ -96,6 +98,53 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      # Runs JVM unit tests in this read-only job as a release gate before
+      # signing keys or write permissions are exposed.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+
+  build-and-publish:
+    name: Build debug and perf APKs and publish release
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # JDK 21 is required/recommended for Gradle 9.9.3 + AGP 9.1.1, while
+      # Kotlin compiler targets Java 17 bytecode (jvmTarget = JVM_17).
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Installs the Android SDK platform-tools and cmdline-tools.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      # Accepts licenses non-interactively and installs SDK Platform 36, the
+      # compileSdk in app/build.gradle.kts, plus build-tools 37.0.0.
+      - name: Accept Android SDK licenses & install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;37.0.0"
+
+      # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # The exec bit on gradlew has been dropped by direct pushes twice
+      # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       # Writes the fixed debug keystore from the secret to a temp file and
       # points app/build.gradle.kts at it (DUA_DEBUG_KEYSTORE_PATH).
       - name: Restore the fixed debug signing key
@@ -111,13 +160,12 @@ jobs:
           printf '%s' "${DEBUG_KEYSTORE_B64}" | base64 -d > "${KEYSTORE}"
           echo "DUA_DEBUG_KEYSTORE_PATH=${KEYSTORE}" >> "${GITHUB_ENV}"
 
-      # Runs JVM unit tests before assembling the debug and perf APKs as a release gate.
       # Same memory settings as pr-checks.yml: one worker and a 2 GB Kotlin
       # daemon. With the defaults (parallel workers, 1 GB Kotlin daemon) the
       # debug and perf compiles ran side by side and failed with "Not enough
       # memory to run compilation" on every merge from PR #306 to #308.
-      - name: Run unit tests and build the debug and perf APKs
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assemblePerf --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+      - name: Build the debug and perf APKs
+        run: ./gradlew :app:assembleDebug :app:assemblePerf --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
       # Fails loudly if the APKs are not where AGP is expected to put them, so a
       # silent build change cannot produce an empty release.
