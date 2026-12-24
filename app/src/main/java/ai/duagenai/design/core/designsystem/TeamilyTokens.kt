@@ -102,8 +102,6 @@ data class TeamilyPalette(
     val chromeActive: Color,
     /** Fill of the selected tab inside the floating dock. */
     val dockActive: Color,
-    /** The selected tab's glyph, on [dockActive]. */
-    val dockActiveInk: Color,
     /** `status-amber`: needs input, due soon, a saved star. */
     val warning: Color,
     val warningSoft: Color,
@@ -198,9 +196,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
     chromeActive = DuagenAIChromeActiveDarkGlass,
-    // The selected tab is a solid ivory pill, like an on tile in a phone's Control Centre.
-    dockActive = DuagenAIActionBlackDark,
-    dockActiveInk = DuagenAIGreenInk,
+    dockActive = DuagenAIDockActiveDark,
     warning = DuagenAIWarningDark,
     warningSoft = DuagenAIWarningDarkSoft,
     violet = DuagenAIVioletDark,
@@ -285,8 +281,7 @@ val TeamilyLightPalette = TeamilyPalette(
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
     chromeActive = DuagenAIChromeActive,
-    dockActive = DuagenAIActionBlack,
-    dockActiveInk = DuagenAIOnActionLight,
+    dockActive = DuagenAIDockActive,
     warning = DuagenAIWarning,
     warningSoft = DuagenAIWarningSoft,
     violet = DuagenAIViolet,

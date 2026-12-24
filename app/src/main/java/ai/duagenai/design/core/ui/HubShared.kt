@@ -6,7 +6,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
@@ -414,7 +413,7 @@ internal fun HubMorphHeader(
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     val chromeBorder = if (spec.useFrostedGlassChrome) {
-        frostedGlassBorder(sizes.strokeThin)
+        null
     } else {
         BorderStroke(1.dp, palette.border)
     }
@@ -538,7 +537,7 @@ private fun HubChromeIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: (() -> Unit)?,
-    border: BorderStroke,
+    border: BorderStroke?,
     useFrostedGlassChrome: Boolean,
     testTag: String?,
 ) {
@@ -595,7 +594,7 @@ private fun HubCollapsedPill(
     title: String,
     progressProvider: () -> Float,
     spec: HubMorphHeaderSpec,
-    border: BorderStroke,
+    border: BorderStroke?,
     onClick: (() -> Unit)?,
     testTag: String?,
     modifier: Modifier = Modifier,

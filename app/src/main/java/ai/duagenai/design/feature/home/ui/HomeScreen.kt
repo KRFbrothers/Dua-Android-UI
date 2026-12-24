@@ -21,7 +21,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.quietLuxuryAmbientGlow
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.ChatBar
@@ -36,9 +36,7 @@ import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -331,7 +329,7 @@ fun HomeScreen(
                 Box(
                     Modifier
                         .weight(1f)
-                        .fillMaxWidth().quietLuxuryAmbientGlow()
+                        .fillMaxWidth()
                         .testTag("dua_home_center"),
                 ) {
                     DuaHomeCenter(
@@ -371,7 +369,7 @@ fun HomeScreen(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
                                     0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                                    1f to palette.bgCanvas.copy(alpha = 0.30f)
+                                    1f to palette.bgCanvas.copy(alpha = 0.82f)
                                 ),
                             )
                             .padding(top = spacing.s12),
@@ -696,8 +694,8 @@ internal fun DuaHomeCenter(
                     onClick = onOpenHub,
                     shape = CircleShape,
                     color = if (needsYou) palette.accentSoft else palette.bgSurface,
-                    border = BorderStroke(sizes.strokeThin, palette.borderStrong),
                     modifier = Modifier
+                        .frostedChromeShadow(CircleShape)
                         .heightIn(min = sizes.touchTarget)
                         .testTag("home_open_hub"),
                 ) {

@@ -5,7 +5,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,7 +92,7 @@ fun DuaTitlePill(
                 .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
             shape = CircleShape,
             color = if (floating) Color.Transparent else palette.bgSurface,
-            border = if (floating) frostedGlassBorder() else BorderStroke(1.dp, palette.border),
+            border = if (floating) null else BorderStroke(1.dp, palette.border),
         ) {
             Row(
                 modifier = Modifier.padding(
@@ -173,7 +172,6 @@ fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: 
         onClick = onClick,
         shape = CircleShape,
         color = palette.bgGlass,
-        border = frostedGlassBorder(sizes.strokeThin),
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)
@@ -194,7 +192,6 @@ fun DuaTopBarCapsule(modifier: Modifier = Modifier, content: @Composable RowScop
     Surface(
         shape = CircleShape,
         color = palette.bgGlass,
-        border = frostedGlassBorder(sizes.strokeThin),
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)

@@ -3,12 +3,10 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import android.app.Activity
@@ -401,7 +399,6 @@ fun ChatBar(
                 .frostedGlass(composerShape),
             shape = composerShape,
             color = Color.Transparent,
-            border = frostedGlassBorder(LocalDuaGenAISizes.current.strokeThin),
             shadowElevation = 0.dp
         ) {
             Column(

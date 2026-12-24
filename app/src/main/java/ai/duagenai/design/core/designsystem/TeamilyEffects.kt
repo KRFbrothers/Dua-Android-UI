@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,8 +49,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /* ============================================================================
- *  Quiet Luxury effects: resting glass shadow, frosted rim, ambient glow, and
- *  press lift. Every colour comes from [TeamilyPalette].
+ *  Quiet Luxury effects: resting glass shadow and press lift.
+ *  Every colour comes from [TeamilyPalette].
  * ==========================================================================*/
 
 /**
@@ -230,25 +229,6 @@ fun RowScope.DuaAnimatedVisibility(
 }
 
 /**
- * The lit rim of every glass surface: bright at the top, a quiet hairline at the sides and a
- * second light at the bottom. Switches automatically with the active theme.
- */
-@Composable
-fun frostedGlassBorder(
-    width: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.strokeThin
-): androidx.compose.foundation.BorderStroke {
-    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-        colors = if (dark) {
-            listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimMidDark, DuagenAIGlassRimEndDark)
-        } else {
-            listOf(DuagenAIGlassRimStart, DuagenAIGlassRimMid, DuagenAIGlassRimEnd)
-        }
-    )
-    return androidx.compose.foundation.BorderStroke(width, brush)
-}
-
-/**
  * Soft diffused ambient shadow for floating frosted glass chrome (top bar, composer,
  * bottom dock), tinted per theme (Quiet Luxury).
  */
@@ -320,37 +300,4 @@ fun Modifier.frostedGlass(
             fallbackTint = HazeTint(fill)
         )
     )
-}
-
-/**
- * Subtle warm champagne radial ambient glow behind hero/top areas (Quiet Luxury).
- *
- * Uses a static radial gradient centered around `(50%, 34%)` that fades smoothly
- * into the canvas, and a smaller warm glow in the bottom start corner that gives the glass dock
- * something to stand out from. Skipped when [reduceMotion] is true so high-contrast / reduced-motion
- * sessions stay flat and distraction-free, and in the dark theme, whose canvas is a flat neutral.
- */
-@Composable
-fun Modifier.quietLuxuryAmbientGlow(reduceMotion: Boolean = rememberReduceMotion()): Modifier {
-    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    if (reduceMotion || dark) return this
-    return this.drawBehind {
-        val radius = maxOf(size.width, size.height) * 0.62f
-        if (radius > 0f) {
-            drawRect(
-                brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(DuagenAIGlowLight, DuagenAICanvas.copy(alpha = 0f)),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.34f),
-                    radius = radius
-                )
-            )
-            drawRect(
-                brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(DuagenAICornerGlowLight, DuagenAICornerGlowLight.copy(alpha = 0f)),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height * 0.9f),
-                    radius = radius * 0.6f
-                )
-            )
-        }
-    }
 }
