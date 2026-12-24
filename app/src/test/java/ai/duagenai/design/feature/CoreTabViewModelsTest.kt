@@ -169,6 +169,42 @@ class CoreTabViewModelsTest {
         assertEquals(listOf("c1", "c2", "c3"), vm.uiState.value.visibleConversations.map { it.id })
     }
 
+    @Test
+    fun `home renameConversation trims, ignores blank, and surfaces failures`() = runTest(dispatcher) {
+        val initial = ConversationItem(id = "c1", title = "Sprint planning", agentId = "writer-agent")
+        val delegate = InMemoryConversationsDataSource(listOf(initial))
+        var shouldFail = false
+        val source = object : ConversationsDataSource by delegate {
+            override suspend fun rename(id: String, title: String): ConversationItem {
+                if (shouldFail) throw IllegalStateException("offline")
+                return delegate.rename(id, title)
+            }
+        }
+        val repo = ConversationsRepository(dataSource = source)
+        val vm = remember { HomeViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        // Blank and unchanged titles are ignored without mutating state.
+        vm.renameConversation(initial, "   ", "Rename failed")
+        vm.renameConversation(initial, "Sprint planning", "Rename failed")
+        advanceUntilIdle()
+        assertEquals("Sprint planning", vm.uiState.value.conversations.single().title)
+
+        // Valid title is trimmed and persisted through the repository.
+        vm.renameConversation(initial, "  Q4 Sprint planning  ", "Rename failed")
+        advanceUntilIdle()
+        assertEquals("Q4 Sprint planning", vm.uiState.value.conversations.single().title)
+        assertEquals("Q4 Sprint planning", vm.uiState.value.visibleConversations.single().title)
+
+        // Repository error emits the failure event and leaves the stored title unchanged.
+        shouldFail = true
+        vm.renameConversation(vm.uiState.value.conversations.single(), "New title", "Could not rename")
+        advanceUntilIdle()
+        assertEquals("Could not rename", vm.events.first())
+        assertEquals("Q4 Sprint planning", vm.uiState.value.conversations.single().title)
+    }
+
     // ------------------------------------------------------------------ Agents
 
     @Test
