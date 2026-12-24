@@ -3,8 +3,6 @@ package ai.duagenai.design.feature.login.ui
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaSecureTextField
 import ai.duagenai.design.core.ui.DuaTextField
@@ -40,14 +38,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import ai.duagenai.design.core.ui.DuaMark
@@ -98,6 +88,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.common.maskBearerToken
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Login screen UI that accepts a user bearer token, validates and normalises
@@ -277,7 +268,7 @@ fun LoginScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Icon(
-                                imageVector = if (advancedOpen) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                imageVector = if (advancedOpen) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
@@ -328,7 +319,7 @@ fun LoginScreen(
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Outlined.VpnKey,
+                                imageVector = DuaIcons.KeyRound,
                                 contentDescription = null,
                             )
                         },
@@ -341,9 +332,9 @@ fun LoginScreen(
                             ) {
                                 Icon(
                                     imageVector = if (showTokenPlaintext) {
-                                        Icons.Outlined.VisibilityOff
+                                        DuaIcons.EyeOff
                                     } else {
-                                        Icons.Outlined.Visibility
+                                        DuaIcons.Eye
                                     },
                                     contentDescription = if (showTokenPlaintext) {
                                         stringResource(R.string.login_token_hide_cd)
@@ -392,7 +383,7 @@ fun LoginScreen(
                             .testTag("login_submit_button"),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Lock,
+                            imageVector = DuaIcons.Lock,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -429,7 +420,7 @@ fun LoginScreen(
                                 .testTag("login_paste_token_button"),
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.ContentPaste,
+                                imageVector = DuaIcons.ClipboardPaste,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -485,9 +476,9 @@ fun LoginScreen(
                         ) {
                             Icon(
                                 imageVector = if (storedEncryptedToken != null) {
-                                    Icons.Outlined.CheckCircle
+                                    DuaIcons.CheckCircle2
                                 } else {
-                                    Icons.Outlined.Lock
+                                    DuaIcons.Lock
                                 },
                                 contentDescription = null,
                                 tint = if (storedEncryptedToken != null) {
@@ -549,7 +540,7 @@ fun LoginScreen(
                                     .testTag("login_clear_token_button"),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Delete,
+                                    imageVector = DuaIcons.Trash2,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )

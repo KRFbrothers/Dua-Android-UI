@@ -135,6 +135,8 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithText("Every Tuesday, 4:05 AM").assertExists()
         compose.onNodeWithTag("automation_run_t1").performScrollTo().performClick()
         compose.onNodeWithTag("automation_delete_t2").performScrollTo().performClick()
+        assertNull(deleted)
+        compose.onNodeWithTag("schedule_delete_confirm").performClick()
         assertEquals("t1", ran)
         assertEquals("t2", deleted)
     }
@@ -471,5 +473,39 @@ class AgentCreateAndAutomationsUiTest {
             }
         }
         compose.onNodeWithTag("agent_kind_personal").assertExists()
+    }
+
+    @Test
+    fun `auth errors in My Automations and Runs wire Sign in to onSignIn`() {
+        var signIns = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentsScreen(
+                    agents = listOf(agent),
+                    selectedTab = AgentsTab.Automations,
+                    onSelectTab = {},
+                    onOpenSchedule = {},
+                    onSignIn = { signIns++ },
+                    myAutomations = MyAutomationsUi(
+                        error = ai.duagenai.design.core.ui.UiText.DynamicString("Schedules: sign-in required."),
+                        errorRetryable = false,
+                        workflowRunsError = ai.duagenai.design.core.ui.UiText.DynamicString("Runs: sign-in required."),
+                        workflowRunsErrorRetryable = false
+                    )
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("automations_error").assertExists()
+        compose.onNodeWithContentDescription("Sign in").performClick()
+        compose.waitForIdle()
+        assertEquals(1, signIns)
+
+        compose.onNodeWithText("Runs").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("workflow_runs_error").assertExists()
+        compose.onNodeWithContentDescription("Sign in").performClick()
+        compose.waitForIdle()
+        assertEquals(2, signIns)
     }
 }

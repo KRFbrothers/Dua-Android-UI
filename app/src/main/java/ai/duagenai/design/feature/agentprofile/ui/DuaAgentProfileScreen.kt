@@ -16,6 +16,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.replyLanguageOptions
@@ -40,8 +41,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -227,7 +226,7 @@ fun DuaAgentProfileScreen(
                                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp)
                             ) {
                                 Icon(
-                                    Icons.Filled.Edit,
+                                    DuaIcons.Pencil,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)

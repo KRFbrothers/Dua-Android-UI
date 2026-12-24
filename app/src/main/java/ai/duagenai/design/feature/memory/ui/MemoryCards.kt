@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.memory.ui
 
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.filled.MoreVert
 import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.common.threadLocal
 import ai.duagenai.design.core.ui.DuaDivider
@@ -18,7 +17,6 @@ import java.util.TimeZone
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -30,7 +28,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +57,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
 
 /**
@@ -347,7 +345,7 @@ internal fun MemoryCard(
                         .testTag("memory_more_${memory.id}"),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.MoreVert,
+                        imageVector = DuaIcons.MoreVertical,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.iconBase),
@@ -452,7 +450,7 @@ internal fun MemoryShortcutCards(
             modifier = Modifier.weight(1f),
         ) { ink ->
             Icon(
-                imageVector = Icons.Outlined.CalendarToday,
+                imageVector = DuaIcons.Calendar,
                 contentDescription = null,
                 tint = ink,
                 modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),

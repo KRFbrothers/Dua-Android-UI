@@ -194,21 +194,24 @@
     <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_video_label">Video</string>
-    <string name="voice_live_add_label">Add</string>
     <string name="voice_live_mute_label">Mute</string>
     <string name="voice_live_unmute_label">Unmute</string>
     <string name="voice_live_end_label">End</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
-    <string name="voice_live_add_cd">Add context</string>
     <string name="voice_live_mic_cd">Microphone toggle</string>
     <string name="voice_live_end_cd">End voice session</string>
-    <string name="voice_live_captions_cd">Captions toggle</string>
+    <string name="voice_live_captions_on_cd">Hide live captions</string>
+    <string name="voice_live_captions_off_cd">Show live captions</string>
+    <string name="voice_live_captions_title">Live captions</string>
+    <string name="voice_live_captions_empty">Live captions will appear here as you speak.</string>
+    <string name="voice_live_caption_speaker_you">You</string>
+    <string name="voice_live_caption_speaker_dua">Dua Gen AI</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
     <string name="voice_live_mic_permission_needed">Microphone access needed</string>
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
     <string name="voice_live_mic_permission_allow">Allow mic</string>
     <string name="voice_live_mic_permission_settings">Open settings</string>
-    <string name="voice_live_sign_in">Sign in from Settings to use Live Voice</string>
+    <string name="voice_live_sign_in">Sign in to use Live Voice</string>
     <string name="voice_live_connecting">Connecting…</string>
     <string name="voice_live_speaking">Dua is speaking…</string>
     <string name="voice_live_ended">Call ended</string>
@@ -235,7 +238,6 @@
     <string name="quick_actions_voice_call">Voice call</string>
     <string name="quick_actions_create">Create</string>
     <string name="quick_actions_explore_more">Explore more</string>
-    <string name="quick_actions_pro">Pro</string>
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
     <string name="quick_actions_slides">Slides</string>
@@ -340,6 +342,8 @@
     <string name="automation_run">Run now</string>
     <string name="automation_edit">Edit</string>
     <string name="automation_delete">Delete</string>
+    <string name="schedule_delete_title">Delete schedule?</string>
+    <string name="schedule_delete_body">\u201c%1$s\u201d will be deleted permanently.</string>
     <string name="automation_last_run">Last run: %1$s</string>
     <string name="automation_status_active">Active</string>
     <string name="automation_status_paused">Paused</string>
@@ -508,7 +512,6 @@
     <string name="login_email_action">Continue with Email</string>
     <string name="login_advanced">Advanced: sign in with an API token</string>
     <string name="settings_token_login_title">Token Login</string>
-    <string name="settings_token_login_subtitle">Store an access token securely on this device.</string>
     <string name="settings_token_manage_subtitle">Update or clear your saved access token.</string>
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
@@ -656,6 +659,8 @@
     <string name="channel_info_rules_failed">The rules could not be loaded.</string>
     <string name="channel_info_retry">Retry</string>
     <string name="channel_info_delete_rule_cd">Delete rule: %1$s</string>
+    <string name="channel_info_delete_rule_title">Delete rule?</string>
+    <string name="channel_info_delete_rule_body">\u201c%1$s\u201d will be deleted permanently.</string>
     <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
     <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
     <string name="channel_hub_back_cd">Close channel hub</string>
@@ -1332,6 +1337,9 @@
     </plurals>
     <string name="chat_pinned_sheet_title">Pinned messages</string>
     <string name="chat_pin_failed">Could not update pin</string>
+    <string name="chat_delete_msg_title">Delete message?</string>
+    <string name="chat_delete_msg_body">\u201c%1$s\u201d will be deleted permanently.</string>
+    <string name="chat_delete_msg_body_empty">This message will be deleted permanently.</string>
     <string name="chat_delete_msg_failed">Could not delete message</string>
     <string name="chat_forward_title">Forward to conversation</string>
     <string name="chat_forward_empty">No other conversations yet</string>
@@ -1399,6 +1407,10 @@
     <string name="artifacts_preview_code">Code</string>
     <string name="artifacts_preview_mobile">Mobile</string>
     <string name="artifacts_preview_desktop">Desktop</string>
+    <string name="artifacts_copy_action">Copy</string>
+    <string name="artifacts_copied">Copied</string>
+    <string name="artifacts_expand_action">Expand</string>
+    <string name="artifacts_collapse_action">Collapse</string>
     <!-- Phase 2C: clear chat -->
     <!-- Phase 2C: Memory updates, tags, export -->
     <string name="memory_filters_sort">Order</string>
@@ -1555,4 +1567,13 @@
     <string name="plan_card_planning_cd">Planning steps</string>
     <string name="notifications_loading_cd">Loading notifications</string>
     <string name="schedule_loading_cd">Loading schedules</string>
+    <!-- Offline connectivity banner -->
+    <string name="offline_banner_message">You\'re offline</string>
+    <string name="offline_banner_state">Network requests will retry automatically when you reconnect</string>
+    <!-- Signed-out inline prompts -->
+    <string name="everything_hub_signed_out_title">Sign in to see your tasks and canvases</string>
+    <string name="everything_hub_signed_out_body">Your pending tasks, recent canvases, and workspace activity appear here once you sign in.</string>
+    <string name="tasks_signed_out_title">Sign in to see your tasks</string>
+    <string name="tasks_signed_out_body">Sign in to load your saved tasks and keep them synced across sessions.</string>
+    <string name="automations_runs_sign_in_required">Sign in to view your workflow run history.</string>
 </resources>

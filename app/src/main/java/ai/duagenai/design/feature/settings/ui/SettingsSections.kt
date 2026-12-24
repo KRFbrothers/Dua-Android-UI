@@ -28,15 +28,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -77,6 +68,7 @@ import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
@@ -131,12 +123,12 @@ internal fun SettingsDirectory(
     val groupPreferences = stringResource(R.string.settings_group_preferences)
     val groupProfile = stringResource(R.string.settings_group_profile)
     val rows = listOfNotNull(
-        DirRow(groupAi, stringResource(R.string.runtimes_title), stringResource(R.string.runtimes_settings_subtitle), icon = Icons.Outlined.Computer, onClick = onOpenRuntimes),
-        DirRow(groupAi, stringResource(R.string.settings_row_skill_config), stringResource(R.string.skill_config_settings_subtitle), icon = Icons.Outlined.Build, onClick = onOpenSkills),
+        DirRow(groupAi, stringResource(R.string.runtimes_title), stringResource(R.string.runtimes_settings_subtitle), icon = DuaIcons.Monitor, onClick = onOpenRuntimes),
+        DirRow(groupAi, stringResource(R.string.settings_row_skill_config), stringResource(R.string.skill_config_settings_subtitle), icon = DuaIcons.Wrench, onClick = onOpenSkills),
         DirRow(groupAi, stringResource(R.string.settings_row_auto_agent), stringResource(R.string.settings_auto_agent_subtitle), checked = autoAgent, onClick = { onToggleAutoAgent(!autoAgent) }),
         DirRow(groupPreferences, stringResource(R.string.settings_row_task_alerts), checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
-        DirRow(groupProfile, stringResource(R.string.appearance_title), trailing = themeLabel, icon = Icons.Filled.DarkMode, onClick = onOpenAppearance),
-        DirRow(groupProfile, stringResource(R.string.notifications_title), trailing = notificationsLabel, icon = Icons.Outlined.Notifications, onClick = onOpenNotifications),
+        DirRow(groupProfile, stringResource(R.string.appearance_title), trailing = themeLabel, icon = DuaIcons.Moon, onClick = onOpenAppearance),
+        DirRow(groupProfile, stringResource(R.string.notifications_title), trailing = notificationsLabel, icon = DuaIcons.Bell, onClick = onOpenNotifications),
         // THE one Sign out in the app. Signed out there is nothing to end,
         // so the row is absent and Settings → Sign in is the way in.
         if (signedIn) {
@@ -146,7 +138,7 @@ internal fun SettingsDirectory(
                 stringResource(R.string.settings_sign_out_label),
                 stringResource(R.string.settings_sign_out_row_subtitle),
                 danger = true,
-                icon = Icons.AutoMirrored.Outlined.Logout,
+                icon = DuaIcons.LogOut,
                 onClick = { confirmSignOut = true },
             )
         } else {
@@ -453,7 +445,7 @@ internal fun SkillConfigScreen(
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         ) {
                             Icon(
-                                Icons.Outlined.Tune,
+                                DuaIcons.SlidersHorizontal,
                                 contentDescription = null,
                                 tint = palette.primaryInk,
                                 modifier = Modifier.size(20.dp),
@@ -566,7 +558,7 @@ internal fun SkillConfigScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                Icons.Outlined.SmartToy,
+                                                DuaIcons.Bot,
                                                 contentDescription = null,
                                                 tint = if (on) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp),
@@ -658,7 +650,7 @@ internal fun SkillConfigScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                Icons.Outlined.Code,
+                                                DuaIcons.Code2,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp),

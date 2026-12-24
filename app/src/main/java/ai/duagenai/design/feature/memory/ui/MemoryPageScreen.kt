@@ -30,11 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -168,7 +163,7 @@ fun MemoryPageScreen(
                                     contentDescription = stringResource(R.string.memory_export_md_action),
                                     modifier = Modifier.testTag("memory_page_export_md"),
                                 ) {
-                                    Icon(Icons.Outlined.Download, contentDescription = null)
+                                    Icon(DuaIcons.Download, contentDescription = null)
                                 }
                             }
                             if (onExport != null) {
@@ -176,7 +171,7 @@ fun MemoryPageScreen(
                                     onClick = onExport,
                                     contentDescription = stringResource(R.string.memory_export_action),
                                 ) {
-                                    Icon(Icons.Outlined.Share, contentDescription = null)
+                                    Icon(DuaIcons.Share2, contentDescription = null)
                                 }
                             }
                             if (onDelete != null && !readOnly) {
@@ -184,7 +179,7 @@ fun MemoryPageScreen(
                                     onClick = { confirmDelete = true },
                                     contentDescription = stringResource(R.string.action_delete),
                                 ) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = null)
+                                    Icon(DuaIcons.Trash2, contentDescription = null)
                                 }
                             }
                             if (!readOnly) {
@@ -248,7 +243,7 @@ fun MemoryPageScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    Icons.Outlined.Psychology,
+                                    DuaIcons.Brain,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
@@ -392,7 +387,7 @@ private fun MemoryDetailHeader(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    DuaIcons.Back,
+                    DuaIcons.ArrowLeft,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
@@ -488,7 +483,7 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
                     verticalArrangement = Arrangement.spacedBy(spacing.smd),
                 ) {
                     Icon(
-                        Icons.Outlined.Psychology,
+                        DuaIcons.Brain,
                         contentDescription = null,
                         tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.iconXl),

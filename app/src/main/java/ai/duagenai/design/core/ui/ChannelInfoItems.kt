@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -284,7 +282,7 @@ internal fun RuleRow(rule: ChannelRule, onDelete: () -> Unit) {
             )
             IconButton(onClick = onDelete, modifier = Modifier.testTag("channel_rule_delete_${rule.id}")) {
                 Icon(
-                    Icons.Outlined.Delete,
+                    DuaIcons.Trash2,
                     contentDescription = stringResource(R.string.channel_info_delete_rule_cd, rule.rule),
                     tint = palette.textSecondary,
                 )

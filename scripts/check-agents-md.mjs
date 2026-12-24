@@ -530,6 +530,46 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
 claim("1", "app/lint-baseline.xml exists for the lintDebug step", () =>
   present("app/lint-baseline.xml"),
 );
+claim("1", ".editorconfig exists with Kotlin and Compose ktlint rules", () => {
+  if (!exists(".editorconfig")) {
+    return { ok: false, expected: ".editorconfig present", actual: "missing" };
+  }
+  const src = read(".editorconfig");
+  const required = [
+    "ktlint_code_style = android_studio",
+    "max_line_length = 120",
+    "ktlint_function_naming_ignore_when_annotated_with = Composable",
+  ];
+  const missing = required.filter((entry) => !src.includes(entry));
+  return {
+    ok: missing.length === 0,
+    expected: required.join(", "),
+    actual: missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`,
+  };
+});
+claim("1", "ktlint-baseline.xml exists for the kotlin-style step", () =>
+  present("ktlint-baseline.xml"),
+);
+claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-style job", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const start = src.search(/^  kotlin-style:\s*$/m);
+  if (start < 0) {
+    return { ok: false, expected: "kotlin-style job in pr-checks.yml", actual: "missing" };
+  }
+  const rest = src.slice(start + 1);
+  const nextJob = rest.search(/\n  [a-zA-Z0-9_-]+:\s*\n/);
+  const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
+  const hasGuard = job.includes("github.event.changes.base != null");
+  const hasChecksum = /sha256sum\s+-c/.test(job);
+  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
+  const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
+  return {
+    ok,
+    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
+  };
+});
 claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
   // Only the step bodies count, not the header comments. A `run: |` block
   // spans several lines, so everything after the first `run:` is read.
@@ -804,6 +844,45 @@ claim("4", "no keystore, .env or signing file anywhere in git history", () => {
   const secret = /keystore|\.jks|\.keystore|\.env$|\.env\.|signing|\.p12|\.pem/i;
   const count = unique.filter((p) => secret.test(p)).length;
   return { ok: count === 0, expected: "0", actual: String(count) };
+});
+
+claim("4", "agents-md-check.yml runs a SHA-pinned secret-scan job with contents: read and fetch-depth: 0", () => {
+  const src = read(".github/workflows/agents-md-check.yml");
+  const hasJob = /^\s{2}secret-scan:/m.test(src);
+  const hasReadPerms = /permissions:\s*\n\s+contents:\s*read/.test(src);
+  const hasCheckoutSha = /uses:\s*actions\/checkout@[0-9a-f]{40}\b/.test(src);
+  const hasFetchDepthZero = /fetch-depth:\s*0\b/.test(src);
+  const hasGitleaksSha = /uses:\s*gitleaks\/gitleaks-action@[0-9a-f]{40}\b/.test(src);
+  const noPathsIgnore = !/paths-ignore:/.test(src);
+  const ok = hasJob && hasReadPerms && hasCheckoutSha && hasFetchDepthZero && hasGitleaksSha && noPathsIgnore;
+  return {
+    ok,
+    expected: "secret-scan job with contents: read, SHA-pinned checkout (fetch-depth: 0) and gitleaks-action, no paths-ignore",
+    actual: ok
+      ? "present"
+      : `job=${hasJob} readPerms=${hasReadPerms} checkoutSha=${hasCheckoutSha} fetchDepth0=${hasFetchDepthZero} gitleaksSha=${hasGitleaksSha} noPathsIgnore=${noPathsIgnore}`,
+  };
+});
+
+claim("4", ".gitleaks.toml exists and extends the default ruleset", () => {
+  if (!exists(".gitleaks.toml")) return { ok: false, expected: ".gitleaks.toml present", actual: "missing" };
+  const src = read(".gitleaks.toml");
+  const ok = /\[extend\]/.test(src) && /useDefault\s*=\s*true/.test(src);
+  return { ok, expected: "[extend] with useDefault = true", actual: ok ? "present" : "missing extend/useDefault" };
+});
+
+claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
+  if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
+  const src = read(".githooks/pre-commit");
+  const runsCheck = src.includes("node scripts/check-agents-md.mjs");
+  const runsGitleaks = src.includes("gitleaks protect --staged --redact");
+  const noGradlew = !src.includes("./gradlew");
+  const ok = runsCheck && runsGitleaks && noGradlew;
+  return {
+    ok,
+    expected: "runs check-agents-md.mjs and gitleaks protect --staged --redact, without ./gradlew",
+    actual: ok ? "holds" : `check=${runsCheck} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+  };
 });
 
 // ---------------------------------------------------------------------------
@@ -1575,7 +1654,7 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
 claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/nextactions/ui/NextActionsScreen.kt");
   const agents = readRules();
-  const ok = screen.includes("Icons.Outlined.RadioButtonUnchecked") && screen.includes("next_actions_caught_up")
+  const ok = screen.includes("DuaIcons.Circle") && screen.includes("next_actions_caught_up")
     && !screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
     && agents.includes("Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen`");
   return {
@@ -1612,7 +1691,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   const user = bubbles.slice(bubbles.indexOf("internal fun UserBubble("), bubbles.indexOf("internal fun ChatMessageRow("));
   const agent = bubbles.slice(bubbles.indexOf("internal fun AgentBubble("), bubbles.indexOf("private fun MessageFeedbackBar("));
   const ok = bubbles.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
-    && !user.includes("Icons.Rounded.Check") && agent.includes("color = palette.bgSurface")
+    && !user.includes("DuaIcons.Check") && agent.includes("color = palette.bgSurface")
     && agent.includes("shape = DuagenAIShapeTokens.chatBubble")
     && agents.includes("a user message is Duet `UserChatBubble`")
     && bubbles.slice(bubbles.indexOf("internal fun TypingBubble("), bubbles.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
@@ -1771,12 +1850,20 @@ claim("6.12", "every font family in res/font is in TeamilyTypography.kt and ship
   return { ok: fonts.length > 0 && missing.length === 0, expected: "a typography entry and a license per font", actual: missing.join(", ") || fonts.length + " fonts" };
 });
 
+claim("6.9", "DuaIcons.kt is the one icon registry, ships the Lucide license and no Material icon is left", () => {
+  const license = "app/src/main/assets/licenses/lucide-ISC.txt";
+  const registries = grepOccurrences("object DuaIcons {", ["app/src/main/java"]);
+  const material = grepOccurrences("androidx.compose.material.icons", ["app/src"]);
+  const dependency = read("app/build.gradle.kts").includes("material-icons");
+  const ok = registries === 1 && exists(license) && read(license).includes("ISC License") && material === 0 && !dependency;
+  return { ok, expected: "1 object DuaIcons, lucide-ISC.txt, 0 Material icon imports, no material-icons dependency", actual: ok ? "holds" : `${registries} registries, ${material} Material icon uses, dependency ${dependency}, or no license text` };
+});
+
 const skipped = [
   ["1", '"no backend" (a statement about what the app is, not a file)', "semantic claim, no file to assert on"],
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],
   ["3", "a build may be impossible where you run", "depends on the machine, not the repo"],
   ["5", "observed branches are feat/<topic> and fix/<topic>", "git history changes with every merge"],
-  ["6.6", "no linter or formatter is configured beyond kotlin.code.style=official", "absence of config is not enumerable"],
   ["6.11", "themes.xml exists only for the launch window theme", "intent, not a checkable fact"],
   ["6.15", "UI design freeze", "a rule for humans, not a repo fact"],
   ["8", "Done checklist", "a process, not a repo fact"],

@@ -37,10 +37,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -171,7 +167,7 @@ fun NotificationsInboxScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.Back, contentDescription = null)
+                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
                 }
                 Text(
                     stringResource(R.string.space_notifications_title),
@@ -189,7 +185,7 @@ fun NotificationsInboxScreen(
                     contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
                     modifier = Modifier.testTag("notifications_mark_all")
                 ) {
-                    Icon(Icons.Filled.DoneAll, contentDescription = null)
+                    Icon(DuaIcons.CheckCheck, contentDescription = null)
                 }
             }
 
@@ -250,7 +246,7 @@ fun NotificationsInboxScreen(
                             DuaEmptyState(
                                 title = stringResource(R.string.space_notifications_empty),
                                 body = stringResource(R.string.space_notifications_empty_body),
-                                icon = { DuaEmptyIcon(Icons.Outlined.Notifications) },
+                                icon = { DuaEmptyIcon(DuaIcons.Bell) },
                                 modifier = Modifier.testTag("notifications_empty")
                             )
                         }
@@ -323,7 +319,7 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Outlined.Notifications,
+                DuaIcons.Bell,
                 contentDescription = null,
                 tint = if (unread) teamilyPalette().accentText else scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -366,7 +362,7 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
         }
         if (opens) {
             Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                DuaIcons.ChevronRight,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier
