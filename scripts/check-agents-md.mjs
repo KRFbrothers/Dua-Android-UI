@@ -641,6 +641,65 @@ claim("2", "build cache is on", () => has("gradle.properties", "org.gradle.cachi
 claim("3", 'debug-apk-release.yml is named "Debug APK Release"', () =>
   has(".github/workflows/debug-apk-release.yml", "name: Debug APK Release"),
 );
+claim("3", "debug-apk-release.yml sets workflow-level permissions to contents: read only", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const match = src.match(/^permissions:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
+  const perms = match
+    ? match[1]
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#"))
+    : [];
+  const ok = perms.length === 1 && perms[0] === "contents: read";
+  return {
+    ok,
+    expected: "workflow-level permissions: contents: read only",
+    actual: perms.length ? perms.join(", ") : "missing",
+  };
+});
+claim("3", "debug-apk-release.yml splits read-only test job from build-and-publish job", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const publishJob = publishMatch ? publishMatch[1] : "";
+  const testOk =
+    testJob.includes("contents: read") &&
+    testJob.includes("pull-requests: read") &&
+    testJob.includes("merge_commit_sha") &&
+    testJob.includes(":app:testDebugUnitTest") &&
+    !testJob.includes("DUA_DEBUG_KEYSTORE_B64") &&
+    !testJob.includes("contents: write");
+  const publishOk =
+    /^\s+needs:\s*test\b/m.test(publishJob) &&
+    publishJob.includes("contents: write") &&
+    publishJob.includes("secrets.DUA_DEBUG_KEYSTORE_B64") &&
+    publishJob.includes(":app:assembleDebug") &&
+    publishJob.includes(":app:assemblePerf") &&
+    publishJob.includes("gh release create");
+  const noArtifacts = !/^\s*-?\s*uses:\s*actions\/(?:upload|download)-artifact/m.test(src);
+  const ok = testOk && publishOk && noArtifacts;
+  return {
+    ok,
+    expected: "read-only test job gating build-and-publish job with zero upload/download-artifact",
+    actual: ok
+      ? "present"
+      : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
+  };
+});
+claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const usesLines = src
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^-?\s*uses:\s*/.test(l));
+  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+  return {
+    ok: usesLines.length > 0 && unpinned.length === 0,
+    expected: "all uses: lines pinned to a 40-char commit SHA",
+    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+  };
+});
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = /testDebugUnitTest/.test(src) && /assembleDebug/.test(src);
@@ -662,9 +721,12 @@ claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR",
   const ok = src.includes("merge_commit_sha") && src.includes("pull-requests: read");
   return { ok, expected: "release guard step and pull-requests: read", actual: ok ? "present" : "missing" };
 });
-claim("3", "debug-apk-release.yml has contents: write", () =>
-  has(".github/workflows/debug-apk-release.yml", "contents: write"),
-);
+claim("3", "debug-apk-release.yml scopes contents: write to build-and-publish", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const ok = Boolean(publishMatch && publishMatch[1].includes("contents: write"));
+  return { ok, expected: "contents: write in build-and-publish job", actual: ok ? "present" : "missing" };
+});
 claim("3", "debug-apk-release.yml has id-token: write and attestations: write", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = src.includes("id-token: write") && src.includes("attestations: write");
@@ -1107,13 +1169,18 @@ claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
   };
 });
 claim("9", "NotificationsScreen uses the notification permission hook", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const mainSrc = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const screenSrc = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/NotificationsScreen.kt");
+  const whenIdx = mainSrc.indexOf("when (onboardingDone)");
+  const postOnboarding = whenIdx >= 0 ? mainSrc.slice(whenIdx) : "";
   const ok =
-    src.includes("rememberNotificationPermission()") &&
-    src.includes("RequestNotificationPermissionOnOpen(");
+    postOnboarding.includes("rememberNotificationPermission()") &&
+    postOnboarding.includes("RequestNotificationPermissionOnOpen(") &&
+    screenSrc.includes("rememberNotificationPermission()") &&
+    screenSrc.includes("openSettings");
   return {
     ok,
-    expected: "MainActivity calls rememberNotificationPermission and RequestNotificationPermissionOnOpen",
+    expected: "MainActivity requests notifications after onboardingDone and NotificationsScreen wires rememberNotificationPermission + openSettings",
     actual: ok ? "present" : "missing",
   };
 });
