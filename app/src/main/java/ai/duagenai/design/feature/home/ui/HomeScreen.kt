@@ -693,7 +693,7 @@ internal fun DuaHomeCenter(
                 Surface(
                     onClick = onOpenHub,
                     shape = CircleShape,
-                    color = if (needsYou) palette.accentSoft else palette.bgSurface,
+                    color = if (needsYou) palette.accentSoft else palette.bgGlassSafe,
                     modifier = Modifier
                         .frostedChromeShadow(CircleShape)
                         .heightIn(min = sizes.touchTarget)
