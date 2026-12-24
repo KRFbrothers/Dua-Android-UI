@@ -8,11 +8,13 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,12 +24,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -55,10 +61,18 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.common.CAUGHT_UP_MIN_ROWS
@@ -498,4 +512,163 @@ internal fun SpacePagingFooter(
             )
         }
     }
+}
+
+/**
+ * Centres [content] in the content area AND keeps it scrollable.
+ *
+ * Pull-to-refresh is a nested-scroll gesture, so it only fires over a scrollable
+ * child. The list is one; the empty / error / no-match states are not, so they
+ * are wrapped here in a one-item LazyColumn whose item fills the viewport
+ * (`fillParentMaxSize`). That gives the state its centred layout back while
+ * still giving the gesture something to scroll.
+ */
+@Composable
+internal fun ScrollableCentered(content: @Composable () -> Unit) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item {
+            Box(
+                modifier = Modifier.fillParentMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * The shared Space error state: the feature glyph, the message, and the action
+ * that can actually help (Retry when [retryable], Sign in otherwise), or
+ * [SpaceOwnerOnlyState] when [ownerOnly] is true.
+ */
+@Composable
+internal fun SpaceErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    @StringRes retryLabelRes: Int,
+    @StringRes signInLabelRes: Int,
+    modifier: Modifier = Modifier,
+    retryable: Boolean = true,
+    onSignIn: () -> Unit = {},
+    ownerOnly: Boolean = false,
+    glyph: @Composable (Modifier) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    if (ownerOnly) {
+        SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
+            glyph(Modifier.size(28.dp))
+        }
+        return
+    }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            glyph(Modifier.size(48.dp))
+            Spacer(Modifier.height(spacing.lg))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(spacing.lg))
+            DuaButton(
+                onClick = if (retryable) onRetry else onSignIn,
+            ) {
+                Text(
+                    text = stringResource(if (retryable) retryLabelRes else signInLabelRes),
+                    style = DuaGenAITextStyles.button,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The swipe panel's delete glyph: a bin with a lid, drawn with [Canvas].
+ *
+ * The kit ships `material-icons-core` only. It takes a [tint], never a literal
+ * colour.
+ */
+@Composable
+internal fun SpaceDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val bar = TeamilyStroke.icon.toPx()
+        // Lid.
+        drawLine(color = tint, start = Offset(w * 0.16f, h * 0.28f), end = Offset(w * 0.84f, h * 0.28f), strokeWidth = bar, cap = StrokeCap.Round)
+        // Handle.
+        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.28f), end = Offset(w * 0.40f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(w * 0.60f, h * 0.28f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.16f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
+        // Body.
+        val p = Path().apply {
+            moveTo(w * 0.24f, h * 0.28f)
+            lineTo(w * 0.30f, h * 0.86f)
+            lineTo(w * 0.70f, h * 0.86f)
+            lineTo(w * 0.76f, h * 0.28f)
+        }
+        drawPath(path = p, color = tint, style = Stroke(width = bar, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Two ribs.
+        drawLine(color = tint, start = Offset(w * 0.42f, h * 0.42f), end = Offset(w * 0.44f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(w * 0.58f, h * 0.42f), end = Offset(w * 0.56f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
+    }
+}
+
+/**
+ * Shared end-to-start swipe-to-delete wrapper for Space items (Memory cards,
+ * Artifact rows, and Artifact grid cards).
+ *
+ * Never settles dismissed (`confirmValueChange` returns `false`), so the item
+ * springs back while the confirmation dialog owns the decision. The error
+ * background is only drawn during an active end-to-start swipe so no red edge
+ * peeks around card corners at rest.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SpaceSwipeToDeleteBox(
+    onSwipeDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
+            // Never settle dismissed: the confirmation dialog decides, and the
+            // row must not leave a ghost behind.
+            false
+        },
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            // Only while the card moves, so no red edge shows round its corners at rest.
+            if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(TeamilyShapes.card)
+                        .background(MaterialTheme.colorScheme.errorContainer),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    SpaceDeleteGlyph(
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier
+                            .padding(end = spacing.md)
+                            .size(24.dp),
+                    )
+                }
+            }
+        },
+        content = content,
+    )
 }
