@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.computersEntries(
     viewModel: ComputersViewModel,
     navigator: DuaNavigator,
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 ) {
     entry<DuaNavKey.Computers> {
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
@@ -24,7 +25,7 @@ internal fun EntryProviderScope<NavKey>.computersEntries(
             viewModel = viewModel,
             signedIn = sessionToken != null,
             onBack = navigator::popBack,
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn
         )
     }
 }

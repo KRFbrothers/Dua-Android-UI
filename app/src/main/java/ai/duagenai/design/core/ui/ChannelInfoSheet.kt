@@ -31,12 +31,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -57,9 +55,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -134,7 +133,10 @@ fun ChannelInfoSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         containerColor = teamilyPalette().bgCanvas,
         dragHandle = null,
     ) {
@@ -203,6 +205,7 @@ fun ChannelInfoContent(
     val density = LocalDensity.current
 
     val scrollState = rememberScrollState()
+    var pendingDeleteRule by remember { mutableStateOf<ChannelRule?>(null) }
     val morphThresholdPx = with(density) { MorphThresholdDp.toPx() }
     val headerProgressProvider = remember(scrollState, morphThresholdPx) {
         {
@@ -500,7 +503,7 @@ fun ChannelInfoContent(
                         ChannelInfoCard {
                             rules.rules.forEachIndexed { index, rule ->
                                 if (index > 0) HorizontalDivider(color = palette.border)
-                                RuleRow(rule = rule, onDelete = { onDeleteRule(rule) })
+                                RuleRow(rule = rule, onDelete = { pendingDeleteRule = rule })
                             }
                         }
                     }
@@ -627,6 +630,35 @@ fun ChannelInfoContent(
                 }
             }
         }
+    }
+
+    pendingDeleteRule?.let { rule ->
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteRule = null },
+            title = { Text(stringResource(R.string.channel_info_delete_rule_title)) },
+            text = { Text(stringResource(R.string.channel_info_delete_rule_body, rule.rule)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteRule = null
+                        onDeleteRule(rule)
+                    },
+                    modifier = Modifier.testTag("channel_rule_delete_confirm")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteRule = null },
+                    modifier = Modifier.testTag("channel_rule_delete_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

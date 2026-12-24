@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.settings
 
 import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.data.RemoteAccountDataSource
@@ -10,11 +11,15 @@ import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
 import android.graphics.Bitmap
 import android.net.Uri
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -113,8 +118,18 @@ class SettingsViewModelTest {
 
         vm.setThemeMode(ThemeMode.Light)
         advanceUntilIdle()
-        assertEquals(listOf(SettingsUiEvent.ShowMessage("theme write failed")), received)
+        assertEquals(
+            listOf(SettingsUiEvent.ShowMessage(SettingsViewModel.DEFAULT_WRITE_FAILED_MESSAGE)),
+            received,
+        )
         assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
+
+        // ApiError carries a curated userMessage, which is forwarded safely.
+        val curated = ApiError.forStatus(503, "Settings")
+        repo.failNextWrite = curated
+        vm.setThemeMode(ThemeMode.Dark)
+        advanceUntilIdle()
+        assertEquals(SettingsUiEvent.ShowMessage(curated.userMessage), received.last())
 
         // saveProfilePhotoFromUri rethrows CancellationException instead of
         // swallowing it or mapping it to a message.
@@ -181,6 +196,66 @@ class SettingsViewModelTest {
         assertEquals("Pune", repo.profileLocation.value)
         assertEquals("kotlin, ui", repo.profileTags.value)
         assertTrue(requests.any { it.first == "PUT" && it.second.endsWith("/api/account/profile") })
+    }
+
+    @Test
+    fun deleteAccountAndResetPasswordMapRawExceptionsToFallbackAndPreserveApiError() = runTest(dispatcher) {
+        ApiConfig.overrideBaseUrl = "https://api.example"
+        var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String {
+                throw nextError
+            }
+        }
+        val remoteAccount = RemoteAccountDataSource(
+            client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
+            ioDispatcher = dispatcher,
+        )
+        val vm = SettingsViewModel(
+            initialSettings = FakeSettingsRepository(),
+            initialAccount = remoteAccount,
+            initialIsSignedIn = { true },
+        )
+        advanceUntilIdle()
+
+        vm.deleteAccount("Could not delete account.")
+        val rawDeleteEvent = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { vm.events.first() }
+        }
+        assertEquals(SettingsUiEvent.ShowMessage("Could not delete account."), rawDeleteEvent)
+
+        val rawResetDeferred = CompletableDeferred<String?>()
+        vm.resetPassword(
+            email = "owner@example.com",
+            onResult = { rawResetDeferred.complete(it) },
+            sentMessage = "Reset sent.",
+            failedMessage = "Password reset failed.",
+        )
+        assertEquals(
+            "Password reset failed.",
+            withContext(Dispatchers.Default) { withTimeout(5_000) { rawResetDeferred.await() } },
+        )
+
+        // Curated ApiError messages still pass through.
+        val apiError = ApiError.forStatus(401, "Account")
+        nextError = apiError
+        vm.deleteAccount("Could not delete account.")
+        val apiDeleteEvent = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { vm.events.first() }
+        }
+        assertEquals(SettingsUiEvent.ShowMessage(apiError.userMessage), apiDeleteEvent)
+
+        val apiResetDeferred = CompletableDeferred<String?>()
+        vm.resetPassword(
+            email = "owner@example.com",
+            onResult = { apiResetDeferred.complete(it) },
+            sentMessage = "Reset sent.",
+            failedMessage = "Password reset failed.",
+        )
+        assertEquals(
+            apiError.userMessage,
+            withContext(Dispatchers.Default) { withTimeout(5_000) { apiResetDeferred.await() } },
+        )
     }
 }
 

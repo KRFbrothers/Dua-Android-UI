@@ -1,24 +1,24 @@
 package ai.duagenai.design.feature.create.ui
 
-import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.core.model.ArtifactVersionItem
+import ai.duagenai.design.core.auth.EncryptedTokenStore
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState
-import ai.duagenai.design.core.auth.EncryptedTokenStore
-import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
-
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactVersionItem
+import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.ui.QuickActionSheetContent
+import ai.duagenai.design.feature.login.ui.LoginScreen
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,7 +35,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.login.ui.LoginScreen
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -54,7 +53,7 @@ class CreateDocumentWiringTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     LoginScreen(
-                        onAuthenticated = { authenticatedCount++ },
+                        onAuthenticated = { authenticatedCount++ }
                     )
                 }
             }
@@ -71,14 +70,16 @@ class CreateDocumentWiringTest {
             compose.waitUntil(timeoutMillis = 5_000) { authenticatedCount == 1 }
             compose.waitForIdle()
 
-            val rootBounds = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
+            val rootBounds =
+                compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
             val inputNode = compose.onNodeWithTag("login_token_input").fetchSemanticsNode()
             val btnNode = compose.onNodeWithTag("login_submit_button").fetchSemanticsNode()
-            val errNodes = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("login_error_text")).fetchSemanticsNodes().size
+            val errNodes =
+                compose.onAllNodes(androidx.compose.ui.test.hasTestTag("login_error_text")).fetchSemanticsNodes().size
             assertEquals(
                 "token=${TokenStore.token} encrypted=${EncryptedTokenStore.readToken(context)} errNodes=$errNodes rootBounds=$rootBounds inputBounds=${inputNode.boundsInRoot} btnBounds=${btnNode.boundsInRoot} btnConfig=${btnNode.config}",
                 1,
-                authenticatedCount,
+                authenticatedCount
             )
             assertEquals("dua_secret_token_987654321", TokenStore.token)
             assertEquals("dua_secret_token_987654321", EncryptedTokenStore.readToken(context))
@@ -130,7 +131,7 @@ class CreateDocumentWiringTest {
     @Test
     fun createDocumentSavesADocumentCardAndVersionOne() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
         val result = runBlocking { repository.createDocument("mera school project") }
@@ -147,7 +148,7 @@ class CreateDocumentWiringTest {
     @Test
     fun createDocumentRejectsAnEmptyTopic() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
         val result = runBlocking { repository.createDocument("   ") }
@@ -179,7 +180,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    },
+                    }
                 )
             }
         }
@@ -199,7 +200,7 @@ class CreateDocumentWiringTest {
                     kind = "document",
                     onBack = {},
                     signedIn = false,
-                    onBanao = { WriteResult.Success },
+                    onBanao = { WriteResult.Success }
                 )
             }
         }
@@ -211,10 +212,11 @@ class CreateDocumentWiringTest {
     @Test
     fun createWebsiteSavesAWebsiteCardAndVersionOne() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
-        val result = runBlocking { repository.createWebsite("mera cafe page", "Could not create the page. Nothing was saved.") }
+        val result =
+            runBlocking { repository.createWebsite("mera cafe page", "Could not create the page. Nothing was saved.") }
 
         assertTrue(result is WriteResult.Success)
         val loaded = repository.state.value as ArtifactsUiState.Loaded
@@ -230,7 +232,7 @@ class CreateDocumentWiringTest {
     @Test
     fun createWebsiteRejectsAnEmptyTopic() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
         val result = runBlocking { repository.createWebsite("   ", "Could not create the page. Nothing was saved.") }
@@ -245,7 +247,8 @@ class CreateDocumentWiringTest {
         val source = BlankReviseSource()
         val repository = ArtifactsRepository(dataSource = source)
 
-        val result = runBlocking { repository.createWebsite("ek page", "Could not create the page. Nothing was saved.") }
+        val result =
+            runBlocking { repository.createWebsite("ek page", "Could not create the page. Nothing was saved.") }
 
         assertEquals("Could not create the page. Nothing was saved.", (result as WriteResult.Failure).message)
         assertTrue(source.items.isEmpty())
@@ -264,7 +267,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    },
+                    }
                 )
             }
         }
@@ -286,7 +289,7 @@ class CreateDocumentWiringTest {
                     kind = "website",
                     onBack = {},
                     signedIn = true,
-                    onBanao = { WriteResult.Failure("Could not create the page. Nothing was saved.") },
+                    onBanao = { WriteResult.Failure("Could not create the page. Nothing was saved.") }
                 )
             }
         }
@@ -308,7 +311,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = { opened = it },
+                        onOpenCreate = { opened = it }
                     )
                 }
             }
@@ -337,7 +340,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = { opened = it },
+                        onOpenCreate = { opened = it }
                     )
                 }
             }
@@ -361,7 +364,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = {},
+                        onOpenCreate = {}
                     )
                 }
             }
@@ -377,10 +380,13 @@ class CreateDocumentWiringTest {
     @Test
     fun createSlidesSavesASlidesCardAndVersionOne() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
-        val result = runBlocking { repository.createSlides("pitch deck for my cafe", "Could not create the deck. Nothing was saved.") }
+        val result =
+            runBlocking {
+                repository.createSlides("pitch deck for my cafe", "Could not create the deck. Nothing was saved.")
+            }
 
         assertTrue(result is WriteResult.Success)
         val loaded = repository.state.value as ArtifactsUiState.Loaded
@@ -397,11 +403,12 @@ class CreateDocumentWiringTest {
     @Test
     fun createSlidesRejectsAnEmptyOrTooLongTopic() {
         val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
         )
 
         val empty = runBlocking { repository.createSlides("   ", "Could not create the deck. Nothing was saved.") }
-        val long = runBlocking { repository.createSlides("a".repeat(5001), "Could not create the deck. Nothing was saved.") }
+        val long =
+            runBlocking { repository.createSlides("a".repeat(5001), "Could not create the deck. Nothing was saved.") }
 
         assertEquals("Enter a topic.", (empty as WriteResult.Failure).message)
         assertEquals("Keep the topic under 5000 characters.", (long as WriteResult.Failure).message)
@@ -433,7 +440,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    },
+                    }
                 )
             }
         }
@@ -444,6 +451,67 @@ class CreateDocumentWiringTest {
         compose.waitForIdle()
         assertEquals("cafe pitch", sent)
         compose.onNodeWithText("The deck opens in Space", substring = true).assertExists()
+    }
+
+    @Test
+    fun quickActionSheetHidesContextSectionWhenContextAndAttachMemoryAreNull() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {},
+                    onContext = null,
+                    onAttachMemory = null
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Context").assertDoesNotExist()
+        compose.onNodeWithText("Memory").assertDoesNotExist()
+        compose.onNodeWithText("Recall").assertDoesNotExist()
+        compose.onNodeWithText("Attach memory").assertDoesNotExist()
+    }
+
+    @Test
+    fun quickActionSheetShowsAttachMemoryWithoutMemoryAndRecallWhenOnContextIsNull() {
+        var attached = false
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {},
+                    onContext = null,
+                    onAttachMemory = { attached = true }
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Context").performScrollTo().assertExists()
+        compose.onNodeWithText("Memory").assertDoesNotExist()
+        compose.onNodeWithText("Recall").assertDoesNotExist()
+        compose.onNodeWithText("Attach memory").performScrollTo().assertExists().performClick()
+        assertTrue(attached)
+    }
+
+    @Test
+    fun quickActionSheetOmitsProBadgeOnVideoTile() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {}
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Video").performScrollTo().assertExists()
+        compose.onNodeWithText("Pro").assertDoesNotExist()
     }
 }
 
@@ -463,6 +531,6 @@ private class BlankReviseSource : ArtifactsDataSource {
 
     override suspend fun reviseArtifact(
         artifactId: String,
-        instruction: String,
+        instruction: String
     ): Pair<ArtifactItem, ArtifactVersionItem>? = null
 }

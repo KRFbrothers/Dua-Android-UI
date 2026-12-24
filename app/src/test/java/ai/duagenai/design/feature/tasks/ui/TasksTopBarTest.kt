@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.tasks.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,5 +50,29 @@ class TasksTopBarTest {
         compose.onNodeWithTag("tasks_profile_button").performClick()
         compose.waitForIdle()
         assertEquals(listOf("back", "search", "settings"), opened)
+    }
+
+    @Test
+    fun signedOutShowsInlineSignInPromptAndInvokesOnSignIn() {
+        var signIns = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksScreen(
+                    load = TasksLoad.SignedOut,
+                    filter = TasksFilter.All,
+                    onFilterChange = {},
+                    onRetry = {},
+                    onAdd = {},
+                    onSignIn = { signIns++ }
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tasks_signed_out").assertExists()
+        compose.onNodeWithText("Sign in to see your tasks").assertExists()
+        compose.onNodeWithText("No tasks yet").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_sign_in_button").performClick()
+        compose.waitForIdle()
+        assertEquals(1, signIns)
     }
 }

@@ -14,6 +14,8 @@ The owner supplied this design system and its 35 phone screens (light and dark) 
 
 New UI follows the Dua app design (Dua Warm) palette and is approved by the owner first, then coded one screen at a time.
 
+- Offline status chrome: `OfflineStatusBanner` in `DuaFeedbackControls.kt` renders a slim, non-blocking top banner above `NavDisplay` in `DuaGenAINavHost.kt` when `LocalIsOnline` is `false`. It uses `teamilyPalette().warningSoft` as background and `teamilyPalette().warning` as foreground ink (WCAG AA contrast in Light and Warm Dark), respects `rememberReduceMotion()`, and exposes `LiveRegionMode.Polite` semantics.
+
 ## Using the tokens
 
 Use `MaterialTheme.colorScheme.*`, `MaterialTheme.typography.*`, `DuaGenAITextStyles.*`, or the tokens in `core/designsystem/` (`Color.kt`, `TeamilyTokens.kt`, `DuaGenAITheme.kt`, `TeamilyTypography.kt`, `Shape.kt`, `TeamilyEffects.kt`). Screens use these tokens and the shared components in `core/ui/`, never their own colour, font, size, or raw `TextStyle(` outside `core/designsystem/`. `FACT:` the rule holds today, 0 matches.

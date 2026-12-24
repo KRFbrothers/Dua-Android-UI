@@ -1,15 +1,17 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,11 +28,22 @@ class SettingsDuetHeaderTest {
 
     private var backs = 0
     private var profiles = 0
+    private var logins = 0
+
+    @After
+    fun clearToken() {
+        TokenStore.token = null
+    }
 
     private fun screen() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                SettingsScreen(displayName = "Asha Rao", onBack = { backs++ }, onOpenProfile = { profiles++ })
+                SettingsScreen(
+                    displayName = "Asha Rao",
+                    onBack = { backs++ },
+                    onOpenProfile = { profiles++ },
+                    onOpenLogin = { logins++ }
+                )
             }
         }
         compose.waitForIdle()
@@ -57,5 +70,21 @@ class SettingsDuetHeaderTest {
         compose.onNodeWithTag("settings_profile_card").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, profiles)
+    }
+
+    @Test
+    fun signedOutShowsOneSignInRowOpeningLoginAndHidesTokenLoginRow() {
+        TokenStore.token = null
+        screen()
+        compose.onNodeWithTag("settings_sign_in_row").assertExists()
+        compose.onNodeWithTag("settings_token_login_row").assertDoesNotExist()
+        compose.onNodeWithTag("settings_sign_in_row").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, logins)
+
+        compose.runOnIdle { TokenStore.token = "session-token" }
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings_sign_in_row").assertDoesNotExist()
+        compose.onNodeWithTag("settings_token_login_row").assertExists()
     }
 }

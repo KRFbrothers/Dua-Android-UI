@@ -1,5 +1,6 @@
-# Validates all machine-checkable claims in AGENTS.md and enforces the
-# Anti-Duplicate Guard (Rule 6.9) on every PR and push to `main`.
+# Validates all machine-checkable claims in AGENTS.md, enforces the
+# Anti-Duplicate Guard (Rule 6.9), and runs Gitleaks secret scanning on every
+# PR and push to `main`.
 # Runs in ~10 seconds using Node built-ins only (no npm install).
 
 name: AGENTS.md check
@@ -35,3 +36,20 @@ jobs:
 
       - name: Check AGENTS.md claims
         run: node scripts/check-agents-md.mjs --verbose
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Scan for hardcoded secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false

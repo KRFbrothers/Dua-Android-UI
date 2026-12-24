@@ -12,6 +12,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
@@ -809,6 +810,7 @@ internal fun ChatThreadSheetsHost(
     val forwardSentMsg = stringResource(R.string.chat_forward_sent)
     val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
     val messages = uiState.messages
+    var pendingDeleteMessage by remember { mutableStateOf<SavedMessage?>(null) }
 
     if (taskHistoryOpen) {
         ChatTaskHistorySheet(
@@ -884,7 +886,7 @@ internal fun ChatThreadSheetsHost(
                 }
             } else null,
             onDelete = {
-                onDeleteMessage(actionMessage, deleteFailedMsg)
+                pendingDeleteMessage = actionMessage
                 onDismissActionMessage()
             },
         )
@@ -923,6 +925,43 @@ internal fun ChatThreadSheetsHost(
                 if (attached) onDetachMemory(memory.id) else onAttachMemory(memory)
             },
             onDismiss = onDismissAttachMemory,
+        )
+    }
+
+    pendingDeleteMessage?.let { msg ->
+        val preview = msg.text.trim().replace(Regex("\\s+"), " ").let { normalized ->
+            if (normalized.length > 80) normalized.take(80).trimEnd() + "\u2026" else normalized
+        }
+        val bodyText = if (preview.isEmpty()) {
+            stringResource(R.string.chat_delete_msg_body_empty)
+        } else {
+            stringResource(R.string.chat_delete_msg_body, preview)
+        }
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteMessage = null },
+            title = { Text(stringResource(R.string.chat_delete_msg_title)) },
+            text = { Text(bodyText) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteMessage = null
+                        onDeleteMessage(msg, deleteFailedMsg)
+                    },
+                    modifier = Modifier.testTag("chat_delete_msg_confirm")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteMessage = null },
+                    modifier = Modifier.testTag("chat_delete_msg_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
         )
     }
 }

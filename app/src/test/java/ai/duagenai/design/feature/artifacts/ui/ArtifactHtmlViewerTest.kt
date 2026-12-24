@@ -188,17 +188,79 @@ class ArtifactHtmlViewerTest {
         assertFalse(ArtifactFilter.Webpage.matches(deck))
     }
 
+    @Test
+    fun codeArtifactMatchesByKindAndByType() {
+        assertTrue(isCodeArtifact(kind = "code", type = "Code"))
+        assertTrue(isCodeArtifact(kind = "code", type = "Document"))
+        assertTrue(isCodeArtifact(kind = "", type = "Code"))
+        assertTrue(isCodeArtifact(kind = "", type = "code"))
+        assertFalse(isCodeArtifact(kind = "document", type = "Document"))
+        assertFalse(isCodeArtifact(kind = "website", type = "Website"))
+    }
+
+    @Test
+    fun formatArtifactShareBodyPrefersFullContentThenUrlThenPreview() {
+        val fullContent = "Line 1\n" + "a".repeat(320)
+        val item = ArtifactItem(
+            id = "doc1",
+            title = "Launch Spec",
+            type = "Document",
+            timestamp = "Just now",
+            sizeBytes = 512,
+            preview = "Short 280-char preview",
+            kind = "document"
+        )
+
+        assertEquals(
+            "Launch Spec\n$fullContent",
+            formatArtifactShareBody(
+                item = item,
+                resolvedUrl = "https://example.com/file.md",
+                contentOverride = fullContent
+            )
+        )
+        assertEquals(
+            "Launch Spec\nhttps://example.com/file.md",
+            formatArtifactShareBody(
+                item = item,
+                resolvedUrl = "https://example.com/file.md",
+                contentOverride = "   "
+            )
+        )
+        assertEquals(
+            "Launch Spec\nShort 280-char preview",
+            formatArtifactShareBody(
+                item = item,
+                resolvedUrl = null,
+                contentOverride = null
+            )
+        )
+        assertEquals(
+            "Empty Doc",
+            formatArtifactShareBody(
+                item = item.copy(title = "Empty Doc", preview = ""),
+                resolvedUrl = null,
+                contentOverride = null
+            )
+        )
+    }
+
     private fun fakeRequest(
         url: String,
         isMainFrame: Boolean = true,
         hasGesture: Boolean = false,
-        isRedirect: Boolean = false,
+        isRedirect: Boolean = false
     ): WebResourceRequest = object : WebResourceRequest {
         override fun getUrl(): Uri = Uri.parse(url)
+
         override fun isForMainFrame(): Boolean = isMainFrame
+
         override fun isRedirect(): Boolean = isRedirect
+
         override fun hasGesture(): Boolean = hasGesture
+
         override fun getMethod(): String = "GET"
+
         override fun getRequestHeaders(): MutableMap<String, String> = mutableMapOf()
     }
 }

@@ -9,7 +9,7 @@ import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +70,16 @@ class ChannelInfoSheetTest {
         compose.onNodeWithText("Work · Important mails only").assertExists()
         compose.onNodeWithText("Only important mails").assertExists()
         compose.onNodeWithContentDescription("Delete rule: Only important mails").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<ChannelRule>(), deleted)
+        compose.onNodeWithText("Delete rule?").assertExists()
+        compose.onNodeWithTag("channel_rule_delete_cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<ChannelRule>(), deleted)
+        compose.onNodeWithText("Delete rule?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Delete rule: Only important mails").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel_rule_delete_confirm").performClick()
         compose.waitForIdle()
         assertEquals(listOf(rule), deleted)
     }
