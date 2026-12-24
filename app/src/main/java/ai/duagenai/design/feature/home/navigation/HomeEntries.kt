@@ -1,6 +1,11 @@
 package ai.duagenai.design.feature.home.navigation
 
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
@@ -16,20 +21,15 @@ import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import ai.duagenai.design.core.data.TaskAttention
-import ai.duagenai.design.core.data.TaskOpenRequest
-import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.auth.TokenStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

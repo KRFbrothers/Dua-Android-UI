@@ -1,23 +1,27 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.common.formatChatTime
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ConversationItem
+import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionEquals
-import org.robolectric.Shadows.shadowOf
-import androidx.compose.ui.test.longClick
-import android.content.Intent
-import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.common.DuaFeatures
-import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.data.ConversationsUiState
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,12 +39,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.common.artifactTime
-import ai.duagenai.design.core.common.formatChatMarkdown
-import ai.duagenai.design.core.common.formatChatTime
-import ai.duagenai.design.core.common.chatPreviewText
-import ai.duagenai.design.core.model.ArtifactItem
 
 /** Chats and Dua home: hero card, voice entry, new chat, mode toggle, and search/empty states. */
 @RunWith(AndroidJUnit4::class)
