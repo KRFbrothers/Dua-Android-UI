@@ -1397,6 +1397,10 @@
     <string name="artifacts_preview_code">Code</string>
     <string name="artifacts_preview_mobile">Mobile</string>
     <string name="artifacts_preview_desktop">Desktop</string>
+    <string name="artifacts_copy_action">Copy</string>
+    <string name="artifacts_copied">Copied</string>
+    <string name="artifacts_expand_action">Expand</string>
+    <string name="artifacts_collapse_action">Collapse</string>
     <!-- Phase 2C: clear chat -->
     <!-- Phase 2C: Memory updates, tags, export -->
     <string name="memory_filters_sort">Order</string>
