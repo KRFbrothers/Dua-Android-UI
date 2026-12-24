@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaSecureTextField
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.auth.EncryptedTokenStore
@@ -33,6 +34,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -59,8 +65,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,8 +80,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -85,6 +91,7 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ai.duagenai.design.core.ui.DuaButton
@@ -120,9 +127,14 @@ fun LoginScreen(
     }
     val storedEncryptedToken = sessionToken ?: fallbackPersistedToken
 
-    var tokenInput by rememberSaveable { mutableStateOf("") }
+    val tokenInputState = rememberTextFieldState()
     var showTokenPlaintext by rememberSaveable { mutableStateOf(false) }
     var validationError by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(tokenInputState) {
+        snapshotFlow { tokenInputState.text.toString() }
+            .drop(1)
+            .collect { validationError = null }
+    }
     var showEmailDialog by rememberSaveable { mutableStateOf(false) }
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
     var googleBusy by remember { mutableStateOf(false) }
@@ -294,23 +306,18 @@ fun LoginScreen(
                         modifier = Modifier.semantics { heading() },
                     )
 
-                    DuaTextField(
-                        value = tokenInput,
-                        onValueChange = {
-                            tokenInput = it
-                            validationError = null
-                        },
+                    DuaSecureTextField(
+                        state = tokenInputState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("login_token_input"),
-                        singleLine = true,
                         errorText = validationError,
                         errorTestTag = "login_error_text",
                         isRequired = true,
-                        visualTransformation = if (showTokenPlaintext) {
-                            VisualTransformation.None
+                        textObfuscationMode = if (showTokenPlaintext) {
+                            TextObfuscationMode.Visible
                         } else {
-                            PasswordVisualTransformation()
+                            TextObfuscationMode.Hidden
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         label = {
@@ -352,7 +359,7 @@ fun LoginScreen(
                         enabled = !tokenActionBusy,
                         onClick = {
                             if (tokenActionBusy) return@DuaButton
-                            val trimmed = tokenInput.trim()
+                            val trimmed = tokenInputState.text.toString().trim()
                             if (trimmed.isEmpty()) {
                                 validationError = emptyErrorText
                                 return@DuaButton
@@ -368,7 +375,7 @@ fun LoginScreen(
                                     if (saved == null) {
                                         validationError = emptyErrorText
                                     } else {
-                                        tokenInput = ""
+                                        tokenInputState.clearText()
                                         validationError = null
                                         onAuthenticated()
                                     }
@@ -412,7 +419,7 @@ fun LoginScreen(
                                         ""
                                     }
                                     if (clipText.isNotEmpty()) {
-                                        tokenInput = clipText
+                                        tokenInputState.setTextAndPlaceCursorAtEnd(clipText)
                                         validationError = null
                                     }
                                 }
@@ -433,10 +440,10 @@ fun LoginScreen(
                             )
                         }
 
-                        if (tokenInput.isNotEmpty()) {
+                        if (tokenInputState.text.isNotEmpty()) {
                             DuaTextButton(
                                 onClick = {
-                                    tokenInput = ""
+                                    tokenInputState.clearText()
                                     validationError = null
                                 },
                                 modifier = Modifier
@@ -694,6 +701,16 @@ internal fun SignInDialogFields(
     onResetPassword: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val passwordState = rememberTextFieldState(initialText = password)
+    val currentPassword by rememberUpdatedState(password)
+    val currentOnPasswordChange by rememberUpdatedState(onPasswordChange)
+    var lastEmittedPassword by remember { mutableStateOf(password) }
+    LaunchedEffect(password) {
+        if (password != lastEmittedPassword && passwordState.text.toString() != password) {
+            passwordState.setTextAndPlaceCursorAtEnd(password)
+        }
+        lastEmittedPassword = password
+    }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
         DuaTextField(
             value = email,
@@ -706,16 +723,21 @@ internal fun SignInDialogFields(
             label = { Text(stringResource(R.string.sign_in_email_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-        DuaTextField(
-            value = password,
-            onValueChange = onPasswordChange,
+        DuaSecureTextField(
+            state = passwordState,
             modifier = Modifier.fillMaxWidth().testTag("sign_in_password_input"),
             enabled = !busy,
-            singleLine = true,
             errorText = error,
             isRequired = true,
             label = { Text(stringResource(R.string.sign_in_password_label)) },
-            visualTransformation = PasswordVisualTransformation(),
+            inputTransformation = InputTransformation {
+                val newText = asCharSequence().toString()
+                lastEmittedPassword = newText
+                if (newText != currentPassword) {
+                    currentOnPasswordChange(newText)
+                }
+            },
+            textObfuscationMode = TextObfuscationMode.Hidden,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
         if (onGoogle != null) {
