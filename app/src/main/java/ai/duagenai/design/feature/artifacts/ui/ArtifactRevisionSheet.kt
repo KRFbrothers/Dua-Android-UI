@@ -83,7 +83,7 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 internal const val MAX_SAVEABLE_TEXT_CHARS = 64 * 1024
 
 internal val BoundedStringSaver: Saver<String, String> = Saver(
-    save = { value -> value.takeIf { it.length <= MAX_SAVEABLE_TEXT_CHARS } },
+    save = { value -> if (value.length <= MAX_SAVEABLE_TEXT_CHARS) value else "" },
     restore = { it },
 )
 

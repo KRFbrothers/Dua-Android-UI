@@ -12,7 +12,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,7 +47,7 @@ class ArtifactRevisionSheetSaveableTest {
         assertEquals(atLimit, with(BoundedStringSaver) { scope.save(atLimit) })
 
         val oversized = "a".repeat(MAX_SAVEABLE_TEXT_CHARS + 1)
-        assertNull(with(BoundedStringSaver) { scope.save(oversized) })
+        assertEquals("", with(BoundedStringSaver) { scope.save(oversized) })
     }
 
     @Test
