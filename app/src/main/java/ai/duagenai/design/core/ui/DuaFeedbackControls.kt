@@ -1,13 +1,30 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.ui.graphics.Color
+import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.CircularProgressIndicator
@@ -245,4 +262,70 @@ fun DuaLoadingIndicator(
         strokeWidth = strokeWidth,
         trackColor = trackColor,
     )
+}
+
+/**
+ * Slim, non-blocking offline status banner rendered at the top of `DuaGenAINavHost`
+ * when device connectivity is lost. Uses Dua Warm semantic warning tokens
+ * ([teamilyPalette] `warningSoft` fill and `warning` ink), respects [reduceMotion],
+ * and announces politely via [LiveRegionMode.Polite].
+ */
+@Composable
+fun OfflineStatusBanner(
+    visible: Boolean,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val bannerMessage = stringResource(R.string.offline_banner_message)
+    val bannerState = stringResource(R.string.offline_banner_state)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) {
+            EnterTransition.None
+        } else {
+            expandVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
+                fadeIn(animationSpec = tween(TeamilyMotion.durationSmall))
+        },
+        exit = if (reduceMotion) {
+            ExitTransition.None
+        } else {
+            shrinkVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
+                fadeOut(animationSpec = tween(TeamilyMotion.durationSmall))
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.warningSoft)
+                .statusBarsPadding()
+                .padding(horizontal = spacing.lg, vertical = spacing.sm)
+                .testTag("offline_status_banner")
+                .semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                    stateDescription = bannerState
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.WifiOff,
+                contentDescription = null,
+                tint = palette.warning,
+                modifier = Modifier.size(sizes.searchIcon),
+            )
+            Spacer(Modifier.width(spacing.smd))
+            Text(
+                text = bannerMessage,
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.warning,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }

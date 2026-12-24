@@ -431,6 +431,13 @@ class JsonHttpClient(
      * reported as before. [HttpClientProvider.client] wires the app's session.
      */
     private val sessionRefresher: SessionRefresher? = null,
+    /**
+     * Reports whether the device currently has validated network connectivity.
+     * Defaults to `{ true }` for tests and callers without a connectivity observer.
+     * When `false`, [requestOrThrow] and [stream] fast-fail with
+     * [ApiError.forNetworkFailure] before burning retry backoff.
+     */
+    private val isOnline: () -> Boolean = { true },
 ) {
 
     /**
@@ -502,6 +509,7 @@ class JsonHttpClient(
         label: String? = null,
     ): String {
         val effectiveLabel = label ?: this.label
+        if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
         val attempts = retryPolicy.attemptsFor(method)
         var lastError: ApiError? = null
 
@@ -520,7 +528,7 @@ class JsonHttpClient(
             } catch (e: IOException) {
                 val error = failureForIo(e, effectiveLabel)
                 lastError = error
-                if (attempt == attempts) throw error
+                if (attempt == attempts || !isOnline()) throw error
             }
             retryPolicy.backoffBeforeRetry(attempt)
         }
@@ -541,6 +549,7 @@ class JsonHttpClient(
         onLine: (String) -> Unit,
     ) {
         val effectiveLabel = label ?: this.label
+        if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
         val attempts = retryPolicy.attemptsFor(method)
         var lastError: ApiError? = null
         val job = currentCoroutineContext()[Job]
@@ -579,7 +588,7 @@ class JsonHttpClient(
                 if (job?.isCancelled == true) throw CancellationException("Stream cancelled", e)
                 val error = failureForIo(e, effectiveLabel)
                 lastError = error
-                if (receivedAnyLine || attempt == attempts) throw error
+                if (receivedAnyLine || attempt == attempts || !isOnline()) throw error
             } finally {
                 cancelHandle?.dispose()
             }
@@ -915,6 +924,18 @@ internal fun JSONArray.optStringList(trim: Boolean = false): List<String> = buil
  * transport) still passes its own — the injectable parameter is untouched.
  */
 object HttpClientProvider {
+    @Volatile
+    private var connectivityCheck: () -> Boolean = { true }
+
+    /**
+     * Binds [client] to the app's live connectivity state. Called once from
+     * `DuaGenAIApplication.onCreate` with a lazy lambda so `NetworkMonitor` is
+     * only created on first use.
+     */
+    fun bindConnectivity(isOnline: () -> Boolean) {
+        connectivityCheck = isOnline
+    }
+
     /**
      * The app-wide client. Label is generic; callers pass per-request labels.
      *
@@ -926,6 +947,7 @@ object HttpClientProvider {
         tokenProvider = TokenStore.provider,
         // An expired access token is refreshed once and the request resent.
         sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
+        isOnline = { connectivityCheck() },
     )
 }
 

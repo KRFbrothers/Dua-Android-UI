@@ -7,6 +7,7 @@ import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.network.NetworkMonitor
 import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
@@ -96,6 +97,9 @@ interface AppContainer {
     /** Emits a foreground refresh signal so open screens catch events missed in background. */
     fun notifyForegroundResume() {}
 
+    /** Observes device network connectivity via [android.net.ConnectivityManager]. */
+    val networkMonitor: NetworkMonitor get() = ALWAYS_ONLINE_MONITOR
+
     /** Factory for feature ViewModels; Phase 2+ registers its ViewModels here. */
     val viewModelFactory: ViewModelProvider.Factory
 }
@@ -103,6 +107,7 @@ interface AppContainer {
 /** [AppContainer.aiAccess] of a container that never checks the session (previews, test fakes). */
 private val UNKNOWN_AI_ACCESS: StateFlow<Boolean?> = MutableStateFlow(null)
 private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
+private val ALWAYS_ONLINE_MONITOR = NetworkMonitor(initialOnline = true)
 
 /**
  * The production [AppContainer]. Everything is created lazily, on first use,
@@ -112,15 +117,21 @@ class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
     realtimeClientOverride: SupabaseRealtimeClient?,
+    networkMonitorOverride: NetworkMonitor? = null,
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
         realtimeClientOverride = null,
+        networkMonitorOverride = null,
     )
 
     private val appContext: Context = context.applicationContext ?: context
+
+    override val networkMonitor: NetworkMonitor by lazy {
+        networkMonitorOverride ?: NetworkMonitor(appContext)
+    }
 
     override val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
 

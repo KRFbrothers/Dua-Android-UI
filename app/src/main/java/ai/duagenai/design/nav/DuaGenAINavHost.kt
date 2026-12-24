@@ -4,8 +4,11 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.network.LocalIsOnline
+import ai.duagenai.design.core.network.NetworkMonitor
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.NewChannelDialog
+import ai.duagenai.design.core.ui.OfflineStatusBanner
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.ui.SidebarHost
 import ai.duagenai.design.core.data.AgentsRepository
@@ -132,11 +135,15 @@ fun DuaGenAINavHost(
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
     chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
+    networkMonitorOverride: NetworkMonitor? = null,
     pendingNavTarget: DuaNavKey? = null,
     onConsumeNavTarget: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val activeNetworkMonitor = networkMonitorOverride ?: container?.networkMonitor
+    val isOnline by activeNetworkMonitor?.isOnline?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(true) }
     val settings = remember(context, container) {
         container?.settingsStore ?: SettingsStore(context.applicationContext)
     }
@@ -146,6 +153,19 @@ fun DuaGenAINavHost(
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
 
     val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+    // When connectivity returns after an offline period while signed in, trigger a
+    // foreground resume catch-up so Realtime and active repositories refresh automatically.
+    var wasOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(isOnline, sessionKey, container) {
+        if (!isOnline) {
+            wasOffline = true
+        } else if (wasOffline) {
+            wasOffline = false
+            if (sessionKey != null) {
+                container?.notifyForegroundResume()
+            }
+        }
+    }
     val artifactsRepository = remember(sessionKey, signedOutArtifacts, container) {
         container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
             dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
@@ -322,6 +342,7 @@ fun DuaGenAINavHost(
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalProfileLook provides settingsState.profileLook,
+            LocalIsOnline provides isOnline,
         ) {
             SidebarHost(
                 modifier = modifier,
@@ -391,10 +412,17 @@ fun DuaGenAINavHost(
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsState()
                 CompositionLocalProvider(LocalFailedChatIds provides failedChatIds) {
-                    NavDisplay(
-                        backStack = backStack,
-                        modifier = Modifier.fillMaxSize(),
-                        onBack = navigator::popBack,
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        OfflineStatusBanner(
+                            visible = !LocalIsOnline.current,
+                            reduceMotion = reduceMotion,
+                        )
+                        NavDisplay(
+                            backStack = backStack,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            onBack = navigator::popBack,
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
@@ -576,7 +604,8 @@ fun DuaGenAINavHost(
                             )
                             avatarEntries(navigator = navigator)
                         },
-                    )
+                        )
+                    }
                 }
             }
         }

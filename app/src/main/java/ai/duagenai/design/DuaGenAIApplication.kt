@@ -2,6 +2,7 @@ package ai.duagenai.design
 
 import ai.duagenai.design.core.di.AppContainer
 import ai.duagenai.design.core.di.DefaultAppContainer
+import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import android.app.Activity
 import android.app.Application
@@ -40,6 +41,7 @@ class DuaGenAIApplication : Application() {
         super.onCreate()
         appResources = resources
         container = DefaultAppContainer(this)
+        HttpClientProvider.bindConnectivity { container.networkMonitor.isOnline.value }
         DuaNotificationManager.ensureChannels(this)
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {

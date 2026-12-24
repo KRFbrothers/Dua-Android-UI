@@ -35,6 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.network.LocalIsOnline
 
 /**
  * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
@@ -338,6 +345,19 @@ internal fun ListErrorState(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    val isOnline = LocalIsOnline.current
+    val currentOnRetry by rememberUpdatedState(onRetry)
+    var wasOffline by remember { mutableStateOf(!isOnline) }
+    LaunchedEffect(isOnline, retryable) {
+        if (!isOnline) {
+            wasOffline = true
+        } else if (wasOffline) {
+            wasOffline = false
+            if (retryable) {
+                currentOnRetry()
+            }
+        }
+    }
     Box(
         modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         contentAlignment = Alignment.Center,
