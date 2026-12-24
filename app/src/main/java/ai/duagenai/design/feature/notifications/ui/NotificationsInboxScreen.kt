@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +96,10 @@ fun NotificationsInboxScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var reloads by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(NotificationFilter.All) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
     val fallbackError = stringResource(R.string.space_notifications_error)
+    val markReadFailed = stringResource(R.string.notifications_mark_read_failed)
     LaunchedEffect(reloads) {
         items = null
         error = null
@@ -107,14 +113,48 @@ fun NotificationsInboxScreen(
     }
 
     fun markReadLocally(ids: Set<String>) {
-        items = items?.map { if (it.id in ids) it.copy(status = "read") else it }
-        ids.forEach { id -> markScope.launch { runCatching { markRead(id) } } }
+        val currentItems = items ?: return
+        val previousStatuses = currentItems
+            .filter { it.id in ids }
+            .associate { it.id to it.status }
+        if (previousStatuses.isEmpty()) return
+        items = currentItems.map { if (it.id in previousStatuses) it.copy(status = "read") else it }
+        markScope.launch {
+            val failedIds = mutableMapOf<String, String>()
+            var failureMessage: String? = null
+            for ((id, previousStatus) in previousStatuses) {
+                val succeeded = try {
+                    markRead(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (failureMessage == null) {
+                        failureMessage = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailed
+                    }
+                    false
+                }
+                if (!succeeded) {
+                    failedIds[id] = previousStatus
+                    if (failureMessage == null) failureMessage = markReadFailed
+                }
+            }
+            if (failedIds.isNotEmpty()) {
+                items = items?.map { item ->
+                    failedIds[item.id]?.let { previousStatus -> item.copy(status = previousStatus) } ?: item
+                }
+                val message = failureMessage ?: markReadFailed
+                snackbarScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(message)
+                }
+            }
+        }
     }
 
     val list = items
     val unreadCount = list?.count { it.isUnread } ?: 0
 
-    Column(
+    Box(
         modifier
             .fillMaxSize()
             .background(scheme.background)
@@ -122,6 +162,7 @@ fun NotificationsInboxScreen(
             .navigationBarsPadding()
             .testTag("notifications_inbox"),
     ) {
+        Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
             verticalAlignment = Alignment.CenterVertically,
@@ -239,6 +280,11 @@ fun NotificationsInboxScreen(
                 }
             }
         }
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+        )
     }
 }
 

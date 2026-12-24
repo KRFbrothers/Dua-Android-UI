@@ -14,6 +14,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -131,5 +136,95 @@ class NotificationsInboxScreenTest {
         assertEquals(DuaNavKey.Chat(id, "Email checker"), notificationChat(run.copy(agentId = "a1"), chats))
         assertNull(notificationChat(run.copy(conversationId = null), chats))
         assertNull(notificationChat(run.copy(conversationId = "../x"), chats))
+    }
+
+    @Test
+    fun failedMarkReadFalseRevertsUnreadStatusAndShowsSnackbar() {
+        val sentItem = NotificationItem("n1", "Weekly design review", "Run finished.", "sent", "2026-12-07T09:15:00Z")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                NotificationsInboxScreen(
+                    load = { listOf(sentItem) },
+                    markRead = { false },
+                    today = "2026-12-07",
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notification_n1").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notification_unread_n1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unread · 1").assertIsDisplayed()
+        compose.onNodeWithText("Could not update notification. Try again.").assertIsDisplayed()
+    }
+
+    @Test
+    fun failedMarkReadExceptionRevertsUnreadStatusAndShowsSnackbar() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                NotificationsInboxScreen(
+                    load = { items },
+                    markRead = { throw IllegalStateException("offline") },
+                    today = "2026-12-07",
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notification_n1").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notification_unread_n1", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unread · 2").assertIsDisplayed()
+        compose.onNodeWithText("Could not update notification. Try again.").assertIsDisplayed()
+    }
+
+    @Test
+    fun markAllReadPartialFailureRevertsOnlyFailedItemsAndShowsSnackbar() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                NotificationsInboxScreen(
+                    load = { items },
+                    markRead = { id -> id == "n1" },
+                    today = "2026-12-07",
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notifications_mark_all").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("notification_unread_n1", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("notification_unread_n3", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unread · 1").assertIsDisplayed()
+        compose.onNodeWithText("Could not update notification. Try again.").assertIsDisplayed()
+    }
+
+    @Test
+    fun markReadCancellationExceptionIsNotSwallowedAsErrorSnackbar() {
+        val markScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    NotificationsInboxScreen(
+                        load = { items },
+                        markRead = { throw CancellationException("cancelled") },
+                        today = "2026-12-07",
+                        markScope = markScope,
+                    )
+                }
+            }
+            compose.waitForIdle()
+
+            compose.onNodeWithTag("notification_n1").performClick()
+            compose.waitForIdle()
+
+            compose.onNodeWithText("Could not update notification. Try again.").assertDoesNotExist()
+        } finally {
+            markScope.cancel()
+        }
     }
 }

@@ -129,9 +129,11 @@ fun DuaAgentProfileScreen(
     onPinnedChange: ((Boolean) -> Unit)? = null,
     /** Clear Chat History, after the confirm dialog. */
     onClearHistory: () -> Unit = {},
+    clearingHistory: Boolean = false,
     /** Delete agent, after the confirm dialog. Only called when [canDelete]. */
     canDelete: Boolean = isUserMadeAgent(agentId),
     onDelete: () -> Unit = {},
+    deletingAgent: Boolean = false,
     initialSkillsExpanded: Boolean = false,
     initialSheetOpen: Boolean = false,
     initialScrollToEnd: Boolean = false,
@@ -159,7 +161,6 @@ fun DuaAgentProfileScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val shareFailedMsg = stringResource(R.string.agent_share_failed)
-    val clearedMsg = stringResource(R.string.agent_history_cleared)
     val shareText = stringResource(R.string.agent_share_text, agentName)
     val shareTitle = stringResource(R.string.agent_share)
     fun toast(msg: String) {
@@ -478,9 +479,13 @@ fun DuaAgentProfileScreen(
                         Triple("trash", stringResource(R.string.agent_delete), c.dangerInk),
                     )
                     items.forEachIndexed { i, (icon, label, ink) ->
-                        // Built-in agents cannot be deleted: their Delete row is
-                        // shown dimmed and disabled instead of answering a tap.
-                        val enabled = i != 2 || canDelete
+                        // Built-in agents cannot be deleted, and destructive actions are
+                        // disabled while an in-flight clear or delete request is running.
+                        val enabled = when (i) {
+                            1 -> !clearingHistory && !deletingAgent
+                            2 -> canDelete && !deletingAgent && !clearingHistory
+                            else -> true
+                        }
                         val rowInk = if (enabled) ink else ink.copy(alpha = 0.38f)
                         Row(
                             Modifier
@@ -532,11 +537,14 @@ fun DuaAgentProfileScreen(
             title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
             text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
             confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
-                    confirm = null
-                    onClearHistory()
-                    toast(clearedMsg)
-                }) { Text(stringResource(R.string.agent_clear_confirm)) }
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    enabled = !clearingHistory && !deletingAgent,
+                    onClick = {
+                        confirm = null
+                        onClearHistory()
+                    },
+                ) { Text(stringResource(R.string.agent_clear_confirm)) }
             },
             dismissButton = {
                 DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
@@ -547,10 +555,14 @@ fun DuaAgentProfileScreen(
             title = { Text(stringResource(R.string.agent_delete_confirm_title, agentName)) },
             text = { Text(stringResource(R.string.agent_delete_confirm_body)) },
             confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive, onClick = {
-                    confirm = null
-                    onDelete()
-                }) { Text(stringResource(R.string.agent_delete_confirm)) }
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    enabled = !deletingAgent && !clearingHistory,
+                    onClick = {
+                        confirm = null
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.agent_delete_confirm)) }
             },
             dismissButton = {
                 DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirm = null }) { Text(stringResource(R.string.profile_cancel)) }
