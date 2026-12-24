@@ -10,7 +10,8 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.verticalScroll
@@ -391,7 +392,10 @@ fun DuaTasksScreen(
         if (newTaskOpen) {
             DuaSheet(
                 onDismissRequest = { newTaskOpen = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
             ) {
                 NewTaskSheetContent(
                     initialTitle = draft,
