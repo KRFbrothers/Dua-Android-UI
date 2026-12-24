@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -242,16 +240,17 @@ fun ComposerMcpSheet(
     connectors: List<String> = ADK_MCP_SERVERS,
     /** Shown in place of the server chips when [connectors] is empty. */
     emptyNote: String = stringResource(R.string.mcp_none_configured),
-    onDismiss: () -> Unit,
+    onRetry: (() -> Unit)? = null,
+    onDismiss: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         ),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         SheetColumn(title = title) {
             SheetSectionLabel(stringResource(R.string.mcp_capabilities_section))
@@ -260,15 +259,28 @@ fun ComposerMcpSheet(
                     text = stringResource(R.string.mcp_servers_label),
                     style = DuaGenAITextStyles.meta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                    modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs)
                 )
                 if (connectors.isEmpty()) {
                     Text(
                         text = emptyNote,
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                        modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs)
                     )
+                    if (onRetry != null) {
+                        DuaTextButton(
+                            onClick = onRetry,
+                            modifier = Modifier
+                                .padding(horizontal = spacing.gutter)
+                                .minTouchTarget()
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_retry),
+                                style = DuaGenAITextStyles.button
+                            )
+                        }
+                    }
                 } else {
                     ToolChips(connectors)
                 }
@@ -280,8 +292,8 @@ fun ComposerMcpSheet(
                         start = spacing.gutter,
                         end = spacing.gutter,
                         top = spacing.sm,
-                        bottom = spacing.xs,
-                    ),
+                        bottom = spacing.xs
+                    )
                 )
                 ToolChips(ADK_BUILT_IN_TOOLS)
             }
@@ -310,16 +322,16 @@ fun ComposerAgentModeSheet(
     onDismiss: () -> Unit,
     thinkingOptions: List<AgentModeOption> = emptyList(),
     selectedThinkingLevel: String? = null,
-    onSelectThinkingLevel: (String?) -> Unit = {},
+    onSelectThinkingLevel: (String?) -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         ),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         SheetColumn(title = stringResource(R.string.chat_agent_mode_cd)) {
             AgentModeOptionRows(options = options, selected = selected, onSelect = onSelect)
@@ -329,28 +341,28 @@ fun ComposerAgentModeSheet(
                         start = spacing.gutter,
                         end = spacing.gutter,
                         top = spacing.md,
-                        bottom = spacing.xs,
+                        bottom = spacing.xs
                     ),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Psychology,
+                        imageVector = DuaIcons.Brain,
                         contentDescription = null,
                         tint = teamilyPalette().accentText,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(spacing.sm))
                     Text(
                         text = stringResource(R.string.chat_thinking_level_cd),
                         style = DuaGenAITextStyles.eyebrow,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
                 AgentModeOptionRows(
                     options = thinkingOptions,
                     selected = selectedThinkingLevel.orEmpty(),
-                    onSelect = { id -> onSelectThinkingLevel(id.takeIf { it.isNotEmpty() }) },
+                    onSelect = { id -> onSelectThinkingLevel(id.takeIf { it.isNotEmpty() }) }
                 )
             }
         }
@@ -359,11 +371,7 @@ fun ComposerAgentModeSheet(
 
 /** One selectable radio group of [AgentModeOption] rows (48dp+ touch target). */
 @Composable
-private fun AgentModeOptionRows(
-    options: List<AgentModeOption>,
-    selected: String,
-    onSelect: (String) -> Unit,
-) {
+private fun AgentModeOptionRows(options: List<AgentModeOption>, selected: String, onSelect: (String) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
@@ -375,10 +383,10 @@ private fun AgentModeOptionRows(
                     .selectable(
                         selected = isSelected,
                         role = Role.RadioButton,
-                        onClick = { onSelect(option.id) },
+                        onClick = { onSelect(option.id) }
                     )
                     .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(selected = isSelected, onClick = null)
                 Spacer(Modifier.width(spacing.md))
@@ -386,12 +394,12 @@ private fun AgentModeOptionRows(
                     Text(
                         text = option.label,
                         style = DuaGenAITextStyles.rowTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = option.summary,
                         style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -402,7 +410,11 @@ private fun AgentModeOptionRows(
 /** The reply-language choices: Auto (follow the user's language, empty id) then the engine's fixed list. */
 @Composable
 fun replyLanguageOptions(): List<AgentModeOption> = listOf(
-    AgentModeOption("", stringResource(R.string.chat_reply_language_auto), stringResource(R.string.chat_reply_language_auto_summary)),
+    AgentModeOption(
+        "",
+        stringResource(R.string.chat_reply_language_auto),
+        stringResource(R.string.chat_reply_language_auto_summary)
+    )
 ) + ChatReplyLanguages.all.map { AgentModeOption(it, it, "") }
 
 /**
@@ -416,22 +428,22 @@ fun ComposerChatInfoSheet(
     options: List<AgentModeOption>,
     selectedLanguage: String?,
     onSelectLanguage: (String?) -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     DuaSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
         ),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         SheetColumn(title = stringResource(R.string.chat_info_title)) {
             SheetSectionLabel(stringResource(R.string.chat_reply_language))
             AgentModeOptionRows(
                 options = options,
                 selected = selectedLanguage.orEmpty(),
-                onSelect = { id -> onSelectLanguage(id.takeIf { it.isNotEmpty() }) },
+                onSelect = { id -> onSelectLanguage(id.takeIf { it.isNotEmpty() }) }
             )
         }
     }
@@ -444,7 +456,7 @@ private fun SheetColumn(title: String, content: @Composable () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     Box(
         modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
@@ -453,7 +465,7 @@ private fun SheetColumn(title: String, content: @Composable () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(bottom = spacing.lg),
+                .padding(bottom = spacing.lg)
         ) {
             // Same heading recipe as the Artifacts filter sheet.
             Text(
@@ -462,7 +474,7 @@ private fun SheetColumn(title: String, content: @Composable () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .padding(start = spacing.gutter, end = spacing.gutter, bottom = spacing.sm)
-                    .semantics { heading() },
+                    .semantics { heading() }
             )
             content()
         }
@@ -481,9 +493,9 @@ private fun SheetSectionLabel(text: String) {
                 start = spacing.gutter,
                 end = spacing.gutter,
                 top = spacing.md,
-                bottom = spacing.xs,
+                bottom = spacing.xs
             )
-            .semantics { heading() },
+            .semantics { heading() }
     )
 }
 
@@ -500,7 +512,7 @@ private fun ToolChips(ids: List<String>) {
             .fillMaxWidth()
             .padding(horizontal = spacing.gutter),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs)
     ) {
         ids.forEach { id -> DuaChip(label = id, selected = true) }
     }

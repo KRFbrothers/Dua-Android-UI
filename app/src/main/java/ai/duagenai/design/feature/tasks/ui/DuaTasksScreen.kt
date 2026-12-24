@@ -11,8 +11,6 @@ import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Button
@@ -20,10 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import ai.duagenai.design.core.ui.DuaTextField
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -33,7 +27,6 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.minTouchTarget
-import androidx.compose.material.icons.outlined.Checklist
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -42,7 +35,6 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaProfileMonogram
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
@@ -71,12 +63,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -282,7 +268,7 @@ fun DuaTasksScreen(
                                 .fillMaxWidth()
                                 .minTouchTarget()
                                 .padding(LocalDuaGenAISpacing.current.xxl),
-                            icon = { DuaEmptyIcon(Icons.Outlined.Checklist) }
+                            icon = { DuaEmptyIcon(DuaIcons.ListChecks) }
                         )
                     }
 
@@ -336,7 +322,7 @@ fun DuaTasksScreen(
                                     actionLabel = stringResource(R.string.tasks_empty_action),
                                     onAction = onAskDua,
                                     modifier = Modifier.fillMaxWidth().padding(LocalDuaGenAISpacing.current.xxl),
-                                    icon = { DuaEmptyIcon(Icons.Outlined.Checklist) }
+                                    icon = { DuaEmptyIcon(DuaIcons.ListChecks) }
                                 )
                             }
                         } else {
@@ -398,7 +384,7 @@ fun DuaTasksScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            DuaIcons.Add,
+                            DuaIcons.Plus,
                             contentDescription = stringResource(R.string.tasks_new_sheet_cd),
                             tint = scheme.onSurface
                         )
@@ -441,7 +427,7 @@ fun DuaTasksScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            DuaIcons.Send,
+                            DuaIcons.ArrowUp,
                             contentDescription = stringResource(R.string.tasks_add_send_cd),
                             tint = if (draftState.text.isNotBlank() &&
                                 !adding
@@ -544,7 +530,7 @@ internal fun NewTaskSheetContent(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    DuaIcons.Close,
+                    DuaIcons.X,
                     contentDescription = stringResource(R.string.tasks_new_sheet_close_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -710,7 +696,7 @@ private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: (
             color = palette.textSecondary
         )
         Icon(
-            if (expanded) DuaIcons.ChevronDown else Icons.Rounded.KeyboardArrowUp,
+            if (expanded) DuaIcons.ChevronDown else DuaIcons.ChevronUp,
             contentDescription = null,
             tint = palette.textSecondary,
             modifier = Modifier.size(sizes.iconChevron)
@@ -766,14 +752,14 @@ internal fun TaskRunCircle(
                 )
 
                 running -> Icon(
-                    Icons.Rounded.Stop,
+                    DuaIcons.Square,
                     contentDescription = null,
                     tint = palette.textPrimary,
                     modifier = Modifier.size(sizes.iconBase)
                 )
 
                 else -> Icon(
-                    imageVector = if (action == DuaTaskAction.Retry) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
+                    imageVector = if (action == DuaTaskAction.Retry) DuaIcons.RotateCcw else DuaIcons.Play,
                     contentDescription = null,
                     tint = palette.accentText,
                     modifier = Modifier.size(sizes.iconBase)
@@ -964,7 +950,7 @@ private fun TasksTopBar(userName: String, onBack: () -> Unit, onOpenSearch: () -
             contentDescription = stringResource(R.string.back),
             modifier = Modifier.testTag("tasks_back_button")
         ) {
-            Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
         Text(
             text = stringResource(R.string.channel_hub_all_tasks),
@@ -985,7 +971,7 @@ private fun TasksTopBar(userName: String, onBack: () -> Unit, onOpenSearch: () -
                 modifier = Modifier.testTag("tasks_global_search_button")
             ) {
                 Icon(
-                    Icons.Rounded.Search,
+                    DuaIcons.Search,
                     contentDescription = null,
                     tint = ink,
                     modifier = Modifier.size(sizes.iconBase)
@@ -1004,12 +990,12 @@ private fun TasksTopBar(userName: String, onBack: () -> Unit, onOpenSearch: () -
 
 /** A task state's icon, shared by the task rows and the filter chips. */
 internal fun taskStateIcon(state: DuaTaskState): ImageVector = when (state) {
-    DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked
-    DuaTaskState.Running -> Icons.Outlined.Sync
-    DuaTaskState.Completed -> Icons.Outlined.CheckCircle
-    DuaTaskState.Failed -> Icons.Outlined.ErrorOutline
-    DuaTaskState.Stopped -> Icons.Outlined.Block
-    DuaTaskState.TimedOut -> Icons.Outlined.ErrorOutline
+    DuaTaskState.Queued -> DuaIcons.Circle
+    DuaTaskState.Running -> DuaIcons.RefreshCw
+    DuaTaskState.Completed -> DuaIcons.CheckCircle2
+    DuaTaskState.Failed -> DuaIcons.AlertCircle
+    DuaTaskState.Stopped -> DuaIcons.Ban
+    DuaTaskState.TimedOut -> DuaIcons.AlertCircle
 }
 
 /** A task state's name ("Queued", "Done"...). */

@@ -1850,6 +1850,13 @@ claim("6.12", "every font family in res/font is in TeamilyTypography.kt and ship
   return { ok: fonts.length > 0 && missing.length === 0, expected: "a typography entry and a license per font", actual: missing.join(", ") || fonts.length + " fonts" };
 });
 
+claim("6.9", "DuaIcons.kt is the one icon registry and ships the Lucide license", () => {
+  const license = "app/src/main/assets/licenses/lucide-ISC.txt";
+  const registries = grepOccurrences("object DuaIcons {", ["app/src/main/java"]);
+  const ok = registries === 1 && exists(license) && read(license).includes("ISC License");
+  return { ok, expected: "1 object DuaIcons and lucide-ISC.txt", actual: ok ? "holds" : registries + " registries, or no license text" };
+});
+
 const skipped = [
   ["1", '"no backend" (a statement about what the app is, not a file)', "semantic claim, no file to assert on"],
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],

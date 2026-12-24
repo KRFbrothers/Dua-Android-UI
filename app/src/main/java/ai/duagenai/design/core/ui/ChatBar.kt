@@ -1,6 +1,5 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.foundation.border
 import ai.duagenai.design.R
 import android.app.Activity
@@ -44,7 +43,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,12 +59,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -308,17 +300,17 @@ fun ChatBar(
                                 TrailingAction.Stop -> Triple(
                                     palette.actionBlack,
                                     palette.onAction,
-                                    Icons.Rounded.Stop,
+                                    DuaIcons.Square,
                                 )
                                 TrailingAction.Send -> Triple(
                                     MaterialTheme.colorScheme.primary,
                                     MaterialTheme.colorScheme.onPrimary,
-                                    DuaIcons.Send,
+                                    DuaIcons.ArrowUp,
                                 )
                                 TrailingAction.Voice -> Triple(
                                     palette.actionBlack,
                                     palette.onAction,
-                                    Icons.Rounded.GraphicEq,
+                                    DuaIcons.AudioLines,
                                 )
                             }
                             Box(
@@ -343,7 +335,7 @@ fun ChatBar(
     val enhanceButton: @Composable () -> Unit = {
         if (!sending && onEnhanceClick != null && hasText) {
             ComposerIconButton(
-                icon = Icons.Outlined.AutoFixHigh,
+                icon = DuaIcons.WandSparkles,
                 contentDescription = enhanceCd,
                 enabled = enabled && !enhancingPrompt,
                 onClick = {
@@ -379,7 +371,7 @@ fun ChatBar(
                     contentDescription = skillsCd,
                     enabled = enabled,
                     onClick = onSkillsClick,
-                    leadingIcon = Icons.Outlined.AutoAwesome,
+                    leadingIcon = DuaIcons.Sparkles,
                     accent = true,
                 )
             }
@@ -474,7 +466,7 @@ fun ChatBar(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.AttachFile,
+                                    imageVector = DuaIcons.Paperclip,
                                     contentDescription = null,
                                     tint = teamilyPalette().accentText,
                                     modifier = Modifier.size(16.dp),
@@ -487,7 +479,7 @@ fun ChatBar(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Icon(
-                                    imageVector = DuaIcons.Close,
+                                    imageVector = DuaIcons.X,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
@@ -506,7 +498,7 @@ fun ChatBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ComposerIconButton(
-                    icon = DuaIcons.Add,
+                    icon = DuaIcons.Plus,
                     contentDescription = attachCd,
                     enabled = enabled,
                     onClick = {
@@ -524,7 +516,7 @@ fun ChatBar(
                 enhanceButton()
                 if (!sending) {
                     ComposerIconButton(
-                        icon = Icons.Outlined.Mic,
+                        icon = DuaIcons.Mic,
                         contentDescription = dictateCd,
                         enabled = enabled,
                         onClick = {

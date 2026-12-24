@@ -41,13 +41,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -483,7 +476,7 @@ fun SidebarDrawer(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                Icons.Outlined.EditNote,
+                                DuaIcons.SquarePen,
                                 contentDescription = null,
                                 modifier = Modifier.size(sizes.iconBase),
                             )
@@ -501,7 +494,7 @@ fun SidebarDrawer(
                     )
                     DuaIconButton(onClick = onOpenProfile, contentDescription = settingsLabel) {
                         Icon(
-                            Icons.Outlined.Settings,
+                            DuaIcons.Settings,
                             contentDescription = null,
                             modifier = Modifier.size(sizes.iconLg),
                         )
@@ -531,10 +524,10 @@ private fun DrawerNavItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon = when (destination) {
-            DrawerDestination.Make -> Icons.Outlined.EditNote
-            DrawerDestination.Computer -> Icons.Outlined.Computer
+            DrawerDestination.Make -> DuaIcons.SquarePen
+            DrawerDestination.Computer -> DuaIcons.Monitor
             // Not rows: the footer's avatar and new-chat circle.
-            DrawerDestination.Me, DrawerDestination.NewChat -> Icons.Outlined.EditNote
+            DrawerDestination.Me, DrawerDestination.NewChat -> DuaIcons.SquarePen
         }
         val ink = scheme.onSurface
         Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconLg), tint = ink)
@@ -619,7 +612,7 @@ private fun ChannelsTree(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Outlined.Layers,
+                                DuaIcons.Layers,
                                 contentDescription = null,
                                 modifier = Modifier.size(ChannelTileIconSize)
                             )
@@ -650,14 +643,14 @@ private fun ChannelsTree(
                         modifier = Modifier.testTag("drawer_open_everything")
                     ) {
                         Icon(
-                            Icons.Outlined.ChatBubbleOutline,
+                            DuaIcons.MessageSquare,
                             contentDescription = stringResource(R.string.drawer_open_channel_cd, title),
                             tint = scheme.onSurfaceVariant,
                             modifier = Modifier.size(ChannelTileIconSize)
                         )
                     }
                     Icon(
-                        Icons.Rounded.ExpandMore,
+                        DuaIcons.ChevronDown,
                         contentDescription = null,
                         tint = scheme.onSurface,
                         modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation)
@@ -788,7 +781,7 @@ private fun NewChannelRow(onClick: () -> Unit) {
                 modifier = Modifier.size(ChannelTileSize)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
+                    Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
                 }
             }
             Text(
