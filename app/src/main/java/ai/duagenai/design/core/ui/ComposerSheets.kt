@@ -244,6 +244,7 @@ fun ComposerMcpSheet(
     connectors: List<String> = ADK_MCP_SERVERS,
     /** Shown in place of the server chips when [connectors] is empty. */
     emptyNote: String = stringResource(R.string.mcp_none_configured),
+    onRetry: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -271,6 +272,19 @@ fun ComposerMcpSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
                     )
+                    if (onRetry != null) {
+                        DuaTextButton(
+                            onClick = onRetry,
+                            modifier = Modifier
+                                .padding(horizontal = spacing.gutter)
+                                .minTouchTarget(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_retry),
+                                style = DuaGenAITextStyles.button,
+                            )
+                        }
+                    }
                 } else {
                     ToolChips(connectors)
                 }

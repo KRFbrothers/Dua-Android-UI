@@ -11,11 +11,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +47,27 @@ class HeadingSemanticsTest {
         compose.waitForIdle()
         compose.onNodeWithText(title).assert(isHeadingMatcher)
         compose.onNodeWithText(section).assert(isHeadingMatcher)
+    }
+
+    @Test
+    fun composerMcpSheetRendersEmptyNoteAndTriggersRetry() {
+        val emptyNote = compose.activity.getString(R.string.plugins_load_failed)
+        val retryLabel = compose.activity.getString(R.string.action_retry)
+        var retries = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ComposerMcpSheet(
+                    connectors = emptyList(),
+                    emptyNote = emptyNote,
+                    onRetry = { retries++ },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(emptyNote).assertIsDisplayed()
+        compose.onNodeWithText(retryLabel).assertIsDisplayed().performClick()
+        assertEquals(1, retries)
     }
 
     @Test

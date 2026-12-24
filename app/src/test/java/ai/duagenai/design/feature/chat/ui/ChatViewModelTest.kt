@@ -1049,22 +1049,66 @@ class ChatViewModelTest {
     @Test
     fun `the MCP sheet loads connector names once and keeps them`() = runTest(dispatcher) {
         var calls = 0
-        val vm = viewModel(fetchConnectors = { calls++; listOf("docs") })
+        val vm = viewModel(
+            sessionToken = { "tok" },
+            fetchConnectors = { calls++; listOf("docs") },
+        )
         assertEquals(null, vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.Idle, vm.uiState.value.connectorsLoadState)
+        vm.loadConnectors()
+        assertEquals(ConnectorsLoadState.Loading, vm.uiState.value.connectorsLoadState)
         vm.loadConnectors()
         advanceUntilIdle()
         vm.loadConnectors()
         advanceUntilIdle()
         assertEquals(listOf("docs"), vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.Loaded, vm.uiState.value.connectorsLoadState)
         assertEquals(1, calls)
     }
 
     @Test
-    fun `a failed connectors load leaves the list unset so the sheet shows none configured`() = runTest(dispatcher) {
-        val vm = viewModel(fetchConnectors = { throw IllegalStateException("down") })
+    fun `a failed connectors load marks Failed and allows retry`() = runTest(dispatcher) {
+        var calls = 0
+        val vm = viewModel(
+            sessionToken = { "tok" },
+            fetchConnectors = {
+                calls++
+                if (calls == 1) throw IllegalStateException("down")
+                listOf("crm")
+            },
+        )
         vm.loadConnectors()
         advanceUntilIdle()
         assertEquals(null, vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.Failed, vm.uiState.value.connectorsLoadState)
+        vm.loadConnectors()
+        assertEquals(ConnectorsLoadState.Loading, vm.uiState.value.connectorsLoadState)
+        advanceUntilIdle()
+        assertEquals(listOf("crm"), vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.Loaded, vm.uiState.value.connectorsLoadState)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `a signed-out connectors load marks SignedOut without fetching and loads after sign-in`() = runTest(dispatcher) {
+        var token: String? = null
+        var calls = 0
+        val vm = viewModel(
+            sessionToken = { token },
+            fetchConnectors = { calls++; listOf("docs") },
+        )
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.SignedOut, vm.uiState.value.connectorsLoadState)
+        assertEquals(0, calls)
+
+        token = "tok"
+        vm.loadConnectors()
+        advanceUntilIdle()
+        assertEquals(listOf("docs"), vm.uiState.value.connectors)
+        assertEquals(ConnectorsLoadState.Loaded, vm.uiState.value.connectorsLoadState)
+        assertEquals(1, calls)
     }
 
     @Test

@@ -940,6 +940,20 @@ internal fun ChatComposerSheetsHost(
         }
         ComposerSheet.Mcp -> ComposerMcpSheet(
             connectors = uiState.connectors.orEmpty(),
+            emptyNote = stringResource(
+                when (uiState.connectorsLoadState) {
+                    ConnectorsLoadState.SignedOut -> R.string.plugins_sign_in
+                    ConnectorsLoadState.Failed -> R.string.plugins_load_failed
+                    ConnectorsLoadState.Idle,
+                    ConnectorsLoadState.Loading -> R.string.plugins_loading
+                    ConnectorsLoadState.Loaded -> R.string.mcp_none_configured
+                },
+            ),
+            onRetry = if (uiState.connectorsLoadState == ConnectorsLoadState.Failed) {
+                onLoadConnectors
+            } else {
+                null
+            },
             onDismiss = { onSheetChange(ComposerSheet.None) },
         )
         ComposerSheet.AgentMode -> ComposerAgentModeSheet(
