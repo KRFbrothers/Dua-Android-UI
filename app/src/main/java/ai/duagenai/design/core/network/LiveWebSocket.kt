@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.network
 
 import android.util.Base64
+import android.util.Log
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
@@ -266,7 +267,10 @@ class RfcLiveSocket private constructor(
                 if (colon > 0) headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
             }
             val code = status.split(' ').getOrNull(1)?.toIntOrNull()
-            if (code != 101) throw LiveSocketException("Live voice socket refused (HTTP ${code ?: "?"}).")
+            if (code != 101) {
+                Log.d("LiveWebSocket", "Live voice handshake refused with status ${code ?: "unknown"}")
+                throw LiveSocketException("Could not connect to live voice. Try again.")
+            }
             if (headers["sec-websocket-accept"] != WebSocketFrames.acceptFor(key)) {
                 throw LiveSocketException("Live voice socket handshake failed.")
             }

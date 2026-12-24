@@ -161,6 +161,24 @@ class RuntimeProbeTest {
         assertTrue("expected Unreachable, got $status", status is RuntimeStatus.Unreachable)
     }
 
+    /** Non-2xx responses from either probe must never leak raw HTTP status codes. */
+    @Test
+    fun nonTwoHundredResponsesDoNotLeakRawHttpStatusCodes() = runBlocking {
+        for (code in listOf(400, 404, 429, 500, 502)) {
+            val apiStatus = probe { RuntimeHttpResponse(code, "") }.probeApi()
+            assertTrue("expected Unreachable for API $code, got $apiStatus", apiStatus is RuntimeStatus.Unreachable)
+            val apiDetail = (apiStatus as RuntimeStatus.Unreachable).detail
+            assertFalse("API detail must not contain HTTP: $apiDetail", apiDetail.contains("HTTP", ignoreCase = true))
+            assertFalse("API detail must not contain $code: $apiDetail", apiDetail.contains(code.toString()))
+
+            val engineStatus = probe { RuntimeHttpResponse(code, "") }.probeEngine()
+            assertTrue("expected Unreachable for engine $code, got $engineStatus", engineStatus is RuntimeStatus.Unreachable)
+            val engineDetail = (engineStatus as RuntimeStatus.Unreachable).detail
+            assertFalse("Engine detail must not contain HTTP: $engineDetail", engineDetail.contains("HTTP", ignoreCase = true))
+            assertFalse("Engine detail must not contain $code: $engineDetail", engineDetail.contains(code.toString()))
+        }
+    }
+
     // ---- the sandbox runtimes ---------------------------------------------
 
     /**
