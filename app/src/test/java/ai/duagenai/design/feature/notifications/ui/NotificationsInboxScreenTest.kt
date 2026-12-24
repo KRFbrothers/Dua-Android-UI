@@ -1,11 +1,10 @@
 package ai.duagenai.design.feature.notifications.ui
 
-import org.junit.Assert.assertNull
-import ai.duagenai.design.nav.DuaNavKey
-import ai.duagenai.design.feature.notifications.navigation.notificationChat
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.feature.notifications.navigation.notificationChat
+import ai.duagenai.design.nav.DuaNavKey
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -38,14 +38,17 @@ class NotificationsInboxScreenTest {
     private val items = listOf(
         NotificationItem("n1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:15:00Z"),
         NotificationItem("n2", "Dua replied in Q3 Roadmap", "Drafted the timeline.", "read", "2026-12-07T08:00:00Z"),
-        NotificationItem("n3", "Repo sync complete", "Indexed 42 files.", "unread", "2026-12-05T10:00:00Z"),
+        NotificationItem("n3", "Repo sync complete", "Indexed 42 files.", "unread", "2026-12-05T10:00:00Z")
     )
     private val marked = mutableListOf<String>()
 
     private fun screen(load: suspend () -> List<NotificationItem> = { items }) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                NotificationsInboxScreen(load = load, markRead = { marked += it; true }, today = "2026-12-07")
+                NotificationsInboxScreen(load = load, markRead = {
+                    marked += it
+                    true
+                }, today = "2026-12-07")
             }
         }
         compose.waitForIdle()
@@ -105,9 +108,12 @@ class NotificationsInboxScreenTest {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsInboxScreen(
                     load = { items },
-                    markRead = { marked += it; true },
+                    markRead = {
+                        marked += it
+                        true
+                    },
                     today = "2026-12-07",
-                    openAction = { item -> if (item.id == "n1") ({ opened += item.id }) else null },
+                    openAction = { item -> if (item.id == "n1") ({ opened += item.id }) else null }
                 )
             }
         }
@@ -147,7 +153,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { listOf(sentItem) },
                     markRead = { false },
-                    today = "2026-12-07",
+                    today = "2026-12-07"
                 )
             }
         }
@@ -168,7 +174,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { items },
                     markRead = { throw IllegalStateException("offline") },
-                    today = "2026-12-07",
+                    today = "2026-12-07"
                 )
             }
         }
@@ -189,7 +195,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { items },
                     markRead = { id -> id == "n1" },
-                    today = "2026-12-07",
+                    today = "2026-12-07"
                 )
             }
         }
@@ -214,7 +220,7 @@ class NotificationsInboxScreenTest {
                         load = { items },
                         markRead = { throw CancellationException("cancelled") },
                         today = "2026-12-07",
-                        markScope = markScope,
+                        markScope = markScope
                     )
                 }
             }

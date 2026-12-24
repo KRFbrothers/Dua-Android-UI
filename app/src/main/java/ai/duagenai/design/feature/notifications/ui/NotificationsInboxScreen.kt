@@ -1,27 +1,25 @@
 package ai.duagenai.design.feature.notifications.ui
 
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.safeUserMessage
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import android.util.Log
-import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaTextButton
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import kotlinx.coroutines.CoroutineScope
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.DuaEmptyIcon
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.formatIsoTime
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.model.NotificationItem
-import ai.duagenai.design.core.data.formatIsoTime
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.DuaTextButton
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -40,6 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
@@ -60,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,8 +69,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Notifications inbox: back, title and mark-all-read,
@@ -90,7 +90,7 @@ fun NotificationsInboxScreen(
     onBack: () -> Unit = {},
     today: String = utcToday(),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
-    markScope: CoroutineScope = rememberCoroutineScope(),
+    markScope: CoroutineScope = rememberCoroutineScope()
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
@@ -163,130 +163,141 @@ fun NotificationsInboxScreen(
             .background(scheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .testTag("notifications_inbox"),
+            .testTag("notifications_inbox")
     ) {
         Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(DuaIcons.Back, contentDescription = null)
-            }
-            Text(
-                stringResource(R.string.space_notifications_title),
-                style = DuaGenAITextStyles.innerTitle,
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = space.s12)
-                    .semantics { heading() },
-            )
-            DuaIconButton(
-                onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
-                contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
-                modifier = Modifier.testTag("notifications_mark_all"),
-            ) {
-                Icon(Icons.Filled.DoneAll, contentDescription = null)
-            }
-        }
-
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = space.lg, vertical = space.xs),
-            verticalArrangement = Arrangement.spacedBy(space.lg),
-        ) {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(space.smd),
+                Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                DuaChip(
-                    label = stringResource(R.string.notifications_filter_all),
-                    selected = filter == NotificationFilter.All,
-                    onClick = { filter = NotificationFilter.All },
-                    role = Role.RadioButton,
+                DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
+                    Icon(DuaIcons.Back, contentDescription = null)
+                }
+                Text(
+                    stringResource(R.string.space_notifications_title),
+                    style = DuaGenAITextStyles.innerTitle,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = space.s12)
+                        .semantics { heading() }
                 )
-                DuaChip(
-                    label = if (unreadCount > 0) {
-                        stringResource(R.string.notifications_filter_unread_count, unreadCount)
-                    } else {
-                        stringResource(R.string.notifications_filter_unread)
-                    },
-                    selected = filter == NotificationFilter.Unread,
-                    onClick = { filter = NotificationFilter.Unread },
-                    role = Role.RadioButton,
-                    modifier = Modifier.testTag("notifications_filter_unread"),
-                )
+                DuaIconButton(
+                    onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
+                    contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
+                    modifier = Modifier.testTag("notifications_mark_all")
+                ) {
+                    Icon(Icons.Filled.DoneAll, contentDescription = null)
+                }
             }
 
-            when {
-                error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                    DuaStatusMessage(
-                        text = error.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.error,
-                        liveRegionMode = LiveRegionMode.Assertive,
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = space.lg, vertical = space.xs),
+                verticalArrangement = Arrangement.spacedBy(space.lg)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(space.smd)
+                ) {
+                    DuaChip(
+                        label = stringResource(R.string.notifications_filter_all),
+                        selected = filter == NotificationFilter.All,
+                        onClick = { filter = NotificationFilter.All },
+                        role = Role.RadioButton
                     )
-                    DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.notifications_retry))
-                    }
+                    DuaChip(
+                        label = if (unreadCount > 0) {
+                            stringResource(R.string.notifications_filter_unread_count, unreadCount)
+                        } else {
+                            stringResource(R.string.notifications_filter_unread)
+                        },
+                        selected = filter == NotificationFilter.Unread,
+                        onClick = { filter = NotificationFilter.Unread },
+                        role = Role.RadioButton,
+                        modifier = Modifier.testTag("notifications_filter_unread")
+                    )
                 }
-                list == null -> Box(Modifier.fillMaxWidth().padding(space.lg), contentAlignment = Alignment.Center) {
-                    DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
-                }
-                else -> {
-                    val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
-                    val (todayRows, earlierRows) = shown.partition { it.isFrom(today) }
-                    if (shown.isEmpty()) {
-                        DuaEmptyState(
-                            title = stringResource(R.string.space_notifications_empty),
-                            body = stringResource(R.string.space_notifications_empty_body),
-                            icon = { DuaEmptyIcon(Icons.Outlined.Notifications) },
-                            modifier = Modifier.testTag("notifications_empty"),
+
+                when {
+                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                        DuaStatusMessage(
+                            text = error.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive
                         )
+                        DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.notifications_retry))
+                        }
                     }
-                    listOf(R.string.notifications_today to todayRows, R.string.notifications_earlier to earlierRows)
-                        .filter { it.second.isNotEmpty() }
-                        .forEach { (label, rows) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                                Text(
-                                    stringResource(label).uppercase(),
-                                    style = DuaGenAITextStyles.eyebrow,
-                                    color = scheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .padding(horizontal = space.xs)
-                                        .semantics { heading() },
-                                )
-                                DuaCard(Modifier.fillMaxWidth()) {
-                                    Column {
-                                        rows.forEachIndexed { index, item ->
-                                            if (index > 0) DuaDivider()
-                                            val open = openAction(item)
-                                            NotificationRow(
-                                                item = item,
-                                                time = if (item.isFrom(today)) formatIsoTime(item.createdAt) else item.createdAt.take(10),
-                                                opens = open != null,
-                                                onClick = {
-                                                    if (item.isUnread) markReadLocally(setOf(item.id))
-                                                    open?.invoke()
-                                                },
-                                            )
+
+                    list == null -> Box(
+                        Modifier.fillMaxWidth().padding(space.lg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
+                    }
+
+                    else -> {
+                        val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
+                        val (todayRows, earlierRows) = shown.partition { it.isFrom(today) }
+                        if (shown.isEmpty()) {
+                            DuaEmptyState(
+                                title = stringResource(R.string.space_notifications_empty),
+                                body = stringResource(R.string.space_notifications_empty_body),
+                                icon = { DuaEmptyIcon(Icons.Outlined.Notifications) },
+                                modifier = Modifier.testTag("notifications_empty")
+                            )
+                        }
+                        listOf(R.string.notifications_today to todayRows, R.string.notifications_earlier to earlierRows)
+                            .filter { it.second.isNotEmpty() }
+                            .forEach { (label, rows) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                                    Text(
+                                        stringResource(label).uppercase(),
+                                        style = DuaGenAITextStyles.eyebrow,
+                                        color = scheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .padding(horizontal = space.xs)
+                                            .semantics { heading() }
+                                    )
+                                    DuaCard(Modifier.fillMaxWidth()) {
+                                        Column {
+                                            rows.forEachIndexed { index, item ->
+                                                if (index > 0) DuaDivider()
+                                                val open = openAction(item)
+                                                NotificationRow(
+                                                    item = item,
+                                                    time = if (item.isFrom(today)) {
+                                                        formatIsoTime(item.createdAt)
+                                                    } else {
+                                                        item.createdAt.take(
+                                                            10
+                                                        )
+                                                    },
+                                                    opens = open != null,
+                                                    onClick = {
+                                                        if (item.isUnread) markReadLocally(setOf(item.id))
+                                                        open?.invoke()
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
+                    }
                 }
             }
         }
-        }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
         )
     }
 }
@@ -303,19 +314,19 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = space.md, vertical = space.md)
             .testTag("notification_${item.id}"),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.Top
     ) {
         Box(
             Modifier
                 .size(40.dp)
                 .background(if (unread) scheme.primaryContainer else scheme.surfaceVariant, CircleShape),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Outlined.Notifications,
                 contentDescription = null,
                 tint = if (unread) teamilyPalette().accentText else scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(20.dp)
             )
         }
         Column(Modifier.weight(1f).padding(start = space.md), verticalArrangement = Arrangement.spacedBy(space.xs)) {
@@ -327,14 +338,14 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 if (time.isNotBlank()) {
                     Text(
                         time,
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = space.smd),
+                        modifier = Modifier.padding(start = space.smd)
                     )
                 }
                 if (unread) {
@@ -345,7 +356,7 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                             .size(8.dp)
                             .background(scheme.primary, CircleShape)
                             .semantics { contentDescription = unreadCd }
-                            .testTag("notification_unread_${item.id}"),
+                            .testTag("notification_unread_${item.id}")
                     )
                 }
             }
@@ -362,7 +373,7 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                     .padding(start = space.xs)
                     .size(20.dp)
                     .align(Alignment.CenterVertically)
-                    .testTag("notification_opens_${item.id}"),
+                    .testTag("notification_opens_${item.id}")
             )
         }
     }
@@ -376,10 +387,10 @@ private fun NotificationsInboxScreenPreview() {
             load = {
                 listOf(
                     NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
-                    NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z"),
+                    NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z")
                 )
             },
-            today = "2026-12-07",
+            today = "2026-12-07"
         )
     }
 }

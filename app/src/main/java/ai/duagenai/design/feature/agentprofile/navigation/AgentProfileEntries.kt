@@ -1,18 +1,19 @@
 package ai.duagenai.design.feature.agentprofile.navigation
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.model.AgentInstructionItem
-import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentProfileScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
@@ -26,7 +27,6 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
 import ai.duagenai.design.nav.WorkspaceTabs
-import ai.duagenai.design.core.common.isOfficialAgentThread
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,7 +51,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
     agentsRepository: AgentsRepository,
-    conversationsRepository: ConversationsRepository,
+    conversationsRepository: ConversationsRepository
 ) {
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
@@ -172,13 +172,14 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                                     agentId = id,
                                     resolvedAgentId = resolvedAgentId,
                                     conversationsRepository = conversationsRepository,
-                                    transcriptStore = transcriptStore,
+                                    transcriptStore = transcriptStore
                                 )
                                 triggerNotice = historyCleared
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                triggerNotice = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: clearHistoryFailed
+                                triggerNotice =
+                                    (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: clearHistoryFailed
                             } finally {
                                 clearingHistory = false
                             }
@@ -188,7 +189,11 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             },
             clearingHistory = clearingHistory,
             canDelete = !isOfficialAgentThread(id) &&
-                (matchedAgent?.let { !it.isOfficial && !isOfficialAgentId(it.id) && it.editable } ?: isUserMadeAgent(id)),
+                (
+                    matchedAgent?.let {
+                        !it.isOfficial && !isOfficialAgentId(it.id) && it.editable
+                    } ?: isUserMadeAgent(id)
+                    ),
             avatar = matchedAgent?.avatar,
             canEditLook = matchedAgent?.editable == true,
             onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
@@ -203,10 +208,11 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                                     agentsRepository = agentsRepository,
                                     transcriptStore = transcriptStore,
                                     forgetAgent = settingsViewModel::forgetAgent,
-                                    popToHome = navigator::popToHome,
+                                    popToHome = navigator::popToHome
                                 )
                             ) {
                                 WriteResult.Success -> Unit
+
                                 is WriteResult.Failure -> {
                                     triggerNotice = result.message.takeIf { it.isNotBlank() } ?: deleteAgentFailed
                                 }
@@ -214,14 +220,15 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            triggerNotice = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: deleteAgentFailed
+                            triggerNotice =
+                                (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: deleteAgentFailed
                         } finally {
                             deletingAgent = false
                         }
                     }
                 }
             },
-            deletingAgent = deletingAgent,
+            deletingAgent = deletingAgent
         )
     }
     entry<DuaNavKey.AgentWorkspace> { key ->
@@ -269,12 +276,14 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                 when (dest) {
                     AgentWorkspaceDestination.Overview ->
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW))
+
                     AgentWorkspaceDestination.Artifacts ->
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.ARTIFACTS))
+
                     AgentWorkspaceDestination.NextActions ->
                         navigator.navigate(DuaNavKey.NextActions(id, name))
                 }
-            },
+            }
         )
     }
     entry<DuaNavKey.AgentSettings> { key ->
@@ -289,8 +298,10 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onBack = navigator::popBack,
             onSave = { name, description, avatar ->
                 agent != null &&
-                    agentsRepository.update(agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)) is WriteResult.Success
-            },
+                    agentsRepository.update(
+                        agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)
+                    ) is WriteResult.Success
+            }
         )
     }
 }
@@ -304,7 +315,7 @@ internal suspend fun clearAgentHistory(
     agentId: String,
     resolvedAgentId: String,
     conversationsRepository: ConversationsRepository,
-    transcriptStore: ChatTranscriptStore,
+    transcriptStore: ChatTranscriptStore
 ) {
     val list = conversationsRepository.filter(null)
     val matching = list.filter { conv ->
@@ -333,7 +344,7 @@ internal suspend fun deleteAgent(
     agentsRepository: AgentsRepository,
     transcriptStore: ChatTranscriptStore,
     forgetAgent: (String) -> Unit,
-    popToHome: () -> Unit,
+    popToHome: () -> Unit
 ): WriteResult {
     val result = agentsRepository.delete(agentId)
     if (result is WriteResult.Success) {
