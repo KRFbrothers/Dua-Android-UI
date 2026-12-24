@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.home.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.data.taskNeedsOwner
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -247,7 +248,7 @@ internal fun EverythingHubScreen(
                         modifier = Modifier.size(sizes.iconBase),
                     )
                 }
-                androidx.compose.animation.AnimatedVisibility(visible = importantExpanded) {
+                DuaAnimatedVisibility(visible = importantExpanded, reduceMotion = reduceMotion) {
                     if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
                         ListLoadingState(
                             contentDescription = stringResource(R.string.everything_hub_tasks_loading),

@@ -330,27 +330,29 @@ internal fun SilhouetteAvatar(
     animateMorph: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = rememberReduceMotion()
+    val shouldAnimateMorph = animateMorph && !reduceMotion
     var from by remember { mutableStateOf(silhouette) }
     var to by remember { mutableStateOf(silhouette) }
     val progress = remember { Animatable(1f) }
-    LaunchedEffect(silhouette, animateMorph) {
-        if (silhouette == to) return@LaunchedEffect
-        if (animateMorph) {
-            from = to
-            to = silhouette
-            progress.snapTo(0f)
-            progress.animateTo(
-                1f,
-                tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
-            )
-        } else {
+    LaunchedEffect(silhouette, shouldAnimateMorph) {
+        if (!shouldAnimateMorph) {
             from = silhouette
             to = silhouette
             progress.snapTo(1f)
+            return@LaunchedEffect
         }
+        if (silhouette == to) return@LaunchedEffect
+        from = to
+        to = silhouette
+        progress.snapTo(0f)
+        progress.animateTo(
+            1f,
+            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
+        )
     }
-    val drawnFrom = if (animateMorph) from else silhouette
-    val drawnTo = if (animateMorph) to else silhouette
+    val drawnFrom = if (shouldAnimateMorph) from else silhouette
+    val drawnTo = if (shouldAnimateMorph) to else silhouette
     val isStatic = drawnFrom == drawnTo
     val morph = remember(drawnFrom, drawnTo) {
         if (isStatic) null else Morph(drawnFrom.polygon, drawnTo.polygon)
@@ -360,7 +362,7 @@ internal fun SilhouetteAvatar(
     }
     val cachedPath = remember { Path() }
 
-    val color = if (animateMorph) {
+    val color = if (shouldAnimateMorph) {
         animateColorAsState(
             fill,
             tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
@@ -395,7 +397,6 @@ internal fun SilhouetteAvatar(
         }
 
         if (showEyes) {
-            val reduceMotion = rememberReduceMotion()
             val blinkState: State<Float> = if (!reduceMotion) {
                 rememberInfiniteTransition(label = "agentBlink").animateFloat(
                     initialValue = 1f,

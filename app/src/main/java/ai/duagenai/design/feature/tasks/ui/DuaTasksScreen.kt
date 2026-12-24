@@ -5,6 +5,7 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -214,7 +214,7 @@ fun DuaTasksScreen(
                     if (!searchOpen) query = ""
                 },
             )
-            AnimatedVisibility(visible = searchOpen) {
+            DuaAnimatedVisibility(visible = searchOpen) {
                 DuaSearchField(
                     query = query,
                     onQueryChange = { query = it },

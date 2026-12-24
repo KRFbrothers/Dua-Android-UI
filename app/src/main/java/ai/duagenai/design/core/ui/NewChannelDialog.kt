@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.CHANNEL_GROUP_MAX
@@ -11,8 +12,8 @@ import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,6 +95,7 @@ fun NewChannelDialog(
     var iconKey by rememberSaveable { mutableStateOf(CHANNEL_ICON_KEYS.first()) }
     var colorKey by rememberSaveable { mutableStateOf(CHANNEL_COLOR_KEYS.first()) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -149,7 +151,7 @@ fun NewChannelDialog(
                             modifier = Modifier.size(sizes.iconXxl),
                         )
                     }
-                    AnimatedVisibility(visible = !pickerOpen) {
+                    DuaAnimatedVisibility(visible = !pickerOpen, reduceMotion = reduceMotion) {
                         OutlinedButton(
                             onClick = { pickerOpen = true },
                             shape = CircleShape,
@@ -180,7 +182,7 @@ fun NewChannelDialog(
                     errorTestTag = "new_channel_error",
                 )
 
-                AnimatedVisibility(visible = pickerOpen) {
+                DuaAnimatedVisibility(visible = pickerOpen, reduceMotion = reduceMotion) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.s14),

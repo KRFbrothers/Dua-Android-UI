@@ -8,13 +8,24 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** How many steps the first-run tour has. */
@@ -80,6 +92,7 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val reduceMotion = rememberReduceMotion()
     var step by rememberSaveable { mutableIntStateOf(0) }
     val last = step == ONBOARDING_STEPS - 1
 
@@ -104,7 +117,11 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StepDots(step = step, modifier = Modifier.weight(1f))
+                StepDots(
+                    step = step,
+                    reduceMotion = reduceMotion,
+                    modifier = Modifier.weight(1f),
+                )
                 DuaTextButton(
                     onClick = onDone,
                     modifier = Modifier.minTouchTarget().testTag("onboarding_skip"),
@@ -119,6 +136,15 @@ fun OnboardingScreen(
 
             AnimatedContent(
                 targetState = step,
+                transitionSpec = {
+                    if (reduceMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
+                            scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
+                            .togetherWith(fadeOut(animationSpec = tween(90)))
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -164,7 +190,11 @@ fun OnboardingScreen(
 
 /** Three dots; the current step is a 32dp primary capsule, the others 12dp. */
 @Composable
-private fun StepDots(step: Int, modifier: Modifier = Modifier) {
+private fun StepDots(
+    step: Int,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = rememberReduceMotion(),
+) {
     val progress = stringResource(R.string.onboarding_progress_cd, step + 1, ONBOARDING_STEPS)
     Row(
         modifier = modifier.semantics { contentDescription = progress },
@@ -173,7 +203,11 @@ private fun StepDots(step: Int, modifier: Modifier = Modifier) {
     ) {
         repeat(ONBOARDING_STEPS) { index ->
             val active = index == step
-            val width by animateDpAsState(if (active) 32.dp else 12.dp, label = "onboardingDot")
+            val width by animateDpAsState(
+                targetValue = if (active) 32.dp else 12.dp,
+                animationSpec = if (reduceMotion) snap() else spring(visibilityThreshold = Dp.VisibilityThreshold),
+                label = "onboardingDot",
+            )
             Box(
                 Modifier
                     .size(width = width, height = 8.dp)

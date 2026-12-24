@@ -5,13 +5,27 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -141,6 +155,79 @@ fun rememberReduceMotion(): Boolean {
         }
     }
     return reduceMotion
+}
+
+/**
+ * Motion-aware wrapper around [AnimatedVisibility] that defaults [reduceMotion]
+ * to [rememberReduceMotion]. When reduced motion is active, [EnterTransition.None]
+ * and [ExitTransition.None] are used so content appears and disappears immediately.
+ */
+@Composable
+fun DuaAnimatedVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    enter: EnterTransition = fadeIn() + expandIn(),
+    exit: ExitTransition = shrinkOut() + fadeOut(),
+    reduceMotion: Boolean = rememberReduceMotion(),
+    label: String = "DuaAnimatedVisibility",
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) EnterTransition.None else enter,
+        exit = if (reduceMotion) ExitTransition.None else exit,
+        label = label,
+        content = content,
+    )
+}
+
+/**
+ * [ColumnScope] overload of [DuaAnimatedVisibility] matching Compose's vertical
+ * expand/shrink defaults when reduced motion is off and instant swaps when on.
+ */
+@Composable
+fun ColumnScope.DuaAnimatedVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    enter: EnterTransition = fadeIn() + expandVertically(),
+    exit: ExitTransition = fadeOut() + shrinkVertically(),
+    reduceMotion: Boolean = rememberReduceMotion(),
+    label: String = "DuaAnimatedVisibility",
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) EnterTransition.None else enter,
+        exit = if (reduceMotion) ExitTransition.None else exit,
+        label = label,
+        content = content,
+    )
+}
+
+/**
+ * [RowScope] overload of [DuaAnimatedVisibility] matching Compose's horizontal
+ * expand/shrink defaults when reduced motion is off and instant swaps when on.
+ */
+@Composable
+fun RowScope.DuaAnimatedVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    enter: EnterTransition = fadeIn() + expandHorizontally(),
+    exit: ExitTransition = fadeOut() + shrinkHorizontally(),
+    reduceMotion: Boolean = rememberReduceMotion(),
+    label: String = "DuaAnimatedVisibility",
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) EnterTransition.None else enter,
+        exit = if (reduceMotion) ExitTransition.None else exit,
+        label = label,
+        content = content,
+    )
 }
 
 /**

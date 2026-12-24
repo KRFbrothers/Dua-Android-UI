@@ -2,6 +2,7 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatChannel
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -12,7 +13,6 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
@@ -575,9 +575,10 @@ private fun ChannelsTree(
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable { mutableStateOf(true) }
+    val reduceMotion = rememberReduceMotion()
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (rememberReduceMotion()) snap() else TeamilyMotion.standardSpring(),
+        animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
         label = "channels_chevron",
     )
     val everything = channels.firstOrNull { it.everything }
@@ -656,7 +657,7 @@ private fun ChannelsTree(
             }
         }
 
-        AnimatedVisibility(visible = expanded || everything == null) {
+        DuaAnimatedVisibility(visible = expanded || everything == null, reduceMotion = reduceMotion) {
             Column(Modifier.fillMaxWidth().padding(top = if (everything != null) spacing.smd else 0.dp)) {
                 val ungrouped = others.filter { it.group.isNullOrBlank() }
                 val groups = others.filter { !it.group.isNullOrBlank() }.groupBy { it.group.orEmpty() }
