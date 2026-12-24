@@ -43,18 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -456,10 +444,10 @@ private fun scopeLabel(scope: SearchScope): String = stringResource(
 
 /** The row icon for a tab; null lets [SearchRow] pick from the result's kind. */
 private fun rowIcon(scope: SearchScope): ImageVector? = when (scope) {
-    SearchScope.Files -> Icons.AutoMirrored.Outlined.InsertDriveFile
-    SearchScope.Docs -> Icons.Outlined.Description
-    SearchScope.Media -> Icons.Outlined.Image
-    SearchScope.Links -> Icons.Outlined.Link
+    SearchScope.Files -> DuaIcons.File
+    SearchScope.Docs -> DuaIcons.FileText
+    SearchScope.Media -> DuaIcons.Image
+    SearchScope.Links -> DuaIcons.Link
     else -> null
 }
 
@@ -511,7 +499,7 @@ private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
                 .semantics { contentDescription = closeCd },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(DuaIcons.Close, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.X, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
         }
     }
 }
@@ -634,9 +622,9 @@ private fun SearchSectionHeader(
 private fun SearchCommandRow(command: SearchCommand, onClick: () -> Unit) {
     val palette = teamilyPalette()
     val (icon, label, hint) = when (command) {
-        SearchCommand.NewChat -> Triple(Icons.Outlined.ChatBubbleOutline, R.string.search_cmd_new_chat, R.string.search_cmd_new_chat_hint)
-        SearchCommand.VoiceLive -> Triple(Icons.Outlined.Mic, R.string.search_cmd_voice, R.string.search_cmd_voice_hint)
-        SearchCommand.CreateAgent -> Triple(Icons.Outlined.PersonAdd, R.string.search_cmd_agent, R.string.search_cmd_agent_hint)
+        SearchCommand.NewChat -> Triple(DuaIcons.MessageSquare, R.string.search_cmd_new_chat, R.string.search_cmd_new_chat_hint)
+        SearchCommand.VoiceLive -> Triple(DuaIcons.Mic, R.string.search_cmd_voice, R.string.search_cmd_voice_hint)
+        SearchCommand.CreateAgent -> Triple(DuaIcons.UserPlus, R.string.search_cmd_agent, R.string.search_cmd_agent_hint)
     }
     SearchRowShell(
         title = AnnotatedString(stringResource(label)),
@@ -679,11 +667,11 @@ private fun SearchRow(
             } else {
                 LeadingCircle(
                     icon ?: when (result.kind) {
-                        SearchKind.Chat -> Icons.Outlined.ChatBubbleOutline
-                        SearchKind.Agent -> Icons.Outlined.PersonAdd
-                        SearchKind.Space -> Icons.Outlined.Description
-                        SearchKind.Task -> Icons.Outlined.Checklist
-                        SearchKind.Memory -> Icons.Outlined.Lightbulb
+                        SearchKind.Chat -> DuaIcons.MessageSquare
+                        SearchKind.Agent -> DuaIcons.UserPlus
+                        SearchKind.Space -> DuaIcons.FileText
+                        SearchKind.Task -> DuaIcons.ListChecks
+                        SearchKind.Memory -> DuaIcons.Lightbulb
                     },
                 )
             }
@@ -702,7 +690,7 @@ private fun SearchRowShell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: String? = null,
-    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    trailingIcon: ImageVector = DuaIcons.ChevronRight,
     leading: @Composable () -> Unit,
 ) {
     val space = LocalDuaGenAISpacing.current
@@ -795,7 +783,7 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
             color = palette.accentSoft,
             modifier = Modifier.size(sizes.emptyIconCircle),
         ) {
-            Box(contentAlignment = Alignment.Center) { DuaEmptyIcon(Icons.Rounded.SearchOff) }
+            Box(contentAlignment = Alignment.Center) { DuaEmptyIcon(DuaIcons.SearchX) }
         }
         Text(
             if (query.isEmpty()) stringResource(R.string.search_empty_none) else stringResource(R.string.search_empty_for, query),
