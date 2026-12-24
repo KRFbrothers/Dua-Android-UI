@@ -32,10 +32,12 @@ import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.RemoteTasksDataSource
+import ai.duagenai.design.core.data.ReplyRun
 import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.chatConversationId
 import ai.duagenai.design.core.data.chatHistoryBefore
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.data.fetchAgentConnectors
@@ -66,6 +68,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -276,6 +279,9 @@ class ChatViewModel(
 
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
+
+    /** The reply the server is writing, as its conversation id and its [ReplyRun] id, so Stop can end it there. */
+    private var serverRun: Pair<String, String>? = null
 
     /** A voice note being uploaded; its turn is sent when it ends. */
     private var voiceNoteJob: Job? = null
@@ -488,13 +494,30 @@ class ChatViewModel(
     /**
      * Stop: cancel the pending reply and drop the typing indicator. The user's
      * message stays in the thread; Agent simply does not answer it. Nothing is
-     * re-sent.
+     * re-sent. The server is told too: closing the connection does not end its work.
      */
     fun onStop() {
         flushPendingStreamDeltas(includeLiveThinking = false)
+        val run = serverRun
+        serverRun = null
         replyJob?.cancel()
         replyJob = null
         setStreaming(false)
+        if (run != null) stopOnServer(conversationId = run.first, runId = run.second)
+    }
+
+    /** Runs outside [viewModelScope]: Stop on a chat's card closes this ViewModel right after [onStop]. */
+    private fun stopOnServer(conversationId: String, runId: String) {
+        val source = conversations()
+        CoroutineScope(ioDispatcher).launch {
+            try {
+                source.stopReply(conversationId, runId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The reply is already stopped here; at worst the server finishes and saves it.
+            }
+        }
     }
 
     /**
@@ -1330,6 +1353,10 @@ class ChatViewModel(
             val actualSource = source ?: remoteChat()
             var streamedAny = false
             var toReplace = replacing
+            val replyRun = ReplyRun(java.util.UUID.randomUUID().toString())
+            val stoppable = chatConversationId(serverId, if (official) AGENT_CHAT_ID else chatId)
+                ?.takeIf { sessionToken() != null }?.let { it to replyRun.id }
+            serverRun = stoppable
             try {
                 // Space saves and quick replies of THIS reply come back through their sinks.
                 val replySink = ReplySuggestionSink { replies ->
@@ -1350,7 +1377,7 @@ class ChatViewModel(
                 }
                 withContext(
                     ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink +
-                        autoAgent
+                        autoAgent + replyRun
                 ) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
@@ -1512,6 +1539,7 @@ class ChatViewModel(
                 // never shown; the generic strings.xml sentence is.
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
+                if (serverRun === stoppable) serverRun = null
                 flushPendingStreamDeltas(includeLiveThinking = !cancelledByUser && !failedRun)
                 setStreaming(false)
                 if (postedLiveUpdate) {

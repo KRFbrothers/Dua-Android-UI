@@ -20,6 +20,7 @@ import ai.duagenai.design.core.data.InMemoryConversationsDataSource
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.data.ReplyRun
 import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
@@ -273,6 +274,73 @@ class ChatViewModelTest {
         assertEquals(listOf("Cancel this one"), state.messages.map { it.text })
         assertNull(state.errorMessage)
         assertNull(state.failedPrompt)
+    }
+
+    /** A signed-in saved chat whose reply never ends; [stops] gets each stop request as conversation to run id. */
+    private fun endlessReply(stops: MutableList<Pair<String, String>>, runs: MutableList<String?>): ChatViewModel {
+        val source = FakeSource {
+            runs += kotlin.coroutines.coroutineContext[ReplyRun]?.id
+            awaitCancellation()
+        }
+        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+            override suspend fun stopReply(conversationId: String, runId: String) {
+                delay(50)
+                stops += conversationId to runId
+                throw ApiError.forStatus(503, "Stop reply")
+            }
+        }
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = STOP_CHAT, chatTitle = "Planner", conversationId = STOP_CHAT),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    chatDataSource = source,
+                    conversationsSource = conversations,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { "tok" },
+                    fetchRemoteSkills = { emptyList() }
+                )
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)["vm-stop-${created++}", ChatViewModel::class.java]
+    }
+
+    @Test
+    fun `stop ends the same reply on the server even when the chat closes right after`() = runTest(dispatcher) {
+        val stops = mutableListOf<Pair<String, String>>()
+        val runs = mutableListOf<String?>()
+        val vm = endlessReply(stops, runs)
+        vm.send("first", emptySet())
+        runCurrent()
+        vm.onStop()
+        vm.send("second", emptySet())
+        runCurrent()
+        vm.onStop()
+        viewModelStore.clear()
+        advanceUntilIdle()
+
+        assertEquals(2, runs.filterNotNull().toSet().size)
+        assertEquals(runs.map { STOP_CHAT to it }, stops)
+        assertNull(vm.uiState.value.errorMessage)
+
+        // Nothing is running any more: another Stop asks the server for nothing.
+        vm.onStop()
+        advanceUntilIdle()
+        assertEquals(2, stops.size)
+    }
+
+    @Test
+    fun `closing a chat without Stop sends no stop request`() = runTest(dispatcher) {
+        val stops = mutableListOf<Pair<String, String>>()
+        val runs = mutableListOf<String?>()
+        endlessReply(stops, runs).send("first", emptySet())
+        runCurrent()
+        assertEquals(1, runs.size)
+        viewModelStore.clear()
+        advanceUntilIdle()
+
+        assertTrue(stops.isEmpty())
     }
 
     @Test
@@ -3126,3 +3194,5 @@ class ChatViewModelTest {
         assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
     }
 }
+
+private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
