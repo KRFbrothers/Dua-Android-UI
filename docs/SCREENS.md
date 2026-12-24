@@ -63,7 +63,7 @@ The floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) is re
 
 The Dua AI home is a clean canvas (22 Dec 2026) with the greeting and one line that opens the Everything Hub, "2 tasks need you" when tasks wait for the owner (`DuaHomeCenter`): top bar (menu, Plugins / profile capsule), the quick composer, and the floating dock (Chats, Everything Hub, Space, Agents chats).
 
-The Everything Hub's task list shows loading, error with Retry, or the tasks (`HubTasksLoad`), with Failed in red and Timed out in amber (`hubTaskStatus`); Important lists the top three tasks that need the owner and All tasks counts every open one, a tapped task or canvas opens itself, the search circle opens Global search, and its composer is the same `DuaHomeComposer` with its own hint, above the dock.
+The Everything Hub's task list shows loading, error with Retry, signed-out with an inline Sign in prompt (`HubTasksLoad.SignedOut`), or the tasks (`HubTasksLoad`), with Failed in red and Timed out in amber (`hubTaskStatus`); Important lists the top three tasks that need the owner and All tasks counts every open one, a tapped task or canvas opens itself, the search circle opens Global search, and its composer is the same `DuaHomeComposer` with its own hint, above the dock.
 
 The clean home canvas (22 Dec 2026) has no Workspace Pulse and no prompt chips; their unused code is deleted (owner decision 22 Dec 2026).
 
@@ -93,7 +93,7 @@ The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`: one folding gro
 
 A tap on a row opens `TaskDetailSheet` (`feature/tasks/ui/TaskDetailSheet.kt`, Dua-Duet `TaskDetailViewSheet`): Back, the state pill and More (Copy summary), the title and prompt, Start / Stop run / Retry / Continue / Open Studio, a working shimmer while it runs, the error, "What Dua wrote" (the finished document, `DuaTask.result`, or the step summary until there is one) and the steps; Duet's status menu, Approve, Save to Space, Edit, Delete and "Reply to task" bar are not ported, as the tasks client has no call for them; Duet's status cycling, swipe to complete, priority and agent badges are not ported, as the app's tasks client (`DuaTasksClient`) has no call that sets a task's state.
 
-The quick-add bar's "+" opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent` in `feature/tasks/ui/DuaTasksScreen.kt`, owner decision 20 Dec 2026): "New task" with a Close circle, the title and optional details, and a green Create task pill that creates one task from `newTaskPrompt`; Duet's priority, status, assignee, channel and attachment sections are not ported.
+The quick-add bar's "+" opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent` in `feature/tasks/ui/DuaTasksScreen.kt`, owner decision 20 Dec 2026): "New task" with a Close circle, the title and optional details, and a green Create task pill that creates one task from `newTaskPrompt`; Duet's priority, status, assignee, channel and attachment sections are not ported. When signed out, `TasksLoad.SignedOut` renders an inline sign-in prompt with a Sign in button that routes to `DuaNavKey.Login`.
 
 ## Global search
 
@@ -113,7 +113,7 @@ Each agent is a Dua-Duet `AgentCard` (muted 22dp card, avatar, name, two lines o
 
 The Agents sub-tab has two pills under the search field (owner decision 23 Dec 2026): "My agents", first and selected by default, and "Ready-made" (`ReadyMadeAgentsPane` in `feature/agents/ui/ReadyMadeAgents.kt`), the catalog of `GET /api/agents/catalog` in one list with no categories. My agents puts the agents chatted with last first (`AgentsSort.Recent`, from the chats `bindConversations` follows); the filter circle, shown only there, also has Newest first and Name A to Z. A ready-made card opens a sheet with the description and the agent's instructions, and Add copies it into My agents (`addReadyMade` in `AgentsViewModel`). An agent that is already in My agents shows Chat and is never installed again, because the server would overwrite the owner's edits. The search field filters both lists.
 
-The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard` in `feature/agentcatalog/ui/AgentCatalogScreen.kt`, owner decision 20 Dec 2026): a muted 22dp card with the category in accent small capitals, the name, an outlined "Use template" pill, two lines of description, the avatar stack and an "N agents" pill that shows the team's agents in order, and outlined tag pills. Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`) has "All teams" and one pill per template category, which filters the cards. Duet's "Room live" badge, Manage circle and dashboard header are not ported.
+The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` cards (`TeamTemplateCard` in `feature/agentcatalog/ui/AgentCatalogScreen.kt`, owner decision 20 Dec 2026): a muted 22dp card with the category in accent small capitals, the name, an outlined "Use template" pill, two lines of description, the avatar stack and an "N agents" pill that shows the team's agents in order, and outlined tag pills. Above them `TeamCategoryStrip` (Dua-Duet `DepartmentFilterStrip`) has "All teams" and one pill per template category, which filters the cards. Duet's "Room live" badge, Manage circle and dashboard header are not ported. In the Automations sub-tab (`AutomationsTabContent` in `feature/agents/ui/AgentAutomationsScreen.kt`), non-retryable auth errors in My Automations and Runs wire `ListErrorState` to `onSignIn` (`DuaNavKey.Login`), while Work and Life starter templates stay accessible when signed out.
 
 ## Space
 
@@ -165,13 +165,13 @@ The Computers screen (`ComputersScreen` in `feature/computers/ui/ComputersScreen
 
 ## Settings
 
-Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is being moved to Dua-Duet `SettingsScreen` one PR at a time (owner decision 20 Dec 2026): its top row is the Back circle, the large "Settings" title and the search circle (`SettingsHeaderCircle`), and the profile card, the Account rows, the About card and Replay onboarding sit in muted 22dp cards (`SettingsDuetCard`), the Account rows split by hairlines.
+Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is being moved to Dua-Duet `SettingsScreen` one PR at a time (owner decision 20 Dec 2026): its top row is the Back circle, the large "Settings" title and the search circle (`SettingsHeaderCircle`), and the profile card, the Account rows, the About card and Replay onboarding sit in muted 22dp cards (`SettingsDuetCard`), the Account rows split by hairlines. When signed out, the Account card shows one Sign in row (`settings_sign_in_row`) that opens `LoginScreen`, keeping the Token login management row (`settings_token_login_row`) only when signed in.
 
 Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has the shared `DuaSearchField` pill ("Search settings") and the AI & Agent Setup, Preferences & Security and Profile & Device groups, each a grey label over one `SettingsDuetCard`; Duet's accent dot on the Appearance row and its Data & Export group are not ported. "Choose agents automatically" in AI & Agent Setup (`SettingsStore.autoAgent`, on by default) lets Dua AI hand a message to one of the owner's agents (owner decision 23 Dec 2026).
 
 ## Sign-in
 
-The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form.
+The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form. All sign-in callbacks across `DuaGenAINavHost` (`HomeEntries`, `AgentsEntries`, `ArtifactsEntries`, `MemoryEntries`, `ComputersEntries`, `CreateEntries`, and `TasksEntries`) route directly to `DuaNavKey.Login` with `singleTop = true`, and `LoginEntries` pops the back stack after authentication so the user returns to the calling screen.
 
 ## How it is wired
 

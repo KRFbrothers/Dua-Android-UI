@@ -205,9 +205,11 @@ data class MyAutomationsUi(
     val loading: Boolean = false,
     val busy: Boolean = false,
     val error: UiText? = null,
+    val errorRetryable: Boolean = true,
     val workflowRuns: List<WorkflowExecutionItem>? = null,
     val workflowRunsLoading: Boolean = false,
     val workflowRunsError: UiText? = null,
+    val workflowRunsErrorRetryable: Boolean = true,
     val workflowRunBusy: Boolean = false,
 )
 
@@ -244,6 +246,7 @@ internal fun AutomationsTabContent(
     onOpenSchedule: (agentId: String?) -> Unit,
     onStartTemplate: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSignIn: () -> Unit = {},
     onLoadWorkflowRuns: () -> Unit = {},
     onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
     onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
@@ -276,10 +279,10 @@ internal fun AutomationsTabContent(
                         ListErrorState(
                             message = state.error.asString(),
                             onRetry = onLoad,
-                            retryable = true,
-                            onSignIn = {},
+                            retryable = state.errorRetryable,
+                            onSignIn = onSignIn,
                             retryContentDescription = stringResource(R.string.automation_retry_cd),
-                            signInContentDescription = stringResource(R.string.automation_retry_cd),
+                            signInContentDescription = stringResource(R.string.action_sign_in),
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "automations_error",
                         )
@@ -330,10 +333,10 @@ internal fun AutomationsTabContent(
                         ListErrorState(
                             message = state.workflowRunsError.asString(),
                             onRetry = onLoadWorkflowRuns,
-                            retryable = true,
-                            onSignIn = {},
+                            retryable = state.workflowRunsErrorRetryable,
+                            onSignIn = onSignIn,
                             retryContentDescription = stringResource(R.string.automations_runs_retry_cd),
-                            signInContentDescription = stringResource(R.string.automations_runs_retry_cd),
+                            signInContentDescription = stringResource(R.string.action_sign_in),
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "workflow_runs_error",
                         )

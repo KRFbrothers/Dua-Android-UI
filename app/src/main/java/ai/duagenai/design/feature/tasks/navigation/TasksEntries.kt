@@ -21,9 +21,10 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
     userName: String = "",
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Tasks> {
-        // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: no call, the list starts empty.
+        // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: show an inline sign-in prompt.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val tasksSource = remember { RemoteTasksDataSource() }
         val urlOpener = rememberUrlOpener()
@@ -34,6 +35,8 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onAskDua = { navigator.openNewDuaChat() },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn,
+            signedOut = sessionToken == null,
             userName = userName,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
             onCreateTask = if (sessionToken != null) { prompt ->

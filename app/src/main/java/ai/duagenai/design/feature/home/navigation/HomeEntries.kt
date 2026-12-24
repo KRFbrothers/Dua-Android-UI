@@ -60,7 +60,7 @@ private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasks
         }
     }
     val load = when {
-        sessionKey == null -> HubTasksLoad.Loaded
+        sessionKey == null -> HubTasksLoad.SignedOut
         failed -> HubTasksLoad.Failed
         loaded -> HubTasksLoad.Loaded
         else -> HubTasksLoad.Loading
@@ -158,6 +158,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             tasks = if (signedIn) allTasks else emptyList(),
             tasksLoad = tasksRead.load,
             onRetryTasks = tasksRead.retry,
+            onSignIn = openSignIn,
             artifacts = if (signedIn) artifactsTabState.artifacts else emptyList(),
             onBack = navigator::popBack,
             // Pushed on top of the hub, so Back returns here.

@@ -93,10 +93,12 @@ data class AgentsUiState(
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
     val allTriggersError: UiText? = null,
+    val allTriggersRetryable: Boolean = true,
     /** Workflow execution runs from `GET /api/workflow-executions`. */
     val workflowRuns: List<WorkflowExecutionItem>? = null,
     val workflowRunsLoading: Boolean = false,
     val workflowRunsError: UiText? = null,
+    val workflowRunsRetryable: Boolean = true,
     val workflowRunBusy: Boolean = false,
 )
 

@@ -21,6 +21,7 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.createEntries(
     navigator: DuaNavigator,
     artifactsRepository: ArtifactsRepository,
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Create> { key ->
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
@@ -38,7 +39,7 @@ internal fun EntryProviderScope<NavKey>.createEntries(
                 }
             },
             onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn,
             imagine = remember(sessionToken) { if (sessionToken != null) RemoteImagineApi() else null },
             build = remember(sessionToken) { if (sessionToken != null) RemoteBuildApi() else null },
         )

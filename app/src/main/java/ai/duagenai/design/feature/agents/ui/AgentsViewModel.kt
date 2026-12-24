@@ -95,7 +95,7 @@ class AgentsViewModel(
         schedulePendingIds = null
         _uiState.update {
             it.copy(
-                allTriggers = null, allTriggersLoading = false, allTriggersError = null,
+                allTriggers = null, allTriggersLoading = false, allTriggersError = null, allTriggersRetryable = true,
                 readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing),
             )
         }
@@ -387,6 +387,7 @@ class AgentsViewModel(
             it.copy(
                 allTriggersLoading = it.allTriggers == null,
                 allTriggersError = null,
+                allTriggersRetryable = true,
             )
         }
         triggersJob = viewModelScope.launch {
@@ -409,7 +410,11 @@ class AgentsViewModel(
             } catch (e: Exception) {
                 schedulePendingIds = null
                 _uiState.update {
-                    it.copy(allTriggersLoading = false, allTriggersError = triggerErrorText(e, R.string.automations_schedules_load_failed))
+                    it.copy(
+                        allTriggersLoading = false,
+                        allTriggersError = triggerErrorText(e, R.string.automations_schedules_load_failed),
+                        allTriggersRetryable = (e as? ApiError)?.retryable ?: true,
+                    )
                 }
             }
         }
@@ -418,10 +423,17 @@ class AgentsViewModel(
     /** Loads workflow execution history (`GET /api/workflow-executions`). */
     fun loadWorkflowRuns() {
         if (ai.duagenai.design.core.auth.TokenStore.token == null) {
-            _uiState.update { it.copy(workflowRuns = emptyList(), workflowRunsLoading = false, workflowRunsError = null) }
+            _uiState.update {
+                it.copy(
+                    workflowRuns = null,
+                    workflowRunsLoading = false,
+                    workflowRunsError = UiText.StringResource(R.string.automations_runs_sign_in_required),
+                    workflowRunsRetryable = false,
+                )
+            }
             return
         }
-        _uiState.update { it.copy(workflowRunsLoading = true, workflowRunsError = null) }
+        _uiState.update { it.copy(workflowRunsLoading = true, workflowRunsError = null, workflowRunsRetryable = true) }
         viewModelScope.launch {
             try {
                 val runs = workflowsSource.fetchExecutions()
@@ -430,7 +442,11 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunsLoading = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_runs_load_failed))
+                    it.copy(
+                        workflowRunsLoading = false,
+                        workflowRunsError = triggerErrorText(e, R.string.automations_workflow_runs_load_failed),
+                        workflowRunsRetryable = (e as? ApiError)?.retryable ?: true,
+                    )
                 }
             }
         }
@@ -462,7 +478,11 @@ class AgentsViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(workflowRunBusy = false, workflowRunsError = triggerErrorText(e, R.string.automations_workflow_run_update_failed))
+                    it.copy(
+                        workflowRunBusy = false,
+                        workflowRunsError = triggerErrorText(e, R.string.automations_workflow_run_update_failed),
+                        workflowRunsRetryable = (e as? ApiError)?.retryable ?: true,
+                    )
                 }
             }
         }
@@ -488,7 +508,13 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(triggerBusy = false, allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed)) }
+                _uiState.update {
+                    it.copy(
+                        triggerBusy = false,
+                        allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed),
+                        allTriggersRetryable = (e as? ApiError)?.retryable ?: true,
+                    )
+                }
             }
         }
     }

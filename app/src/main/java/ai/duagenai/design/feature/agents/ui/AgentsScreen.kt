@@ -400,6 +400,7 @@ fun AgentsScreen(
                                         onLoad = onLoadMyAutomations,
                                         onOpenSchedule = onOpenSchedule,
                                         onStartTemplate = onStartTemplate,
+                                        onSignIn = onSignIn,
                                         onLoadWorkflowRuns = onLoadWorkflowRuns,
                                         onCancelWorkflowRun = onCancelWorkflowRun,
                                         onRetryWorkflowRun = onRetryWorkflowRun,

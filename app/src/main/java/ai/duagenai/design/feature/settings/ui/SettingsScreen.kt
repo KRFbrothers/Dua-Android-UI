@@ -73,7 +73,6 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.feature.login.ui.AccountSignInDialog
 import ai.duagenai.design.feature.login.ui.LoginScreen
 import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.ui.DuaIcons
@@ -131,7 +130,6 @@ fun SettingsScreen(
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
     val signedIn = sessionToken != null
     val scope = rememberCoroutineScope()
-    var showSignIn by rememberSaveable { mutableStateOf(false) }
     var showEmbeddedLogin by rememberSaveable { mutableStateOf(false) }
     var showDeleteAccount by rememberSaveable { mutableStateOf(false) }
     var deleteConfirmationText by rememberSaveable { mutableStateOf("") }
@@ -274,7 +272,8 @@ fun SettingsScreen(
                                     title = stringResource(R.string.settings_sign_in_label),
                                     subtitle = stringResource(R.string.settings_sign_in_subtitle),
                                     icon = Icons.AutoMirrored.Outlined.Login,
-                                    onClick = { showSignIn = true },
+                                    onClick = openTokenLoginAction,
+                                    modifier = Modifier.testTag("settings_sign_in_row"),
                                 )
                                 DuaDivider()
                                 SettingsRow(
@@ -282,14 +281,6 @@ fun SettingsScreen(
                                     subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                     icon = Icons.Outlined.Person,
                                     onClick = onOpenProfile,
-                                )
-                                DuaDivider()
-                                SettingsRow(
-                                    title = stringResource(R.string.settings_token_login_title),
-                                    subtitle = stringResource(R.string.settings_token_login_subtitle),
-                                    icon = Icons.Outlined.VpnKey,
-                                    onClick = openTokenLoginAction,
-                                    modifier = Modifier.testTag("settings_token_login_row"),
                                 )
                             } else {
                                 SettingsRow(
@@ -377,12 +368,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showSignIn) {
-        AccountSignInDialog(
-            accountDataSource = accountDataSource,
-            onDismiss = { showSignIn = false },
-        )
-    }
     if (showDeleteAccount && signedIn) {
         val deleteFailed = stringResource(R.string.settings_delete_account_failed)
         DuaAlertDialog(

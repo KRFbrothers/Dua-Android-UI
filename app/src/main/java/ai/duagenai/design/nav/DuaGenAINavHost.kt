@@ -244,7 +244,7 @@ fun DuaGenAINavHost(
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
-    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 
     LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
         container?.notificationManager?.updatePreferences(
@@ -455,12 +455,14 @@ fun DuaGenAINavHost(
                                 memoryViewModel = memoryViewModel,
                                 artifactsViewModel = artifactsViewModel,
                                 openDrawer = { scope.launch { drawerState.open() } },
+                                openSignIn = openSignIn,
                             )
                             memoryEntries(
                                 navigator = navigator,
                                 tabDock = tabDock,
                                 openDrawer = { scope.launch { drawerState.open() } },
                                 memoryViewModel = memoryViewModel,
+                                openSignIn = openSignIn,
                             )
                             meEntries(
                                 navigator = navigator,
@@ -470,6 +472,7 @@ fun DuaGenAINavHost(
                             createEntries(
                                 navigator = navigator,
                                 artifactsRepository = artifactsRepository,
+                                openSignIn = openSignIn,
                             )
                             searchEntries(
                                 navigator = navigator,
@@ -489,10 +492,12 @@ fun DuaGenAINavHost(
                                 navigator = navigator,
                                 tabDock = tabDock,
                                 userName = settingsState.profileName,
+                                openSignIn = openSignIn,
                             )
                             computersEntries(
                                 viewModel = computersViewModel,
                                 navigator = navigator,
+                                openSignIn = openSignIn,
                             )
                             agentEntries(
                                 navigator = navigator,

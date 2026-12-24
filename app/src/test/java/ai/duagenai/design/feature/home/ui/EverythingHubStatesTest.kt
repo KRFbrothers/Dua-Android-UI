@@ -65,6 +65,7 @@ class EverythingHubStatesTest {
         tasks: List<DuaTask> = emptyList(),
         load: () -> HubTasksLoad = { HubTasksLoad.Loaded },
         onRetry: () -> Unit = {},
+        onSignIn: () -> Unit = {},
         artifacts: List<ArtifactItem> = emptyList(),
         opened: MutableList<String> = mutableListOf(),
     ) {
@@ -74,6 +75,7 @@ class EverythingHubStatesTest {
                     tasks = tasks,
                     tasksLoad = load(),
                     onRetryTasks = onRetry,
+                    onSignIn = onSignIn,
                     artifacts = artifacts,
                     onBack = { opened += "back" },
                     onOpenTasks = { opened += "tasks" },
@@ -130,6 +132,19 @@ class EverythingHubStatesTest {
         compose.waitForIdle()
         compose.onNodeWithTag("everything_hub_tasks_error").assertDoesNotExist()
         compose.onNodeWithText(empty).assertExists()
+    }
+
+    @Test
+    fun signedOutShowsInlineSignInPromptInsteadOfNothingUrgent() {
+        var signIns = 0
+        hub(load = { HubTasksLoad.SignedOut }, onSignIn = { signIns++ })
+        compose.onNodeWithTag("everything_hub_signed_out_card").assertExists()
+        compose.onNodeWithText(string(R.string.everything_hub_signed_out_title)).assertExists()
+        compose.onNodeWithText(string(R.string.everything_hub_important_empty)).assertDoesNotExist()
+        compose.onNodeWithTag("everything_hub_sign_in_button")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, signIns)
     }
 
     @Test

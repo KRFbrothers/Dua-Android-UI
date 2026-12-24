@@ -14,11 +14,12 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
     tabDock: @Composable () -> Unit,
     memoryViewModel: MemoryViewModel,
     openDrawer: () -> Unit = {},
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Memory> {
         MemoryRoute(
             viewModel = memoryViewModel,
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn,
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },

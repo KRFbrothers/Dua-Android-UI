@@ -29,6 +29,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.material.icons.outlined.Checklist
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -113,6 +114,7 @@ sealed interface TasksLoad {
     data object Loading : TasksLoad
     data class Loaded(val tasks: List<DuaTask>) : TasksLoad
     data class Failed(val message: String) : TasksLoad
+    data object SignedOut : TasksLoad
 }
 
 /** Tasks that were created today (the device's calendar day) for the Today filter. */
@@ -155,6 +157,7 @@ fun DuaTasksScreen(
     /** The empty list's Ask Dua: opens a new Dua chat. */
     onAskDua: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
     /** The owner's name, for the profile initial in the top bar. */
     userName: String = "",
     /** A task to open in its detail sheet as soon as it is loaded ([TaskOpenRequest]). */
@@ -244,6 +247,26 @@ fun DuaTasksScreen(
                         DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
                             Text(stringResource(R.string.tasks_retry), color = teamilyPalette().accentText)
                         }
+                    }
+                    TasksLoad.SignedOut -> Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .testTag("tasks_signed_out"),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        DuaEmptyState(
+                            title = stringResource(R.string.tasks_signed_out_title),
+                            body = stringResource(R.string.tasks_signed_out_body),
+                            actionLabel = stringResource(R.string.action_sign_in),
+                            onAction = onSignIn,
+                            actionTestTag = "tasks_sign_in_button",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minTouchTarget()
+                                .padding(LocalDuaGenAISpacing.current.xxl),
+                            icon = { DuaEmptyIcon(Icons.Outlined.Checklist) },
+                        )
                     }
                     is TasksLoad.Loaded -> {
                         val scoped = if (filter == TasksFilter.Today) load.tasks.createdToday(nowMs) else load.tasks
@@ -735,12 +758,22 @@ fun DuaTasksRoute(
     /** The empty list's Ask Dua: opens a new Dua chat. */
     onAskDua: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
+    signedOut: Boolean = false,
     userName: String = "",
     openTaskRequest: String? = null,
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
-    var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
+    var remote by remember {
+        mutableStateOf<TasksLoad>(
+            when {
+                signedOut -> TasksLoad.SignedOut
+                load == null -> TasksLoad.Loaded(emptyList())
+                else -> TasksLoad.Loading
+            },
+        )
+    }
     var reloads by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -750,8 +783,10 @@ fun DuaTasksRoute(
     val fallbackError = stringResource(R.string.tasks_load_error)
     val actionFailed = stringResource(R.string.tasks_action_failed)
     val createdMsg = stringResource(R.string.tasks_created)
-    if (load != null) {
-        LaunchedEffect(reloads) {
+    LaunchedEffect(signedOut, load != null, reloads) {
+        if (signedOut) {
+            remote = TasksLoad.SignedOut
+        } else if (load != null) {
             remote = TasksLoad.Loading
             remote = try {
                 TasksLoad.Loaded(load())
@@ -763,7 +798,7 @@ fun DuaTasksRoute(
         }
     }
     // Every load and action keeps the dock's hub dot in step (signed in only).
-    if (load != null) {
+    if (!signedOut && load != null) {
         val loaded = (remote as? TasksLoad.Loaded)?.tasks
         LaunchedEffect(loaded) { loaded?.let(TaskAttention::update) }
     }
@@ -780,6 +815,7 @@ fun DuaTasksRoute(
         onOpenSearch = onOpenSearch,
         onAskDua = onAskDua,
         onOpenSettings = onOpenSettings,
+        onSignIn = onSignIn,
         userName = userName,
         openTaskRequest = openTaskRequest,
         onOpenTaskRequestHandled = onOpenTaskRequestHandled,
