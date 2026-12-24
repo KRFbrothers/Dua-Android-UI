@@ -47,6 +47,7 @@ import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
+import ai.duagenai.design.feature.chat.navigation.ChatThread
 import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.FloatingChats
@@ -60,6 +61,7 @@ import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.home.ui.MainChatLoad
 import ai.duagenai.design.feature.login.navigation.loginEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.me.navigation.meEntries
@@ -249,12 +251,15 @@ fun DuaGenAINavHost(
             isSignedIn = { TokenStore.isSignedIn }
         )
     }
+    // The Everything channel's id, kept so the main screen opens at once and offline.
+    val savedMainChannel = rememberPersistedString("main_channel", "")
     var previousSessionKey by remember { mutableStateOf(sessionKey) }
     // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
     LaunchedEffect(sessionKey) {
         if (previousSessionKey != null && sessionKey != previousSessionKey) {
             transcriptStore.clearAllDrafts()
             chatSessions.endAll()
+            savedMainChannel.value = ""
         }
         previousSessionKey = sessionKey
         if (sessionKey == null) {
@@ -360,6 +365,25 @@ fun DuaGenAINavHost(
         )
     }
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
+    // The main screen is the Everything chat (owner decision 24 Dec 2026).
+    val everythingChannel = chatChannels.firstOrNull { it.everything }
+    LaunchedEffect(everythingChannel?.id) {
+        everythingChannel?.let { savedMainChannel.value = it.id }
+    }
+    val mainChannelId = everythingChannel?.id
+        ?: savedMainChannel.value.takeIf { it.isNotEmpty() && sessionKey != null && chatChannels.isEmpty() }
+    val mainChatKey = mainChannelId?.let { id ->
+        DuaNavKey.Chat(
+            chatId = "dua-$id",
+            title = everythingChannel?.title.orEmpty().ifBlank { stringResource(R.string.drawer_everything_title) }
+        )
+    }
+    val channelsLoadEnded by chatChannelsRepository.loadEnded.collectAsStateWithLifecycle()
+    val mainChatLoad = when {
+        sessionKey == null -> MainChatLoad.SignedOut
+        channelsLoadEnded -> MainChatLoad.Failed
+        else -> MainChatLoad.Loading
+    }
     // New channel (Dua-Duet `NewChannelDialog`): open, saving, and whether the last Create failed.
     var newChannelOpen by rememberSaveable { mutableStateOf(false) }
     var newChannelSaving by remember { mutableStateOf(false) }
@@ -392,6 +416,27 @@ fun DuaGenAINavHost(
             )
         }
     }
+
+    val chatThread: @Composable (DuaNavKey.Chat) -> Unit = { key ->
+        ChatThread(
+            key = key,
+            navigator = navigator,
+            scope = scope,
+            enabledSkillsState = enabledSkillsState,
+            transcriptStore = transcriptStore,
+            chatSessions = chatSessions,
+            homeViewModel = homeViewModel,
+            agentsViewModel = agentsViewModel,
+            settingsViewModel = settingsViewModel,
+            artifactsViewModel = artifactsViewModel,
+            memoryViewModel = memoryViewModel,
+            conversationsRepository = conversationsRepository,
+            skillsRepository = skillsRepository,
+            chatChannelsRepository = chatChannelsRepository,
+            onOpenMainChat = { selectTab(HomeTab.Dua) }
+        )
+    }
+    val mainChat: (@Composable () -> Unit)? = mainChatKey?.let { key -> @Composable { chatThread(key) } }
 
     val isDark = when (themeMode) {
         ThemeMode.Light -> false
@@ -552,6 +597,9 @@ fun DuaGenAINavHost(
                                         openSignIn = openSignIn,
                                         onSelectTab = selectTab,
                                         tabDock = tabDock,
+                                        mainChat = mainChat,
+                                        mainChatLoad = mainChatLoad,
+                                        onRetryMainChat = { scope.launch { chatChannelsRepository.load() } },
                                         homeViewModel = homeViewModel,
                                         agentsViewModel = agentsViewModel,
                                         artifactsViewModel = artifactsViewModel,
@@ -619,21 +667,7 @@ fun DuaGenAINavHost(
                                     agentEntries(
                                         navigator = navigator
                                     )
-                                    chatEntries(
-                                        navigator = navigator,
-                                        scope = scope,
-                                        enabledSkillsState = enabledSkillsState,
-                                        transcriptStore = transcriptStore,
-                                        chatSessions = chatSessions,
-                                        homeViewModel = homeViewModel,
-                                        agentsViewModel = agentsViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        memoryViewModel = memoryViewModel,
-                                        conversationsRepository = conversationsRepository,
-                                        skillsRepository = skillsRepository,
-                                        chatChannelsRepository = chatChannelsRepository
-                                    )
+                                    chatEntries(chatThread)
                                     voiceEntries(
                                         navigator = navigator,
                                         settingsViewModel = settingsViewModel,
@@ -708,7 +742,13 @@ fun DuaGenAINavHost(
                             (homeState.conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
                         FloatingChats(
                             chats = floatingChats.withConversationTitles(floatingChatNames),
-                            onOpen = { navigator.openChat(chatId = it.chatId, title = it.title) },
+                            onOpen = {
+                                if (it.chatId == mainChatKey?.chatId) {
+                                    selectTab(HomeTab.Dua)
+                                } else {
+                                    navigator.openChat(chatId = it.chatId, title = it.title)
+                                }
+                            },
                             onStop = chatSessions::stop,
                             onDismiss = chatSessions::dismiss,
                             modifier = Modifier.align(Alignment.BottomEnd)

@@ -21,24 +21,19 @@
          Profile picture sources that are not built yet. -->
     <string name="composer_coming_soon">Coming soon</string>
     <!-- Drawer Dua | Agent toggle: segment labels; TalkBack hears the action. -->
-    <!-- Dua home (Main.dc.html): greeting, Morning brief, Jump back in, Today, Dua AI suggests. -->
-    <string name="dua_home_tagline">Ask Dua anything or start a new chat.</string>
+    <!-- The main screen while the Everything chat cannot open yet. -->
+    <string name="main_chat_opening">Opening your chat</string>
+    <string name="main_chat_open_failed">Could not open your chat</string>
+    <string name="main_chat_retry_cd">Retry opening your chat</string>
+    <string name="main_chat_signed_out_title">Sign in to chat with Dua</string>
+    <string name="main_chat_signed_out_body">Your main chat opens here once you sign in.</string>
+    <string name="main_chat_sign_in">Go to sign in</string>
     <string name="home_pulse_start_cd">Start %1$s</string>
     <string name="home_pulse_stop_cd">Stop %1$s</string>
     <string name="home_pulse_retry_cd">Retry %1$s</string>
     <string name="dua_home_composer_hint">Message Dua</string>
     <string name="dua_home_settings_cd">Open settings and profile</string>
     <string name="dua_home_avatar_fallback">D</string>
-    <plurals name="dua_home_needs_you">
-        <item quantity="one">%1$d task needs you</item>
-        <item quantity="other">%1$d tasks need you</item>
-    </plurals>
-    <string name="dua_home_greeting_morning">Good morning</string>
-    <string name="dua_home_greeting_morning_named">Good morning, %1$s</string>
-    <string name="dua_home_greeting_afternoon">Good afternoon</string>
-    <string name="dua_home_greeting_afternoon_named">Good afternoon, %1$s</string>
-    <string name="dua_home_greeting_evening">Good evening</string>
-    <string name="dua_home_greeting_evening_named">Good evening, %1$s</string>
 
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
@@ -649,7 +644,6 @@
     <string name="home_tab_space_updates">%1$s, New updates</string>
     <string name="home_tab_hub_attention">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
-    <string name="home_plugins">Plugins</string>
     <string name="plugins_loading">Loading connected servers…</string>
     <string name="plugins_load_failed">Could not load the connected servers.</string>
     <string name="plugins_sign_in">Sign in to see the connected servers.</string>

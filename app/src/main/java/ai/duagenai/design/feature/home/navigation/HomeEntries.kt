@@ -1,16 +1,17 @@
 package ai.duagenai.design.feature.home.navigation
 
-import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.data.fetchAgentConnectors
-import ai.duagenai.design.core.ui.ComposerMcpSheet
+import ai.duagenai.design.core.ui.LocalMainChatChrome
+import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
+import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.home.ui.HubTasksLoad
+import ai.duagenai.design.feature.home.ui.MainChatLoad
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
@@ -23,14 +24,19 @@ import androidx.compose.runtime.setValue
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.taskNeedsOwner
 import ai.duagenai.design.core.auth.TokenStore
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
@@ -39,7 +45,7 @@ private class OwnerTasksRead(val load: HubTasksLoad, val retry: () -> Unit)
 
 /**
  * Reads the owner's tasks into [TaskAttention] each time the calling screen opens (signed in only). Shared by Dua
- * home, which counts the ones that need the owner, and the Everything Hub, which lists them.
+ * home, for the dock's dot, and the Everything Hub, which lists them.
  */
 @Composable
 private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
@@ -68,47 +74,42 @@ private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasks
     return OwnerTasksRead(load) { attempt++ }
 }
 
-/**
- * Dua home's Plugins: the same read-only sheet as the chat's Connectors, with the servers read when it opens.
- * It says so while they load, when the read fails and when signed out, instead of "None configured".
- */
-@Composable
-private fun PluginsSheet(signedIn: Boolean, onDismiss: () -> Unit) {
-    var connectors by remember { mutableStateOf<List<String>?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(signedIn) {
-        if (!signedIn) return@LaunchedEffect
-        failed = false
-        try {
-            connectors = fetchAgentConnectors()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            failed = true
-        }
-    }
-    ComposerMcpSheet(
-        title = stringResource(R.string.home_plugins),
-        connectors = connectors.orEmpty(),
-        emptyNote = stringResource(
-            when {
-                !signedIn -> R.string.plugins_sign_in
-                failed -> R.string.plugins_load_failed
-                connectors == null -> R.string.plugins_loading
-                else -> R.string.mcp_none_configured
-            },
-        ),
-        onDismiss = onDismiss,
-    )
+/** A ViewModel store of its own; the saved state (such as a chat's chosen mode) stays with the back stack [entry]. */
+private class ShownOnlyOwner(entry: ViewModelStoreOwner) :
+    ViewModelStoreOwner,
+    HasDefaultViewModelProviderFactory {
+    private val defaults = entry as? HasDefaultViewModelProviderFactory
+    override val viewModelStore = ViewModelStore()
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
+        defaults?.defaultViewModelProviderFactory ?: ViewModelProvider.NewInstanceFactory()
+    override val defaultViewModelCreationExtras: CreationExtras =
+        defaults?.defaultViewModelCreationExtras ?: CreationExtras.Empty
 }
 
-/** Registers Dua home and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
+/**
+ * Holds [content]'s ViewModels only while it is on screen. The main chat stays at the bottom of the back stack, so
+ * without this it would never count as left, and a reply running in it would have no floating card on other screens.
+ */
+@Composable
+private fun LeftWhenHidden(content: @Composable () -> Unit) {
+    val entryOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val owner = remember(entryOwner) { ShownOnlyOwner(entryOwner) }
+    DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
+}
+
+/** Registers the main screen and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.homeEntries(
     navigator: DuaNavigator,
     openDrawer: () -> Unit,
     openSignIn: () -> Unit,
     onSelectTab: (HomeTab) -> Unit,
     tabDock: @Composable () -> Unit,
+    /** The Everything chat, the main screen (owner decision 24 Dec 2026); null while signed out or not known yet. */
+    mainChat: (@Composable () -> Unit)?,
+    /** Why [mainChat] is null, and [onRetryMainChat] to try again. */
+    mainChatLoad: MainChatLoad,
+    onRetryMainChat: () -> Unit,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
@@ -119,36 +120,38 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
-        // The owner's tasks, read again whenever Dua home opens (signed in only), for the "tasks need you" line.
+        // The owner's tasks, read again whenever the main screen opens (signed in only), for the dock's dot.
         val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
-        val signedIn = sessionKey != null
-        val allTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
-        var pluginsOpen by rememberSaveable { mutableStateOf(false) }
-        HomeRoute(
-            viewModel = homeViewModel,
-            onOpenDrawer = openDrawer,
-            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
-            onSendDuaMessage = { text ->
-                navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
-            },
-            onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
-            onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-            onOpenMe = { navigator.navigate(DuaNavKey.Me) },
-            onNewChat = { navigator.openNewDuaChat() },
-            onSelectTab = onSelectTab,
-            userPhotoPath = settingsState.profilePhotoPath,
-            userName = settingsState.profileName,
-            hasUnreadSpace = artifactsTabState.hasUnreadSpace,
-            hasTasksAttention = tasksAttention,
-            needsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
-            onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
-            onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
-            onConversationDeleted = onConversationDeleted,
-            onSignIn = openSignIn,
-            onOpenPlugins = { pluginsOpen = true },
-        )
-        if (pluginsOpen) PluginsSheet(signedIn = signedIn, onDismiss = { pluginsOpen = false })
+        val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+        if (mainChat != null && homeState.mode == HomeMode.Dua) {
+            val chrome = remember(openDrawer, tabDock) { MainChatChrome(openDrawer, tabDock) }
+            CompositionLocalProvider(LocalMainChatChrome provides chrome) {
+                LeftWhenHidden(mainChat)
+            }
+        } else {
+            HomeRoute(
+                viewModel = homeViewModel,
+                onOpenDrawer = openDrawer,
+                onSendDuaMessage = { text ->
+                    navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
+                },
+                onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
+                onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+                onOpenMe = { navigator.navigate(DuaNavKey.Me) },
+                onNewChat = { navigator.openNewDuaChat() },
+                onSelectTab = onSelectTab,
+                userPhotoPath = settingsState.profilePhotoPath,
+                hasUnreadSpace = artifactsTabState.hasUnreadSpace,
+                hasTasksAttention = tasksAttention,
+                mainChatLoad = mainChatLoad,
+                onRetryMainChat = onRetryMainChat,
+                onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
+                onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
+                onConversationDeleted = onConversationDeleted,
+                onSignIn = openSignIn
+            )
+        }
     }
     entry<DuaNavKey.Hub> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()

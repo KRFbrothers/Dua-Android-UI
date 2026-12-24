@@ -17,24 +17,20 @@ package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaMenuCircle
-import ai.duagenai.design.core.ui.DuaProfileMonogram
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.core.ui.DuaTopBarCapsule
-import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
+import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.annotation.StringRes
@@ -43,7 +39,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,21 +47,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
@@ -84,18 +75,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import java.util.Calendar
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -110,17 +95,10 @@ import kotlinx.coroutines.launch
  *  That model decides what each home surface may contain, and the two
  *  references agree with it:
  *
- *    DUA MODE (reference 1) — deliberately PLAIN
- *      • top bar: circular white hamburger · Dua|Agent toggle · circular white gear
- *      • body: EMPTY. Dua is a chatbot, not an agent host, so there is no chat
- *        list, no search row, no "CHATS" header and no bottom navigation here.
- *        The reference's body is empty and so is this one — nothing is invented
- *        to fill it.
- *      • bottom: one collapsed "Message Dua AI" pill (plus · placeholder · action
- *        orb). The agent tools (Skills, MCP Tools, the `+` sheet) are
- *        drawn only under a thread, never here.
- *      • NO agent-related entry point of any kind. Not a row, not a badge, not
- *        a tab. Dua does not manage agents.
+ *    DUA MODE — the Everything chat (owner decision 24 Dec 2026)
+ *      The nav host draws that chat here with the menu in place of Back and the
+ *      dock under its composer. This file draws only its stand-in: loading,
+ *      failed with Retry, or Sign in.
  *
  *    AGENT MODE (agent-home-reference.jpg — the Teamily chat-list home)
  *      • top bar: 48dp circular user avatar (opens the drawer) · brand app
@@ -196,8 +174,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** Opens the sidebar drawer. The host owns the drawer state. */
     onOpenDrawer: () -> Unit = {},
-    /** Opens Settings from Dua home's top-right settings circle. */
-    onOpenSettings: () -> Unit = {},
     /**
      * Current assistant mode. Hoisted so it survives configuration changes.
      * The app launches into Dua home. The dock's Dua and Chats tabs and the
@@ -228,8 +204,6 @@ fun HomeScreen(
     onOpenCreate: (String) -> Unit = {},
     /** Holding the Smart Pill orb on Dua home opens Voice Live. */
     onOpenVoiceLive: () -> Unit = {},
-    /** Dua home's plugin button: the connected servers and built-in tools. */
-    onOpenPlugins: () -> Unit = {},
     /** Agent-home conversation search query. Null handler keeps local state. */
     searchQuery: String = "",
     onSearchQueryChange: ((String) -> Unit)? = null,
@@ -245,12 +219,11 @@ fun HomeScreen(
     hasUnreadSpace: Boolean = false,
     /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on the Everything Hub. */
     hasTasksAttention: Boolean = false,
-    /** How many tasks wait for the owner; above 0 the line under the greeting reads "2 tasks need you". */
-    needsYouCount: Int = 0,
+    /** Dua mode: why the Everything chat is not open here, and [onRetryMainChat] to try again. */
+    mainChatLoad: MainChatLoad = MainChatLoad.SignedOut,
+    onRetryMainChat: () -> Unit = {},
     @Suppress("UNUSED_PARAMETER")
     userPhotoPath: String? = null,
-    /** The profile name; its first word fills the Dua home greeting when present. */
-    userName: String = "",
     conversations: List<ConversationItem> = emptyList(),
     /**
      * Load state for the agent-home conversation list and the drawer.
@@ -328,20 +301,20 @@ fun HomeScreen(
 
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE (Dua Warm 5 + Frosted Sage Glass) =================
-                 * The greeting and one line into the Everything Hub, between the floating frosted top bar and
-                 * the bottom composer + dock.
-                 * The line and the dock's middle icon open the hub. */
+                 * The main screen is the Everything chat (owner decision 24 Dec 2026), which the host draws.
+                 * This is only its stand-in until that chat can open: a status between the menu circle and
+                 * the bottom composer + dock. */
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .testTag("dua_home_center"),
                 ) {
-                    DuaHomeCenter(
-                        userName = userName,
-                        needsYouCount = needsYouCount,
-                        onOpenHub = { onSelectTab(HomeTab.Hub) },
-                        modifier = Modifier.fillMaxSize(),
+                    MainChatStatus(
+                        load = mainChatLoad,
+                        onRetry = onRetryMainChat,
+                        onSignIn = onSignIn,
+                        modifier = Modifier.fillMaxSize()
                     )
                     // Floating frosted top scrim (matches 01_home_dua_mode_light --top-scrim).
                     Box(
@@ -358,11 +331,9 @@ fun HomeScreen(
                             )
                             .padding(bottom = spacing.s12),
                     ) {
-                        DuaHomeTopBar(
-                            userName = userName,
-                            onOpenDrawer = onOpenDrawer,
-                            onOpenPlugins = onOpenPlugins,
-                            onOpenSettings = onOpenSettings,
+                        DuaMenuCircle(
+                            onClick = onOpenDrawer,
+                            modifier = Modifier.padding(horizontal = spacing.homeGutter, vertical = spacing.s12)
                         )
                     }
                     // Floating frosted bottom scrim (matches 01_home_dua_mode_light --bottom-scrim).
@@ -563,57 +534,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * Dua home's top bar, as the owner's Duet touch guide: the menu circle opens
- * the sidebar and the right capsule holds Plugins and the profile, which opens
- * Settings. The Everything Hub is in the dock (owner decision 22 Dec 2026) and
- * Agents opens from the Agents chats top bar (owner decision 23 Dec 2026).
- */
-@Composable
-private fun DuaHomeTopBar(
-    userName: String,
-    onOpenDrawer: () -> Unit,
-    onOpenPlugins: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    val palette = teamilyPalette()
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    val ink = palette.textPrimary
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
-    ) {
-        DuaMenuCircle(
-            onClick = onOpenDrawer,
-            modifier = Modifier.align(Alignment.CenterStart),
-        )
-
-        DuaTopBarCapsule(modifier = Modifier.align(Alignment.CenterEnd)) {
-            DuaTopBarCapsuleButton(
-                contentDescription = stringResource(R.string.home_plugins),
-                onClick = onOpenPlugins,
-                modifier = Modifier.testTag("dua_home_top_plugins"),
-            ) {
-                Icon(
-                    imageVector = DuaIcons.Puzzle,
-                    contentDescription = null,
-                    tint = ink,
-                    modifier = Modifier.size(sizes.iconBase),
-                )
-            }
-            DuaTopBarCapsuleButton(
-                contentDescription = stringResource(R.string.dua_home_settings_cd),
-                onClick = onOpenSettings,
-            ) {
-                DuaProfileMonogram(userName = userName)
-            }
-        }
-    }
-}
-
 /* ============================================================================
  *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
  *
@@ -623,121 +543,53 @@ private fun DuaHomeTopBar(
  *  floating dock drawn OVER the list, so the last row sits under it.
  * ==========================================================================*/
 
-/**
- * Dua home's centre: the greeting, then one line into the Everything Hub. With tasks waiting for the owner the
- * line says how many ("2 tasks need you"); otherwise it is the hub's name under the tagline.
- * Bottom padding clears the composer and the floating dock.
- */
+/** Why the main screen cannot show the Everything chat yet. */
+enum class MainChatLoad { Loading, Failed, SignedOut }
+
+/** The centre of the main screen until the Everything chat can open: opening, failed with Retry, or Sign in. */
 @Composable
-internal fun DuaHomeCenter(
-    userName: String,
-    /** Tasks waiting for the owner; 0 also while they load or failed to load, so the line never guesses. */
-    needsYouCount: Int,
-    onOpenHub: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun MainChatStatus(
+    load: MainChatLoad,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val firstName = userName.trim().substringBefore(' ').takeIf { it.isNotBlank() }
-    val greeting = when (hour) {
-        in 5..11 -> if (firstName != null) {
-            stringResource(R.string.dua_home_greeting_morning_named, firstName)
-        } else {
-            stringResource(R.string.dua_home_greeting_morning)
-        }
-        in 12..16 -> if (firstName != null) {
-            stringResource(R.string.dua_home_greeting_afternoon_named, firstName)
-        } else {
-            stringResource(R.string.dua_home_greeting_afternoon)
-        }
-        else -> if (firstName != null) {
-            stringResource(R.string.dua_home_greeting_evening_named, firstName)
-        } else {
-            stringResource(R.string.dua_home_greeting_evening)
-        }
-    }
-    // BoxWithConstraints so the column can be at least the viewport tall and
-    // centre its content, while still scrolling on a short screen.
+    // At least the viewport tall, so the message is centred, and it still scrolls on a short screen.
     BoxWithConstraints(modifier = modifier) {
-        val viewport = maxHeight
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .heightIn(min = viewport)
+                .heightIn(min = maxHeight)
                 .navigationBarsPadding()
-                .padding(horizontal = spacing.homeGutter)
                 // Clears the floating top bar and the floating composer + dock.
-                .padding(
-                    top = 80.dp,
-                    bottom = 152.dp,
-                ),
+                .padding(top = 80.dp, bottom = 152.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = DuaHomeCenterMaxWidth),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.smd),
-            ) {
-                Text(
-                    text = greeting,
-                    style = DuaGenAITextStyles.heroHeading,
-                    color = palette.textPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .testTag("home_greeting_title")
-                        .semantics { heading() },
+            when (load) {
+                MainChatLoad.Loading -> DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.main_chat_opening),
+                    modifier = Modifier.testTag("main_chat_loading")
                 )
-                val needsYou = needsYouCount > 0
-                if (!needsYou) {
-                    Text(
-                        text = stringResource(R.string.dua_home_tagline),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = spacing.smd),
-                    )
-                }
-                Spacer(Modifier.height(spacing.xs))
-                val ink = if (needsYou) palette.accentText else palette.textPrimary
-                Surface(
-                    onClick = onOpenHub,
-                    shape = CircleShape,
-                    color = if (needsYou) palette.accentSoft else palette.bgGlassSafe,
-                    modifier = Modifier
-                        .frostedChromeShadow(CircleShape)
-                        .heightIn(min = sizes.touchTarget)
-                        .testTag("home_open_hub"),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = sizes.touchTarget)
-                            .padding(start = spacing.s20, end = spacing.s12),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Text(
-                            text = if (needsYou) {
-                                pluralStringResource(R.plurals.dua_home_needs_you, needsYouCount, needsYouCount)
-                            } else {
-                                stringResource(R.string.everything_hub_open)
-                            },
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = ink,
-                        )
-                        Icon(
-                            imageVector = DuaIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = ink,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
+
+                MainChatLoad.Failed -> ListErrorState(
+                    message = stringResource(R.string.main_chat_open_failed),
+                    onRetry = onRetry,
+                    retryContentDescription = stringResource(R.string.main_chat_retry_cd),
+                    signInContentDescription = stringResource(R.string.action_sign_in),
+                    modifier = Modifier.padding(horizontal = spacing.homeGutter),
+                    testTag = "main_chat_error"
+                )
+
+                MainChatLoad.SignedOut -> DuaEmptyState(
+                    title = stringResource(R.string.main_chat_signed_out_title),
+                    body = stringResource(R.string.main_chat_signed_out_body),
+                    actionLabel = stringResource(R.string.main_chat_sign_in),
+                    onAction = onSignIn,
+                    actionTestTag = "main_chat_sign_in"
+                )
             }
         }
     }
@@ -838,6 +690,3 @@ internal fun ConversationRenameDialog(item: ConversationItem, onDismiss: () -> U
         }
     )
 }
-
-/** Dua-Duet `HomeScreen`: the centre column is at most 520dp wide. */
-private val DuaHomeCenterMaxWidth = 520.dp

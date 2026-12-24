@@ -4,10 +4,11 @@ What the owner decided to add, move or delete, and what stays behind in the code
 
 ## Destinations
 
-Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Agents chats top bar (owner decision 23 Dec 2026; it was in the Dua home top bar, which now has Plugins there, and the "+" menu of Agents chats is removed).
+Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Agents chats top bar (owner decision 23 Dec 2026; it was in the Dua home top bar, and the "+" menu of Agents chats is removed).
 
 ## Decisions
 
+- Owner decision 24 Dec 2026: the greeting home is removed and the Everything chat is the main screen. The dock stays as it is and its Chats tab opens that chat; the Everything card in the Sidebar has no chat button.
 - Schedule (owner decision 14 Dec 2026): the Schedule screen is the one place a schedule is created, edited, deleted, switched or run. Agents > Automations lists that agent's schedules read-only; a row and "Open in Schedule" open the Schedule screen. Dua home no longer shows schedules (owner decision 19 Dec 2026). Automations templates and workflow run history stay. No tab or screen was added or removed.
 - Owner decision 22 Dec 2026: the Tasks tab, its Sidebar row and the centre orb on Dua home are removed, the Everything Hub takes the Tasks tab's place in the dock, All tasks opens from the hub, and the Canvases tab is named Space (its panes stay Canvases and Memory).
 - Owner decision 15 Dec 2026: the hidden Discover tab is permanently deleted (screen, dock tab, flag, strings, size tokens, nav key and entry).
