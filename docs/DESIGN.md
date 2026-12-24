@@ -1,23 +1,236 @@
-# Design
+---
+name: Botanical Glass
+colors:
+  # Light Mode — Core Surfaces & Neutrals (90% Calm Canvas)
+  background: '#F3EFE6'
+  surface: '#F3EFE6'
+  surface-bright: '#FAF8F3'
+  surface-dim: '#E6E1D6'
+  surface-container-lowest: '#FAF8F3'
+  surface-container-low: '#F6F2E9'
+  surface-container: '#EFEBE1'
+  surface-container-high: '#E9E4D9'
+  surface-container-highest: '#E2DDD2'
+  frosted-surface: '#FAF8F3'
+  oat-border: '#E2DDD2'
+  outline: '#717973'
+  outline-variant: '#E2DDD2'
+  # Light Mode — Ink & Typography
+  on-background: '#1F241F'
+  on-surface: '#1F241F'
+  ink-charcoal: '#1F241F'
+  on-surface-variant: '#5C645C'
+  on-surface-variant-light: '#5C645C'
+  olive-muted: '#5E635B'
+  inverse-surface: '#181A1C'
+  inverse-on-surface: '#F4F2EE'
+  # Light Mode — Focused Accents (10% Botanical Forest & Sage)
+  primary: '#14452F'
+  on-primary: '#F2EFE9'
+  primary-container: '#E1EAE3'
+  on-primary-container: '#14452F'
+  inverse-primary: '#52C488'
+  surface-tint: '#14452F'
+  secondary: '#4E5B53'
+  on-secondary: '#FAF8F3'
+  secondary-container: '#E1EAE3'
+  on-secondary-container: '#14452F'
+  tertiary: '#5F2E30'
+  on-tertiary: '#FAF8F3'
+  tertiary-container: '#F4DFDE'
+  on-tertiary-container: '#44191B'
+  error: '#BA1A1A'
+  on-error: '#FFFFFF'
+  error-container: '#FFDAD6'
+  on-error-container: '#93000A'
+  # Dark Mode — Smoked Obsidian Glass (Clean Neutral Base + 5% Micro-Accent)
+  dark-background: '#0E0F10'
+  dark-surface: '#0E0F10'
+  dark-surface-elevated: '#181A1C'
+  dark-surface-container-high: '#232629'
+  dark-active-tile: '#F4F2EE'
+  dark-on-active-tile: '#111314'
+  dark-on-surface: '#F4F2EE'
+  dark-on-surface-variant: '#9A9DA1'
+  on-surface-variant-dark: '#9A9DA1'
+  dark-primary-accent: '#52C488'
+  dark-on-primary: '#0E0F10'
+  dark-secondary-container: '#232629'
+  dark-on-secondary-container: '#F4F2EE'
+  dark-border: '#2A2D31'
+  dark-error: '#FFB4AB'
+  dark-on-error: '#690005'
+typography:
+  display-sm:
+    fontFamily: Lato
+    fontSize: 36px
+    fontWeight: '700'
+    lineHeight: 44px
+    letterSpacing: -0.02em
+  display-sm-mobile:
+    fontFamily: Lato
+    fontSize: 28px
+    fontWeight: '700'
+    lineHeight: 36px
+    letterSpacing: -0.015em
+  headline-lg:
+    fontFamily: Lato
+    fontSize: 32px
+    fontWeight: '700'
+    lineHeight: 40px
+    letterSpacing: -0.015em
+  headline-lg-mobile:
+    fontFamily: Lato
+    fontSize: 24px
+    fontWeight: '700'
+    lineHeight: 32px
+    letterSpacing: -0.01em
+  headline-md:
+    fontFamily: Lato
+    fontSize: 22px
+    fontWeight: '700'
+    lineHeight: 28px
+    letterSpacing: -0.01em
+  headline-sm:
+    fontFamily: Lato
+    fontSize: 18px
+    fontWeight: '700'
+    lineHeight: 24px
+    letterSpacing: 0em
+  title-lg:
+    fontFamily: Lato
+    fontSize: 17px
+    fontWeight: '600'
+    lineHeight: 24px
+    letterSpacing: 0em
+  title-md:
+    fontFamily: Lato
+    fontSize: 15px
+    fontWeight: '600'
+    lineHeight: 20px
+    letterSpacing: 0.005em
+  body-lg:
+    fontFamily: Lato
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+    letterSpacing: 0.01em
+  body-md:
+    fontFamily: Lato
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+    letterSpacing: 0.01em
+  body-sm:
+    fontFamily: Lato
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 16px
+    letterSpacing: 0.015em
+  label-lg:
+    fontFamily: Lato
+    fontSize: 14px
+    fontWeight: '600'
+    lineHeight: 20px
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Lato
+    fontSize: 12px
+    fontWeight: '600'
+    lineHeight: 16px
+    letterSpacing: 0.02em
+  label-sm:
+    fontFamily: Lato
+    fontSize: 12px
+    fontWeight: '500'
+    lineHeight: 16px
+    letterSpacing: 0.02em
+rounded:
+  sm: 0.625rem
+  DEFAULT: 0.875rem
+  md: 1.25rem
+  lg: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  margin: 1.25rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2rem
+---
+
+# Design — Botanical Glass
 
 The tokens and the rules for new UI. `AGENTS.md` is the rulebook and wins where the two disagree. What each screen shows is in `docs/SCREENS.md`.
 
-## Quiet Luxury (Silk Alabaster + Deep Espresso & Warm Bronze)
+## Brand & Style
 
-The owner selected Quiet Luxury (Silk Alabaster + Deep Espresso & Warm Bronze) to replace the Dua Warm 5 palette while keeping the same component chrome, typography, shapes, and semantic status colors. `Dua-Duet` stays the reference for which parts a screen has. Approved tokens, keep them:
-- Light: canvas `#FAF8F5` (Warm Silk, flat, no ambient glow), surface `#FFFFFF`, muted/hero `#F1EBE3`, soft pill `#F6EFE7`, glass `#D9FFFFFF` (85% translucent white, safe fallback `#EBFFFFFF`, high-contrast `#F5FFFFFF`), ink `#1C1917` (Deep Espresso Black), muted ink `#6B655E`, line `#ECE8E1`, strong line `#857D73`, primary brushed bronze `#9C6B3B` with on-primary `#FFFFFF`, accent text `#7A512A`, action ink `#1C1917` with on-action `#FAF8F5`, success `#066A3B`, warning `#8A5F00`, error `#B3261E`.
-- Dark (owner decision 24 Dec 2026: a neutral canvas without the brown cast, bronze stays the accent): canvas `#17181A` (Neutral Charcoal, flat, no ambient glow), card `#1F2023`, muted/hero `#27282C`, soft `#2E2821`, line `#343539`, strong line `#808084`, glass `#D1313236` (safe `#FC2C2D31`, high-contrast `#FF2C2D31`), ink `#F7F6F3` (Warm Ivory), muted ink `#A5A5A8`, primary warm bronze `#C99A66` with on-primary `#17181A`, accent text `#D9AE7C`, action ink `#F7F6F3`, warning `#FFD100`, error `#F2B8B5` with on-error `#601410`.
-- Glass (owner decision 24 Dec 2026, calm chrome in place of the lit Control Centre rim): glass surfaces have no border, only the soft shadow of `frostedChromeShadow` (4dp; espresso at 40% light, black at 45% dark), which alone separates white glass from the light canvas. The selected dock tab is a quiet pill (`dockActive`: `#E6E3DE` light, `#3A3B40` dark) with a `borderStrong` ring and a `textPrimary` glyph, so the voice button is the only solid black (ivory in dark) circle. The Everything Hub button on Dua home uses the message box fill (`bgGlassSafe`), so it stands out in dark too. Cards and lists stay flat.
-- Charts (`ChatChart.kt`, owner-approved mock-up 24 Dec 2026): one series in `accent`, names in `textSecondary`, numbers in `textPrimary`, a card with a `border` hairline. No second hue: a chart never tells things apart by colour alone.
-- Floating chat card (`FloatingChats.kt`, look set by the owner 24 Dec 2026): `FloatingChatColors` in `core/designsystem/TeamilyTokens.kt`, one solid colour per state in light and dark: charcoal for Working, bronze for Needs you, green for Answer ready, red for Reply failed. The state is always written too.
-- Material roles and shapes: `DuaGenAITheme.lightScheme` / `darkScheme` map secondary to the action ink, tertiary to info (`#0A6B6B` light, `#7FD3D8` dark) and surfaceVariant to `#F1EBE3` / `#27282C`; `DuagenAIMaterialShapes` (`Shape.kt`) sets the five M3 slots to 6, 7, 12, 20 and 22dp. `DuaDuetSchemeTest` pins them.
-- Typography: Lato for every role (`TeamilySansFontFamily`, `res/font/lato_*.ttf`, weights 400, 500, 600, 700 and 900); there is no serif family. Code, tags and commands use JetBrains Mono (`role.merge(TeamilyMonoStyle)`, `res/font/jetbrains_mono_*.ttf`, 400 and 500), and a timer or count that changes on screen uses `withTabularNumbers()`. Both families are SIL OFL 1.1 with the license text in `app/src/main/assets/licenses/`; every font family in `res/font` needs its own `<family>-OFL.txt` there. `TeamilyTypography` holds the scale and `DuaDuetTypographyTest` pins it. Inter and Newsreader are removed.
-- Migration note: the canvas layout is the target. Code is moved to it one small PR at a time, and each PR deletes the old code it replaces (no duplicates, no leftovers). `HomeMode` stays on purpose: it is the internal switch the Dua and Chats dock tabs set, so the one `DuaNavKey.Home` draws either the Dua AI home or the Chats home; it is not a user toggle. Until a PR lands, `docs/SCREENS.md` describes the current app, not the target; update it in the PR that changes a screen.
-- These values live only as tokens in `core/designsystem/`. Change a value there, in a token PR, never in a screen.
+Botanical Glass is a calm, tactile design system for Dua-Android-UI — warm Oat Beige + Deep Forest Green in Light Mode, paired with clean neutral Smoked Obsidian Glass in Dark Mode. It prioritizes long-session readability and low-friction daily organization without clinical pure-white glare, muddy dark-green washes, or neon AI noise.
 
-New UI follows the Dua app design (Dua Warm) layout with the Quiet Luxury palette above and is approved by the owner first, then coded one screen at a time.
+The aesthetic follows a Hybrid Glass rule: 90% calm, matte readable canvas for chat threads and content, paired with translucent frosted-glass floating chrome (top navigation, composer pill, bottom dock, modal sheets, and Everything Hub control tiles).
 
-- Offline status chrome: `OfflineStatusBanner` in `DuaFeedbackControls.kt` renders a slim, non-blocking top banner above `NavDisplay` in `DuaGenAINavHost.kt` when `LocalIsOnline` is `false`. It uses `teamilyPalette().warningSoft` as background and `teamilyPalette().warning` as foreground ink (WCAG AA contrast in Light and Warm Dark), respects `rememberReduceMotion()`, and exposes `LiveRegionMode.Polite` semantics.
+## Source of Truth (Android Compose)
+
+- **Raw Color Tokens:** `app/src/main/java/ai/duagenai/design/core/designsystem/Color.kt`
+- **Semantic Palette & Motion:** `TeamilyTokens.kt`, `DuaGenAITheme.kt` (`MaterialExpressiveTheme` + `MotionScheme.expressive()`)
+- **Frosted Glass & Motion:** `TeamilyEffects.kt` (`Modifier.frostedGlass`, `rememberReduceMotion`)
+- **Rule:** Never hardcode `Color(0x...)` inside Composables; always read `MaterialTheme.colorScheme` or `teamilyPalette()`. Keep `HeroCardTintTest`, `DuaDuetSchemeTest`, `DuaOrbPaletteTest`, `FrostedChromeTest`, and `DuaGenAINavHostTest` synced with `Color.kt`.
+
+## Colors
+
+Every token in this section matches the YAML frontmatter verbatim:
+
+### Light Mode (Botanical Glass — Oat Beige + Deep Forest Green)
+
+- **Canvas (`#F3EFE6`):** Oat Beige backdrop (`background` / `surface`) that eliminates harsh pure-white glare.
+- **Elevated & Frosted Surface (`#FAF8F3`):** Creamy Travertine (`surface-bright` / `frosted-surface`), used solid on cards and at 85% opacity (`rgba(250, 248, 243, 0.85)`) on frosted floating bars (92% reduced-blur fallback, 96% high-contrast fallback).
+- **Hairline Border (`#E2DDD2`):** Warm Stone (`oat-border` / `outline-variant`) for crisp 1dp structural edges.
+- **Primary Accent (`#14452F`):** Deep Forest Green for high-intent CTAs, voice orb, and active states, paired with `#F2EFE9` (`on-primary`) text/icons.
+- **Active Containers (`#E1EAE3`):** Earthy Sage (`primary-container` / `secondary-container`) for active dock pills, chips, and user chat bubbles.
+- **Typography:** `#1F241F` (`on-surface`) primary ink, `#5C645C` (`on-surface-variant`) secondary text/timestamps, and `#5E635B` (`olive-muted`) inactive icons.
+
+### Dark Mode (Smoked Obsidian Glass — Neutral Depth + Crisp Glass + 5% Micro-Accent)
+
+- **Neutral Surfaces (`#0E0F10` / `#181A1C` / `#232629`):** Smoked Obsidian canvas (`dark-background` / `dark-surface`), Smoked Graphite cards (`dark-surface-elevated`), and Elevated Charcoal user bubbles & inactive glass tiles (`dark-surface-container-high` / `dark-secondary-container`) — zero green tint in backgrounds so text and glass layers stay razor-sharp.
+- **High-Contrast Active Tiles (`#F4F2EE`):** Warm Chalk (`dark-active-tile`) paired with `#111314` (`dark-on-active-tile`) ink for active Everything Hub control tiles and high-intent pills, matching modern Android Control Center clarity.
+- **Typography:** `#F4F2EE` (`dark-on-surface`) Warm Chalk primary ink and `#9A9DA1` (`dark-on-surface-variant`) cool silver-gray secondary text and icons.
+- **5% Micro-Accent (`#52C488`):** Crisp Botanical Emerald (`dark-primary-accent`) used sparingly on live status dots, voice orb accents, active progress bars, and primary CTA highlights, paired with `#0E0F10` (`dark-on-primary`) ink.
+- **Borders & Errors:** `#2A2D31` (`dark-border`) for matte cards, `rgba(255, 255, 255, 0.14)` for frosted glass rims, and `#FFB4AB` (`dark-error`) on `#690005` (`dark-on-error`) for dark-mode error states.
+
+## Typography
+
+Lato is bundled in `res/font/` across weights 400 (`lato_regular`), 500 (`lato_medium`), 600 (`lato_semibold`), 700 (`lato_bold`), and 900 (`lato_black`), paired with JetBrains Mono (regular / medium) for code and tabular metadata.
+
+- **Minimum Floor:** 12sp across all labels and metadata to preserve glanceable readability.
+- **Responsive Scaling:** On mobile viewports, `display-sm-mobile` (28sp) and `headline-lg-mobile` (24sp) replace desktop sizes (36sp / 32sp).
+
+## Layout & Spacing
+
+- **Fluid Grid:** Mobile-first ergonomics with 16dp–20dp horizontal margins and 16dp gutters; adapts cleanly to List-Detail panes on foldables and tablets.
+- **3-Zone Vertical Architecture:** Floating frosted top bar, full-bleed scrollable content area (with edge-to-edge system bar insets), and floating bottom chrome stack (composer pill + 3+1 navigation dock).
+
+## Elevation, Glass & Compose Rules
+
+- **Hybrid Glass Rule:** Apply backdrop blur only to floating navigation, composer pill, bottom dock, modal sheets, and Everything Hub bento tiles. Keep chat messages and long reading lists on clean matte surfaces (`#FAF8F3` Light / `#181A1C` Dark) for zero eye fatigue and smooth scrolling.
+- **Jetpack Compose (Haze):** Use a single shared `HazeState` (`LocalGlassSource`) with `16.dp`–`20.dp` blur radius, translucent tint (`rgba(250, 248, 243, 0.85)` Light / `rgba(24, 26, 28, 0.78)` Dark), and a subtle `1.dp` top-left specular rim highlight (`Brush.linearGradient` using `rgba(255, 255, 255, 0.14)` in Dark Mode).
+- **Reduced Motion & High Contrast Fallback:** Honor `rememberReduceMotion()` and `high_text_contrast_enabled` by switching to high-opacity matte fills (`bgGlassA11y`) and snapping transitions.
+
+## Shapes & Touch Targets
+
+- **Pill-Shaped Chrome:** Full capsule radii (`999.dp`) for floating bars, composer, chips, avatars, and dock; 14dp–22dp rounded corners for cards and 28dp top corners for bottom sheets.
+- **Accessibility Touch Floor:** Even when a circular button's visual surface is 40dp × 40dp, enforce a minimum 48dp × 48dp interactive touch target across all buttons, icon controls, and tiles.
+
+## Components
+
+- **Primary / Voice Action Button:** Visual 40dp × 40dp (48dp touch target) or pill. Light: `#14452F` fill + `#F2EFE9` icon. Dark: `#F4F2EE` pill or `#52C488` accent button with `#0E0F10` ink. Subtle spring press (`teamilyPressScale`) + haptic feedback.
+- **Icon / Ghost Buttons:** 48dp touch target (36dp–40dp visual), `#5E635B` icon in Light Mode, `#9A9DA1` in Dark Mode.
+- **Chips & User Bubbles:** Capsule (`rounded-full`) for chips and 20dp rounded for bubbles. Light: `#E1EAE3` fill + `#14452F` text; Dark: `#232629` fill + `#F4F2EE` text (active toggles switch to `#F4F2EE` fill + `#111314` ink).
+- **Composer Pill:** Full-width frosted capsule with `#1F241F` / `#F4F2EE` input text and `#5C645C` / `#9A9DA1` placeholder.
+- **Navigation Dock (3+1):** Split floating 58dp-tall frosted pill for 3 primary tabs + detached 58dp × 58dp circular Agents button.
+- **Cards & Lists:** Solid `#FAF8F3` + 1dp `#E2DDD2` border (Light) or `#181A1C` + 1dp `#2A2D31` border (Dark).
+- **Checkboxes & Radio Buttons:** 20dp × 20dp visual (48dp touch target), `#E2DDD2` / `#2A2D31` unselected border, `#14452F` (Light) / `#52C488` (Dark) active fill.
 
 ## Using the tokens
 
