@@ -1068,6 +1068,11 @@
     <string name="notifications_test_sent">Test notification &amp; Live Update sent</string>
     <string name="notifications_test_permission_needed">Allow notifications in system settings to test alerts.</string>
     <string name="notifications_test_disabled_hint">Turn on Push or Task updates above to receive notifications.</string>
+    <string name="notifications_permission_title">Notifications are off</string>
+    <string name="notifications_permission_body">Allow notifications so Dua can alert you about new replies and task updates.</string>
+    <string name="notifications_permission_denied_body">Notifications are blocked for Dua. Open system settings to allow alerts.</string>
+    <string name="notifications_permission_allow">Allow notifications</string>
+    <string name="notifications_permission_open_settings">Open settings</string>
     <!-- Tasks screen (Dua AI tasks) -->
     <string name="tasks_title">Tasks</string>
     <string name="tasks_search_cd">Search workspace and commands</string>

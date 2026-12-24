@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
@@ -47,6 +48,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ProvideTextStyle
@@ -57,16 +65,23 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,6 +101,7 @@ import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.selected
 
@@ -121,6 +137,28 @@ fun DuaSearchField(
     val clearCd = stringResource(R.string.home_search_clear_cd)
     val textStyle = MaterialTheme.typography.bodyMedium
     val palette = teamilyPalette()
+    val state = rememberTextFieldState(initialText = query)
+    val currentQuery by rememberUpdatedState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    var lastEmittedQuery by remember { mutableStateOf(query) }
+
+    LaunchedEffect(query) {
+        if (query != lastEmittedQuery && state.text.toString() != query) {
+            state.setTextAndPlaceCursorAtEnd(query)
+        }
+        lastEmittedQuery = query
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .collect { newText ->
+                lastEmittedQuery = newText
+                if (newText != currentQuery) {
+                    currentOnQueryChange(newText)
+                }
+            }
+    }
+
+    val hasText = state.text.isNotEmpty()
     Surface(
         modifier = modifier.heightIn(min = sizes.touchTarget),
         shape = TeamilyShapes.capsule,
@@ -131,7 +169,7 @@ fun DuaSearchField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = sizes.touchTarget)
-                .padding(start = spacing.lg, end = if (query.isNotEmpty()) spacing.xs else spacing.lg),
+                .padding(start = spacing.lg, end = if (hasText) spacing.xs else spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -142,9 +180,8 @@ fun DuaSearchField(
             )
             Spacer(Modifier.width(spacing.smd))
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
+                state = state,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 textStyle = textStyle.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
@@ -153,9 +190,9 @@ fun DuaSearchField(
                     .then(inputModifier)
                     .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
                     .semantics { contentDescription = placeholder },
-                decorationBox = { innerTextField ->
+                decorator = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        if (state.text.isEmpty()) {
                             Text(
                                 text = placeholder,
                                 style = textStyle,
@@ -168,9 +205,13 @@ fun DuaSearchField(
                     }
                 },
             )
-            if (query.isNotEmpty()) {
+            if (hasText) {
                 IconButton(
-                    onClick = { onQueryChange("") },
+                    onClick = {
+                        state.clearText()
+                        lastEmittedQuery = ""
+                        currentOnQueryChange("")
+                    },
                     modifier = Modifier
                         .minTouchTarget()
                         .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
@@ -589,6 +630,79 @@ fun DuaCard(
     }
 }
 
+@Composable
+private fun duaTextFieldColors(): TextFieldColors {
+    val scheme = MaterialTheme.colorScheme
+    return OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = scheme.surface,
+        unfocusedContainerColor = scheme.surface,
+        disabledContainerColor = scheme.surface,
+        errorContainerColor = scheme.surface,
+        focusedBorderColor = scheme.primary,
+        unfocusedBorderColor = scheme.outline,
+        errorBorderColor = scheme.error,
+        cursorColor = scheme.primary,
+    )
+}
+
+@Composable
+private fun duaFieldLabel(
+    label: @Composable () -> Unit,
+    isRequired: Boolean,
+): @Composable () -> Unit {
+    val requiredIndicator = if (isRequired) stringResource(R.string.input_required_indicator) else null
+    return if (requiredIndicator != null) {
+        {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                label()
+                Text(
+                    text = requiredIndicator,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    } else {
+        label
+    }
+}
+
+private fun duaFieldSupportingText(
+    resolvedError: String?,
+    errorTestTag: String?,
+    supportingText: (@Composable () -> Unit)?,
+): (@Composable () -> Unit)? = when {
+    resolvedError != null -> {
+        {
+            val errorModifier = if (errorTestTag != null) {
+                Modifier.semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Assertive
+                }.testTag(errorTestTag)
+            } else {
+                Modifier.semantics {
+                    liveRegion = LiveRegionMode.Assertive
+                }
+            }
+            Text(text = resolvedError, modifier = errorModifier)
+        }
+    }
+    else -> supportingText
+}
+
+private fun Modifier.duaFieldSemantics(
+    resolvedError: String?,
+    requiredState: String?,
+): Modifier = if (resolvedError != null || requiredState != null) {
+    semantics {
+        if (resolvedError != null) error(resolvedError)
+        if (requiredState != null) stateDescription = requiredState
+    }
+} else {
+    this
+}
+
 /**
  * The shared text box: a surface fill, a strong outline that becomes a 2dp brand ring on
  * focus, a brand cursor, `radius-code` corners, and a 2dp error outline with its message in
@@ -612,7 +726,6 @@ fun DuaTextField(
     errorText: String? = null,
     errorTestTag: String? = null,
     isRequired: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false,
@@ -621,81 +734,87 @@ fun DuaTextField(
     /** Only for a pill composer or search; a form field keeps the default `radius-code`. */
     shape: Shape = DuagenAIShapeTokens.field,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val resolvedError = errorText?.takeIf { it.isNotBlank() }
     val effectiveIsError = isError || resolvedError != null
     val requiredState = if (isRequired) stringResource(R.string.input_required_state) else null
-    val requiredIndicator = if (isRequired) stringResource(R.string.input_required_indicator) else null
-    val effectiveLabel: @Composable () -> Unit = if (requiredIndicator != null) {
-        {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                label()
-                Text(
-                    text = requiredIndicator,
-                    modifier = Modifier.clearAndSetSemantics {},
-                )
-            }
-        }
-    } else {
-        label
-    }
-    val effectiveSupportingText: (@Composable () -> Unit)? = when {
-        resolvedError != null -> {
-            {
-                val errorModifier = if (errorTestTag != null) {
-                    Modifier.semantics(mergeDescendants = true) {
-                        liveRegion = LiveRegionMode.Assertive
-                    }.testTag(errorTestTag)
-                } else {
-                    Modifier.semantics {
-                        liveRegion = LiveRegionMode.Assertive
-                    }
-                }
-                Text(text = resolvedError, modifier = errorModifier)
-            }
-        }
-        else -> supportingText
-    }
-    val semanticsModifier = if (resolvedError != null || requiredState != null) {
-        Modifier.semantics {
-            if (resolvedError != null) error(resolvedError)
-            if (requiredState != null) stateDescription = requiredState
-        }
-    } else {
-        Modifier
-    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.then(semanticsModifier),
+        modifier = modifier.duaFieldSemantics(resolvedError, requiredState),
         enabled = enabled,
         textStyle = textStyle,
-        label = effectiveLabel,
+        label = duaFieldLabel(label, isRequired),
         placeholder = placeholder,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
-        supportingText = effectiveSupportingText,
+        supportingText = duaFieldSupportingText(resolvedError, errorTestTag, supportingText),
         isError = effectiveIsError,
-        visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
         shape = shape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = scheme.surface,
-            unfocusedContainerColor = scheme.surface,
-            disabledContainerColor = scheme.surface,
-            errorContainerColor = scheme.surface,
-            focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = scheme.outline,
-            errorBorderColor = scheme.error,
-            cursorColor = scheme.primary,
-        ),
+        colors = duaTextFieldColors(),
+    )
+}
+
+/**
+ * State-based secure text box matching [DuaTextField] colours, shape, required indicator,
+ * and error semantics for password and token inputs.
+ */
+@Composable
+fun DuaSecureTextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    textStyle: TextStyle = LocalTextStyle.current,
+    label: @Composable () -> Unit,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    errorText: String? = null,
+    errorTestTag: String? = null,
+    isRequired: Boolean = false,
+    inputTransformation: InputTransformation? = null,
+    textObfuscationMode: TextObfuscationMode = TextObfuscationMode.Hidden,
+    textObfuscationCharacter: Char = '\u2022',
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    shape: Shape = DuagenAIShapeTokens.field,
+) {
+    val resolvedError = errorText?.takeIf { it.isNotBlank() }
+    val effectiveIsError = isError || resolvedError != null
+    val requiredState = if (isRequired) stringResource(R.string.input_required_state) else null
+    val effectiveLabel = duaFieldLabel(label, isRequired)
+    val obfuscatedSemantics = if (textObfuscationMode != TextObfuscationMode.Visible) {
+        val masked = textObfuscationCharacter.toString().repeat(state.text.length)
+        Modifier.semantics {
+            editableText = AnnotatedString(masked)
+        }
+    } else {
+        Modifier
+    }
+    OutlinedSecureTextField(
+        state = state,
+        modifier = modifier
+            .duaFieldSemantics(resolvedError, requiredState)
+            .then(obfuscatedSemantics),
+        enabled = enabled,
+        textStyle = textStyle,
+        label = { effectiveLabel() },
+        placeholder = placeholder,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        supportingText = duaFieldSupportingText(resolvedError, errorTestTag, supportingText),
+        isError = effectiveIsError,
+        inputTransformation = inputTransformation,
+        textObfuscationMode = textObfuscationMode,
+        textObfuscationCharacter = textObfuscationCharacter,
+        keyboardOptions = keyboardOptions,
+        shape = shape,
+        colors = duaTextFieldColors(),
     )
 }
 
