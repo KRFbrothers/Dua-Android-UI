@@ -329,23 +329,23 @@ class CreateStudioViewModelTest {
         assertEquals("Could not save document.", vm.uiState.value.error)
         assertNotNull(vm.uiState.value.error)
     }
-
-    private fun sampleProposal() = BuildProposal(
-        id = "prop-1",
-        repository = "owner/repo",
-        baseBranch = "main",
-        branch = "feat/readme",
-        title = "Add README section",
-        summary = "Adds usage notes.",
-        files = listOf(
-            BuildFileChange(
-                path = "README.md",
-                action = "update",
-                content = "# Notes",
-                baseSha = "abc",
-                additions = 5,
-                deletions = 1,
-            ),
-        ),
-    )
 }
+
+private fun sampleProposal() = BuildProposal(
+    id = "prop-1",
+    repository = "owner/repo",
+    baseBranch = "main",
+    branch = "feat/readme",
+    title = "Add README section",
+    summary = "Adds usage notes.",
+    files = listOf(
+        BuildFileChange(
+            path = "README.md",
+            action = "update",
+            content = "# Notes",
+            baseSha = "abc",
+            additions = 5,
+            deletions = 1,
+        ),
+    ),
+)
