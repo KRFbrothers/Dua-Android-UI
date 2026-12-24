@@ -14,7 +14,6 @@ import androidx.compose.foundation.Image
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.net.URL
 import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import ai.duagenai.design.core.data.RemoteFilesDataSource
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -45,7 +43,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -81,6 +78,8 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.ui.ScrollableCentered
+import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
@@ -575,7 +574,7 @@ fun ArtifactsScreen(
         ) {
             when (val s = state) {
                         is ArtifactsUiState.Loading -> {
-                            ArtifactsLoading(modifier = Modifier.fillMaxSize())
+                            SpaceListSkeleton(modifier = Modifier.fillMaxSize())
                         }
 
                         is ArtifactsUiState.Error -> {

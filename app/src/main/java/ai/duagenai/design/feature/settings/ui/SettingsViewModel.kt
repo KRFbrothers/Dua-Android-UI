@@ -1,14 +1,17 @@
 package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.GoogleSignIn
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.network.safeUserMessage
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -39,6 +42,7 @@ class SettingsViewModel(
     initialAccount: RemoteAccountDataSource? = null,
     initialClearSession: (suspend () -> Unit)? = null,
     initialIsSignedIn: (() -> Boolean)? = null,
+    private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -155,7 +159,8 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _events.send(SettingsUiEvent.ShowMessage(e.message ?: nameSyncFailedMessage))
+                Log.d("SettingsViewModel", "Failed to save profile name", e)
+                _events.send(SettingsUiEvent.ShowMessage(e.safeUserMessage(nameSyncFailedMessage)))
             }
         }
     }
@@ -238,16 +243,16 @@ class SettingsViewModel(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        val msg = (e as? ai.duagenai.design.core.network.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
-                            ?: syncFailedMessage
+                        Log.d("SettingsViewModel", "Failed to sync profile field", e)
+                        val msg = e.safeUserMessage(syncFailedMessage)
                         if (msg.isNotEmpty()) _events.send(SettingsUiEvent.ShowMessage(msg))
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = e.message?.takeIf { it.isNotBlank() } ?: return@launch
-                _events.send(SettingsUiEvent.ShowMessage(msg))
+                Log.d("SettingsViewModel", "Failed to save profile field", e)
+                _events.send(SettingsUiEvent.ShowMessage(e.safeUserMessage(writeFailedMessage)))
             }
         }
     }
@@ -314,8 +319,8 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = e.message?.takeIf { it.isNotBlank() } ?: failedMessage
-                _events.send(SettingsUiEvent.ShowMessage(msg))
+                Log.d("SettingsViewModel", "Failed to delete account", e)
+                _events.send(SettingsUiEvent.ShowMessage(e.safeUserMessage(failedMessage)))
             }
         }
     }
@@ -333,7 +338,8 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onResult(e.message?.takeIf { it.isNotBlank() } ?: failedMessage)
+                Log.d("SettingsViewModel", "Failed to reset password", e)
+                onResult(e.safeUserMessage(failedMessage))
             }
         }
     }
@@ -346,13 +352,15 @@ class SettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val message = e.message?.takeIf { it.isNotBlank() } ?: return@launch
-                _events.send(SettingsUiEvent.ShowMessage(message))
+                Log.d("SettingsViewModel", "Failed to save setting", e)
+                _events.send(SettingsUiEvent.ShowMessage(e.safeUserMessage(writeFailedMessage)))
             }
         }
     }
 
     companion object {
+        internal const val DEFAULT_WRITE_FAILED_MESSAGE = "Could not save setting. Try again."
+
         val SETTINGS_KEY = object : CreationExtras.Key<SettingsRepository> {}
         val ACCOUNT_KEY = object : CreationExtras.Key<RemoteAccountDataSource> {}
 
@@ -375,6 +383,8 @@ class SettingsViewModel(
                     null
                 },
                 initialIsSignedIn = { TokenStore.isSignedIn },
+                writeFailedMessage = ctx?.getString(R.string.settings_save_failed)
+                    ?: DEFAULT_WRITE_FAILED_MESSAGE,
             )
         }
     }
