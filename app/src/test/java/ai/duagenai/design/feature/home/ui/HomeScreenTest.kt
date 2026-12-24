@@ -11,6 +11,8 @@ import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsUiState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,11 +20,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -256,7 +260,8 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `chat row menu shares the chat and shows Rename as soon`() {
+    fun `chat row menu shares the chat and renames through validation dialog`() {
+        val renamed = mutableListOf<Pair<String, String>>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
@@ -272,6 +277,7 @@ class HomeScreenTest {
                             ),
                         ),
                     ),
+                    onRenameConversation = { item, newTitle -> renamed += item.id to newTitle }
                 )
             }
         }
@@ -289,13 +295,54 @@ class HomeScreenTest {
         assertEquals(Intent.ACTION_SEND, send.action)
         assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Trip plan"))
 
-        // Rename: no backend route yet, so it says "Coming soon".
+        // Rename: opens dialog without "Soon" tag.
         compose.onNodeWithText("Trip plan").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.drawer_soon_tag)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.drawer_soon_tag)).assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename_title)).assertIsDisplayed()
+        compose.onNodeWithTag("home_chat_rename_save").assertIsNotEnabled()
+        compose.onNodeWithTag("home_chat_rename_field").performTextReplacement("   ")
+        compose.onNodeWithTag("home_chat_rename_save").assertIsNotEnabled()
+        compose.onNodeWithTag("home_chat_rename_field").performTextReplacement("  Summer rail plan  ")
+        compose.onNodeWithTag("home_chat_rename_save").assertIsEnabled().performClick()
+
+        assertEquals(listOf("c1" to "Summer rail plan"), renamed)
+    }
+
+    @Test
+    fun `ConversationRenameDialog validates empty and unchanged titles and emits trimmed title`() {
+        val renamed = mutableListOf<String>()
+        val item = ConversationItem(id = "c1", title = "Trip plan", agentId = "writer-agent")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ConversationRenameDialog(
+                    item = item,
+                    onDismiss = {},
+                    onConfirm = { renamed += it }
+                )
+            }
+        }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.composer_coming_soon)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename_title)).assertIsDisplayed()
+        compose.onNodeWithTag("home_chat_rename_save").assertIsNotEnabled()
+        compose.onNodeWithTag("home_chat_rename_field").performTextReplacement("   ")
+        compose.onNodeWithTag("home_chat_rename_save").assertIsNotEnabled()
+        compose.onNodeWithTag("home_chat_rename_field").performTextReplacement("  Summer rail plan  ")
+        compose.onNodeWithTag("home_chat_rename_save").assertIsEnabled().performClick()
+        assertEquals(listOf("Summer rail plan"), renamed)
+    }
+
+    @Test
+    fun `conversationRenameTitle trims valid names and rejects blank, unchanged, or overlong input`() {
+        assertEquals("Q4 roadmap", conversationRenameTitle("  Q4 roadmap  ", "Roadmap"))
+        assertNull(conversationRenameTitle("", "Roadmap"))
+        assertNull(conversationRenameTitle("   \t\n ", "Roadmap"))
+        assertNull(conversationRenameTitle("Roadmap", "Roadmap"))
+        assertNull(conversationRenameTitle("  Roadmap  ", "Roadmap"))
+        val max = "a".repeat(MAX_CONVERSATION_TITLE_LENGTH)
+        assertEquals(max, conversationRenameTitle(max, "Roadmap"))
+        assertNull(conversationRenameTitle("a".repeat(MAX_CONVERSATION_TITLE_LENGTH + 1), "Roadmap"))
     }
 
     @Test

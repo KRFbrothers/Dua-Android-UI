@@ -39,6 +39,20 @@ internal fun visibleHomeConversations(
     }
 }
 
+/** Maximum length for a user-entered conversation title. */
+internal const val MAX_CONVERSATION_TITLE_LENGTH = 120
+
+/**
+ * The title Rename would save, or null when Save must stay disabled: the trimmed
+ * input must be 1 to [MAX_CONVERSATION_TITLE_LENGTH] characters and differ from
+ * the current trimmed title.
+ */
+internal fun conversationRenameTitle(input: String, current: String): String? {
+    val trimmed = input.trim()
+    val currentTrimmed = current.trim()
+    return trimmed.takeIf { it.isNotEmpty() && it.length <= MAX_CONVERSATION_TITLE_LENGTH && it != currentTrimmed }
+}
+
 /**
  * Everything Home (and the drawer, which shares the full [conversations] list
  * and [HomeMode]) draws, as one immutable snapshot. Produced only by [HomeViewModel].

@@ -32,8 +32,10 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaMenuCircle
 import ai.duagenai.design.core.ui.DuaProfileMonogram
 import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -57,6 +59,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -89,8 +93,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import java.util.Calendar
 import kotlinx.coroutines.launch
 
@@ -269,15 +275,14 @@ fun HomeScreen(
     onRefresh: () -> Unit = {},
     onTogglePinConversation: (ConversationItem) -> Unit = {},
     onDeleteConversation: (ConversationItem) -> Unit = {},
+    onRenameConversation: (ConversationItem, String) -> Unit = { _, _ -> },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var localSearchQuery by rememberSaveable { mutableStateOf("") }
     var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
     var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Rename has no backend route yet (owner decision: show "Jaldi aa raha hai").
-    val renameSoonMessage = stringResource(R.string.composer_coming_soon)
-    val renameScope = rememberCoroutineScope()
+    var pendingRenameId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeQuery = if (onSearchQueryChange != null) searchQuery else localSearchQuery
     val activeFilter = if (onFilterChange != null) filter else localFilter
     val updateQuery: (String) -> Unit = { query ->
@@ -455,9 +460,7 @@ fun HomeScreen(
                             onOpenListedChat = onOpenListedChat,
                             onTogglePinConversation = onTogglePinConversation,
                             onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
-                            onRequestRenameConversation = {
-                                renameScope.launch { snackbarHostState.showSnackbar(renameSoonMessage) }
-                            },
+                            onRequestRenameConversation = { item -> pendingRenameId = item.id },
                             onStartChat = onNewChat,
                             onRetry = onRetryConversations,
                             onSignIn = onSignIn,
@@ -537,6 +540,18 @@ fun HomeScreen(
                         Text(stringResource(R.string.cancel))
                     }
                 },
+            )
+        }
+        val pendingRename = displayedConversations.firstOrNull { it.id == pendingRenameId }
+            ?: loadedConversations.firstOrNull { it.id == pendingRenameId }
+        pendingRename?.let { item ->
+            ConversationRenameDialog(
+                item = item,
+                onDismiss = { pendingRenameId = null },
+                onConfirm = { newTitle ->
+                    pendingRenameId = null
+                    onRenameConversation(item, newTitle)
+                }
             )
         }
         SnackbarHost(
@@ -770,6 +785,59 @@ internal fun DuaHomeComposer(
         onDictateClick = dictate,
         onVoiceMessageClick = onOpenVoiceLive,
         modifier = modifier,
+    )
+}
+
+/**
+ * Rename one conversation from the Home/Chats thread menu.
+ * Save stays disabled for empty/whitespace-only or unchanged titles.
+ */
+@Composable
+internal fun ConversationRenameDialog(item: ConversationItem, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
+    val next = conversationRenameTitle(title, item.title)
+    DuaAlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xxl)
+            .widthIn(max = 420.dp),
+        title = { Text(stringResource(R.string.home_chat_rename_title)) },
+        text = {
+            DuaTextField(
+                value = title,
+                onValueChange = { title = it.take(MAX_CONVERSATION_TITLE_LENGTH) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.home_chat_rename_label)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { next?.let(onConfirm) }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_chat_rename_field")
+            )
+        },
+        confirmButton = {
+            DuaButton(
+                onClick = { next?.let(onConfirm) },
+                enabled = next != null,
+                modifier = Modifier
+                    .minTouchTarget()
+                    .testTag("home_chat_rename_save")
+            ) {
+                Text(stringResource(R.string.home_chat_rename_save))
+            }
+        },
+        dismissButton = {
+            DuaButton(
+                variant = DuaButtonVariant.Outline,
+                onClick = onDismiss,
+                modifier = Modifier.minTouchTarget()
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
     )
 }
 

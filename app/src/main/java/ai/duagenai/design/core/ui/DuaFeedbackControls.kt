@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 
@@ -170,7 +171,8 @@ fun DuaAlertDialog(
     modifier: Modifier = Modifier,
     dismissButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null
+    text: (@Composable () -> Unit)? = null,
+    properties: DialogProperties = DialogProperties()
 ) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
@@ -188,7 +190,8 @@ fun DuaAlertDialog(
         containerColor = scheme.surface,
         tonalElevation = 0.dp,
         titleContentColor = scheme.onSurface,
-        textContentColor = scheme.onSurfaceVariant
+        textContentColor = scheme.onSurfaceVariant,
+        properties = properties
     )
 }
 
