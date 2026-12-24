@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
@@ -48,6 +49,8 @@ import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
+import ai.duagenai.design.feature.chat.ui.FloatingChats
+import ai.duagenai.design.feature.chat.ui.withConversationTitles
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.computers.navigation.computersEntries
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
@@ -232,6 +235,9 @@ fun DuaGenAINavHost(
     val transcriptStore: ChatTranscriptStore = viewModel(factory = tabFactory ?: ChatTranscriptStore.factory(context))
     val chatSessions: ChatSessions = viewModel()
 
+    LaunchedEffect(transcriptStore, chatSessions) {
+        transcriptStore.threadClearEvents.collect { chatSessions.forget(it) }
+    }
     LaunchedEffect(settings, accountDataSource) {
         settingsViewModel.bind(
             settings = settings,
@@ -697,6 +703,16 @@ fun DuaGenAINavHost(
                                 }
                             )
                         }
+                        val floatingChats by chatSessions.floatingChats.collectAsStateWithLifecycle()
+                        val floatingChatNames =
+                            (homeState.conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
+                        FloatingChats(
+                            chats = floatingChats.withConversationTitles(floatingChatNames),
+                            onOpen = { navigator.openChat(chatId = it.chatId, title = it.title) },
+                            onStop = chatSessions::stop,
+                            onDismiss = chatSessions::dismiss,
+                            modifier = Modifier.align(Alignment.BottomEnd)
+                        )
                         SnackbarHost(
                             hostState = sessionSnackbarHostState,
                             modifier = Modifier

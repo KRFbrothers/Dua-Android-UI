@@ -311,6 +311,24 @@ val TeamilyLightPalette = TeamilyPalette(
     notificationOutline = DuagenAISurface,
 )
 
+/** The solid [fill] of one floating chat state, and the [ink] on it. */
+data class FloatingChatTone(val fill: Color, val ink: Color)
+
+/**
+ * The floating chat card and its edge tab: the colour tells the state (owner decision
+ * 24 Dec 2026). The same in light and dark, so a state always has one colour.
+ */
+object FloatingChatColors {
+    val working = FloatingChatTone(DuagenAISurfaceDarkHighest, DuagenAIInkDark)
+    val needsYou = FloatingChatTone(DuagenAIGreen, DuagenAIGreenOn)
+    val ready = FloatingChatTone(DuagenAISuccess, DuagenAIGreenOn)
+    val failed = FloatingChatTone(DuagenAIError, DuagenAIErrorOn)
+
+    /** The X, Stop and title pill on the card. */
+    val control = DuagenAILayerBaseDark
+    val onControl = DuagenAIInkDark
+}
+
 /** Shared component corner radii. */
 object TeamilyShapes {
     /** 4dp — a small tag on a Space artifact row ("Agent", the type). */
