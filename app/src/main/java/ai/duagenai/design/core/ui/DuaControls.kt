@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -780,6 +781,7 @@ fun DuaSecureTextField(
     textObfuscationMode: TextObfuscationMode = TextObfuscationMode.Hidden,
     textObfuscationCharacter: Char = '\u2022',
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     shape: Shape = DuagenAIShapeTokens.field,
 ) {
     val resolvedError = errorText?.takeIf { it.isNotBlank() }
@@ -811,6 +813,7 @@ fun DuaSecureTextField(
         textObfuscationMode = textObfuscationMode,
         textObfuscationCharacter = textObfuscationCharacter,
         keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
         shape = shape,
         colors = duaTextFieldColors(),
     )

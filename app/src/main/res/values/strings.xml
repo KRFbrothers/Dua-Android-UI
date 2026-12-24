@@ -516,7 +516,10 @@
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
     <string name="sign_in_email_label">Email</string>
+    <string name="sign_in_email_invalid">Enter a valid email address.</string>
     <string name="sign_in_password_label">Password</string>
+    <string name="sign_in_password_show_cd">Show password</string>
+    <string name="sign_in_password_hide_cd">Hide password</string>
     <string name="sign_in_forgot_password">Forgot password?</string>
     <string name="sign_in_busy">Signing in…</string>
     <string name="sign_in_google">Continue with Google</string>
