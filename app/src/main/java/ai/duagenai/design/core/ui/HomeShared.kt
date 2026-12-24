@@ -5,7 +5,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.data.ArtifactsUiState
@@ -106,7 +105,7 @@ internal fun VerifiedCheck() {
         }
         drawPath(
             p,
-            color = TeamilyMarks.paper,
+            color = palette.accentContrast,
             style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
     }

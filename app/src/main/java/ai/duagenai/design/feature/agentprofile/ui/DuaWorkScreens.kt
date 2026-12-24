@@ -103,7 +103,7 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     hairline = if (dark) TeamilyMarks.hairlineDark else p.border,
     plusFill = p.plusFill, plusIcon = p.plusIcon, primaryInk = p.primaryInk, dangerInk = p.dangerInk,
     wellInk = if (dark) p.primaryInk else p.accent,
-    sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
+    sheet = p.topbarBg, button = p.accent, buttonInk = p.accentContrast,
     emptyIconBg = p.chromeFill,
 )
 
