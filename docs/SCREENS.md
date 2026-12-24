@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-210 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+211 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -18,9 +18,9 @@ Shared code:
 - 34 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 112 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 113 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
-- 12 in `feature/chat/`: the chat thread.
+- 13 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
@@ -181,7 +181,7 @@ The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows 
 
 `FACT:` dependencies are wired by hand, no Hilt or Koin: `DuaGenAIApplication` (the `android:name` of `<application>` in `AndroidManifest.xml`) builds one `DefaultAppContainer` from `core/di/AppContainer.kt`, and `DuaGenAINavHost` reads its repositories from that container, falling back to building them itself under `@Preview`.
 
-`FACT:` the chat thread is MVVM with unidirectional data flow: `ChatViewModel` (`feature/chat/ui/ChatViewModel.kt`) owns send, stream, Stop, Retry, history loading and context chips and exposes one `StateFlow<ChatUiState>` plus a `Channel`-backed `ChatUiEvent` flow; `ChatRoute` collects them with `collectAsStateWithLifecycle` and renders the stateless `ChatScreen(uiState = …)` overload in `ChatScreen.kt`. The `ChatScreen(chatId = …)` overload stays as the backward-compatible entry and delegates to `ChatRoute`. `ChatTranscriptStore` remains the single writer of every transcript. A thread that is opened again adds the server messages that came after its last one (`addMissedMessages`), so a reply that finished after the chat was left is shown.
+`FACT:` the chat thread is MVVM with unidirectional data flow: `ChatViewModel` (`feature/chat/ui/ChatViewModel.kt`) owns send, stream, Stop, Retry, history loading and context chips and exposes one `StateFlow<ChatUiState>` plus a `Channel`-backed `ChatUiEvent` flow; `ChatRoute` collects them with `collectAsStateWithLifecycle` and renders the stateless `ChatScreen(uiState = …)` overload in `ChatScreen.kt`. The `ChatScreen(chatId = …)` overload stays as the backward-compatible entry and delegates to `ChatRoute`. `ChatTranscriptStore` remains the single writer of every transcript. A thread that is opened again adds the server messages that came after its last one (`addMissedMessages`), so a reply that finished after the chat was left is shown. `ChatSessions` (`feature/chat/ui/ChatSessions.kt`, one for the activity) owns every `ChatViewModel`: leaving a chat does not end its reply, voice note or unanswered approval (owner decision 24 Dec 2026), and opening it again shows the same running reply. Stop ends it, and so do clearing or deleting the chat and signing out. It is memory only: when Android ends the app, the reply ends in the app too.
 
 `FACT:` with that setting on, a Dua AI send carries `AutoAgentTurn` (`core/data/ChatTranscriptStore.kt`) in its coroutine context, which adds `agentAuto` and `previousAgentId` to the engine body; the engine's `agent_selected` event then names the agent whose reply follows, and `ChatViewModel` puts that agent's id and name on the bubble. No event means Dua AI answered. A reopened chat takes the name from the owner's agent list, because the server keeps only the id. It needs the Dua-Backend "Auto agent" contract; an older engine ignores both fields and still sends `agent_suggestion`, so `AgentSuggestionCard` stays.
 

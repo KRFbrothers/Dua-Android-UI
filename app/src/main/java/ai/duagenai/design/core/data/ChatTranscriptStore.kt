@@ -256,6 +256,11 @@ class ChatTranscriptStore(
     /** Emits a `chatId` when that thread's draft is explicitly cleared, or `null` when all drafts are cleared. */
     val draftClearEvents: SharedFlow<String?> = _draftClearEvents.asSharedFlow()
 
+    private val _threadClearEvents = MutableSharedFlow<String>(extraBufferCapacity = 64)
+
+    /** Emits a `chatId` when that thread was cleared or its chat deleted. */
+    val threadClearEvents: SharedFlow<String> = _threadClearEvents.asSharedFlow()
+
     private val persistedTimestamps = HashMap<String, Long>()
     private val modifiedDraftChatIds = HashSet<String>()
     private val lastTimestamp = AtomicLong(0L)
@@ -754,6 +759,7 @@ class ChatTranscriptStore(
     fun clear(chatId: String) {
         _threads.update { current -> current + (chatId to emptyList()) }
         clearDraft(chatId)
+        _threadClearEvents.tryEmit(chatId)
     }
 
     /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */

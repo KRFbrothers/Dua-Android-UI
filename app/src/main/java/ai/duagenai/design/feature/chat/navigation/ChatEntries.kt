@@ -22,6 +22,7 @@ import ai.duagenai.design.feature.agents.ui.AgentsTab
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
+import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.LocalOpenChannel
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
@@ -36,6 +37,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +52,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     scope: CoroutineScope,
     enabledSkillsState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
+    chatSessions: ChatSessions,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
@@ -60,7 +63,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     chatChannelsRepository: ChatChannelsRepository
 ) {
     entry<DuaNavKey.Chat> { key ->
-        val chatId = key.chatId
+        val chatId = rememberSaveable(key.chatId) { chatSessions.liveChatId(key.chatId) }
         val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val conversationsState = homeState.conversationsState
@@ -121,6 +124,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                 },
                 dynamicSkills = remoteSkills,
                 transcriptStore = transcriptStore,
+                chatSessions = chatSessions,
                 onOpenAgentProfile = when {
                     channel != null -> {
                         {

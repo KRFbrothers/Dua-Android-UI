@@ -113,6 +113,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
+    onConversationDeleted: (String) -> Unit,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -143,6 +144,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             needsYouCount = if (signedIn) allTasks.count(::taskNeedsOwner) else 0,
             onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onConversationDeleted = onConversationDeleted,
             onSignIn = openSignIn,
             onOpenPlugins = { pluginsOpen = true },
         )

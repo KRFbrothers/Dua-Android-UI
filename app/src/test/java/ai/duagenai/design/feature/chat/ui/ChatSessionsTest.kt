@@ -1,0 +1,250 @@
+package ai.duagenai.design.feature.chat.ui
+
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.data.AgentActionResult
+import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.ChatDataSource
+import ai.duagenai.design.core.data.ChatFilePayload
+import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.model.SavedMessage
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** [ChatSessions]: leaving a chat never ends its reply; Stop, clearing the chat and sign-out do. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class ChatSessionsTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val activityStore = ViewModelStore()
+    private val transcripts = ChatTranscriptStore()
+    private val gate = CompletableDeferred<Unit>()
+    private lateinit var sessions: ChatSessions
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        val factory = viewModelFactory { initializer { ChatSessions() } }
+        sessions = ViewModelProvider(activityStore, factory)[ChatSessions::class.java]
+    }
+
+    @After
+    fun tearDown() {
+        activityStore.clear()
+        Dispatchers.resetMain()
+    }
+
+    /** Answers "Jawab" once [gate] opens, after an optional approval card. */
+    private inner class GatedSource(private val approval: PendingAgentApproval? = null) : ChatDataSource {
+        override suspend fun sendMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>
+        ): String = "Jawab"
+
+        override suspend fun streamMessage(
+            chatId: String,
+            text: String,
+            skills: Set<String>,
+            history: List<SavedMessage>,
+            conversationId: String?,
+            onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+            onProgress: (ChatProgressEvent) -> Unit,
+            onApproval: (PendingAgentApproval) -> Unit,
+            agentMode: String?,
+            files: List<ChatFilePayload>,
+            onSuggestion: (AgentSuggestion) -> Unit,
+            viaApi: Boolean,
+            contextActions: List<String>,
+            onMemoryFact: (String) -> Unit,
+            onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+            thinkingLevel: String?,
+            replyLanguage: String?
+        ): String {
+            gate.await()
+            onChunk(null, null, "Jawab")
+            onAgentDone(null, null)
+            approval?.let(onApproval)
+            return "Jawab"
+        }
+
+        override suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
+            AgentActionResult(status = "done", text = "Done")
+    }
+
+    /** What `ChatRoute` does when its screen opens. */
+    private fun openChat(chatId: String, source: ChatDataSource = GatedSource()): ChatViewModel {
+        val owner = sessions.open(chatId)
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = chatId, chatTitle = "Planner"),
+                    transcriptStore = transcripts,
+                    strings = ChatStrings(
+                        timeout = "timeout",
+                        emptyReply = "empty",
+                        interrupted = "interrupted",
+                        replyFailed = "failed",
+                        defaultConversationTitle = "New chat"
+                    ),
+                    chatDataSource = source,
+                    ioDispatcher = dispatcher,
+                    sessionToken = { null }
+                )
+            }
+        }
+        return ViewModelProvider(owner.viewModelStore, factory)["chat:$chatId", ChatViewModel::class.java].also {
+            sessions.attach(chatId, it)
+            it.start(emptySet())
+        }
+    }
+
+    private fun texts(chatId: String): List<String> = transcripts.threads.value[chatId].orEmpty().map { it.text }
+
+    @Test
+    fun `a reply goes on after its chat is left, then the chat closes`() = runTest(dispatcher) {
+        val chat = openChat("chat_1")
+        chat.send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("chat_1")
+        runCurrent()
+        assertTrue(chat.uiState.value.isStreaming)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Plan my week", "Jawab"), texts("chat_1"))
+        assertNotSame(chat, openChat("chat_1"))
+    }
+
+    @Test
+    fun `opening the chat again shows the running reply, and Stop ends it`() = runTest(dispatcher) {
+        val chat = openChat("chat_1")
+        chat.send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("chat_1")
+        runCurrent()
+
+        val again = openChat("chat_1")
+        assertSame(chat, again)
+        again.onStop()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(again.uiState.value.isStreaming)
+        assertEquals(listOf("Plan my week"), texts("chat_1"))
+        // Still on screen, so the end of the work did not close it.
+        assertSame(again, openChat("chat_1"))
+    }
+
+    @Test
+    fun `a chat with nothing to do closes when it is left`() = runTest(dispatcher) {
+        val chat = openChat("chat_1")
+        runCurrent()
+        sessions.leave("chat_1")
+        runCurrent()
+
+        assertNotSame(chat, openChat("chat_1"))
+    }
+
+    @Test
+    fun `a new thread's running reply is found under its conversation id`() = runTest(dispatcher) {
+        val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val chat = openChat("dua-$uuid")
+        chat.send("Plan my week", emptySet())
+        runCurrent()
+        assertEquals(uuid, sessions.liveChatId(uuid))
+        sessions.leave("dua-$uuid")
+        runCurrent()
+        assertEquals("dua-$uuid", sessions.liveChatId(uuid))
+        assertEquals("chat_2", sessions.liveChatId("chat_2"))
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(uuid, sessions.liveChatId(uuid))
+    }
+
+    @Test
+    fun `clearing the thread stops its reply and nothing is written into it`() = runTest(dispatcher) {
+        val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val chat = openChat("dua-$uuid")
+        chat.send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("dua-$uuid")
+        runCurrent()
+
+        // A deleted chat is cleared under its server id.
+        transcripts.clear(uuid)
+        transcripts.clear("dua-$uuid")
+        runCurrent()
+        assertFalse(chat.uiState.value.isStreaming)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), texts("dua-$uuid"))
+    }
+
+    @Test
+    fun `sign-out ends the work of a chat that was left`() = runTest(dispatcher) {
+        val chat = openChat("chat_1")
+        chat.send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("chat_1")
+        runCurrent()
+
+        sessions.endAll()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Plan my week"), texts("chat_1"))
+        assertNotSame(chat, openChat("chat_1"))
+    }
+
+    @Test
+    fun `an approval nobody answered yet keeps the chat until it is answered`() = runTest(dispatcher) {
+        val approval = PendingAgentApproval(id = "a1", tool = "github", title = "Create an issue")
+        val chat = openChat(AGENT_CHAT_ID, GatedSource(approval))
+        chat.send("Create the issue", emptySet())
+        runCurrent()
+        sessions.leave(AGENT_CHAT_ID)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        val again = openChat(AGENT_CHAT_ID)
+        assertSame(chat, again)
+        assertEquals(listOf("a1"), again.uiState.value.pendingApprovals.map { it.id })
+        sessions.leave(AGENT_CHAT_ID)
+        again.reviewApproval("a1", approve = true)
+        advanceUntilIdle()
+
+        assertNotSame(chat, openChat(AGENT_CHAT_ID))
+    }
+}
