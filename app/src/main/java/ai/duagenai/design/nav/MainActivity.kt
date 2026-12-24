@@ -97,15 +97,6 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Dark -> true
                 ThemeMode.System -> isSystemInDarkTheme()
             }
-            // Android 13+ gates notifications behind a runtime permission, and
-            // the switches default to ON: `defaultNotificationState` has Push
-            // and TaskUpdates true, so a fresh install shows them enabled while
-            // the system drops every notification. Asking only when the
-            // Notifications screen opens would never reach a user who does not
-            // visit it, so the grant is requested once at launch. The hook is a
-            // no-op below API 33 and asks at most once per process.
-            val notificationPermission = rememberNotificationPermission()
-            RequestNotificationPermissionOnOpen(notificationPermission)
             // The first-run tour shows once, before the app, until it is
             // finished or skipped. Keep the native splash up while DataStore
             // loads so returning users never see a blank frame flash.
@@ -124,10 +115,22 @@ class MainActivity : ComponentActivity() {
                             scope.launch { settings.setOnboardingDone() }
                         },
                     )
-                    true -> DuaGenAINavHost(
-                        pendingNavTarget = pendingNavTarget,
-                        onConsumeNavTarget = { pendingNavTarget = null },
-                    )
+                    true -> {
+                        // Android 13+ gates notifications behind a runtime permission, and
+                        // the switches default to ON: `defaultNotificationState` has Push
+                        // and TaskUpdates true, so a fresh install shows them enabled while
+                        // the system drops every notification. Asking after onboarding
+                        // completes avoids showing a system dialog over the splash screen
+                        // or OnboardingScreen while still reaching users who never visit
+                        // Settings. The hook is a no-op below API 33 and asks at most once
+                        // per process.
+                        val notificationPermission = rememberNotificationPermission()
+                        RequestNotificationPermissionOnOpen(notificationPermission)
+                        DuaGenAINavHost(
+                            pendingNavTarget = pendingNavTarget,
+                            onConsumeNavTarget = { pendingNavTarget = null },
+                        )
+                    }
                 }
             }
         }
