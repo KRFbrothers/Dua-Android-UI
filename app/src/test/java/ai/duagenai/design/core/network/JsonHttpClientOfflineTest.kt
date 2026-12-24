@@ -39,7 +39,7 @@ class JsonHttpClientOfflineTest {
             fail("Expected ApiError when offline")
         } catch (e: ApiError) {
             assertTrue(e.retryable)
-            assertTrue(e.debugMessage.contains("Chats"))
+            assertTrue(e.userMessage.contains("Chats"))
         }
         val elapsedMs = System.currentTimeMillis() - startMs
 
@@ -58,7 +58,7 @@ class JsonHttpClientOfflineTest {
                 body: String?,
                 token: String?,
                 onLine: (String) -> Unit,
-                onDisconnectReady: (() -> Unit) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?,
             ) {
                 streamCalls++
             }
@@ -76,7 +76,7 @@ class JsonHttpClientOfflineTest {
             fail("Expected ApiError when offline")
         } catch (e: ApiError) {
             assertTrue(e.retryable)
-            assertTrue(e.debugMessage.contains("Chat stream"))
+            assertTrue(e.userMessage.contains("Chat stream"))
         }
         val elapsedMs = System.currentTimeMillis() - startMs
 
