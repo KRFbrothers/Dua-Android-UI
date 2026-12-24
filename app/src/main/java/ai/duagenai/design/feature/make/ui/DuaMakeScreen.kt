@@ -30,8 +30,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -72,7 +70,7 @@ fun DuaMakeScreen(
                 DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
-                ) { Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface) }
+                ) { Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = scheme.onSurface) }
                 Text(
                     stringResource(R.string.make_title),
                     style = DuaGenAITextStyles.innerTitle,
@@ -87,7 +85,7 @@ fun DuaMakeScreen(
                     contentDescription = stringResource(R.string.make_new_artifact_cd),
                     primary = true,
                     modifier = Modifier.testTag("make_new_artifact"),
-                ) { Icon(DuaIcons.Add, contentDescription = null) }
+                ) { Icon(DuaIcons.Plus, contentDescription = null) }
             }
             // The last row scrolls clear of the system bar.
             val barBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -151,8 +149,8 @@ private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
     DuaCard(Modifier.width(220.dp), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(24.dp))
-                Icon(DuaIcons.Add, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(DuaIcons.Lightbulb, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(24.dp))
+                Icon(DuaIcons.Plus, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

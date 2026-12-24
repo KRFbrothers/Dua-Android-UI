@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.DuaCard
@@ -28,12 +27,6 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.model.ArtifactItem
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -110,7 +103,7 @@ fun DuaAgentArtifactsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.Back, contentDescription = null)
+                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
                 }
                 Text(
                     stringResource(R.string.agent_artifacts_title),
@@ -128,7 +121,7 @@ fun DuaAgentArtifactsScreen(
                     primary = true,
                     modifier = Modifier.testTag("agent_artifacts_new"),
                 ) {
-                    Icon(DuaIcons.Add, contentDescription = null)
+                    Icon(DuaIcons.Plus, contentDescription = null)
                 }
             }
         }
@@ -149,7 +142,7 @@ fun DuaAgentArtifactsScreen(
                         Modifier.size(48.dp).background(scheme.primary, TeamilyShapes.md),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = scheme.onPrimary)
+                        Icon(DuaIcons.Package, contentDescription = null, tint = scheme.onPrimary)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
                         Text(
@@ -245,11 +238,11 @@ private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
         ) {
             Icon(
                 when {
-                    isDoc -> Icons.Outlined.Description
-                    AgentArtifactKind.Code.matches(artifact) -> Icons.Outlined.Code
-                    AgentArtifactKind.Web.matches(artifact) -> Icons.Outlined.Language
-                    AgentArtifactKind.Images.matches(artifact) -> Icons.Outlined.Image
-                    else -> Icons.Outlined.Inventory2
+                    isDoc -> DuaIcons.FileText
+                    AgentArtifactKind.Code.matches(artifact) -> DuaIcons.Code2
+                    AgentArtifactKind.Web.matches(artifact) -> DuaIcons.Globe
+                    AgentArtifactKind.Images.matches(artifact) -> DuaIcons.Image
+                    else -> DuaIcons.Package
                 },
                 contentDescription = null,
                 tint = if (isDoc) teamilyPalette().accentText else scheme.onSurfaceVariant,
@@ -277,7 +270,7 @@ private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
             }
         }
         Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            DuaIcons.ChevronRight,
             contentDescription = null,
             tint = scheme.onSurfaceVariant,
         )

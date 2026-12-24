@@ -26,18 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -242,7 +230,7 @@ fun ProfileScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
                         Icon(
-                            Icons.Filled.PhotoCamera,
+                            DuaIcons.Camera,
                             contentDescription = stringResource(R.string.profile_change_picture),
                         )
                     }
@@ -257,14 +245,14 @@ fun ProfileScreen(
                     SettingsRow(
                         title = stringResource(R.string.profile_field_name),
                         subtitle = nameValue,
-                        icon = Icons.Outlined.Person,
+                        icon = DuaIcons.User,
                         onClick = { editing = "name" },
                         position = SegmentedItemPosition.First,
                     )
                     SettingsRow(
                         title = stringResource(R.string.profile_field_about),
                         subtitle = about.ifBlank { notSet },
-                        icon = Icons.Outlined.Info,
+                        icon = DuaIcons.Info,
                         onClick = { editing = "about" },
                         position = SegmentedItemPosition.Middle,
                     )
@@ -272,7 +260,7 @@ fun ProfileScreen(
                     SettingsRow(
                         title = stringResource(R.string.profile_field_username),
                         subtitle = if (usernameEmpty) reserveUsername else username,
-                        icon = Icons.Outlined.AlternateEmail,
+                        icon = DuaIcons.AtSign,
                         onClick = { editing = "username" },
                         subtitleColor = if (usernameEmpty) {
                             teamilyPalette().accentText
@@ -284,35 +272,35 @@ fun ProfileScreen(
                     SettingsRow(
                         title = stringResource(R.string.profile_field_phone),
                         subtitle = phone.ifBlank { notSet },
-                        icon = Icons.Outlined.Phone,
+                        icon = DuaIcons.Phone,
                         onClick = { editing = "phone" },
                         position = SegmentedItemPosition.Middle,
                     )
                     SettingsRow(
                         title = stringResource(R.string.profile_field_links),
                         subtitle = links.ifBlank { notSet },
-                        icon = Icons.Outlined.Link,
+                        icon = DuaIcons.Link,
                         onClick = { editing = "links" },
                         position = SegmentedItemPosition.Middle,
                     )
                     SettingsRow(
                         title = stringResource(R.string.profile_field_location),
                         subtitle = location.ifBlank { notSet },
-                        icon = Icons.Outlined.Place,
+                        icon = DuaIcons.MapPin,
                         onClick = { editing = "location" },
                         position = SegmentedItemPosition.Middle,
                     )
                     SettingsRow(
                         title = stringResource(R.string.profile_field_gender),
                         subtitle = gender.ifBlank { notSet },
-                        icon = Icons.Outlined.Person,
+                        icon = DuaIcons.User,
                         onClick = { editing = "gender" },
                         position = SegmentedItemPosition.Middle,
                     )
                     SettingsRow(
                         title = stringResource(R.string.profile_field_tags),
                         subtitle = tags.ifBlank { stringResource(R.string.profile_tags_hint) },
-                        icon = Icons.AutoMirrored.Outlined.Label,
+                        icon = DuaIcons.Tag,
                         onClick = { editing = "tags" },
                         position = SegmentedItemPosition.Last,
                     )
@@ -483,7 +471,7 @@ internal fun ProfilePictureSheet(
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        DuaIcons.Close,
+                        DuaIcons.X,
                         contentDescription = stringResource(R.string.profile_picture_close),
                     )
                 }
@@ -496,7 +484,7 @@ internal fun ProfilePictureSheet(
                 )
                 IconButton(onClick = onDelete, enabled = hasPhoto) {
                     Icon(
-                        Icons.Outlined.Delete,
+                        DuaIcons.Trash2,
                         contentDescription = stringResource(R.string.profile_picture_delete),
                     )
                 }
@@ -510,14 +498,14 @@ internal fun ProfilePictureSheet(
                 SettingsRow(
                     title = stringResource(R.string.profile_picture_camera),
                     subtitle = " ",
-                    icon = Icons.Outlined.PhotoCamera,
+                    icon = DuaIcons.Camera,
                     onClick = onCamera,
                     position = SegmentedItemPosition.First,
                 )
                 SettingsRow(
                     title = stringResource(R.string.profile_picture_gallery),
                     subtitle = " ",
-                    icon = Icons.Outlined.Image,
+                    icon = DuaIcons.Image,
                     onClick = onGallery,
                     position = SegmentedItemPosition.Last,
                 )

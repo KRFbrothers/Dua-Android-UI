@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -32,9 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -496,7 +494,7 @@ private fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
                             .padding(horizontal = spacing.smd, vertical = spacing.xs)
                     ) {
                         Icon(
-                            imageVector = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
+                            imageVector = if (copied) DuaIcons.Check else DuaIcons.Copy,
                             contentDescription = null,
                             tint = actionTint,
                             modifier = Modifier.size(sizes.searchIcon)

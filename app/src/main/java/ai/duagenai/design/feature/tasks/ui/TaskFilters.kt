@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -125,7 +123,7 @@ internal fun TasksFilterHeader(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (searchOpen) DuaIcons.Close else Icons.Rounded.Search,
+                if (searchOpen) DuaIcons.X else DuaIcons.Search,
                 contentDescription = null,
                 tint = palette.textPrimary,
                 modifier = Modifier.size(sizes.iconBase),
