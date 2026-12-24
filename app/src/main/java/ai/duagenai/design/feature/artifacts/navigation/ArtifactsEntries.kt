@@ -19,19 +19,20 @@ internal fun EntryProviderScope<NavKey>.artifactsEntries(
     memoryViewModel: MemoryViewModel,
     artifactsViewModel: ArtifactsViewModel,
     openDrawer: () -> Unit = {},
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 ) {
     entry<DuaNavKey.Artifacts> {
         val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
         ArtifactsRoute(
             viewModel = artifactsViewModel,
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn,
             bottomBar = tabDock,
             onNew = { navigator.openNewDuaChat() },
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenDrawer = openDrawer,
             onOpenMemory = { navigator.navigate(DuaNavKey.Memory) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-            memoryUnreadCount = memoryState.unreadCount,
+            memoryUnreadCount = memoryState.unreadCount
         )
     }
 }
