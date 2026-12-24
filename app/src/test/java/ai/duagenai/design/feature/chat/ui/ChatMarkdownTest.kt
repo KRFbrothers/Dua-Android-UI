@@ -3,14 +3,21 @@ package ai.duagenai.design.feature.chat.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
+import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,7 +53,7 @@ class ChatMarkdownTest {
             listOf(
                 ChatBlock.Heading(2, "Title"),
                 ChatBlock.Text("Intro"),
-                ChatBlock.Code("# not a heading\n| a | b |\n|---|---|"),
+                ChatBlock.Code("# not a heading\n| a | b |\n|---|---|", "kotlin"),
                 ChatBlock.Table(listOf("K", "V"), listOf(listOf("x | y", "`1`"), listOf("short", ""))),
                 ChatBlock.Rule,
                 ChatBlock.Text("End"),
@@ -63,6 +70,8 @@ class ChatMarkdownTest {
         }
         assertEquals(listOf(ChatBlock.Text("| a | b |")), parseChatBlocks("| a | b |"))
         assertEquals(listOf(ChatBlock.Code("half")), parseChatBlocks("```\nhalf"))
+        assertEquals(listOf(ChatBlock.Code("val x = 1", "kotlin")), parseChatBlocks("```kotlin\nval x = 1"))
+        assertEquals(listOf(ChatBlock.Code("print(1)", "python")), parseChatBlocks("```  python linenums=1 title=\"demo.py\"\nprint(1)\n```"))
     }
 
     @Test
@@ -174,6 +183,50 @@ class ChatMarkdownTest {
         compose.onNodeWithText("val x = 1").assertIsDisplayed()
         compose.onNodeWithText("Open").performFirstLinkClick()
         compose.runOnIdle { assertEquals(listOf("https://a.b/c"), opened) }
+    }
+
+    @Test
+    fun `code block header shows fence language and copies snippet with timed confirmation`() {
+        val snippet = "fun greet() = println(\"hi\")"
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                SelectionContainer {
+                    ChatMarkdown(raw = "```kotlin title=\"Main.kt\"\n$snippet\n```")
+                }
+            }
+        }
+        compose.onNodeWithTag("chat_code").assertIsDisplayed()
+        compose.onNodeWithTag("chat_code_language").assertIsDisplayed().assertTextEquals("kotlin")
+        compose.onNodeWithText(snippet).assertIsDisplayed()
+
+        val copyButton = compose.onNodeWithTag("chat_code_copy")
+        copyButton.assertIsDisplayed().assertContentDescriptionEquals("Copy code")
+        val bounds = copyButton.getUnclippedBoundsInRoot()
+        assertTrue("expected copy target width >= 48dp, was ${bounds.width}", bounds.width.value >= 47.5f)
+        assertTrue("expected copy target height >= 48dp, was ${bounds.height}", bounds.height.value >= 47.5f)
+
+        copyButton.performClick()
+        compose.runOnIdle {
+            val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
+            assertTrue("expected clipboard to have primary clip", clipboard.hasPrimaryClip())
+            assertEquals(snippet, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        }
+        copyButton.assertContentDescriptionEquals("Copied")
+
+        compose.mainClock.advanceTimeBy(2_100L)
+        compose.waitForIdle()
+        copyButton.assertContentDescriptionEquals("Copy code")
+    }
+
+    @Test
+    fun `code block without fence language shows fallback label`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatMarkdown(raw = "```\necho ok\n```")
+            }
+        }
+        compose.onNodeWithTag("chat_code_language").assertIsDisplayed().assertTextEquals("Code")
+        compose.onNodeWithText("echo ok").assertIsDisplayed()
     }
 
     @Test
