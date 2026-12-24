@@ -23,8 +23,11 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -32,7 +35,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -225,10 +228,12 @@ class SidebarAndChipsTest {
     fun `closed SidebarHost hides drawer from semantics and blocks Tab focus into drawer`() {
         val firstRequester = FocusRequester()
         lateinit var focusManager: FocusManager
+        lateinit var inputModeManager: InputModeManager
         var drawerHasFocus = false
 
         compose.setContent {
             focusManager = LocalFocusManager.current
+            inputModeManager = LocalInputModeManager.current
             val drawerState = rememberDrawerState(DrawerValue.Closed)
             DuaGenAITheme(darkTheme = false) {
                 SidebarHost(
@@ -266,7 +271,10 @@ class SidebarAndChipsTest {
         assertTrue(compose.onAllNodesWithContentDescription("Start a new chat").fetchSemanticsNodes().isEmpty())
 
         // Tabbing through main content never enters the closed drawer.
-        compose.runOnIdle { firstRequester.requestFocus() }
+        compose.runOnIdle {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            firstRequester.requestFocus()
+        }
         compose.onNodeWithTag("main_first").assertIsFocused()
         repeat(6) {
             compose.runOnIdle { focusManager.moveFocus(FocusDirection.Next) }
@@ -278,6 +286,7 @@ class SidebarAndChipsTest {
     fun `open SidebarHost hides background content, focuses drawer, and confines Tab focus`() {
         val triggerRequester = FocusRequester()
         lateinit var focusManager: FocusManager
+        lateinit var inputModeManager: InputModeManager
         lateinit var scope: CoroutineScope
         lateinit var drawerState: androidx.compose.material3.DrawerState
         var drawerHasFocus = false
@@ -285,6 +294,7 @@ class SidebarAndChipsTest {
 
         compose.setContent {
             focusManager = LocalFocusManager.current
+            inputModeManager = LocalInputModeManager.current
             scope = rememberCoroutineScope()
             drawerState = rememberDrawerState(DrawerValue.Closed)
             DuaGenAITheme(darkTheme = false) {
@@ -316,7 +326,10 @@ class SidebarAndChipsTest {
             }
         }
         compose.waitForIdle()
-        compose.runOnIdle { triggerRequester.requestFocus() }
+        compose.runOnIdle {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            triggerRequester.requestFocus()
+        }
         compose.onNodeWithTag("main_trigger").assertIsFocused()
 
         compose.runOnIdle { scope.launch { drawerState.open() } }
@@ -343,10 +356,12 @@ class SidebarAndChipsTest {
     @Test
     fun `SidebarHost Back and Escape close the drawer and restore focus to main content`() {
         val triggerRequester = FocusRequester()
+        lateinit var inputModeManager: InputModeManager
         lateinit var scope: CoroutineScope
         lateinit var drawerState: androidx.compose.material3.DrawerState
 
         compose.setContent {
+            inputModeManager = LocalInputModeManager.current
             scope = rememberCoroutineScope()
             drawerState = rememberDrawerState(DrawerValue.Closed)
             DuaGenAITheme(darkTheme = false) {
@@ -372,7 +387,10 @@ class SidebarAndChipsTest {
             }
         }
         compose.waitForIdle()
-        compose.runOnIdle { triggerRequester.requestFocus() }
+        compose.runOnIdle {
+            inputModeManager.requestInputMode(InputMode.Keyboard)
+            triggerRequester.requestFocus()
+        }
         compose.onNodeWithTag("main_trigger").assertIsFocused()
 
         // Open, then dismiss with system Back -> focus restores to main_trigger.
