@@ -494,7 +494,7 @@ class ChatViewModel(
             _uiState.update {
                 it.copy(
                     connectors = null,
-                    connectorsLoadState = ConnectorsLoadState.SignedOut,
+                    connectorsLoadState = ConnectorsLoadState.SignedOut
                 )
             }
             return
@@ -514,7 +514,7 @@ class ChatViewModel(
             _uiState.update {
                 it.copy(
                     connectors = names,
-                    connectorsLoadState = ConnectorsLoadState.Loaded,
+                    connectorsLoadState = ConnectorsLoadState.Loaded
                 )
             }
         }
@@ -536,7 +536,7 @@ class ChatViewModel(
             _uiState.update { state ->
                 state.copy(
                     pendingMemoryFacts = if (saved) state.pendingMemoryFacts - fact else state.pendingMemoryFacts,
-                    savingMemoryFacts = state.savingMemoryFacts - fact,
+                    savingMemoryFacts = state.savingMemoryFacts - fact
                 )
             }
             val message = if (saved) strings.memorySaved else strings.memorySaveFailed
@@ -591,7 +591,7 @@ class ChatViewModel(
                         state.pendingMemoryFacts.filterNot { it.trim().equals(title, ignoreCase = true) }
                     } else {
                         state.pendingMemoryFacts
-                    },
+                    }
                 )
             }
         }
@@ -666,8 +666,11 @@ class ChatViewModel(
     /** Attaches or updates [memory] in the pending composer memory list. */
     fun attachMemory(memory: MemoryItem) {
         _uiState.update { state ->
-            if (state.attachedMemories.any { it.id == memory.id } || state.attachedMemories.size >= 10) state
-            else state.copy(attachedMemories = state.attachedMemories + memory)
+            if (state.attachedMemories.any { it.id == memory.id } || state.attachedMemories.size >= 10) {
+                state
+            } else {
+                state.copy(attachedMemories = state.attachedMemories + memory)
+            }
         }
     }
 
@@ -684,7 +687,7 @@ class ChatViewModel(
         emptyMsg: String,
         failedMsg: String,
         appliedMsg: String,
-        onApply: (String) -> Unit,
+        onApply: (String) -> Unit
     ) {
         val trimmed = draft.trim()
         if (trimmed.isEmpty()) {
@@ -735,7 +738,7 @@ class ChatViewModel(
             it.copy(
                 chatTitle = chatTitle,
                 isGroup = isGroup,
-                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaAiConversation,
+                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaAiConversation
             )
         }
     }
@@ -771,13 +774,16 @@ class ChatViewModel(
             val nextSteps = if (value) it.liveSteps else emptyList()
             if (it.isStreaming == value && it.progressStatus == nextProgress && it.liveThinking == nextThinking &&
                 it.liveSteps == nextSteps
-            ) it
-            else it.copy(
-                isStreaming = value,
-                progressStatus = nextProgress,
-                liveThinking = nextThinking,
-                liveSteps = nextSteps,
-            )
+            ) {
+                it
+            } else {
+                it.copy(
+                    isStreaming = value,
+                    progressStatus = nextProgress,
+                    liveThinking = nextThinking,
+                    liveSteps = nextSteps
+                )
+            }
         }
     }
 
@@ -814,12 +820,7 @@ class ChatViewModel(
      * Buffers an incoming answer chunk and flushes immediately on the first chunk of a turn,
      * on agent switches, or on the next frame-paced tick.
      */
-    private fun bufferTextChunk(
-        rawAgentId: String?,
-        targetAgentId: String?,
-        targetAgentName: String?,
-        delta: String,
-    ) {
+    private fun bufferTextChunk(rawAgentId: String?, targetAgentId: String?, targetAgentName: String?, delta: String) {
         var flushNow = false
         synchronized(streamBufferLock) {
             if (pendingText.isNotEmpty() && pendingTextAgentId != targetAgentId) {
@@ -834,7 +835,12 @@ class ChatViewModel(
                 }
                 replyBubbleStarted = true
                 _uiState.update { state ->
-                    val combinedThinking = if (bufferedLive.isEmpty()) state.liveThinking else state.liveThinking + bufferedLive
+                    val combinedThinking = if (bufferedLive.isEmpty()) {
+                        state.liveThinking
+                    } else {
+                        state.liveThinking +
+                            bufferedLive
+                    }
                     thoughts = thoughtCardText(state.liveSteps, combinedThinking)
                     state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
                 }
@@ -943,7 +949,7 @@ class ChatViewModel(
                 agentName = textAgentName,
                 delta = textChunk,
                 timeProvider = ::nowLabel,
-                thinking = initialThinking,
+                thinking = initialThinking
             )
             updatedTranscript = true
         }
@@ -962,15 +968,12 @@ class ChatViewModel(
         return if (index < 0) steps + event else steps.toMutableList().also { it[index] = event }
     }
 
-    private fun updateApproval(
-        approvalId: String,
-        transform: (PendingAgentApproval) -> PendingAgentApproval,
-    ) {
+    private fun updateApproval(approvalId: String, transform: (PendingAgentApproval) -> PendingAgentApproval) {
         _uiState.update { state ->
             state.copy(
                 pendingApprovals = state.pendingApprovals.map { item ->
                     if (item.id == approvalId) transform(item) else item
-                },
+                }
             )
         }
     }
@@ -1004,8 +1007,12 @@ class ChatViewModel(
                     messagesDeferred.await() to pinsDeferred.await()
                 }
                 val pinIds = pins.mapNotNull { it.serverId }.toSet()
-                val enriched = if (pinIds.isEmpty()) saved else saved.map { msg ->
-                    if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
+                val enriched = if (pinIds.isEmpty()) {
+                    saved
+                } else {
+                    saved.map { msg ->
+                        if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
+                    }
                 }
                 onFetched(serverId)
                 // Not `ensure`: the thread was already seeded, so `ensure`
@@ -1071,8 +1078,8 @@ class ChatViewModel(
                         ConversationItem(
                             id = java.util.UUID.randomUUID().toString(),
                             title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
-                            agentId = OFFICIAL_AGENT_ID,
-                        ),
+                            agentId = OFFICIAL_AGENT_ID
+                        )
                     ) to true
                 } else {
                     null
@@ -1117,8 +1124,8 @@ class ChatViewModel(
                     ConversationItem(
                         id = chatId,
                         title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
-                        agentId = OFFICIAL_AGENT_ID,
-                    ),
+                        agentId = OFFICIAL_AGENT_ID
+                    )
                 )
             }
             serverConversationId(stored.id)?.also {
@@ -1146,8 +1153,8 @@ class ChatViewModel(
                 conversations().add(
                     ConversationItem(
                         id = chatId,
-                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
-                    ),
+                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle }
+                    )
                 )
             }
             serverConversationId(stored.id)?.also {
@@ -1170,7 +1177,7 @@ class ChatViewModel(
         userAudioPath: String? = null,
         memory: String? = null,
         /** The reply this turn answers again (Regenerate): it stays until the new text starts, then gives way. */
-        replacing: SavedMessage? = null,
+        replacing: SavedMessage? = null
     ) {
         // Guarded twice over: blank text, or a reply still in flight.
         if (text.isEmpty() || _uiState.value.isStreaming) return
@@ -1183,7 +1190,13 @@ class ChatViewModel(
         // Node chat, where that agent answers in this same conversation.
         val viaApi = official && mentionsOtherAgent(text, mentionAgents)
         _uiState.update {
-            it.copy(agentSuggestion = null, liveThinking = "", liveSteps = emptyList(), spaceSaves = emptyList(), replySuggestions = emptyList())
+            it.copy(
+                agentSuggestion = null,
+                liveThinking = "",
+                liveSteps = emptyList(),
+                spaceSaves = emptyList(),
+                replySuggestions = emptyList()
+            )
         }
         // What the user saw before this turn, read BEFORE the new bubble is
         // appended. Every thread sends it: neither backend keeps the turns.
@@ -1192,7 +1205,7 @@ class ChatViewModel(
                 .let { shown -> if (replacing == null) shown else shown.takeWhile { it.localId != replacing.localId } },
             text = text,
             alreadyRecorded = !recordUser,
-            skipAgentText = AGENT_REPLY,
+            skipAgentText = AGENT_REPLY
         )
         if (recordUser) {
             transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel(), audioPath = userAudioPath))
@@ -1253,13 +1266,14 @@ class ChatViewModel(
                     AutoAgentTurn(
                         previousAgentId = history.lastOrNull { it.who == SavedMessage.AGENT }?.agentId
                             ?.takeUnless { isOfficialAgentId(it) },
-                        onSelected = { id, name -> chosenAgent = id to name },
+                        onSelected = { id, name -> chosenAgent = id to name }
                     )
                 } else {
                     EmptyCoroutineContext
                 }
                 withContext(
-                    ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink + autoAgent,
+                    ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink +
+                        autoAgent
                 ) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
@@ -1270,8 +1284,20 @@ class ChatViewModel(
                         history = history,
                         conversationId = serverId,
                         agentMode = if (official && !viaApi) ChatModes.wireValue(_uiState.value.selectedMode) else null,
-                        thinkingLevel = if (official && !viaApi) ChatThinkingLevels.wireValue(_uiState.value.selectedThinkingLevel) else null,
-                        replyLanguage = if (official && !viaApi) ChatReplyLanguages.wireValue(_uiState.value.replyLanguage) else null,
+                        thinkingLevel = if (official &&
+                            !viaApi
+                        ) {
+                            ChatThinkingLevels.wireValue(_uiState.value.selectedThinkingLevel)
+                        } else {
+                            null
+                        },
+                        replyLanguage = if (official &&
+                            !viaApi
+                        ) {
+                            ChatReplyLanguages.wireValue(_uiState.value.replyLanguage)
+                        } else {
+                            null
+                        },
                         files = files,
                         onSuggestion = { suggestion ->
                             if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
@@ -1283,8 +1309,11 @@ class ChatViewModel(
                         onMemoryFact = { fact ->
                             if (official) {
                                 _uiState.update { state ->
-                                    if (fact in state.pendingMemoryFacts) state
-                                    else state.copy(pendingMemoryFacts = state.pendingMemoryFacts + fact)
+                                    if (fact in state.pendingMemoryFacts) {
+                                        state
+                                    } else {
+                                        state.copy(pendingMemoryFacts = state.pendingMemoryFacts + fact)
+                                    }
                                 }
                             }
                         },
@@ -1300,7 +1329,7 @@ class ChatViewModel(
                                 rawAgentId = agentId,
                                 targetAgentId = agentId ?: chosenAgent?.first,
                                 targetAgentName = if (agentId == null) chosenAgent?.second else agentName,
-                                delta = delta,
+                                delta = delta
                             )
                         },
                         // agent_done is emitted per agent; flush any buffered text for that agent while streaming stays active.
@@ -1332,7 +1361,9 @@ class ChatViewModel(
                                     doneStepsCount = state.liveSteps.count { it.state == "done" }
                                     state
                                 } else {
-                                    val nextSteps = if ((official || isTeamProgress) && displayedProgress.step != "wait") {
+                                    val nextSteps = if ((official || isTeamProgress) &&
+                                        displayedProgress.step != "wait"
+                                    ) {
                                         upsertStep(state.liveSteps, displayedProgress)
                                     } else {
                                         state.liveSteps
@@ -1341,7 +1372,7 @@ class ChatViewModel(
                                     doneStepsCount = nextSteps.count { it.state == "done" }
                                     state.copy(
                                         progressStatus = displayedProgress.label,
-                                        liveSteps = nextSteps,
+                                        liveSteps = nextSteps
                                     )
                                 }
                             }
@@ -1361,14 +1392,14 @@ class ChatViewModel(
                                     progressPercent = pct,
                                     isComplete = false,
                                     agentId = if (official) OFFICIAL_AGENT_ID else null,
-                                    chatId = chatId,
+                                    chatId = chatId
                                 )
                             }
                         },
                         onApproval = { approval ->
                             streamedAny = true
                             upsertApproval(approval)
-                        },
+                        }
                     )
                 }
             } catch (e: CancellationException) {
@@ -1383,7 +1414,7 @@ class ChatViewModel(
                         ChatReplyException.Reason.EMPTY_REPLY -> strings.emptyReply
                         ChatReplyException.Reason.INTERRUPTED -> strings.interrupted
                     },
-                    failedPrompt = text.takeIf { !streamedAny },
+                    failedPrompt = text.takeIf { !streamedAny }
                 )
             } catch (e: ApiError) {
                 failedRun = true
@@ -1396,7 +1427,7 @@ class ChatViewModel(
                     } else {
                         safeChatErrorMessage(e.userMessage) ?: strings.replyFailed
                     },
-                    failedPrompt = text.takeIf { e.retryable && !streamedAny },
+                    failedPrompt = text.takeIf { e.retryable && !streamedAny }
                 )
             } catch (_: Exception) {
                 failedRun = true
@@ -1419,7 +1450,7 @@ class ChatViewModel(
                         progressPercent = 100,
                         isComplete = true,
                         agentId = if (official) OFFICIAL_AGENT_ID else null,
-                        chatId = chatId,
+                        chatId = chatId
                     )
                 }
                 if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
@@ -1470,10 +1501,16 @@ class ChatViewModel(
             else -> "thumbs_cleared"
         }
         _uiState.update { state ->
-            val nextMap = if (nextRating == null) state.feedbackRatings - messageId else state.feedbackRatings + (messageId to nextRating)
+            val nextMap = if (nextRating ==
+                null
+            ) {
+                state.feedbackRatings - messageId
+            } else {
+                state.feedbackRatings + (messageId to nextRating)
+            }
             state.copy(
                 feedbackRatings = nextMap,
-                feedbackBusyIds = state.feedbackBusyIds + messageId,
+                feedbackBusyIds = state.feedbackBusyIds + messageId
             )
         }
         viewModelScope.launch {
@@ -1488,7 +1525,13 @@ class ChatViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update { state ->
-                    val reverted = if (currentRating == null) state.feedbackRatings - messageId else state.feedbackRatings + (messageId to currentRating)
+                    val reverted = if (currentRating ==
+                        null
+                    ) {
+                        state.feedbackRatings - messageId
+                    } else {
+                        state.feedbackRatings + (messageId to currentRating)
+                    }
                     state.copy(feedbackRatings = reverted)
                 }
                 val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
@@ -1502,7 +1545,8 @@ class ChatViewModel(
 
     /** Takes the regenerated reply out of the thread; found by its local id, since a refresh may have given it a server id. */
     private fun removeReplaced(replaced: SavedMessage) {
-        val row = transcriptStore.threads.value[chatId].orEmpty().firstOrNull { it.localId == replaced.localId } ?: return
+        val row =
+            transcriptStore.threads.value[chatId].orEmpty().firstOrNull { it.localId == replaced.localId } ?: return
         row.serverId?.takeIf { it.isNotBlank() }?.let { transcriptStore.hideServerRows(listOf(it)) }
         transcriptStore.removeMessage(chatId, row)
     }
@@ -1516,7 +1560,7 @@ class ChatViewModel(
                     SavedMessage.USER -> row.text.trim() == prompt.trim()
                     else -> row.text.trim() == replaced.text.trim()
                 }
-            }.mapNotNull { it.serverId },
+            }.mapNotNull { it.serverId }
         )
     }
 
@@ -1536,7 +1580,14 @@ class ChatViewModel(
                 }
             }
         }
-        launchReply(prompt, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, replacing = message)
+        launchReply(
+            prompt,
+            recordUser = false,
+            skills = skills,
+            files = lastTurnFiles,
+            contextActions = lastTurnActions,
+            replacing = message
+        )
     }
 
     /** Loads the owner's recent Dua AI tasks for the header Task History drawer (`GET /api/tasks`). */
@@ -1580,8 +1631,8 @@ class ChatViewModel(
                     taskId = null,
                     title = chatPreviewText(trimmed).ifBlank { trimmed },
                     steps = emptyList(),
-                    phase = PlanCardPhase.Planning,
-                ),
+                    phase = PlanCardPhase.Planning
+                )
             )
         }
         viewModelScope.launch {
@@ -1593,7 +1644,7 @@ class ChatViewModel(
                         planCards = state.planCards.map { card ->
                             if (card.key == key) planCardFromTask(created, key = key) else card
                         },
-                        taskHistory = listOf(created) + state.taskHistory.filterNot { it.id == created.id },
+                        taskHistory = listOf(created) + state.taskHistory.filterNot { it.id == created.id }
                     )
                 }
                 if (strings.taskCreated.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(strings.taskCreated))
@@ -1702,7 +1753,7 @@ class ChatViewModel(
                 planCards = state.planCards.map { card ->
                     if (card.taskId == task.id) planCardFromTask(task, key = card.key) else card
                 },
-                taskHistory = state.taskHistory.map { if (it.id == task.id) task else it },
+                taskHistory = state.taskHistory.map { if (it.id == task.id) task else it }
             )
         }
     }
@@ -1723,7 +1774,7 @@ class ChatViewModel(
         fileName: String,
         bytes: ByteArray,
         skills: Set<String>,
-        transcribeFailedMsg: String,
+        transcribeFailedMsg: String
     ): Boolean {
         if (_uiState.value.isStreaming || _uiState.value.voiceNoteUploading) {
             val busyMsg = strings.voiceNoteBusy.ifEmpty { transcribeFailedMsg }
@@ -1780,7 +1831,12 @@ class ChatViewModel(
                     val bytes = withContext(ioDispatcher) { if (file.exists()) file.readBytes() else null }
                         ?: throw ApiError.forMalformedResponse("Audio transcription")
                     val signed = withContext(ioDispatcher) {
-                        val s = filesDataSource.signUpload(file.name.ifBlank { "voice_note.m4a" }, "audio/mp4", bytes.size.toLong())
+                        val s =
+                            filesDataSource.signUpload(
+                                file.name.ifBlank { "voice_note.m4a" },
+                                "audio/mp4",
+                                bytes.size.toLong()
+                            )
                         filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
                         s
                     }
@@ -2042,7 +2098,7 @@ class ChatViewModel(
                     conversationId = activeServerConversationId(),
                     filePath = filePath,
                     mimeType = mimeType,
-                    preview = content.take(280),
+                    preview = content.take(280)
                 )
                 withContext(ioDispatcher) { source.add(item) }
                 if (savedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(savedMsg))
@@ -2076,7 +2132,7 @@ class ChatViewModel(
         msgs: List<SavedMessage>,
         sentMsg: String,
         failedMsg: String,
-        oneByOne: Boolean = false,
+        oneByOne: Boolean = false
     ) {
         val parts = if (oneByOne && msgs.size > 1) {
             msgs.map { it.text.trim().take(4_000) }.filter { it.isNotEmpty() }
@@ -2161,14 +2217,16 @@ class ChatViewModel(
             }
             return ChatViewModel(
                 args = requireNotNull(extras[ARGS_KEY]) { "ChatViewModel needs ARGS_KEY" },
-                transcriptStore = requireNotNull(extras[TRANSCRIPT_STORE_KEY]) { "ChatViewModel needs TRANSCRIPT_STORE_KEY" },
+                transcriptStore = requireNotNull(extras[TRANSCRIPT_STORE_KEY]) {
+                    "ChatViewModel needs TRANSCRIPT_STORE_KEY"
+                },
                 strings = requireNotNull(extras[STRINGS_KEY]) { "ChatViewModel needs STRINGS_KEY" },
                 chatDataSource = extras[CHAT_DATA_SOURCE_KEY],
                 conversationsSource = extras[CONVERSATIONS_SOURCE_KEY],
                 savedState = savedState,
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
                 memoryRepository = extras[MEMORY_REPOSITORY_KEY],
-                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY],
+                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY]
             )
         }
 
@@ -2218,7 +2276,7 @@ internal fun memoryItemFromFact(fact: String): MemoryItem {
         summary = plain.take(MEMORY_SUMMARY_MAX),
         timestamp = "Just now",
         category = "fact",
-        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else "",
+        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else ""
     )
 }
 

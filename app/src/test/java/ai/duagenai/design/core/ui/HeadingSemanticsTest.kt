@@ -60,7 +60,7 @@ class HeadingSemanticsTest {
                     connectors = emptyList(),
                     emptyNote = emptyNote,
                     onRetry = { retries++ },
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -83,7 +83,7 @@ class HeadingSemanticsTest {
                     onDismiss = {},
                     thinkingOptions = listOf(AgentModeOption("high", "High", "Deep reasoning")),
                     selectedThinkingLevel = "high",
-                    onSelectThinkingLevel = {},
+                    onSelectThinkingLevel = {}
                 )
             }
         }
@@ -102,7 +102,7 @@ class HeadingSemanticsTest {
                     options = listOf(AgentModeOption("", "Auto", "Follow your language")),
                     selectedLanguage = null,
                     onSelectLanguage = {},
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -119,14 +119,14 @@ class HeadingSemanticsTest {
             compose.activity.getString(R.string.quick_actions_frequently_used),
             compose.activity.getString(R.string.quick_actions_create),
             compose.activity.getString(R.string.quick_actions_automate),
-            compose.activity.getString(R.string.quick_actions_context),
+            compose.activity.getString(R.string.quick_actions_context)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 QuickActionSheetContent(
                     onOpenSkills = {},
                     onOpenMcp = {},
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -143,7 +143,7 @@ class HeadingSemanticsTest {
             DuaGenAITheme(darkTheme = false) {
                 QuickSkillsSheet(
                     repository = SkillsRepository(InMemorySkillsDataSource(seed = emptyList())),
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -155,7 +155,7 @@ class HeadingSemanticsTest {
     fun sidebarDrawerExposesHeadingOnTitleAndChannelGroupLabel() {
         val channels = listOf(
             ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
-            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work")
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -166,7 +166,7 @@ class HeadingSemanticsTest {
                     userName = "Asha",
                     channels = channels,
                     onOpenChannel = {},
-                    onNewChannel = {},
+                    onNewChannel = {}
                 )
             }
         }
@@ -184,7 +184,7 @@ class HeadingSemanticsTest {
                     saving = false,
                     failed = false,
                     onDismiss = {},
-                    onCreate = {},
+                    onCreate = {}
                 )
             }
         }
