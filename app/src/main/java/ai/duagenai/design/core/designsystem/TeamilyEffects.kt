@@ -328,28 +328,25 @@ fun Modifier.frostedGlass(
  * Uses a static radial gradient centered around `(50%, 34%)` that fades smoothly
  * into the canvas, and a smaller warm glow in the bottom start corner that gives the glass dock
  * something to stand out from. Skipped when [reduceMotion] is true so high-contrast / reduced-motion
- * sessions stay flat and distraction-free.
+ * sessions stay flat and distraction-free, and in the dark theme, whose canvas is a flat neutral.
  */
 @Composable
 fun Modifier.quietLuxuryAmbientGlow(reduceMotion: Boolean = rememberReduceMotion()): Modifier {
-    if (reduceMotion) return this
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val glowCenter = if (dark) DuagenAIGlowDark else DuagenAIGlowLight
-    val cornerGlow = if (dark) DuagenAICornerGlowDark else DuagenAICornerGlowLight
-    val glowEdge = (if (dark) DuagenAILayerBaseDark else DuagenAICanvas).copy(alpha = 0f)
+    if (reduceMotion || dark) return this
     return this.drawBehind {
         val radius = maxOf(size.width, size.height) * 0.62f
         if (radius > 0f) {
             drawRect(
                 brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(glowCenter, glowEdge),
+                    colors = listOf(DuagenAIGlowLight, DuagenAICanvas.copy(alpha = 0f)),
                     center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.34f),
                     radius = radius
                 )
             )
             drawRect(
                 brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(cornerGlow, cornerGlow.copy(alpha = 0f)),
+                    colors = listOf(DuagenAICornerGlowLight, DuagenAICornerGlowLight.copy(alpha = 0f)),
                     center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height * 0.9f),
                     radius = radius * 0.6f
                 )

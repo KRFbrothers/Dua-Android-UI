@@ -31,15 +31,15 @@ class DuaDuetSchemeTest {
     @Test
     fun darkScheme_matchesDuaDuetRoles() {
         val s = DuaGenAITheme.darkScheme(TeamilyDarkPalette)
-        assertEquals(Color(0xFFF5F2EB), s.onPrimaryContainer)
-        assertEquals(Color(0xFFF5F2EB), s.secondary)
+        assertEquals(Color(0xFFF7F6F3), s.onPrimaryContainer)
+        assertEquals(Color(0xFFF7F6F3), s.secondary)
         assertEquals(Color(0xFF1C1917), s.onSecondary)
-        assertEquals(Color(0xFF2A241E), s.secondaryContainer)
+        assertEquals(Color(0xFF27282C), s.secondaryContainer)
         assertEquals(Color(0xFF7FD3D8), s.tertiary)
-        assertEquals(Color(0xFF141210), s.onTertiary)
-        assertEquals(Color(0xFF2A241E), s.surfaceVariant)
-        assertEquals(Color(0xFF8E857A), s.outline)
-        assertEquals(Color(0xFF332D27), s.outlineVariant)
+        assertEquals(Color(0xFF17181A), s.onTertiary)
+        assertEquals(Color(0xFF27282C), s.surfaceVariant)
+        assertEquals(Color(0xFF808084), s.outline)
+        assertEquals(Color(0xFF343539), s.outlineVariant)
         assertEquals(Color(0xFFF2B8B5), s.error)
         assertEquals(Color(0xFF601410), s.onError)
         assertEquals(Color(0xFF3B2220), s.errorContainer)
@@ -57,9 +57,9 @@ class DuaDuetSchemeTest {
 
     @Test
     fun searchFill_matchesDuaDuetSearchField() {
-        // Search field fill: muted surface at 78% (#F1EBE3 light, #2A241E dark).
+        // Search field fill: muted surface at 78% (#F1EBE3 light, #27282C dark).
         assertEquals(Color(0xFFF1EBE3).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
-        assertEquals(Color(0xFF2A241E).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
+        assertEquals(Color(0xFF27282C).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
     }
 
     @Test
