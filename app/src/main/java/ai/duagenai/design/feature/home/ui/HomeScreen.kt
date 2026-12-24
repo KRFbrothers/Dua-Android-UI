@@ -476,7 +476,7 @@ fun HomeScreen(
                                 ),
                             ),
                     )
-                    androidx.compose.animation.AnimatedVisibility(
+                    ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
                         visible = dockVisible,
                         enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) +
                             androidx.compose.animation.fadeIn(),

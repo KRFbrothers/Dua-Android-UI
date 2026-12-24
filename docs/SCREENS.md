@@ -171,7 +171,7 @@ Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has t
 
 ## Sign-in
 
-The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form. All sign-in callbacks across `DuaGenAINavHost` (`HomeEntries`, `AgentsEntries`, `ArtifactsEntries`, `MemoryEntries`, `ComputersEntries`, `CreateEntries`, and `TasksEntries`) route directly to `DuaNavKey.Login` with `singleTop = true`, and `LoginEntries` pops the back stack after authentication so the user returns to the calling screen.
+The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form. All sign-in callbacks across `DuaGenAINavHost` (`HomeEntries`, `AgentsEntries`, `ArtifactsEntries`, `MemoryEntries`, `ComputersEntries`, `CreateEntries`, and `TasksEntries`) route directly to `DuaNavKey.Login` with `singleTop = true`, and `LoginEntries` pops the back stack after authentication so the user returns to the calling screen. On the final step of `OnboardingScreen` (`feature/onboarding/ui/OnboardingScreen.kt`), a signed-out user sees a primary "Sign in" button (which sets `pendingNavTarget = DuaNavKey.Login` in `MainActivity` and marks onboarding done) and a secondary "Explore first" action, while an already signed-in user replaying onboarding sees the single "Get started" button.
 
 ## How it is wired
 
@@ -193,7 +193,7 @@ The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows 
 
 ## Session token
 
-The session token is stored through `EncryptedTokenStore`, encrypted with an AES-256-GCM key in the AndroidKeyStore; `SessionPersistence` keeps a plain-text copy in `noBackupFilesDir` only when the keystore is unavailable. An expired access token is renewed after a `401` by `TokenStore.refreshSession` (`POST /api/account/refresh`), with the refresh token stored encrypted next to it; a refused refresh signs the user out. `androidx.security:security-crypto` (deprecated upstream) remains only so `readLegacyToken` can migrate a token saved by an older build.
+The session token is stored through `EncryptedTokenStore`, encrypted with an AES-256-GCM key in the AndroidKeyStore; `SessionPersistence` keeps a plain-text copy in `noBackupFilesDir` only when the keystore is unavailable. An expired access token is renewed after a `401` by `TokenStore.refreshSession` (`POST /api/account/refresh`), with the refresh token stored encrypted next to it; a refused refresh (`401`/`403` on the active generation) signs the user out and emits `TokenStore.sessionExpired`, which `DuaGenAINavHost` collects to show a session-expired snackbar with a "Sign in" action opening `DuaNavKey.Login`. `androidx.security:security-crypto` (deprecated upstream) remains only so `readLegacyToken` can migrate a token saved by an older build.
 
 ## Permissions
 

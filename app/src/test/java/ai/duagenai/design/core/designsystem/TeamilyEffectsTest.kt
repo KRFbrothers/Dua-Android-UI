@@ -2,15 +2,21 @@ package ai.duagenai.design.core.designsystem
 
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
@@ -80,7 +86,7 @@ class TeamilyEffectsTest {
 
         assertTrue(
             "ContentObserver must unregister when leaving composition",
-            Shadows.shadowOf(resolver).getContentObservers(uri).isEmpty(),
+            Shadows.shadowOf(resolver).getContentObservers(uri).isEmpty()
         )
     }
 
@@ -99,7 +105,7 @@ class TeamilyEffectsTest {
                 modifier = Modifier
                     .size(100.dp)
                     .teamilyPressScale(interactionSource = interactionSource)
-                    .onGloballyPositioned { coords -> widthPx = coords.boundsInRoot().width },
+                    .onGloballyPositioned { coords -> widthPx = coords.boundsInRoot().width }
             )
         }
         compose.waitForIdle()
@@ -135,5 +141,120 @@ class TeamilyEffectsTest {
 
         assertEquals(Modifier, reducedGlowModifier)
         assertTrue(normalGlowModifier !== Modifier)
+    }
+
+    @Test
+    fun duaAnimatedVisibility_skipsTransitionsWhenAnimatorDurationScaleIsZero() {
+        val resolver = compose.activity.contentResolver
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+
+        var visible by mutableStateOf(true)
+
+        compose.setContent {
+            Column {
+                DuaAnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn(tween(500)),
+                    exit = fadeOut(tween(500))
+                ) {
+                    Text("COLUMN_ITEM")
+                }
+                Row {
+                    DuaAnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn(tween(500)),
+                        exit = fadeOut(tween(500))
+                    ) {
+                        Text("ROW_ITEM")
+                    }
+                }
+                Box {
+                    ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn(tween(500)),
+                        exit = fadeOut(tween(500))
+                    ) {
+                        Text("BOX_ITEM")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("COLUMN_ITEM").assertExists()
+        compose.onNodeWithText("ROW_ITEM").assertExists()
+        compose.onNodeWithText("BOX_ITEM").assertExists()
+
+        compose.mainClock.autoAdvance = false
+        Snapshot.withMutableSnapshot { visible = false }
+        compose.mainClock.advanceTimeBy(100L)
+
+        // With reduced motion on, the 500ms exit transition is skipped so nodes are removed immediately.
+        compose.onNodeWithText("COLUMN_ITEM").assertDoesNotExist()
+        compose.onNodeWithText("ROW_ITEM").assertDoesNotExist()
+        compose.onNodeWithText("BOX_ITEM").assertDoesNotExist()
+
+        Snapshot.withMutableSnapshot { visible = true }
+        compose.mainClock.advanceTimeBy(100L)
+
+        compose.onNodeWithText("COLUMN_ITEM").assertExists()
+        compose.onNodeWithText("ROW_ITEM").assertExists()
+        compose.onNodeWithText("BOX_ITEM").assertExists()
+    }
+
+    @Test
+    fun duaAnimatedVisibility_preservesTransitionsWhenAnimatorDurationScaleIsOne() {
+        val resolver = compose.activity.contentResolver
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+
+        var visible by mutableStateOf(true)
+
+        compose.setContent {
+            Column {
+                DuaAnimatedVisibility(
+                    visible = visible,
+                    enter = fadeIn(tween(500)),
+                    exit = fadeOut(tween(500))
+                ) {
+                    Text("COLUMN_ITEM")
+                }
+                Row {
+                    DuaAnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn(tween(500)),
+                        exit = fadeOut(tween(500))
+                    ) {
+                        Text("ROW_ITEM")
+                    }
+                }
+                Box {
+                    ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
+                        visible = visible,
+                        enter = fadeIn(tween(500)),
+                        exit = fadeOut(tween(500))
+                    ) {
+                        Text("BOX_ITEM")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("COLUMN_ITEM").assertExists()
+        compose.onNodeWithText("ROW_ITEM").assertExists()
+        compose.onNodeWithText("BOX_ITEM").assertExists()
+
+        compose.mainClock.autoAdvance = false
+        Snapshot.withMutableSnapshot { visible = false }
+        compose.mainClock.advanceTimeBy(100L)
+
+        // Still animating out after 100ms of a 500ms exit transition.
+        compose.onNodeWithText("COLUMN_ITEM").assertExists()
+        compose.onNodeWithText("ROW_ITEM").assertExists()
+        compose.onNodeWithText("BOX_ITEM").assertExists()
+
+        compose.mainClock.advanceTimeBy(600L)
+
+        compose.onNodeWithText("COLUMN_ITEM").assertDoesNotExist()
+        compose.onNodeWithText("ROW_ITEM").assertDoesNotExist()
+        compose.onNodeWithText("BOX_ITEM").assertDoesNotExist()
     }
 }
