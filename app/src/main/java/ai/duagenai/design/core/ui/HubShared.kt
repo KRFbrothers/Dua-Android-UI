@@ -33,17 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -111,12 +100,12 @@ internal data class HubTaskStatus(val icon: ImageVector, val ink: Color, val fil
 
 /** Green only for a task that runs or is done; red for Failed, amber for Timed out, neutral for the rest. */
 internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTaskStatus = when (state) {
-    DuaTaskState.Running -> HubTaskStatus(Icons.Outlined.Sync, palette.accentText, palette.accentSoft)
-    DuaTaskState.Completed -> HubTaskStatus(Icons.Outlined.CheckCircle, palette.accentText, palette.accentSoft)
-    DuaTaskState.Failed -> HubTaskStatus(Icons.Outlined.ErrorOutline, palette.dangerInk, palette.dangerSoft)
-    DuaTaskState.TimedOut -> HubTaskStatus(Icons.Outlined.Schedule, palette.warning, palette.warningSoft)
-    DuaTaskState.Queued -> HubTaskStatus(Icons.Outlined.RadioButtonUnchecked, palette.textSecondary, palette.surfaceRecessed)
-    DuaTaskState.Stopped -> HubTaskStatus(Icons.Outlined.Block, palette.textSecondary, palette.surfaceRecessed)
+    DuaTaskState.Running -> HubTaskStatus(DuaIcons.RefreshCw, palette.accentText, palette.accentSoft)
+    DuaTaskState.Completed -> HubTaskStatus(DuaIcons.CheckCircle2, palette.accentText, palette.accentSoft)
+    DuaTaskState.Failed -> HubTaskStatus(DuaIcons.AlertCircle, palette.dangerInk, palette.dangerSoft)
+    DuaTaskState.TimedOut -> HubTaskStatus(DuaIcons.Clock, palette.warning, palette.warningSoft)
+    DuaTaskState.Queued -> HubTaskStatus(DuaIcons.Circle, palette.textSecondary, palette.surfaceRecessed)
+    DuaTaskState.Stopped -> HubTaskStatus(DuaIcons.Ban, palette.textSecondary, palette.surfaceRecessed)
 }
 
 /** The 20dp state icon that leads a hub's task row; the pill beside it says the state in words. */
@@ -176,7 +165,7 @@ internal fun HubResolvedSection(
                 style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
             )
             Icon(
-                imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                imageVector = if (expanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                 contentDescription = null,
                 tint = palette.textSecondary,
                 modifier = Modifier.size(sizes.iconBase),
@@ -219,7 +208,7 @@ private fun HubResolvedTaskRow(
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            imageVector = Icons.Outlined.CheckCircle,
+            imageVector = DuaIcons.CheckCircle2,
             contentDescription = null,
             tint = palette.accentText,
             modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
@@ -476,7 +465,7 @@ internal fun HubMorphHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HubChromeIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                icon = DuaIcons.ArrowLeft,
                 contentDescription = backContentDescription,
                 onClick = onBack,
                 border = chromeBorder,
@@ -484,7 +473,7 @@ internal fun HubMorphHeader(
                 testTag = backTestTag,
             )
             HubChromeIconButton(
-                icon = Icons.Outlined.Search,
+                icon = DuaIcons.Search,
                 contentDescription = searchContentDescription,
                 onClick = onOpenSearch,
                 border = chromeBorder,
