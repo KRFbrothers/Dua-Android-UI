@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.home.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.longClick
@@ -375,7 +378,6 @@ class HomeScreenTest {
             DuaGenAITheme(darkTheme = true) {
                 HomeScreen(
                     mode = HomeMode.Dua,
-                    userName = "Fareed",
                     conversationsState = ConversationsUiState.Loaded(
                         listOf(
                             ConversationItem(id = "t2", title = "Other agent chat", agentId = "agent-x"),
@@ -389,10 +391,10 @@ class HomeScreenTest {
         compose.onNodeWithText("Other agent chat").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_center").assertIsDisplayed()
         compose.onNodeWithTag("dua_home_composer").assertIsDisplayed()
-        // The canvas has the greeting and the line into the Everything Hub, but no prompt chips.
-        compose.onNodeWithTag("home_greeting_title").assertIsDisplayed()
-        compose.onNodeWithText("Fareed", substring = true).assertIsDisplayed()
-        compose.onNodeWithTag("home_open_hub").assertIsDisplayed()
+        // The greeting home is removed (owner decision 24 Dec 2026); signed out, the main screen asks for a sign-in.
+        compose.onNodeWithTag("home_greeting_title").assertDoesNotExist()
+        compose.onNodeWithTag("home_open_hub").assertDoesNotExist()
+        compose.onNodeWithTag("main_chat_sign_in").assertIsDisplayed()
         compose.onNodeWithTag("home_smart_prompts").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_morning_brief").assertDoesNotExist()
     }
@@ -433,49 +435,67 @@ class HomeScreenTest {
         }
     }
 
+    /** The greeting home's Plugins and Settings are gone (owner decision 24 Dec 2026); menu and dock stay. */
     @Test
-    fun `Dua home top bar opens drawer, Plugins and Settings`() {
+    fun `the main screen stand-in opens the drawer and the Hub, with no Plugins or Settings`() {
         var drawerOpened = false
-        var settingsOpened = false
-        var pluginsOpened = false
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Dua,
-                    userName = "Fareed",
                     onOpenDrawer = { drawerOpened = true },
-                    onOpenPlugins = { pluginsOpened = true },
-                    onOpenSettings = { settingsOpened = true },
-                    onSelectTab = { selected += it },
+                    onSelectTab = { selected += it }
                 )
             }
         }
         compose.waitForIdle()
 
-        // Plugins sits in the right capsule; Agents moved to the Agents chats top bar (owner, 23 Dec 2026).
         compose.onNodeWithTag("dua_home_top_agents").assertDoesNotExist()
-        compose.onNodeWithTag("dua_home_top_plugins")
-            .assertContentDescriptionEquals(compose.activity.getString(R.string.home_plugins))
-            .assertIsDisplayed()
-            .performClick()
-        assertTrue(pluginsOpened)
-
+        compose.onNodeWithTag("dua_home_top_plugins").assertDoesNotExist()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
+            .assertDoesNotExist()
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
             .performClick()
         assertTrue(drawerOpened)
 
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
-            .assertIsDisplayed()
-            .performClick()
-        assertTrue(settingsOpened)
-
         // No centre orb: the Everything Hub is in the dock (owner decision 22 Dec 2026).
         compose.onNodeWithTag("dua_home_top_pill").assertDoesNotExist()
         compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
         assertEquals(listOf(HomeTab.Hub), selected)
+    }
+
+    /** Until the Everything chat can open, the main screen says why and offers the way on. */
+    @Test
+    fun `the main screen says when its chat is opening, failed or needs a sign-in`() {
+        var load by mutableStateOf(MainChatLoad.Loading)
+        var retries = 0
+        var signIns = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(
+                    mode = HomeMode.Dua,
+                    mainChatLoad = load,
+                    onRetryMainChat = { retries++ },
+                    onSignIn = { signIns++ }
+                )
+            }
+        }
+        compose.onNodeWithTag("main_chat_loading").assertIsDisplayed()
+
+        load = MainChatLoad.Failed
+        compose.waitForIdle()
+        compose.onNodeWithTag("main_chat_loading").assertDoesNotExist()
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.main_chat_retry_cd)).performClick()
+        assertEquals(1, retries)
+
+        load = MainChatLoad.SignedOut
+        compose.waitForIdle()
+        compose.onNodeWithTag("main_chat_error").assertDoesNotExist()
+        compose.onNodeWithTag("main_chat_sign_in").performClick()
+        assertEquals(1, signIns)
     }
 
     @Test

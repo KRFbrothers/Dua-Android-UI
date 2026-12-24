@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,10 +53,14 @@ class ChatChannelsRepositoryTest {
                 override suspend fun create(channel: NewChatChannel): ChatChannel = error("not used")
             },
         )
+        assertFalse(repository.loadEnded.value)
         repository.load()
+        assertTrue(repository.loadEnded.value)
         fail = true
         repository.load()
         assertEquals(first, repository.channels.value)
+        // A failed read is over too, so the main screen can offer Retry.
+        assertTrue(repository.loadEnded.value)
     }
 
     @Test
