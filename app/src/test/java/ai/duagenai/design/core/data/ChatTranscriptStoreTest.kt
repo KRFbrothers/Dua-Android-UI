@@ -2028,7 +2028,10 @@ class ChatTranscriptStoreTest {
             )) {
                 withContext(run) {
                     source.streamMessage(
-                        chatId = chatId, text = "hi", skills = emptySet(), history = emptyList(),
+                        chatId = chatId,
+                        text = "hi",
+                        skills = emptySet(),
+                        history = emptyList(),
                         conversationId = conversationId
                     )
                 }
