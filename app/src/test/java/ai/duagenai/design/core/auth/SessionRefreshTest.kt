@@ -60,6 +60,7 @@ class SessionRefreshTest {
     /** Answers 401 to the expired token and 200 to any other. */
     private class ExpiringTransport(private val expired: String) : HttpTransport {
         val tokens = mutableListOf<String?>()
+
         override fun execute(method: String, url: String, body: String?, token: String?): String {
             tokens += token
             if (token == expired) throw HttpStatusException(401, "{\"error\":\"Sign in again.\"}")
@@ -75,7 +76,10 @@ class SessionRefreshTest {
         val client = JsonHttpClient(
             transport = transport,
             tokenProvider = TokenStore.provider,
-            sessionRefresher = SessionRefresher { failed -> refreshedFor += failed; "new" },
+            sessionRefresher = SessionRefresher { failed ->
+                refreshedFor += failed
+                "new"
+            }
         )
 
         val body = runBlocking { client.requestOrThrow("GET", "https://api.example/api/conversations") }
@@ -92,7 +96,7 @@ class SessionRefreshTest {
         val client = JsonHttpClient(
             transport = transport,
             tokenProvider = TokenStore.provider,
-            sessionRefresher = SessionRefresher { null },
+            sessionRefresher = SessionRefresher { null }
         )
 
         val error = runCatching {
@@ -129,7 +133,10 @@ class SessionRefreshTest {
         TokenStore.token = "current"
         TokenStore.rememberRefreshToken("refresh-1")
         var calls = 0
-        val transport = HttpTransport { _, _, _, _ -> calls++; "{}" }
+        val transport = HttpTransport { _, _, _, _ ->
+            calls++
+            "{}"
+        }
 
         assertEquals("current", TokenStore.refreshSession("stale", transport))
         assertEquals(0, calls)
@@ -175,7 +182,10 @@ class SessionRefreshTest {
     fun `without a refresh token nothing is called`() = runBlocking {
         TokenStore.token = "pasted-token"
         var calls = 0
-        val transport = HttpTransport { _, _, _, _ -> calls++; "{}" }
+        val transport = HttpTransport { _, _, _, _ ->
+            calls++
+            "{}"
+        }
 
         assertNull(TokenStore.refreshSession("pasted-token", transport))
         assertEquals("pasted-token", TokenStore.token)
@@ -202,7 +212,7 @@ class SessionRefreshTest {
         val client = JsonHttpClient(
             transport = apiTransport,
             tokenProvider = TokenStore.provider,
-            sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed, refreshTransport) },
+            sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed, refreshTransport) }
         )
 
         val executor = Executors.newFixedThreadPool(6)
@@ -231,50 +241,62 @@ class SessionRefreshTest {
     }
 
     @Test
-    fun `cancelling the triggering and a waiting caller exits immediately while remaining callers still receive the refreshed token`() = runBlocking {
-        TokenStore.token = "expired"
-        TokenStore.rememberRefreshToken("refresh-1")
-        val refreshCalls = AtomicInteger(0)
-        val refreshStarted = CountDownLatch(1)
-        val allowFinish = CountDownLatch(1)
-        val refreshTransport = HttpTransport { _, _, _, _ ->
-            refreshCalls.incrementAndGet()
-            refreshStarted.countDown()
-            allowFinish.await(5, TimeUnit.SECONDS)
-            "{\"session\":{\"accessToken\":\"rotated-access\",\"refreshToken\":\"refresh-2\"}}"
+    @Suppress("ktlint:standard:max-line-length")
+    fun `cancelling the triggering and a waiting caller exits immediately while remaining callers still receive the refreshed token`() =
+        runBlocking {
+            TokenStore.token = "expired"
+            TokenStore.rememberRefreshToken("refresh-1")
+            val refreshCalls = AtomicInteger(0)
+            val refreshStarted = CountDownLatch(1)
+            val allowFinish = CountDownLatch(1)
+            val refreshTransport = HttpTransport { _, _, _, _ ->
+                refreshCalls.incrementAndGet()
+                refreshStarted.countDown()
+                allowFinish.await(5, TimeUnit.SECONDS)
+                "{\"session\":{\"accessToken\":\"rotated-access\",\"refreshToken\":\"refresh-2\"}}"
+            }
+
+            val executor = Executors.newFixedThreadPool(4)
+            val dispatcher = executor.asCoroutineDispatcher()
+            try {
+                val firstCaller = async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
+                assertTrue("refresh should start", refreshStarted.await(5, TimeUnit.SECONDS))
+
+                val waitingCancelledCaller =
+                    async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
+                val survivingCaller = async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
+                Thread.sleep(50)
+
+                val cancelStartNs = System.nanoTime()
+                waitingCancelledCaller.cancel()
+                firstCaller.cancel()
+                val waitingErr = runCatching { waitingCancelledCaller.await() }.exceptionOrNull()
+                val firstErr = runCatching { firstCaller.await() }.exceptionOrNull()
+                val cancelElapsedMs = (System.nanoTime() - cancelStartNs) / 1_000_000.0
+
+                assertTrue(
+                    "waiting caller should throw CancellationException, got $waitingErr",
+                    waitingErr is CancellationException
+                )
+                assertTrue(
+                    "first caller should throw CancellationException, got $firstErr",
+                    firstErr is CancellationException
+                )
+                assertTrue(
+                    "cancellation should complete immediately, took ${cancelElapsedMs}ms",
+                    cancelElapsedMs < 200.0
+                )
+
+                allowFinish.countDown()
+                assertEquals("rotated-access", survivingCaller.await())
+                assertEquals("rotated-access", TokenStore.token)
+                assertEquals(1, refreshCalls.get())
+            } finally {
+                allowFinish.countDown()
+                dispatcher.close()
+                executor.shutdownNow()
+            }
         }
-
-        val executor = Executors.newFixedThreadPool(4)
-        val dispatcher = executor.asCoroutineDispatcher()
-        try {
-            val firstCaller = async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
-            assertTrue("refresh should start", refreshStarted.await(5, TimeUnit.SECONDS))
-
-            val waitingCancelledCaller = async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
-            val survivingCaller = async(dispatcher) { TokenStore.refreshSession("expired", refreshTransport) }
-            Thread.sleep(50)
-
-            val cancelStartNs = System.nanoTime()
-            waitingCancelledCaller.cancel()
-            firstCaller.cancel()
-            val waitingErr = runCatching { waitingCancelledCaller.await() }.exceptionOrNull()
-            val firstErr = runCatching { firstCaller.await() }.exceptionOrNull()
-            val cancelElapsedMs = (System.nanoTime() - cancelStartNs) / 1_000_000.0
-
-            assertTrue("waiting caller should throw CancellationException, got $waitingErr", waitingErr is CancellationException)
-            assertTrue("first caller should throw CancellationException, got $firstErr", firstErr is CancellationException)
-            assertTrue("cancellation should complete immediately, took ${cancelElapsedMs}ms", cancelElapsedMs < 200.0)
-
-            allowFinish.countDown()
-            assertEquals("rotated-access", survivingCaller.await())
-            assertEquals("rotated-access", TokenStore.token)
-            assertEquals(1, refreshCalls.get())
-        } finally {
-            allowFinish.countDown()
-            dispatcher.close()
-            executor.shutdownNow()
-        }
-    }
 
     @Test
     fun `waiting callers occupy zero blocked threads and cancel immediately during a slow refresh`() = runBlocking {
@@ -308,7 +330,10 @@ class SessionRefreshTest {
             val cancelLatencyMs = (System.nanoTime() - cancelStartNs) / 1_000_000.0
 
             assertEquals("waiting callers must not block worker threads", 0, blockedCount)
-            assertTrue("waiting caller cancellation should be immediate, took ${cancelLatencyMs}ms", cancelLatencyMs < 100.0)
+            assertTrue(
+                "waiting caller cancellation should be immediate, took ${cancelLatencyMs}ms",
+                cancelLatencyMs < 100.0
+            )
             jobs.filterIndexed { i, _ -> i != 1 }.forEach {
                 assertEquals("new", it.await())
             }
@@ -531,7 +556,7 @@ class SessionRefreshTest {
         val enc = { s: String ->
             android.util.Base64.encodeToString(
                 s.toByteArray(Charsets.UTF_8),
-                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING
             )
         }
         val header = enc("""{"alg":"HS256","typ":"JWT"}""")

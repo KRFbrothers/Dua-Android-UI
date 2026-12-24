@@ -32,7 +32,7 @@ class OnboardingScreenTest {
                 OnboardingScreen(
                     isSignedIn = isSignedIn,
                     onDone = { done++ },
-                    onSignIn = { signIn++ },
+                    onSignIn = { signIn++ }
                 )
             }
         }

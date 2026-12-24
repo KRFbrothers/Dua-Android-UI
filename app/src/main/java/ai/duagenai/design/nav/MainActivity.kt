@@ -113,8 +113,9 @@ class MainActivity : ComponentActivity() {
                         onSignIn = {
                             pendingNavTarget = DuaNavKey.Login
                             scope.launch { settings.setOnboardingDone() }
-                        },
+                        }
                     )
+
                     true -> {
                         // Android 13+ gates notifications behind a runtime permission, and
                         // the switches default to ON: `defaultNotificationState` has Push
@@ -128,7 +129,7 @@ class MainActivity : ComponentActivity() {
                         RequestNotificationPermissionOnOpen(notificationPermission)
                         DuaGenAINavHost(
                             pendingNavTarget = pendingNavTarget,
-                            onConsumeNavTarget = { pendingNavTarget = null },
+                            onConsumeNavTarget = { pendingNavTarget = null }
                         )
                     }
                 }

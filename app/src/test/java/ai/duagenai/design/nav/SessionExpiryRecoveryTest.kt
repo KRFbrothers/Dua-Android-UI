@@ -80,7 +80,7 @@ class SessionExpiryRecoveryTest {
 
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(
-                androidx.compose.ui.test.hasText("Your session expired. Sign in again to continue."),
+                androidx.compose.ui.test.hasText("Your session expired. Sign in again to continue.")
             ).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Your session expired. Sign in again to continue.").assertIsDisplayed()
@@ -98,7 +98,7 @@ class SessionExpiryRecoveryTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaGenAINavHost(
                     backStack = backStack,
-                    conversationsRepositoryOverride = ConversationsRepository(AuthFailingConversationsDataSource()),
+                    conversationsRepositoryOverride = ConversationsRepository(AuthFailingConversationsDataSource())
                 )
             }
         }
@@ -124,7 +124,7 @@ class SessionExpiryRecoveryTest {
 
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(
-                androidx.compose.ui.test.hasTestTag("session_expired_sign_in"),
+                androidx.compose.ui.test.hasTestTag("session_expired_sign_in")
             ).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("session_expired_sign_in").performClick()
