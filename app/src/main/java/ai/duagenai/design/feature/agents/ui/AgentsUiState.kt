@@ -93,11 +93,13 @@ data class AgentsUiState(
     val allTriggers: List<AgentTriggerItem>? = null,
     val allTriggersLoading: Boolean = false,
     val allTriggersError: UiText? = null,
+    val allTriggersRetryable: Boolean = true,
     /** Workflow execution runs from `GET /api/workflow-executions`. */
     val workflowRuns: List<WorkflowExecutionItem>? = null,
     val workflowRunsLoading: Boolean = false,
     val workflowRunsError: UiText? = null,
-    val workflowRunBusy: Boolean = false,
+    val workflowRunsRetryable: Boolean = true,
+    val workflowRunBusy: Boolean = false
 )
 
 /** The four chips of the Automations sub-tab. */
@@ -135,7 +137,7 @@ internal fun visibleAgents(
     agents: List<AgentItem>,
     query: String,
     sort: AgentsSort,
-    lastChatAt: Map<String, String> = emptyMap(),
+    lastChatAt: Map<String, String> = emptyMap()
 ): List<AgentItem> {
     val needle = query.trim()
     val matched = if (needle.isEmpty()) {
@@ -149,7 +151,9 @@ internal fun visibleAgents(
     return when (sort) {
         // The sort is stable, so agents without a chat keep the server's order after the others.
         AgentsSort.Recent -> matched.sortedByDescending { lastChatAt[it.id].orEmpty() }
+
         AgentsSort.Newest -> matched
+
         AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
     }
 }

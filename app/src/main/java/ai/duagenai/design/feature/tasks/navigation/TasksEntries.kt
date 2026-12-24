@@ -21,9 +21,10 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
     userName: String = "",
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 ) {
     entry<DuaNavKey.Tasks> {
-        // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: no call, the list starts empty.
+        // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: show an inline sign-in prompt.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val tasksSource = remember { RemoteTasksDataSource() }
         val urlOpener = rememberUrlOpener()
@@ -34,26 +35,36 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onAskDua = { navigator.openNewDuaChat() },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = openSignIn,
+            signedOut = sessionToken == null,
             userName = userName,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
-            onCreateTask = if (sessionToken != null) { prompt ->
-                createTaskWithoutStarting(tasksSource, prompt)
-            } else null,
-            onAction = if (sessionToken != null) { task, action ->
-                when (action) {
-                    DuaTaskAction.Start -> tasksSource.start(task.id)
-                    DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
-                    DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
-                    DuaTaskAction.Retry -> tasksSource.retry(task.id)
+            onCreateTask = if (sessionToken != null) {
+                { prompt ->
+                    createTaskWithoutStarting(tasksSource, prompt)
                 }
-            } else null,
+            } else {
+                null
+            },
+            onAction = if (sessionToken != null) {
+                { task, action ->
+                    when (action) {
+                        DuaTaskAction.Start -> tasksSource.start(task.id)
+                        DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
+                        DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
+                        DuaTaskAction.Retry -> tasksSource.retry(task.id)
+                    }
+                }
+            } else {
+                null
+            },
             onOpenStudio = { task ->
                 if (!urlOpener.open(task.artifactUrl)) {
                     navigator.navigate(DuaNavKey.Artifacts, singleTop = true)
                 }
             },
             openTaskRequest = openTaskRequest,
-            onOpenTaskRequestHandled = TaskOpenRequest::consume,
+            onOpenTaskRequestHandled = TaskOpenRequest::consume
         )
     }
 }

@@ -1,12 +1,14 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.ui.RuntimePermissionState
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
-import ai.duagenai.design.core.ui.RuntimePermissionState
 import android.Manifest
 import android.app.Application
 import androidx.activity.ComponentActivity
@@ -44,6 +46,7 @@ class VoiceLiveStartButtonTest {
     /** Counts session requests and fails each one, so no socket is ever needed. */
     private class CountingSessions : VoiceLiveSessionApi {
         val started = AtomicInteger()
+
         override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession {
             started.incrementAndGet()
             throw IOException("no network in this test")
@@ -54,23 +57,25 @@ class VoiceLiveStartButtonTest {
 
     private class NoMic : VoiceLiveMic {
         override fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit) = Unit
+
         override fun stop() = Unit
     }
 
     private class NoSpeaker : VoiceLiveSpeaker {
         override fun start(sampleRate: Int) = Unit
+
         override fun play(pcm: ByteArray) = Unit
+
         override fun flush() = Unit
+
         override fun setMuted(muted: Boolean) = Unit
+
         override fun stop() = Unit
     }
 
     private class NoCamera : VoiceLiveCamera {
-        override fun start(
-            facing: VoiceLiveCameraFacing,
-            maxFrameDim: Int,
-            onJpeg: (ByteArray) -> Unit,
-        ) = Unit
+        override fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit) = Unit
+
         override fun stop() = Unit
     }
 
@@ -81,12 +86,13 @@ class VoiceLiveStartButtonTest {
         sockets = LiveSocketFactory { _, _ ->
             object : LiveSocket {
                 override fun send(text: String) = false
+
                 override fun close(code: Int) = Unit
             }
         },
         mic = NoMic(),
         speaker = NoSpeaker(),
-        camera = NoCamera(),
+        camera = NoCamera()
     )
 
     private fun grantMic() {
@@ -159,9 +165,9 @@ class VoiceLiveStartButtonTest {
                         denied = false,
                         request = {},
                         requestIfUnasked = {},
-                        openSettings = {},
+                        openSettings = {}
                     ),
-                    onStart = { started++ },
+                    onStart = { started++ }
                 )
             }
         }
@@ -171,6 +177,96 @@ class VoiceLiveStartButtonTest {
         assertEquals(0, started)
     }
 
-    private fun startButtons() =
-        compose.onAllNodes(hasTestTag("voice_live_start_button")).fetchSemanticsNodes().size
+    private fun startButtons() = compose.onAllNodes(hasTestTag("voice_live_start_button")).fetchSemanticsNodes().size
+
+    @Test
+    fun `captions overlay shows when captionsEnabled is true, hides when false, and omits dead Add button`() {
+        val sampleTurns = listOf(
+            VoiceTranscriptTurn(
+                id = 1L,
+                speaker = VoiceTranscriptSpeaker.User,
+                text = "Summarize my tasks",
+                isFinal = true
+            ),
+            VoiceTranscriptTurn(
+                id = 2L,
+                speaker = VoiceTranscriptSpeaker.Assistant,
+                text = "You have two tasks due today.",
+                isFinal = true
+            )
+        )
+        val captionsState = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState = VoiceLiveUiState(
+                        phase = VoiceLivePhase.Live,
+                        captionsEnabled = captionsState.value,
+                        transcript = sampleTurns
+                    ),
+                    audioPermission = RuntimePermissionState(
+                        granted = true,
+                        denied = false,
+                        request = {},
+                        requestIfUnasked = {},
+                        openSettings = {}
+                    ),
+                    onCaptionsToggle = { captionsState.value = !captionsState.value }
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // Captions panel is hidden when captionsEnabled is false.
+        assertEquals(0, compose.onAllNodes(hasTestTag("voice_live_captions_panel")).fetchSemanticsNodes().size)
+        // Dead Add button is omitted from the bottom dock.
+        assertEquals(
+            0,
+            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add context")).fetchSemanticsNodes().size
+        )
+
+        // Tapping the captions toggle enables captions and displays the spoken turns.
+        compose.onNodeWithTag("voice_live_captions_toggle").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("voice_live_captions_panel").assertIsDisplayed()
+        compose.onNodeWithText("Summarize my tasks").assertIsDisplayed()
+        compose.onNodeWithText("You have two tasks due today.").assertIsDisplayed()
+
+        // Tapping again hides the panel without losing the transcript.
+        compose.onNodeWithTag("voice_live_captions_toggle").performClick()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(hasTestTag("voice_live_captions_panel")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `appendVoiceTranscript writes user and assistant turns into ChatTranscriptStore without blank rows`() {
+        val store = ChatTranscriptStore()
+        val turns = listOf(
+            VoiceTranscriptTurn(
+                id = 1L,
+                speaker = VoiceTranscriptSpeaker.User,
+                text = "  What is next?  ",
+                isFinal = true
+            ),
+            VoiceTranscriptTurn(id = 2L, speaker = VoiceTranscriptSpeaker.Assistant, text = "   ", isFinal = true),
+            VoiceTranscriptTurn(
+                id = 3L,
+                speaker = VoiceTranscriptSpeaker.Assistant,
+                text = "Design review at 3 PM.",
+                isFinal = true
+            )
+        )
+
+        appendVoiceTranscript(store, "dua-voice-test", turns, time = "2:00 PM")
+
+        val saved = store.threads.value["dua-voice-test"].orEmpty()
+        assertEquals(2, saved.size)
+        assertEquals(SavedMessage.USER, saved[0].who)
+        assertEquals("What is next?", saved[0].text)
+        assertEquals("2:00 PM", saved[0].time)
+        assertEquals(SavedMessage.AGENT, saved[1].who)
+        assertEquals("Design review at 3 PM.", saved[1].text)
+    }
 }

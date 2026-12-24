@@ -4206,8 +4206,8 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Quick Actions' Connectors row opens the MCP sheet: no
-     * invented external servers, and the built-in tool ids as status chips.
+     * Quick Actions' Connectors row opens the MCP sheet: signed out it asks for
+     * a sign-in instead of "None configured", and shows the built-in tool ids as status chips.
      */
     @Test
     fun thePlusSheetOpensTheMcpSheetWithTheBuiltInTools() {
@@ -4217,7 +4217,8 @@ class DuaGenAINavHostTest {
         compose.onNode(hasText("Connectors") and hasContentDescription("Connectors")).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("None configured").assertExists()
+        compose.onNodeWithText("Sign in to see the connected servers.").assertExists()
+        compose.onNodeWithText("None configured").assertDoesNotExist()
         for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
         // The sheet is status only: no master switch (owner decision, 23 Dec 2026).
         assertVisibleDescCount(MCP_LABEL, 0)
@@ -4286,7 +4287,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             0,
             compose.onAllNodes(hasText("I've picked that up", substring = true))
-                .fetchSemanticsNodes().size,
+                .fetchSemanticsNodes().size
         )
         assertVisibleDescCount(STOP_LABEL, 0)
         assertVisibleDescCount(THREAD_VOICE_LABEL, 1)
@@ -4351,7 +4352,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the failure must carry the feature label without raw HTTP status",
             "Memory request could not be completed. Try again.",
-            error?.message,
+            error?.message
         )
     }
 
@@ -4378,11 +4379,11 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the message must be the curated sentence, not the raw status",
             "Memory request: the server is unavailable.",
-            apiError.userMessage,
+            apiError.userMessage
         )
         assertTrue(
             "the raw status string must not leak into the user message",
-            !apiError.userMessage.contains("HTTP 500"),
+            !apiError.userMessage.contains("HTTP 500")
         )
     }
 
@@ -4405,7 +4406,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "a 401 must say sign-in is required",
             "Artifacts request: sign-in required.",
-            error.userMessage,
+            error.userMessage
         )
     }
 
@@ -4428,11 +4429,11 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the message must be the curated sentence",
             "Artifacts request: no connection.",
-            error.userMessage,
+            error.userMessage
         )
         assertTrue(
             "the raw IOException text must not leak",
-            !error.userMessage.contains("no route to host"),
+            !error.userMessage.contains("no route to host")
         )
     }
 
@@ -4452,7 +4453,7 @@ class DuaGenAINavHostTest {
         val client = JsonHttpClient(
             transport = transport,
             label = "Artifacts request",
-            tokenProvider = TokenProvider { "tok-123" },
+            tokenProvider = TokenProvider { "tok-123" }
         )
 
         runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
@@ -4461,7 +4462,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the provider's token must be handed to the transport",
             "tok-123",
-            transport.tokens[0],
+            transport.tokens[0]
         )
     }
 
@@ -4496,7 +4497,7 @@ class DuaGenAINavHostTest {
         val client = JsonHttpClient(
             transport = transport,
             label = "Request",
-            tokenProvider = TokenProvider { current },
+            tokenProvider = TokenProvider { current }
         )
 
         runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
@@ -4506,7 +4507,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "each request must read the provider again",
             listOf("first", "second"),
-            transport.tokens,
+            transport.tokens
         )
     }
 
@@ -4522,7 +4523,7 @@ class DuaGenAINavHostTest {
         val client = JsonHttpClient(
             transport = transport,
             label = "Request",
-            tokenProvider = TokenProvider { "tok-plain" },
+            tokenProvider = TokenProvider { "tok-plain" }
         )
 
         client.request("GET", "https://api.example/v1/artifacts")
@@ -4567,7 +4568,7 @@ class DuaGenAINavHostTest {
             assertEquals(
                 "the shared client must read TokenStore",
                 "session-token",
-                HttpClientProvider.client.authToken(),
+                HttpClientProvider.client.authToken()
             )
         } finally {
             TokenStore.token = previous
@@ -4587,11 +4588,11 @@ class DuaGenAINavHostTest {
         val client = JsonHttpClient(transport = transport, label = "Request")
         val artifacts = RemoteArtifactsDataSource(
             baseUrl = "https://api.example/v1/artifacts",
-            client = client,
+            client = client
         )
         val memories = RemoteMemoryDataSource(
             baseUrl = "https://api.example/v1/memories",
-            client = client,
+            client = client
         )
 
         val artifactsError = runCatching {
@@ -4606,12 +4607,12 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the Artifacts label must survive",
             "Canvases request: the server is unavailable.",
-            (artifactsError as ApiError).userMessage,
+            (artifactsError as ApiError).userMessage
         )
         assertEquals(
             "the Memory label must survive",
             "Memory request: the server is unavailable.",
-            (memoriesError as ApiError).userMessage,
+            (memoriesError as ApiError).userMessage
         )
     }
 
@@ -4634,7 +4635,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = json)
         val source = RemoteArtifactsDataSource(
             baseUrl = "https://api.example/v1/artifacts",
-            client = JsonHttpClient(transport = transport, label = "Artifacts request"),
+            client = JsonHttpClient(transport = transport, label = "Artifacts request")
         )
 
         val items = kotlinx.coroutines.runBlocking { source.fetch() }
@@ -4645,7 +4646,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "a present url must survive",
             "https://static.teamily.ai/sites/demo/q3/index.html",
-            items[0].url,
+            items[0].url
         )
         assertTrue("an absent url must be null, not blank", items[1].url == null)
         assertEquals("GET", transport.calls[0].first)
@@ -4671,7 +4672,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = json)
         val source = RemoteMemoryDataSource(
             baseUrl = "https://api.example/v1/memories",
-            client = JsonHttpClient(transport = transport, label = "Memory request"),
+            client = JsonHttpClient(transport = transport, label = "Memory request")
         )
 
         val items = kotlinx.coroutines.runBlocking { source.fetch() }
@@ -4682,7 +4683,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "a present url must survive",
             "https://static.teamily.ai/sites/demo/q3/index.html",
-            items[1].url,
+            items[1].url
         )
         assertEquals("GET", transport.calls[0].first)
         assertEquals("https://api.example/v1/memories", transport.calls[0].second)
@@ -4701,11 +4702,11 @@ class DuaGenAINavHostTest {
 
         val artifacts = RemoteArtifactsDataSource(
             baseUrl = "https://api.example/v1/artifacts",
-            client = client,
+            client = client
         )
         val memories = RemoteMemoryDataSource(
             baseUrl = "https://api.example/v1/memories",
-            client = client,
+            client = client
         )
 
         kotlinx.coroutines.runBlocking {
@@ -4732,11 +4733,11 @@ class DuaGenAINavHostTest {
     fun bothRepositoriesShareTheBaseClass() {
         assertTrue(
             "ArtifactsRepository must extend the shared base",
-            ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0) is BaseRemoteRepository<*, *>,
+            ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0) is BaseRemoteRepository<*, *>
         )
         assertTrue(
             "MemoryRepository must extend the shared base",
-            MemoryRepository(seed = sampleMemories, loadDelayMs = 0) is BaseRemoteRepository<*, *>,
+            MemoryRepository(seed = sampleMemories, loadDelayMs = 0) is BaseRemoteRepository<*, *>
         )
     }
 
@@ -4763,7 +4764,7 @@ class DuaGenAINavHostTest {
         assertTrue("refresh must re-run load()", repository.loadCount > before)
         assertTrue(
             "refresh must not blank the list",
-            repository.state.value is ArtifactsUiState.Loaded,
+            repository.state.value is ArtifactsUiState.Loaded
         )
 
         // add prepends through the source.
@@ -4772,7 +4773,7 @@ class DuaGenAINavHostTest {
             title = "Fresh",
             type = "Image",
             timestamp = "Aaj",
-            sizeBytes = 1L,
+            sizeBytes = 1L
         )
         kotlinx.coroutines.runBlocking { repository.add(fresh) }
         val afterAdd = repository.state.value as ArtifactsUiState.Loaded
@@ -4783,7 +4784,7 @@ class DuaGenAINavHostTest {
         val afterDelete = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "delete must remove the item",
-            afterDelete.artifacts.none { it.id == "art_new" },
+            afterDelete.artifacts.none { it.id == "art_new" }
         )
     }
 
@@ -4812,20 +4813,20 @@ class DuaGenAINavHostTest {
         val loaded = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "a refused delete must NOT remove the row",
-            loaded.artifacts.any { it.id == item.id },
+            loaded.artifacts.any { it.id == item.id }
         )
 
         val message = (result as WriteResult.Failure).message
         assertEquals(
             "the failure must be the feature's own sentence",
             "Could not delete the canvas.",
-            message,
+            message
         )
         assertTrue("the raw exception text must not leak", !message.contains("boom"))
         assertEquals(
             "the failure must be published for the screen",
             message,
-            repository.lastWriteError.value,
+            repository.lastWriteError.value
         )
     }
 
@@ -4841,7 +4842,7 @@ class DuaGenAINavHostTest {
             title = "Refused",
             type = "Image",
             timestamp = "Aaj",
-            sizeBytes = 1L,
+            sizeBytes = 1L
         )
         val result = kotlinx.coroutines.runBlocking { repository.add(fresh) }
 
@@ -4849,11 +4850,11 @@ class DuaGenAINavHostTest {
         val loaded = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "a refused add must NOT appear in the list",
-            loaded.artifacts.none { it.id == "art_refused" },
+            loaded.artifacts.none { it.id == "art_refused" }
         )
         assertEquals(
             "Could not save the canvas.",
-            (result as WriteResult.Failure).message,
+            (result as WriteResult.Failure).message
         )
     }
 
@@ -4866,7 +4867,7 @@ class DuaGenAINavHostTest {
     @Test
     fun aRefusedArtifactDeleteShowsAFailureAndNoUndo() {
         val repository = ArtifactsRepository(
-            dataSource = FailingWriteArtifactsDataSource(failDelete = true),
+            dataSource = FailingWriteArtifactsDataSource(failDelete = true)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -4896,7 +4897,7 @@ class DuaGenAINavHostTest {
     @Test
     fun aRefusedMemoryDeleteShowsAFailureAndNoUndo() {
         val repository = MemoryRepository(
-            dataSource = FailingWriteMemoryDataSource(failDelete = true),
+            dataSource = FailingWriteMemoryDataSource(failDelete = true)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -4926,7 +4927,7 @@ class DuaGenAINavHostTest {
     @Test
     fun aFailedUndoIsReportedInsteadOfSilentlyLosingTheRow() {
         val repository = ArtifactsRepository(
-            dataSource = FailingWriteArtifactsDataSource(failDelete = false, failAdd = true),
+            dataSource = FailingWriteArtifactsDataSource(failDelete = false, failAdd = true)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -4967,15 +4968,15 @@ class DuaGenAINavHostTest {
 
         assertTrue(
             "the Artifacts source must default to the shared client",
-            artifacts.client === HttpClientProvider.client,
+            artifacts.client === HttpClientProvider.client
         )
         assertTrue(
             "the Memory source must default to the shared client",
-            memories.client === HttpClientProvider.client,
+            memories.client === HttpClientProvider.client
         )
         assertTrue(
             "both sources must share ONE client instance",
-            artifacts.client === memories.client,
+            artifacts.client === memories.client
         )
     }
 
@@ -4991,13 +4992,13 @@ class DuaGenAINavHostTest {
         val custom = JsonHttpClient(transport = transport, label = "Custom")
         val source = RemoteArtifactsDataSource(
             baseUrl = "https://api.example/v1/artifacts",
-            client = custom,
+            client = custom
         )
 
         assertTrue("an injected client must be used", source.client === custom)
         assertTrue(
             "an injected client must not be the shared one",
-            source.client !== HttpClientProvider.client,
+            source.client !== HttpClientProvider.client
         )
     }
 
@@ -5057,10 +5058,10 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(
             response = """
                 {"configured":true,"session":{"accessToken":"  access-123  ","refreshToken":"r"}}
-            """.trimIndent(),
+            """.trimIndent()
         )
         val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign in"),
+            client = JsonHttpClient(transport = transport, label = "Sign in")
         )
 
         val token = kotlinx.coroutines.runBlocking {
@@ -5083,7 +5084,7 @@ class DuaGenAINavHostTest {
         TokenStore.token = "keep-me"
         val transport = RecordingTransport(response = """{"session":{}}""")
         val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign in"),
+            client = JsonHttpClient(transport = transport, label = "Sign in")
         )
 
         val error = runCatching {
@@ -5101,7 +5102,7 @@ class DuaGenAINavHostTest {
         TokenStore.token = "session"
         val transport = RecordingTransport(failWith = 500)
         val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign out"),
+            client = JsonHttpClient(transport = transport, label = "Sign out")
         )
 
         kotlinx.coroutines.runBlocking { source.logout() }
@@ -5126,13 +5127,13 @@ class DuaGenAINavHostTest {
             "data: {\"type\":\"text\",\"text\":\"Hello \"}",
             "data: {\"type\":\"thinking\",\"text\":\"hmm\"}",
             "data: {\"type\":\"text\",\"text\":\"world\"}",
-            "",
+            ""
         ).joinToString("\n")
         val transport = RecordingTransport { url ->
             if (url.endsWith("/api/agent/chat")) sse else """{"text":"from api"}"""
         }
         val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
+            client = JsonHttpClient(transport = transport, label = "Chat request")
         )
         val skills = setOf("skill-b", "skill-a")
 
@@ -5169,8 +5170,8 @@ class DuaGenAINavHostTest {
         val plain = RemoteChatDataSource(
             client = JsonHttpClient(
                 transport = RecordingTransport(response = """{"text":"plain agent"}"""),
-                label = "Chat request",
-            ),
+                label = "Chat request"
+            )
         )
         val fallback = kotlinx.coroutines.runBlocking {
             plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("skill-a"))
@@ -5193,13 +5194,13 @@ class DuaGenAINavHostTest {
         assertVisible(SETTINGS_SIGN_IN_LABEL)
         assertVisible("Name, about, username and photo")
         val editEnabled = compose.onAllNodes(
-            hasText(SETTINGS_EDIT_PROFILE_LABEL) and hasClickAction(),
+            hasText(SETTINGS_EDIT_PROFILE_LABEL) and hasClickAction()
         ).fetchSemanticsNodes().count { isOnScreen(it) }
         assertTrue("Edit profile must open Profile", editEnabled >= 1)
         assertEquals(
             "No Sign out while signed out",
             0,
-            compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL)).fetchSemanticsNodes().size,
+            compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL)).fetchSemanticsNodes().size
         )
 
         compose.runOnIdle { TokenStore.token = "session-token" }
@@ -5213,7 +5214,7 @@ class DuaGenAINavHostTest {
             "Exactly one Sign out once a session exists",
             1,
             compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL) and hasClickAction())
-                .fetchSemanticsNodes().size,
+                .fetchSemanticsNodes().size
         )
         TokenStore.token = null
     }
@@ -5236,7 +5237,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             0,
             compose.onAllNodes(hasText(SIGN_IN_LABEL) and hasClickAction())
-                .fetchSemanticsNodes().size,
+                .fetchSemanticsNodes().size
         )
         assertEquals(0, compose.onAllNodesWithText(SESSION_TOKEN_LABEL).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText(SETTINGS_SIGN_OUT_LABEL).fetchSemanticsNodes().size)
@@ -5252,7 +5253,7 @@ class DuaGenAINavHostTest {
         TokenStore.token = "session-token"
         val transport = RecordingTransport(response = "{}")
         val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign out"),
+            client = JsonHttpClient(transport = transport, label = "Sign out")
         )
         var signedOut = false
         compose.setContent {
@@ -5318,7 +5319,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB),
-            currentKey(),
+            currentKey()
         )
         assertVisible("Agent workspace")
         assertVisible(DUA_AI_TITLE)
@@ -5461,7 +5462,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
-            currentKey(),
+            currentKey()
         )
     }
 
@@ -5560,7 +5561,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
-            currentKey(),
+            currentKey()
         )
         assertVisible("Agent workspace")
         assertVisible("Webpage Developer")
@@ -5570,7 +5571,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.OVERVIEW),
-            currentKey(),
+            currentKey()
         )
         assertVisible("Pick up where Webpage Developer left off")
         assertVisible("Webpage Developer")
@@ -5586,10 +5587,10 @@ class DuaGenAINavHostTest {
                     listOf(
                         ConversationItem(id = "chat_own", title = "Slow query", agentId = "sql-agent"),
                         ConversationItem(id = "chat_other", title = "Research notes", agentId = "writer-agent"),
-                        ConversationItem(id = "chat_dua", title = "Plan my trip", agentId = OFFICIAL_AGENT_ID),
-                    ),
-                ),
-            ),
+                        ConversationItem(id = "chat_dua", title = "Plan my trip", agentId = OFFICIAL_AGENT_ID)
+                    )
+                )
+            )
         )
         for (tab in listOf(WorkspaceTabs.HUB, WorkspaceTabs.OVERVIEW)) {
             compose.runOnUiThread { backStack.add(DuaNavKey.AgentWorkspace("sql-agent", "SQL Helper", tab)) }
@@ -5600,7 +5601,9 @@ class DuaGenAINavHostTest {
         }
 
         // Dua's own workspace is opened by its thread id, and still finds Dua's chats.
-        compose.runOnUiThread { backStack.add(DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB)) }
+        compose.runOnUiThread {
+            backStack.add(DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB))
+        }
         compose.waitForIdle()
         compose.onNodeWithText("Plan my trip").assertExists()
         compose.onNodeWithText("Slow query").assertDoesNotExist()
@@ -5660,11 +5663,25 @@ class DuaGenAINavHostTest {
 
         // Each agent's own data: a transcript line and its flags.
         val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
-            ai.duagenai.design.core.data.ChatTranscriptStore::class.java,
+            ai.duagenai.design.core.data.ChatTranscriptStore::class.java
         ]
         compose.runOnUiThread {
-            transcripts.append(beta, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "beta-only", "now"))
-            transcripts.append(gamma, ai.duagenai.design.core.model.SavedMessage(ai.duagenai.design.core.model.SavedMessage.USER, "gamma-only", "now"))
+            transcripts.append(
+                beta,
+                ai.duagenai.design.core.model.SavedMessage(
+                    ai.duagenai.design.core.model.SavedMessage.USER,
+                    "beta-only",
+                    "now"
+                )
+            )
+            transcripts.append(
+                gamma,
+                ai.duagenai.design.core.model.SavedMessage(
+                    ai.duagenai.design.core.model.SavedMessage.USER,
+                    "gamma-only",
+                    "now"
+                )
+            )
         }
         val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
         writeSettings {
@@ -5701,7 +5718,9 @@ class DuaGenAINavHostTest {
         // Transcripts: Beta's is gone, Gamma's still ends with its own line.
         assertTrue(transcripts.threads.value[beta].orEmpty().isEmpty())
         assertEquals("gamma-only", transcripts.threads.value[gamma]?.lastOrNull()?.text)
-        assertTrue(transcripts.threads.value[alpha].orEmpty().none { it.text == "beta-only" || it.text == "gamma-only" })
+        assertTrue(
+            transcripts.threads.value[alpha].orEmpty().none { it.text == "beta-only" || it.text == "gamma-only" }
+        )
 
         // The list keeps Alpha and Gamma, with the SAME ids as before.
         compose.runOnUiThread { backStack.add(DuaNavKey.ProfileList(ProfileListKinds.AGENTS)) }
@@ -5738,7 +5757,7 @@ class DuaGenAINavHostTest {
         val lines = linesOf(migrated)
         assertEquals(
             listOf("made_agent_0", "made_agent_1", "made_agent_2"),
-            lines.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
+            lines.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) }
         )
         assertEquals(listOf("Old One", "Old Two", "Old Three"), lines.map { madeAgentName(it) })
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(lines[1])))
@@ -5748,7 +5767,7 @@ class DuaGenAINavHostTest {
         val after = linesOf(ai.duagenai.design.feature.me.ui.withoutMadeAgent(legacy, "made_agent_1"))
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
-            after.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) },
+            after.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) }
         )
         // New lines get a fresh id that can never look like a legacy index.
         val fresh = madeAgentLine("New", AgentSilhouette.Star.name, AgentSwatch.Pink.name)
@@ -5788,11 +5807,12 @@ class DuaGenAINavHostTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     signedOutArtifacts = demoArtifacts,
-                    signedOutMemories = sampleMemories,
+                    signedOutMemories = sampleMemories
                 )
             }
         }
         compose.waitForIdle()
+
         fun openProfile(id: String, name: String) {
             compose.runOnUiThread {
                 backStack.add(DuaNavKey.AgentProfile(id, name))
@@ -5842,7 +5862,10 @@ class DuaGenAINavHostTest {
             assertTrue(v1 > v0)
             assertEquals(p1, settings.profilePhotoPath.first())
             val shown = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p1)
-            assertTrue("decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}", shown != null && maxOf(shown.width, shown.height) <= 512)
+            assertTrue(
+                "decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}",
+                shown != null && maxOf(shown.width, shown.height) <= 512
+            )
 
             // Replace (gallery path): a NEW file, a higher version, the old file gone.
             val src = java.io.File(context.cacheDir, "big-gallery.jpg")
@@ -5857,7 +5880,12 @@ class DuaGenAINavHostTest {
             assertTrue(replaced != null && maxOf(replaced.width, replaced.height) <= 1024)
 
             // An unreadable uri saves nothing.
-            assertEquals(null, settings.saveProfilePhotoFromUri(android.net.Uri.fromFile(java.io.File(context.cacheDir, "missing.jpg"))))
+            assertEquals(
+                null,
+                settings.saveProfilePhotoFromUri(
+                    android.net.Uri.fromFile(java.io.File(context.cacheDir, "missing.jpg"))
+                )
+            )
             assertEquals(p2, settings.profilePhotoPath.first())
 
             // Clear: no path, file gone, version bumped again.
@@ -5975,7 +6003,7 @@ class DuaGenAINavHostTest {
         val items = listOf(
             ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
             ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
-            ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false),
+            ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -5983,7 +6011,7 @@ class DuaGenAINavHostTest {
                     mode = HomeMode.Agent,
                     conversations = items,
                     onOpenDuaAiChat = { duaAiClicks++ },
-                    onOpenListedChat = { chatId, title -> listedClicks += chatId to title },
+                    onOpenListedChat = { chatId, title -> listedClicks += chatId to title }
                 )
             }
         }
@@ -5996,7 +6024,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "Dua AI must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
+            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) }
         )
         assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
@@ -6066,7 +6094,7 @@ class DuaGenAINavHostTest {
                 }
             }
             val source = RemoteChatDataSource(
-                client = JsonHttpClient(transport = transport, label = "Chat request"),
+                client = JsonHttpClient(transport = transport, label = "Chat request")
             )
             runBlocking {
                 source.sendMessage(OFFICIAL_AGENT_ID, "a", emptySet())
@@ -6085,8 +6113,8 @@ class DuaGenAINavHostTest {
             seed = listOf(
                 AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE),
                 AgentItem(id = "old-agent", name = "Old"),
-                AgentItem(id = customAgentId, name = "Custom"),
-            ),
+                AgentItem(id = customAgentId, name = "Custom")
+            )
         )
         runBlocking {
             val officialBlocked = runCatching { ds.delete(OFFICIAL_AGENT_ID) }.isFailure
@@ -6112,8 +6140,8 @@ class DuaGenAINavHostTest {
     fun agentHomeShowsRetryWhenConversationsFailAndNotTheEmptyCta() {
         val repo = ConversationsRepository(
             FailingConversationsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Could not load conversations."),
-            ),
+                ApiError(status = 500, retryable = true, userMessage = "Could not load conversations.")
+            )
         )
         launch(conversationsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
@@ -6134,9 +6162,9 @@ class DuaGenAINavHostTest {
         launch(
             conversationsRepositoryOverride = ConversationsRepository(
                 FailingConversationsDataSource(
-                    ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required."),
-                ),
-            ),
+                    ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required.")
+                )
+            )
         )
         switchTo(HomeMode.Agent)
         assertVisible("Conversations: sign-in required.")
@@ -6162,8 +6190,8 @@ class DuaGenAINavHostTest {
     fun agentsScreenShowsRetryWhenAgentsFailAndNotTheEmptyCta() {
         val repo = AgentsRepository(
             FailingAgentsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Could not load agents."),
-            ),
+                ApiError(status = 500, retryable = true, userMessage = "Could not load agents.")
+            )
         )
         launch(agentsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
@@ -6181,14 +6209,14 @@ class DuaGenAINavHostTest {
     @Test
     fun homeKeepsLoadedConversationsVisibleWhileRefreshing() {
         val items = listOf(
-            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
+            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversationsState = ConversationsUiState.Loaded(items),
-                    isRefreshing = true,
+                    isRefreshing = true
                 )
             }
         }
@@ -6196,7 +6224,7 @@ class DuaGenAINavHostTest {
         assertVisible("Research Notes")
         assertEquals(
             0,
-            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
+            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size
         )
         assertNotVisible("No conversations yet")
     }
@@ -6210,14 +6238,14 @@ class DuaGenAINavHostTest {
                 title = "Family group",
                 agentId = "writer-agent",
                 isGroup = true,
-                pinned = false,
-            ),
+                pinned = false
+            )
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
-                    conversationsState = ConversationsUiState.Loaded(items),
+                    conversationsState = ConversationsUiState.Loaded(items)
                 )
             }
         }
@@ -6254,7 +6282,7 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------------------------- labels
 
-    /**
+    /*
      * These mirror the exact strings the screens pass to CubeAvatar. They are
      * duplicated here on purpose: if a screen changes its label, the test must
      * fail rather than silently keep matching.
@@ -6271,8 +6299,7 @@ class DuaGenAINavHostTest {
      * for every conversation; [chat] is unused and kept so call sites stay
      * obvious if a thread ever needs its own hint again.
      */
-    private fun threadComposerHint(@Suppress("UNUSED_PARAMETER") chat: ChatCase) =
-        AGENT_COMPOSER_HINT
+    private fun threadComposerHint(@Suppress("UNUSED_PARAMETER") chat: ChatCase) = AGENT_COMPOSER_HINT
 }
 
 /** Create Agent strings, as in res/values/strings.xml. */
