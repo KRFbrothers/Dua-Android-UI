@@ -24,6 +24,9 @@ import ai.duagenai.design.core.network.CursorPage
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optStringList
+import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.parseCursorPage
 import ai.duagenai.design.core.network.unwrapList
 import ai.duagenai.design.core.network.withQuery
@@ -73,26 +76,24 @@ const val ARTIFACTS_PAGE_SIZE: Int = 20
 
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
 internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactItem = base.copy(
-    kind = o.optString("kind", "").takeIf { it.isNotBlank() && it != "null" } ?: base.kind,
+    kind = o.optNonBlankString("kind") ?: base.kind,
     saved = if (o.has("saved")) o.optBoolean("saved", false) else base.saved,
     source = o.optString("source", "").takeIf { it == "chat" || it == "manual" } ?: base.source,
-    conversationId = o.optString("conversationId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.conversationId,
-    agentId = o.optString("agentId", "").takeIf { it.isNotBlank() && it != "null" } ?: base.agentId,
-    filePath = o.optString("filePath", "").takeIf { it.isNotBlank() && it != "null" } ?: base.filePath,
-    mimeType = o.optString("mimeType", "").takeIf { it.isNotBlank() && it != "null" } ?: base.mimeType,
-    preview = o.optString("preview", "").takeIf { it != "null" }?.trim()?.ifBlank { null } ?: base.preview,
+    conversationId = o.optNonBlankString("conversationId") ?: base.conversationId,
+    agentId = o.optNonBlankString("agentId") ?: base.agentId,
+    filePath = o.optNonBlankString("filePath") ?: base.filePath,
+    mimeType = o.optNonBlankString("mimeType") ?: base.mimeType,
+    preview = o.optTrimmedString("preview") ?: base.preview,
     // Only https: the card loads it without credentials, and a plain-http link is never fetched.
     thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
-    tags = o.optJSONArray("tags")?.let { array ->
-        (0 until array.length()).mapNotNull { i -> array.optString(i, "").trim().takeIf { it.isNotEmpty() && it != "null" } }
-    } ?: base.tags,
+    tags = o.optJSONArray("tags")?.optStringList(trim = true) ?: base.tags,
     openedAt = if (o.has("openedAt")) {
-        o.optString("openedAt", "").takeIf { !o.isNull("openedAt") && it.isNotBlank() && it != "null" }
+        o.optNonBlankString("openedAt")
     } else {
         base.openedAt
     },
-    createdAt = o.optString("createdAt", "").takeIf { it.isNotBlank() && it != "null" } ?: base.createdAt,
-    altText = o.optString("altText", "").takeIf { it.isNotBlank() && it != "null" } ?: base.altText,
+    createdAt = o.optNonBlankString("createdAt") ?: base.createdAt,
+    altText = o.optNonBlankString("altText") ?: base.altText,
 )
 
 /**
@@ -500,7 +501,7 @@ class RemoteArtifactsDataSource(
                 type = o.optString("type", "").ifBlank { "File" },
                 timestamp = o.optString("timestamp", ""),
                 sizeBytes = o.optLong("sizeBytes", 0L),
-                url = o.optString("url", "").takeIf { it.isNotBlank() && it != "null" },
+                url = o.optNonBlankString("url"),
             ),
             o,
         )

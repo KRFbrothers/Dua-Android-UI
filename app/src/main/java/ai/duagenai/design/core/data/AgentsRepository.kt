@@ -23,6 +23,10 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankOrEmpty
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optStringList
+import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.unwrapList
 
 const val AGENT_KIND_PERSONAL = "personal"
@@ -100,49 +104,28 @@ fun agentCatalogPath(query: String, category: String?, limit: Int, offset: Int):
     catalogPath(query, category, limit, offset).replaceFirst("/api/skills/catalog?", "/api/agents/catalog?")
 
 private fun parseAgentCatalogItem(obj: JSONObject): AgentCatalogItem? {
-    val slug = obj.optString("slug").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
-    if (slug.isBlank()) return null
-    fun text(key: String) = obj.optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    val slug = obj.optNonBlankString("slug") ?: return null
     return AgentCatalogItem(
         slug = slug,
-        name = text("name").ifBlank { slug },
-        description = text("description"),
-        category = text("category"),
-        mode = text("mode").ifBlank { "auto" },
-        version = text("version"),
+        name = obj.optNonBlankString("name") ?: slug,
+        description = obj.optNonBlankOrEmpty("description"),
+        category = obj.optNonBlankOrEmpty("category"),
+        mode = obj.optNonBlankString("mode") ?: "auto",
+        version = obj.optNonBlankOrEmpty("version"),
         installed = obj.optBoolean("installed", false),
-        systemPrompt = text("systemPrompt").takeIf { obj.has("systemPrompt") },
+        systemPrompt = if (obj.has("systemPrompt")) obj.optNonBlankOrEmpty("systemPrompt") else null,
     )
 }
 
 /** Parses `{ agents, total, limit, offset, categories }`. Rows without a slug are dropped. */
 fun parseAgentCatalogPage(body: String): AgentCatalogPage {
-    val root = try {
-        JSONObject(body.trim())
-    } catch (e: Exception) {
-        throw ApiError.forMalformedResponse("Agent catalog")
-    }
-    val arr = root.optJSONArray("agents")
-    val agents = ArrayList<AgentCatalogItem>(arr?.length() ?: 0)
-    if (arr != null) {
-        for (i in 0 until arr.length()) {
-            arr.optJSONObject(i)?.let(::parseAgentCatalogItem)?.let { agents += it }
-        }
-    }
-    val categoriesArr = root.optJSONArray("categories")
-    val categories = buildList {
-        if (categoriesArr != null) {
-            for (i in 0 until categoriesArr.length()) {
-                categoriesArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
-            }
-        }
-    }
+    val page = parseCatalogEnvelope(body, itemsKey = "agents", label = "Agent catalog", parseItem = ::parseAgentCatalogItem)
     return AgentCatalogPage(
-        agents = agents,
-        total = root.optInt("total", agents.size).coerceAtLeast(agents.size),
-        limit = root.optInt("limit", CATALOG_PAGE_SIZE),
-        offset = root.optInt("offset", 0),
-        categories = categories,
+        agents = page.items,
+        total = page.total,
+        limit = page.limit,
+        offset = page.offset,
+        categories = page.categories,
     )
 }
 
@@ -169,24 +152,22 @@ fun parseTeamTemplates(body: String): List<TeamTemplate> {
         throw ApiError.forMalformedResponse("Team templates")
     }
     val arr = root.optJSONArray("templates") ?: throw ApiError.forMalformedResponse("Team templates")
-    fun JSONObject.text(key: String) = optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
     return (0 until arr.length()).mapNotNull { index ->
         val row = arr.optJSONObject(index) ?: return@mapNotNull null
-        val slug = row.text("slug").ifBlank { return@mapNotNull null }
-        val tags = row.optJSONArray("tags")
+        val slug = row.optNonBlankString("slug") ?: return@mapNotNull null
         val agentsArr = row.optJSONArray("agents")
         val agents = (0 until (agentsArr?.length() ?: 0)).mapNotNull { i ->
             val agent = agentsArr?.optJSONObject(i) ?: return@mapNotNull null
-            val agentSlug = agent.text("slug").ifBlank { return@mapNotNull null }
-            TeamTemplateAgent(agentSlug, agent.text("name").ifBlank { agentSlug }, agent.optBoolean("available", true))
+            val agentSlug = agent.optNonBlankString("slug") ?: return@mapNotNull null
+            TeamTemplateAgent(agentSlug, agent.optNonBlankString("name") ?: agentSlug, agent.optBoolean("available", true))
         }
         if (agents.isEmpty()) return@mapNotNull null
         TeamTemplate(
             slug = slug,
-            name = row.text("name").ifBlank { slug },
-            description = row.text("description"),
-            category = row.text("category"),
-            tags = (0 until (tags?.length() ?: 0)).mapNotNull { i -> tags?.optString(i)?.takeIf { it.isNotBlank() } },
+            name = row.optNonBlankString("name") ?: slug,
+            description = row.optNonBlankOrEmpty("description"),
+            category = row.optNonBlankOrEmpty("category"),
+            tags = row.optJSONArray("tags")?.optStringList().orEmpty(),
             agents = agents,
         )
     }
@@ -196,12 +177,12 @@ fun parseTeamTemplates(body: String): List<TeamTemplate> {
 fun parseCreatedTeam(body: String): CreatedTeam? = runCatching {
     val root = JSONObject(body.trim())
     val conversation = root.getJSONObject("conversation")
-    val id = conversation.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
+    val id = conversation.optTrimmedString("id") ?: return null
     val agents = root.optJSONArray("agents")
     CreatedTeam(
         conversationId = id,
-        title = conversation.optString("title").takeIf { it.isNotBlank() && it != "null" }.orEmpty(),
-        agentSlugs = (0 until (agents?.length() ?: 0)).mapNotNull { agents?.optJSONObject(it)?.optString("slug")?.takeIf(String::isNotBlank) },
+        title = conversation.optNonBlankOrEmpty("title"),
+        agentSlugs = (0 until (agents?.length() ?: 0)).mapNotNull { agents?.optJSONObject(it)?.optNonBlankString("slug") },
     )
 }.getOrNull()
 
@@ -446,79 +427,63 @@ private fun agentFromJson(obj: JSONObject) = AgentItem(
     description = obj.optString("description", ""),
     mode = obj.optString("mode", "auto"),
     systemPrompt = obj.optString("systemPrompt", ""),
-    model = obj.optString("model").takeIf { it.isNotBlank() && it != "null" },
+    model = obj.optNonBlankString("model"),
     pinned = obj.optBoolean("pinned", false),
     isOfficial = obj.optBoolean("isOfficial", false),
     createdAt = obj.optString("createdAt", ""),
     updatedAt = obj.optString("updatedAt", ""),
     kind = agentKindOf(obj),
     editable = agentEditableOf(obj),
-    avatar = obj.optString("avatar").takeIf { it.isNotBlank() && it != "null" },
+    avatar = obj.optNonBlankString("avatar"),
 )
 
 fun parseInstructions(body: String): List<AgentInstructionItem> {
     val arr = unwrapList(body, "instructions", "Instructions")
     val list = ArrayList<AgentInstructionItem>(arr.length())
     for (i in 0 until arr.length()) {
-        val obj = arr.optJSONObject(i) ?: continue
-        list += AgentInstructionItem(
-            id = obj.optString("id"),
-            agentId = obj.optString("agentId"),
-            instruction = obj.optString("instruction"),
-            isActive = obj.optBoolean("isActive", true),
-            createdAt = obj.optString("createdAt", ""),
-        )
+        list += instructionFromJson(arr.optJSONObject(i) ?: continue)
     }
     return list
 }
 
 fun parseSingleInstruction(body: String): AgentInstructionItem? = runCatching {
     val root = JSONObject(body)
-    val obj = root.optJSONObject("instruction") ?: root
-    AgentInstructionItem(
-        id = obj.optString("id"),
-        agentId = obj.optString("agentId"),
-        instruction = obj.optString("instruction"),
-        isActive = obj.optBoolean("isActive", true),
-        createdAt = obj.optString("createdAt", ""),
-    )
+    instructionFromJson(root.optJSONObject("instruction") ?: root)
 }.getOrNull()
+
+private fun instructionFromJson(obj: JSONObject) = AgentInstructionItem(
+    id = obj.optString("id"),
+    agentId = obj.optString("agentId"),
+    instruction = obj.optString("instruction"),
+    isActive = obj.optBoolean("isActive", true),
+    createdAt = obj.optString("createdAt", ""),
+)
 
 fun parseTriggers(body: String): List<AgentTriggerItem> {
     val arr = unwrapList(body, "triggers", "Triggers")
     val list = ArrayList<AgentTriggerItem>(arr.length())
     for (i in 0 until arr.length()) {
-        val obj = arr.optJSONObject(i) ?: continue
-        list += AgentTriggerItem(
-            id = obj.optString("id"),
-            agentId = obj.optString("agentId"),
-            conversationId = obj.optString("conversationId").takeIf { it.isNotBlank() && it != "null" },
-            triggerType = obj.optString("triggerType", "schedule"),
-            cronExpr = obj.optString("cronExpr").takeIf { it.isNotBlank() && it != "null" },
-            prompt = obj.optString("prompt"),
-            enabled = obj.optBoolean("enabled", true),
-            lastRunAt = obj.optString("lastRunAt").takeIf { it.isNotBlank() && it != "null" },
-            createdAt = obj.optString("createdAt", ""),
-        )
+        list += triggerFromJson(arr.optJSONObject(i) ?: continue)
     }
     return list
 }
 
 fun parseSingleTrigger(body: String): AgentTriggerItem? = runCatching {
     val root = JSONObject(body)
-    val obj = root.optJSONObject("trigger") ?: root
-    AgentTriggerItem(
-        id = obj.optString("id"),
-        agentId = obj.optString("agentId"),
-        conversationId = obj.optString("conversationId").takeIf { it.isNotBlank() && it != "null" },
-        triggerType = obj.optString("triggerType", "schedule"),
-        cronExpr = obj.optString("cronExpr").takeIf { it.isNotBlank() && it != "null" },
-        prompt = obj.optString("prompt"),
-        enabled = obj.optBoolean("enabled", true),
-        lastRunAt = obj.optString("lastRunAt").takeIf { it.isNotBlank() && it != "null" },
-        createdAt = obj.optString("createdAt", ""),
-    )
+    triggerFromJson(root.optJSONObject("trigger") ?: root)
 }.getOrNull()
+
+private fun triggerFromJson(obj: JSONObject) = AgentTriggerItem(
+    id = obj.optString("id"),
+    agentId = obj.optString("agentId"),
+    conversationId = obj.optNonBlankString("conversationId"),
+    triggerType = obj.optString("triggerType", "schedule"),
+    cronExpr = obj.optNonBlankString("cronExpr"),
+    prompt = obj.optString("prompt"),
+    enabled = obj.optBoolean("enabled", true),
+    lastRunAt = obj.optNonBlankString("lastRunAt"),
+    createdAt = obj.optString("createdAt", ""),
+)
 
 class AgentsRepository(
     dataSource: AgentsDataSource? = null,
