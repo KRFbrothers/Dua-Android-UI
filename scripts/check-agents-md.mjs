@@ -603,10 +603,10 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
-claim("2", "CI installs platforms;android-37", () => {
+claim("2", "CI installs platforms;android-37.0", () => {
   const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => !read(f).includes('"platforms;android-37"'));
-  return { ok: bad.length === 0, expected: "android-37 in both", actual: bad.length ? bad.join(", ") : "ok" };
+  const bad = files.filter((f) => !read(f).includes('"platforms;android-37.0"'));
+  return { ok: bad.length === 0, expected: "android-37.0 in both", actual: bad.length ? bad.join(", ") : "ok" };
 });
 claim("2", "a release signingConfig is declared", () => {
   const src = read("app/build.gradle.kts");
