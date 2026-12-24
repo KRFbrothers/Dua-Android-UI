@@ -46,9 +46,11 @@ val DuagenAIGlassSafe      = Color(0xEBFFFFFF)
 val DuagenAIGlassA11y      = Color(0xF5FFFFFF)
 /** Selected chrome pill overlay on light glass (rgba(246,239,231,0.80)). */
 val DuagenAIChromeActive   = Color(0xCCF6EFE7)
-/** Frosted glass rim (light): subtle top inner highlight -> minimal espresso hairline (rgba(28,25,23,0.06)). */
-val DuagenAIGlassRimStart  = Color(0xE6FFFFFF)
-val DuagenAIGlassRimEnd    = Color(0x101C1917)
+
+/** Lit glass rim (light), top to bottom: white highlight, espresso hairline at 14%, then 18%. */
+val DuagenAIGlassRimStart = Color(0xFFFFFFFF)
+val DuagenAIGlassRimMid = Color(0x241C1917)
+val DuagenAIGlassRimEnd = Color(0x2E1C1917)
 /** Soft diffused floating chrome shadow (light): rgba(28,25,23,0.08). */
 val DuagenAIChromeShadowLight = Color(0x141C1917)
 
@@ -79,9 +81,6 @@ val DuagenAIWarningSoft    = Color(0xFFFBF3DE)
 val DuagenAIViolet         = Color(0xFF7A4A87)
 val DuagenAIVioletDark     = Color(0xFFC9A0D6)
 
-// Fill of the selected tab in the floating dock (Warm Champagne tint #F6EFE7).
-val DuagenAIDockActive     = Color(0xFFF6EFE7)
-
 // Success and info status (semantic status preserved)
 val DuagenAISuccess        = Color(0xFF066A3B)
 val DuagenAIInfo           = Color(0xFF0A6B6B)
@@ -111,21 +110,26 @@ val DuagenAIBrandSoftDark  = Color(0xFF33281D)
 // Dark surfaces (canvas #141210, surface #1E1B18, muted #2A241E, hairline #332D27)
 val DuagenAISurfaceDarkCard = Color(0xFF1E1B18)
 val DuagenAILayerBaseDark  = Color(0xFF141210)
-/** Frosted dark floating chrome: #1E1B18 at 78% (rgba(30,27,24,0.78)). */
-val DuagenAIGlassDark      = Color(0xC71E1B18)
-/** Reduced-blur fallback dark glass: #1E1B18 at 92% (rgba(30,27,24,0.92)). */
-val DuagenAIGlassSafeDark  = Color(0xEB1E1B18)
-/** High-contrast / reduced-transparency dark glass: #1E1B18 at 96% (rgba(30,27,24,0.96)). */
-val DuagenAIGlassA11yDark  = Color(0xF51E1B18)
+
+/** Frosted dark floating chrome, lifted off the canvas: #302B26 at 82%. */
+val DuagenAIGlassDark = Color(0xD1302B26)
+
+/** Dark glass that content scrolls behind: #2B2723 at 98%, so muted text keeps its contrast. */
+val DuagenAIGlassSafeDark = Color(0xFA2B2723)
+
+/** High-contrast / reduced-transparency dark glass: the same #2B2723, fully opaque. */
+val DuagenAIGlassA11yDark = Color(0xFF2B2723)
 val DuagenAISurfaceDarkHigh = Color(0xFF2A241E)
 val DuagenAISurfaceDarkHighest = Color(0xFF332D27)
 val DuagenAISurfaceDarkMuted = Color(0xFF2A241E)
 val DuagenAIChromeActiveDark = Color(0xFF2A241E)
 /** Selected chrome pill overlay on dark glass (rgba(42,36,30,0.88)). */
 val DuagenAIChromeActiveDarkGlass = Color(0xE02A241E)
-/** Subtle top-lit hairline glass rim (dark): rgba(255,255,255,0.08) -> rgba(255,255,255,0.04). */
-val DuagenAIGlassRimStartDark = Color(0x14FFFFFF)
-val DuagenAIGlassRimEndDark   = Color(0x0AFFFFFF)
+
+/** Lit glass rim (dark), top to bottom: white at 55%, 14%, then 40%. */
+val DuagenAIGlassRimStartDark = Color(0x8CFFFFFF)
+val DuagenAIGlassRimMidDark = Color(0x24FFFFFF)
+val DuagenAIGlassRimEndDark = Color(0x66FFFFFF)
 /** Soft floating chrome shadow (dark): rgba(0,0,0,0.45). */
 val DuagenAIChromeShadowDark  = Color(0x73000000)
 val DuagenAILineStrongDark = Color(0xFF8E857A)
@@ -157,3 +161,7 @@ val DuagenAIGlowLight = Color(0xF2F6EFE7)
 
 /** Subtle warm bronze radial ambient glow (dark): rgba(196,147,94,0.15). */
 val DuagenAIGlowDark = Color(0x26C4935E)
+
+/** Bottom corner glow behind the glass dock: bronze at 20% (light), deep bronze at 45% (dark). */
+val DuagenAICornerGlowLight = Color(0x33B38252)
+val DuagenAICornerGlowDark = Color(0x736B4824)
