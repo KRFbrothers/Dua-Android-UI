@@ -445,6 +445,67 @@ class CreateDocumentWiringTest {
         assertEquals("cafe pitch", sent)
         compose.onNodeWithText("The deck opens in Space", substring = true).assertExists()
     }
+
+    @Test
+    fun quickActionSheetHidesContextSectionWhenContextAndAttachMemoryAreNull() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {},
+                    onContext = null,
+                    onAttachMemory = null,
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Context").assertDoesNotExist()
+        compose.onNodeWithText("Memory").assertDoesNotExist()
+        compose.onNodeWithText("Recall").assertDoesNotExist()
+        compose.onNodeWithText("Attach memory").assertDoesNotExist()
+    }
+
+    @Test
+    fun quickActionSheetShowsAttachMemoryWithoutMemoryAndRecallWhenOnContextIsNull() {
+        var attached = false
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {},
+                    onContext = null,
+                    onAttachMemory = { attached = true },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Context").performScrollTo().assertExists()
+        compose.onNodeWithText("Memory").assertDoesNotExist()
+        compose.onNodeWithText("Recall").assertDoesNotExist()
+        compose.onNodeWithText("Attach memory").performScrollTo().assertExists().performClick()
+        assertTrue(attached)
+    }
+
+    @Test
+    fun quickActionSheetOmitsProBadgeOnVideoTile() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                QuickActionSheetContent(
+                    onOpenSkills = {},
+                    onOpenMcp = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Video").performScrollTo().assertExists()
+        compose.onNodeWithText("Pro").assertDoesNotExist()
+    }
 }
 
 private class BlankReviseSource : ArtifactsDataSource {

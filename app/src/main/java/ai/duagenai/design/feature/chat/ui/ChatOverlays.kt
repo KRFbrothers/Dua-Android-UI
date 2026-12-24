@@ -909,16 +909,18 @@ internal fun ChatComposerSheetsHost(
                     onShowComingSoon()
                 }
             },
-            onContext = { key ->
-                onSheetChange(ComposerSheet.None)
-                val chip = contextLabels[key]
-                // Memory / Recall reach Dua AI's engine only (`contextActions`); elsewhere they would do nothing.
-                if (chip != null && uiState.isOfficialAgent) {
-                    if (chip !in uiState.contextChips) onAddContextChip(chip)
-                } else {
-                    onShowComingSoon()
+            onContext = if (uiState.isOfficialAgent) {
+                { key ->
+                    onSheetChange(ComposerSheet.None)
+                    val chip = contextLabels[key]
+                    // Memory / Recall reach Dua AI's engine only (`contextActions`); elsewhere they would do nothing.
+                    if (chip != null) {
+                        if (chip !in uiState.contextChips) onAddContextChip(chip)
+                    } else {
+                        onShowComingSoon()
+                    }
                 }
-            },
+            } else null,
             onAttachMemory = if (uiState.isOfficialAgent) {
                 {
                     onSheetChange(ComposerSheet.None)

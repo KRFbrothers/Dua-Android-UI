@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -43,7 +42,6 @@ import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -61,7 +59,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -81,7 +78,7 @@ fun QuickActionSheetContent(
     onVoiceCall: () -> Unit = onDismiss,
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
-    onContext: (String) -> Unit = { onDismiss() },
+    onContext: ((String) -> Unit)? = { onDismiss() },
     onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
@@ -276,7 +273,7 @@ fun QuickActionSheetContent(
                     CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
                     CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
                     CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
-                    CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),
+                    CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video"),
                     CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
                 )
                 createTiles.chunked(4).forEachIndexed { rowIndex, rowTiles ->
@@ -290,7 +287,6 @@ fun QuickActionSheetContent(
                                 icon = tile.icon,
                                 label = stringResource(tile.labelRes),
                                 iconTint = tile.iconTint,
-                                isPro = tile.isPro,
                                 onClick = {
                                     onDismiss()
                                     onOpenCreate(tile.kind)
@@ -384,42 +380,48 @@ fun QuickActionSheetContent(
                     )
                 }
 
-                DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
+                if (onContext != null || onAttachMemory != null) {
+                    DuaDivider(modifier = Modifier.padding(vertical = 16.dp))
 
-                // 5. Context (2-column row, 2 items)
-                Text(
-                    text = stringResource(R.string.quick_actions_context),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .semantics { heading() },
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    QuickActionRowItem(
-                        icon = Icons.AutoMirrored.Outlined.MenuBook,
-                        label = stringResource(R.string.quick_actions_memory),
-                        onClick = { onContext("memory") },
-                        modifier = Modifier.weight(1f),
+                    // 5. Context (2-column row, 2 items)
+                    Text(
+                        text = stringResource(R.string.quick_actions_context),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .padding(bottom = 8.dp)
+                            .semantics { heading() },
                     )
-                    QuickActionRowItem(
-                        icon = Icons.Outlined.Psychology,
-                        label = stringResource(R.string.quick_actions_recall),
-                        onClick = { onContext("recall") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (onAttachMemory != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    QuickActionRowItem(
-                        icon = Icons.Outlined.AttachFile,
-                        label = stringResource(R.string.quick_actions_attach_memory),
-                        onClick = onAttachMemory,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (onContext != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            QuickActionRowItem(
+                                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                                label = stringResource(R.string.quick_actions_memory),
+                                onClick = { onContext("memory") },
+                                modifier = Modifier.weight(1f),
+                            )
+                            QuickActionRowItem(
+                                icon = Icons.Outlined.Psychology,
+                                label = stringResource(R.string.quick_actions_recall),
+                                onClick = { onContext("recall") },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    if (onAttachMemory != null) {
+                        if (onContext != null) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        QuickActionRowItem(
+                            icon = Icons.Outlined.AttachFile,
+                            label = stringResource(R.string.quick_actions_attach_memory),
+                            onClick = onAttachMemory,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -468,7 +470,6 @@ private data class CreateTileSpec(
     @StringRes val labelRes: Int,
     val iconTint: Color,
     val kind: String,
-    val isPro: Boolean = false,
 )
 
 @Composable
@@ -478,7 +479,6 @@ private fun QuickActionCreateTile(
     iconTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isPro: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -497,22 +497,6 @@ private fun QuickActionCreateTile(
                 tint = iconTint,
                 modifier = Modifier.size(28.dp),
             )
-            if (isPro) {
-                Surface(
-                    shape = TeamilyShapes.xs,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 16.dp, y = (-4).dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.quick_actions_pro),
-                        style = DuaGenAITextStyles.kicker,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
-                }
-            }
         }
         Spacer(Modifier.height(8.dp))
         Text(

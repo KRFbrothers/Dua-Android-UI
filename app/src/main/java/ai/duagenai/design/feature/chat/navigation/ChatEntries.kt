@@ -24,6 +24,7 @@ import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.chat.ui.LocalOpenChannel
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.core.auth.TokenStore
@@ -53,6 +54,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     agentsViewModel: AgentsViewModel,
     settingsViewModel: SettingsViewModel,
     artifactsViewModel: ArtifactsViewModel,
+    memoryViewModel: MemoryViewModel,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
     chatChannelsRepository: ChatChannelsRepository,
@@ -160,6 +162,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                     artifactsViewModel.requestOpenArtifact(saved.id)
                     navigator.openArtifacts()
                 } else {
+                    if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
                     navigator.navigate(DuaNavKey.Memory, singleTop = true)
                 }
             },
