@@ -4,6 +4,7 @@ import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.formatChatTime
+import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.MemoryItem
@@ -11,6 +12,7 @@ import ai.duagenai.design.feature.memory.ui.memoryProvenanceSummary
 import java.util.Date
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -110,6 +112,28 @@ class HomeChatRowTextTest {
         } finally {
             TimeZone.setDefault(originalZone)
         }
+    }
+
+    @Test
+    fun parseIsoTimestamp_andFormatChatTime_handleZOffsetsFractionsWhitespaceAndMalformed() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val now = Date(1796672400000L) // 2026-12-07T19:40:00Z
+        val expectedInstant = Date(1796671788000L) // 2026-12-07T19:29:48Z
+
+        assertEquals(expectedInstant, parseIsoTimestamp("2026-12-07T19:29:48Z"))
+        assertEquals(expectedInstant, parseIsoTimestamp("2026-12-07T19:29:48+00:00"))
+        assertEquals(expectedInstant, parseIsoTimestamp("2026-12-07T19:29:48.830326Z"))
+        assertEquals(expectedInstant, parseIsoTimestamp("2026-12-07T19:29:48.830326+00:00"))
+        assertEquals(expectedInstant, parseIsoTimestamp("2026-12-08T00:59:48.123456+05:30"))
+        assertEquals(expectedInstant, parseIsoTimestamp("  2026-12-07T19:29:48.830326Z \n"))
+        assertNull(parseIsoTimestamp(""))
+        assertNull(parseIsoTimestamp("   "))
+        assertNull(parseIsoTimestamp("not-a-timestamp"))
+
+        assertEquals("7:29 PM", formatChatTime("  2026-12-07T19:29:48.830326Z  ", now, utc))
+        assertEquals("7:29 PM", formatChatTime("  2026-12-07T19:29:48+00:00  ", now, utc))
+        assertEquals("  not-a-timestamp  ", formatChatTime("  not-a-timestamp  ", now, utc))
+        assertEquals("", formatChatTime("", now, utc))
     }
 
     @Test
