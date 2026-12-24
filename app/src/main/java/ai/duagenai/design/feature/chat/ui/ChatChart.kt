@@ -87,7 +87,7 @@ private fun ChatChartCard(chart: ReplyChart) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     Surface(
-        shape = TeamilyShapes.chatBubbleAgent,
+        shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
         modifier = Modifier
@@ -187,6 +187,7 @@ private fun ChartLine(chart: ReplyChart) {
             .semantics { contentDescription = description }
     ) {
         val textLimit = Constraints(maxWidth = (size.width / 3).toInt().coerceAtLeast(1))
+
         fun measure(text: String, style: TextStyle) = measurer.measure(
             text = text,
             style = style,
@@ -217,6 +218,7 @@ private fun ChartLine(chart: ReplyChart) {
         drawPath(line, palette.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
         val taken = mutableListOf<Rect>()
+
         fun textBox(width: Int, height: Int, centerX: Float, y: Float): Rect? {
             val left = (centerX - width / 2f).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
             val box = Rect(Offset(left, y), Size(width.toFloat(), height.toFloat()))
