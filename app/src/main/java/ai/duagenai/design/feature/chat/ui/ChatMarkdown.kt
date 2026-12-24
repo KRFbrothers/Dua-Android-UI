@@ -66,9 +66,13 @@ import kotlinx.coroutines.delay
 /** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
 internal sealed interface ChatBlock {
     data class Text(val raw: String) : ChatBlock
+
     data class Heading(val level: Int, val raw: String) : ChatBlock
+
     data class Code(val text: String, val language: String = "") : ChatBlock
+
     data class Table(val header: List<String>, val rows: List<List<String>>) : ChatBlock
+
     data object Rule : ChatBlock
 }
 
@@ -89,12 +93,7 @@ private fun tableCells(line: String): List<String> {
     return cells.map { it.toString().trim() }
 }
 
-private data class LineSlice(
-    val text: String,
-    val startOffset: Int,
-    val nextLineOffset: Int,
-    val hasNewline: Boolean,
-)
+private data class LineSlice(val text: String, val startOffset: Int, val nextLineOffset: Int, val hasNewline: Boolean)
 
 private fun splitLinesWithOffsets(text: String): List<LineSlice> {
     val result = ArrayList<LineSlice>()
@@ -193,6 +192,7 @@ internal class ChatBlockCache {
                     }
                     i = j + 1
                 }
+
                 heading != null -> {
                     val block = ChatBlock.Heading(heading.groupValues[1].length, heading.groupValues[2])
                     if (line.hasNewline && trailing.isEmpty()) {
@@ -205,6 +205,7 @@ internal class ChatBlockCache {
                     }
                     i++
                 }
+
                 header.isNotEmpty() && header.size == divider.size && divider.all(MARKDOWN_TABLE_CELL::matches) -> {
                     var j = i + 2
                     val rows = mutableListOf<List<String>>()
@@ -224,6 +225,7 @@ internal class ChatBlockCache {
                     }
                     i = j
                 }
+
                 (leadChar == '-' || leadChar == '*' || leadChar == '_') && MARKDOWN_RULE.matches(lineText) -> {
                     if (line.hasNewline && trailing.isEmpty()) {
                         flushPending(newCommitted)
@@ -235,6 +237,7 @@ internal class ChatBlockCache {
                     }
                     i++
                 }
+
                 else -> {
                     pending += lineText
                     i++
@@ -282,6 +285,7 @@ internal fun chatTextParts(raw: String): List<ChatTextPart> {
     val paragraph = mutableListOf<String>()
     val indents = mutableListOf<Int>()
     var afterItem = false
+
     fun flush() {
         val text = paragraph.dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }.joinToString("\n")
         if (text.isNotEmpty()) parts += ChatTextPart(0, null, text)
@@ -305,11 +309,13 @@ internal fun chatTextParts(raw: String): List<ChatTextPart> {
                 parts += ChatTextPart(indents.size, marker, item.groupValues[3])
                 afterItem = true
             }
+
             // An indented line right under an item is the rest of that item.
             afterItem && line.isNotBlank() && line[0].isWhitespace() -> {
                 val last = parts.removeAt(parts.lastIndex)
                 parts += last.copy(text = last.text + "\n" + line.trim())
             }
+
             else -> {
                 paragraph += line
                 afterItem = false
@@ -339,8 +345,11 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val blocks = remember(raw) { blockCache.parse(raw) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
+
     fun inline(text: String) =
-        formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) { urlOpener.open(it) }
+        formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) {
+            urlOpener.open(it)
+        }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
         blocks.forEach { block ->
             when (block) {
@@ -348,10 +357,12 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     remember(block) { chatTextParts(block.raw) }.forEach { part ->
                         val text: @Composable (Modifier) -> Unit = { partModifier ->
                             Text(
-                                text = remember(part, linkColor, urlOpener, openCanvas, openChannel) { inline(part.text) },
+                                text = remember(part, linkColor, urlOpener, openCanvas, openChannel) {
+                                    inline(part.text)
+                                },
                                 style = body,
                                 color = ink,
-                                modifier = partModifier,
+                                modifier = partModifier
                             )
                         }
                         if (part.marker == null) {
@@ -366,13 +377,14 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                                     modifier = Modifier
                                         .widthIn(min = spacing.lg)
                                         .padding(end = spacing.xs)
-                                        .alignByBaseline(),
+                                        .alignByBaseline()
                                 )
                                 text(Modifier.weight(1f).alignByBaseline())
                             }
                         }
                     }
                 }
+
                 is ChatBlock.Heading -> Text(
                     text = remember(block, linkColor, urlOpener, openCanvas, openChannel) { inline(block.raw) },
                     style = if (block.level <= 2) {
@@ -381,13 +393,15 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                         body.copy(fontWeight = FontWeight.Bold)
                     },
                     color = ink,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.semantics { heading() }
                 )
+
                 is ChatBlock.Code -> CodeBlock(block = block, body = body, ink = ink)
+
                 is ChatBlock.Table -> Column(
                     modifier = Modifier
                         .testTag("chat_table")
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(rememberScrollState())
                 ) {
                     (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
                         Row {
@@ -398,13 +412,14 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                                     color = ink,
                                     modifier = Modifier
                                         .width(132.dp)
-                                        .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
+                                        .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs)
                                 )
                             }
                         }
                         DuaDivider(modifier = Modifier.width(132.dp * cells.size))
                     }
                 }
+
                 ChatBlock.Rule -> DuaDivider()
             }
         }
@@ -414,11 +429,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
 private const val CODE_COPY_RESET_MS = 2_000L
 
 @Composable
-private fun CodeBlock(
-    block: ChatBlock.Code,
-    body: TextStyle,
-    ink: Color,
-) {
+private fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val context = LocalContext.current
@@ -440,7 +451,7 @@ private fun CodeBlock(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("chat_code"),
+            .testTag("chat_code")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DisableSelection {
@@ -449,7 +460,7 @@ private fun CodeBlock(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = spacing.sm, end = spacing.xs),
+                        .padding(start = spacing.sm, end = spacing.xs)
                 ) {
                     Text(
                         text = languageLabel,
@@ -460,7 +471,7 @@ private fun CodeBlock(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .padding(vertical = spacing.xs)
-                            .testTag("chat_code_language"),
+                            .testTag("chat_code_language")
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -477,24 +488,24 @@ private fun CodeBlock(
                                     context.getSystemService(ClipboardManager::class.java)
                                         ?.setPrimaryClip(ClipData.newPlainText(clipLabel, block.text))
                                     copied = true
-                                },
+                                }
                             )
                             .semantics(mergeDescendants = true) {
                                 contentDescription = copyCd
                             }
-                            .padding(horizontal = spacing.smd, vertical = spacing.xs),
+                            .padding(horizontal = spacing.smd, vertical = spacing.xs)
                     ) {
                         Icon(
                             imageVector = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
                             contentDescription = null,
                             tint = actionTint,
-                            modifier = Modifier.size(sizes.searchIcon),
+                            modifier = Modifier.size(sizes.searchIcon)
                         )
                         Text(
                             text = copyActionLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = actionTint,
-                            maxLines = 1,
+                            maxLines = 1
                         )
                     }
                 }
@@ -508,7 +519,7 @@ private fun CodeBlock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(spacing.sm),
+                    .padding(spacing.sm)
             )
         }
     }
