@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.voice.ui
 
 import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
-import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
+import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
 import ai.duagenai.design.feature.voice.data.RemoteVoiceLiveSessionApi
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
@@ -43,7 +43,7 @@ data class VoiceTranscriptTurn(
     val id: Long,
     val speaker: VoiceTranscriptSpeaker,
     val text: String,
-    val isFinal: Boolean = false,
+    val isFinal: Boolean = false
 )
 
 /**
@@ -67,29 +67,34 @@ data class VoiceLiveUiState(
     val visionSecondsLeft: Int? = null,
     /** True when the session time guard ended the call; the screen offers a 1-tap reconnect. */
     val limitReached: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: String? = null
 )
 
 /** 16 kHz 16-bit mono PCM microphone. */
 interface VoiceLiveMic {
     fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit)
+
     fun stop()
 }
 
 /** 24 kHz 16-bit mono PCM playback. */
 interface VoiceLiveSpeaker {
     fun start(sampleRate: Int)
+
     fun play(pcm: ByteArray)
 
     /** Drops everything queued and stops sound at once (barge-in). */
     fun flush()
+
     fun setMuted(muted: Boolean)
+
     fun stop()
 }
 
 /** JPEG frames, already scaled to [maxFrameDim] on the long side. Never written to disk. */
 interface VoiceLiveCamera {
     fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit)
+
     fun stop()
 }
 
@@ -97,10 +102,7 @@ interface VoiceLiveCamera {
  * Lets a frame through at most once per [intervalMs]. The camera already
  * captures slowly; this is the hard 1 fps cap on what reaches the socket.
  */
-class FrameThrottle(
-    private val intervalMs: Long,
-    private val clock: () -> Long,
-) {
+class FrameThrottle(private val intervalMs: Long, private val clock: () -> Long) {
     private var last = Long.MIN_VALUE
 
     @Synchronized
@@ -139,7 +141,7 @@ class VoiceLiveViewModel(
     private val endScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     /** Called at most once per connection on teardown when at least one non-blank spoken turn was captured. */
-    private val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
+    private val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {}
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VoiceLiveUiState())
@@ -152,7 +154,9 @@ class VoiceLiveViewModel(
     /** One attempt: the session, its socket and its guard. Events from an older attempt are ignored. */
     private inner class Connection(val mode: VoiceLiveMode) {
         @Volatile var session: VoiceLiveSession? = null
+
         @Volatile var socket: LiveSocket? = null
+
         @Volatile var setupDone = false
         val ended = AtomicBoolean(false)
         val transcriptHandedOff = AtomicBoolean(false)
@@ -178,7 +182,7 @@ class VoiceLiveViewModel(
                 modelSpeaking = false,
                 visionSecondsLeft = null,
                 limitReached = false,
-                errorMessage = null,
+                errorMessage = null
             )
         }
         connection.startJob = viewModelScope.launch {
@@ -305,21 +309,31 @@ class VoiceLiveViewModel(
                 if (connection.mode == VoiceLiveMode.Vision && _uiState.value.cameraOn) startCamera(connection)
                 startGuard(connection, session)
             }
+
             is GeminiLiveEvent.Audio -> {
                 _uiState.update { if (it.modelSpeaking) it else it.copy(modelSpeaking = true) }
                 speaker.play(event.pcm)
             }
+
             is GeminiLiveEvent.InputTranscript -> appendTranscript(connection, VoiceTranscriptSpeaker.User, event.text)
-            is GeminiLiveEvent.OutputTranscript -> appendTranscript(connection, VoiceTranscriptSpeaker.Assistant, event.text)
+
+            is GeminiLiveEvent.OutputTranscript -> appendTranscript(
+                connection,
+                VoiceTranscriptSpeaker.Assistant,
+                event.text
+            )
+
             GeminiLiveEvent.Interrupted -> {
                 speaker.flush()
                 finalizeActiveTurn(connection)
                 _uiState.update { it.copy(modelSpeaking = false) }
             }
+
             GeminiLiveEvent.TurnComplete -> {
                 finalizeActiveTurn(connection)
                 _uiState.update { it.copy(modelSpeaking = false) }
             }
+
             GeminiLiveEvent.GoAway -> teardown(connection, VoicePhaseAfter.LimitReached)
         }
     }
@@ -337,7 +351,7 @@ class VoiceLiveViewModel(
                     id = nextTurnId.getAndIncrement(),
                     speaker = speaker,
                     text = delta,
-                    isFinal = false,
+                    isFinal = false
                 )
             }
             previousTurns + turns
@@ -411,11 +425,7 @@ class VoiceLiveViewModel(
     private enum class VoicePhaseAfter { Idle, Ended, Failed, LimitReached }
 
     /** Releases everything for [connection] once. Returns false when it was already torn down. */
-    private fun teardown(
-        connection: Connection,
-        after: VoicePhaseAfter,
-        keepCamera: Boolean = false,
-    ): Boolean {
+    private fun teardown(connection: Connection, after: VoicePhaseAfter, keepCamera: Boolean = false): Boolean {
         if (!connection.ended.compareAndSet(false, true)) return false
         connection.guardJob?.cancel()
         // startJob is left to finish: if the server already minted a session,
@@ -453,7 +463,7 @@ class VoiceLiveViewModel(
                     modelSpeaking = false,
                     visionSecondsLeft = null,
                     limitReached = after == VoicePhaseAfter.LimitReached,
-                    transcript = finalTranscript,
+                    transcript = finalTranscript
                 )
             }
         }
@@ -487,10 +497,7 @@ class VoiceLiveViewModel(
         }
 
         /** The production wiring: dua-api, the RFC 6455 socket and the device mic, speaker and camera. */
-        fun create(
-            context: Context,
-            onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
-        ): VoiceLiveViewModel {
+        fun create(context: Context, onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {}): VoiceLiveViewModel {
             val appContext = context.applicationContext ?: context
             return VoiceLiveViewModel(
                 sessions = RemoteVoiceLiveSessionApi(),
@@ -498,7 +505,7 @@ class VoiceLiveViewModel(
                 mic = AudioRecordMic(),
                 speaker = AudioTrackSpeaker(),
                 camera = Camera2FrameSource(appContext),
-                onTranscriptReady = onTranscriptReady,
+                onTranscriptReady = onTranscriptReady
             )
         }
     }

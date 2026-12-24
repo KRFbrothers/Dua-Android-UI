@@ -62,7 +62,7 @@ class VoiceLiveViewModelTest {
         instructions = "Be brief.",
         voice = "Aoede",
         audio = VoiceLiveAudioFormat(),
-        video = if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null,
+        video = if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null
     )
 
     private inner class FakeSessions : VoiceLiveSessionApi {
@@ -85,11 +85,13 @@ class VoiceLiveViewModelTest {
     private class FakeSocket : LiveSocket {
         val sent = mutableListOf<String>()
         var closed = false
+
         override fun send(text: String): Boolean {
             if (closed) return false
             sent += text
             return true
         }
+
         override fun close(code: Int) {
             closed = true
         }
@@ -99,11 +101,13 @@ class VoiceLiveViewModelTest {
         val urls = mutableListOf<String>()
         val sockets = mutableListOf<FakeSocket>()
         val listeners = mutableListOf<LiveSocketListener>()
+
         override fun connect(url: String, listener: LiveSocketListener): LiveSocket {
             urls += url
             listeners += listener
             return FakeSocket().also { sockets += it }
         }
+
         val socket get() = sockets.last()
         val listener get() = listeners.last()
     }
@@ -112,11 +116,13 @@ class VoiceLiveViewModelTest {
         var rate = 0
         var running = false
         var onChunk: ((ByteArray) -> Unit)? = null
+
         override fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit) {
             rate = sampleRate
             running = true
             this.onChunk = onChunk
         }
+
         override fun stop() {
             running = false
         }
@@ -127,17 +133,22 @@ class VoiceLiveViewModelTest {
         var running = false
         var flushes = 0
         val played = mutableListOf<ByteArray>()
+
         override fun start(sampleRate: Int) {
             rate = sampleRate
             running = true
         }
+
         override fun play(pcm: ByteArray) {
             played += pcm
         }
+
         override fun flush() {
             flushes++
         }
+
         override fun setMuted(muted: Boolean) = Unit
+
         override fun stop() {
             running = false
         }
@@ -148,12 +159,14 @@ class VoiceLiveViewModelTest {
         var facing: VoiceLiveCameraFacing? = null
         var maxDim = 0
         var onJpeg: ((ByteArray) -> Unit)? = null
+
         override fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit) {
             running = true
             this.facing = facing
             maxDim = maxFrameDim
             this.onJpeg = onJpeg
         }
+
         override fun stop() {
             running = false
         }
@@ -166,9 +179,7 @@ class VoiceLiveViewModelTest {
     private val speaker = FakeSpeaker()
     private val camera = FakeCamera()
 
-    private fun viewModel(
-        onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
-    ) = VoiceLiveViewModel(
+    private fun viewModel(onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {}) = VoiceLiveViewModel(
         sessions = sessions,
         sockets = sockets,
         mic = mic,
@@ -176,7 +187,7 @@ class VoiceLiveViewModelTest {
         camera = camera,
         endScope = CoroutineScope(dispatcher),
         clock = { now },
-        onTranscriptReady = onTranscriptReady,
+        onTranscriptReady = onTranscriptReady
     )
 
     private fun realtimeKind(frame: String): String? =
@@ -230,7 +241,7 @@ class VoiceLiveViewModelTest {
 
         val b64 = Base64.encodeToString(byteArrayOf(9, 9, 9, 9), Base64.NO_WRAP)
         sockets.listener.onMessage(
-            """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]}}}""",
+            """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]}}}"""
         )
         assertEquals(1, speaker.played.size)
         assertTrue(vm.uiState.value.modelSpeaking)
@@ -423,75 +434,77 @@ class VoiceLiveViewModelTest {
     }
 
     @Test
-    fun `streaming transcription chunks assemble into ordered turns and finalize on speaker change, turnComplete and interrupted`() = runTest(dispatcher) {
-        val vm = viewModel()
-        assertFalse(vm.uiState.value.captionsEnabled)
-        vm.toggleCaptions()
-        assertTrue(vm.uiState.value.captionsEnabled)
-        vm.toggleCaptions()
-        assertFalse(vm.uiState.value.captionsEnabled)
+    fun `streaming transcripts assemble ordered turns and finalize on speaker change, turnComplete, and interrupted`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertFalse(vm.uiState.value.captionsEnabled)
+            vm.toggleCaptions()
+            assertTrue(vm.uiState.value.captionsEnabled)
+            vm.toggleCaptions()
+            assertFalse(vm.uiState.value.captionsEnabled)
 
-        vm.start()
-        runCurrent()
-        sockets.listener.onOpen(sockets.socket)
-        sockets.listener.onMessage("""{"setupComplete":{}}""")
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
 
-        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Plan"}}}""")
-        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":" my day"}}}""")
-        assertEquals(1, vm.uiState.value.transcript.size)
-        assertEquals(VoiceTranscriptSpeaker.User, vm.uiState.value.transcript[0].speaker)
-        assertEquals("Plan my day", vm.uiState.value.transcript[0].text)
-        assertFalse(vm.uiState.value.transcript[0].isFinal)
+            sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Plan"}}}""")
+            sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":" my day"}}}""")
+            assertEquals(1, vm.uiState.value.transcript.size)
+            assertEquals(VoiceTranscriptSpeaker.User, vm.uiState.value.transcript[0].speaker)
+            assertEquals("Plan my day", vm.uiState.value.transcript[0].text)
+            assertFalse(vm.uiState.value.transcript[0].isFinal)
 
-        // Speaker change finalizes user turn and starts assistant turn.
-        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Sure,"}}}""")
-        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":" let's start."}}}""")
-        assertEquals(2, vm.uiState.value.transcript.size)
-        assertTrue(vm.uiState.value.transcript[0].isFinal)
-        assertEquals(VoiceTranscriptSpeaker.Assistant, vm.uiState.value.transcript[1].speaker)
-        assertEquals("Sure, let's start.", vm.uiState.value.transcript[1].text)
-        assertFalse(vm.uiState.value.transcript[1].isFinal)
+            // Speaker change finalizes user turn and starts assistant turn.
+            sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Sure,"}}}""")
+            sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":" let's start."}}}""")
+            assertEquals(2, vm.uiState.value.transcript.size)
+            assertTrue(vm.uiState.value.transcript[0].isFinal)
+            assertEquals(VoiceTranscriptSpeaker.Assistant, vm.uiState.value.transcript[1].speaker)
+            assertEquals("Sure, let's start.", vm.uiState.value.transcript[1].text)
+            assertFalse(vm.uiState.value.transcript[1].isFinal)
 
-        // TurnComplete finalizes the assistant turn.
-        sockets.listener.onMessage("""{"serverContent":{"turnComplete":true}}""")
-        assertTrue(vm.uiState.value.transcript[1].isFinal)
+            // TurnComplete finalizes the assistant turn.
+            sockets.listener.onMessage("""{"serverContent":{"turnComplete":true}}""")
+            assertTrue(vm.uiState.value.transcript[1].isFinal)
 
-        // Barge-in (Interrupted) finalizes the in-progress turn cleanly.
-        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Next up"}}}""")
-        assertEquals(3, vm.uiState.value.transcript.size)
-        assertFalse(vm.uiState.value.transcript[2].isFinal)
-        sockets.listener.onMessage("""{"serverContent":{"interrupted":true}}""")
-        assertTrue(vm.uiState.value.transcript[2].isFinal)
+            // Barge-in (Interrupted) finalizes the in-progress turn cleanly.
+            sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Next up"}}}""")
+            assertEquals(3, vm.uiState.value.transcript.size)
+            assertFalse(vm.uiState.value.transcript[2].isFinal)
+            sockets.listener.onMessage("""{"serverContent":{"interrupted":true}}""")
+            assertTrue(vm.uiState.value.transcript[2].isFinal)
 
-        vm.stop()
-        advanceUntilIdle()
-    }
+            vm.stop()
+            advanceUntilIdle()
+        }
 
     @Test
-    fun `teardown hands off captured spoken turns exactly once even on repeated stop and close`() = runTest(dispatcher) {
-        val handoffs = mutableListOf<List<VoiceTranscriptTurn>>()
-        val vm = viewModel(onTranscriptReady = { handoffs += it })
-        vm.start()
-        runCurrent()
-        sockets.listener.onOpen(sockets.socket)
-        sockets.listener.onMessage("""{"setupComplete":{}}""")
+    fun `teardown hands off captured spoken turns exactly once even on repeated stop and close`() =
+        runTest(dispatcher) {
+            val handoffs = mutableListOf<List<VoiceTranscriptTurn>>()
+            val vm = viewModel(onTranscriptReady = { handoffs += it })
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
 
-        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Hello Dua"}}}""")
-        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Hi there!"}}}""")
+            sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Hello Dua"}}}""")
+            sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Hi there!"}}}""")
 
-        vm.stop()
-        vm.stop()
-        sockets.listener.onClosed(1000)
-        advanceUntilIdle()
+            vm.stop()
+            vm.stop()
+            sockets.listener.onClosed(1000)
+            advanceUntilIdle()
 
-        assertEquals(1, handoffs.size)
-        assertEquals(2, handoffs.single().size)
-        assertEquals(VoiceTranscriptSpeaker.User, handoffs.single()[0].speaker)
-        assertEquals("Hello Dua", handoffs.single()[0].text)
-        assertEquals(VoiceTranscriptSpeaker.Assistant, handoffs.single()[1].speaker)
-        assertEquals("Hi there!", handoffs.single()[1].text)
-        assertTrue(handoffs.single().all { it.isFinal })
-    }
+            assertEquals(1, handoffs.size)
+            assertEquals(2, handoffs.single().size)
+            assertEquals(VoiceTranscriptSpeaker.User, handoffs.single()[0].speaker)
+            assertEquals("Hello Dua", handoffs.single()[0].text)
+            assertEquals(VoiceTranscriptSpeaker.Assistant, handoffs.single()[1].speaker)
+            assertEquals("Hi there!", handoffs.single()[1].text)
+            assertTrue(handoffs.single().all { it.isFinal })
+        }
 
     @Test
     fun `teardown with no spoken turns skips transcript handoff`() = runTest(dispatcher) {

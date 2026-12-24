@@ -3,10 +3,10 @@ package ai.duagenai.design.feature.voice.ui
 import ai.duagenai.design.core.common.nowLabel
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.model.SavedMessage
-import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 import ai.duagenai.design.core.ui.rememberAudioPermission
 import ai.duagenai.design.core.ui.rememberCameraPermission
+import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.nav.newDuaChatId
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -41,7 +41,7 @@ fun VoiceLiveRoute(
     userName: String = "",
     voiceViewModel: VoiceLiveViewModel? = null,
     transcriptStore: ChatTranscriptStore? = null,
-    onOpenChat: ((String) -> Unit)? = null,
+    onOpenChat: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val handoffChatIdRef = remember { AtomicReference<String?>(null) }
@@ -104,7 +104,9 @@ fun VoiceLiveRoute(
         onCameraToggle = {
             when {
                 uiState.cameraOn -> vm.setCameraOn(false)
+
                 cameraPermission.granted -> vm.setCameraOn(true)
+
                 else -> {
                     cameraWanted = true
                     cameraPermission.request()
@@ -114,7 +116,7 @@ fun VoiceLiveRoute(
         onSwitchCamera = vm::switchCamera,
         onStart = { vm.start(VoiceLiveMode.Audio) },
         onReconnect = vm::reconnect,
-        onOpenAppSettings = cameraPermission.openSettings,
+        onOpenAppSettings = cameraPermission.openSettings
     )
 }
 
@@ -123,7 +125,7 @@ internal fun appendVoiceTranscript(
     store: ChatTranscriptStore,
     chatId: String,
     turns: List<VoiceTranscriptTurn>,
-    time: String = nowLabel(),
+    time: String = nowLabel()
 ) {
     for (turn in turns) {
         val text = turn.text.trim()

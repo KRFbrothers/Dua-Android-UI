@@ -16,7 +16,7 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.voiceEntries(
     navigator: DuaNavigator,
     settingsViewModel: SettingsViewModel,
-    transcriptStore: ChatTranscriptStore,
+    transcriptStore: ChatTranscriptStore
 ) {
     entry<DuaNavKey.VoiceLive> {
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
@@ -31,10 +31,10 @@ internal fun EntryProviderScope<NavKey>.voiceEntries(
                     DuaNavKey.Chat(
                         chatId = chatId,
                         title = DUA_THREAD_TITLE,
-                        isNew = true,
-                    ),
+                        isNew = true
+                    )
                 )
-            },
+            }
         )
     }
 }
