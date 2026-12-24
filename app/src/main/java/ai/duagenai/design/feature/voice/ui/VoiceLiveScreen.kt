@@ -127,7 +127,8 @@ fun VoiceLiveScreen(
     onSwitchCamera: () -> Unit = {},
     onStart: () -> Unit = {},
     onReconnect: () -> Unit = {},
-    onOpenAppSettings: () -> Unit = {}
+    onOpenAppSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {}
 ) {
     val micPermission = audioPermission ?: rememberAudioPermission().also {
         RequestAudioPermissionOnOpen(it)
@@ -179,8 +180,8 @@ fun VoiceLiveScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            // Top bar : the round back button and the title on the
-            // left, the speaker and captions toggles on the right.
+            // Top bar: the round back button and the title on the
+            // left, speaker and captions toggles on the right.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -379,6 +380,18 @@ fun VoiceLiveScreen(
                         }
                     }
 
+                    if (!signedIn) {
+                        Spacer(Modifier.height(16.dp))
+                        DuaButton(
+                            onClick = onSignIn,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .testTag("voice_live_sign_in_button")
+                        ) {
+                            Text(stringResource(R.string.action_sign_in))
+                        }
+                    }
+
                     // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
                     val canReconnect = micPermission.granted && signedIn && (
                         uiState.limitReached ||
@@ -514,7 +527,7 @@ fun VoiceLiveScreen(
                         }
                     }
 
-                    // 3. Mic mute / permission toggle
+                    // 2. Mic mute / permission toggle
                     VoiceDockItem(
                         label = stringResource(
                             if (isMicMuted) R.string.voice_live_unmute_label else R.string.voice_live_mute_label
@@ -541,7 +554,7 @@ fun VoiceLiveScreen(
                         }
                     }
 
-                    // 4. End: the red circle
+                    // 3. End: the red circle
                     VoiceDockItem(
                         label = stringResource(R.string.voice_live_end_label),
                         labelColor = MaterialTheme.colorScheme.error
