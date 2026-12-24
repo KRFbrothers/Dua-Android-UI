@@ -1447,6 +1447,8 @@ class RemoteChatDataSource(
             }
             // Dua-Backend engine `canvasLinks`: the app opens `dua://canvas/<id>` itself (Duet inline link).
             payload.put("canvasLinks", true)
+            // Dua-Backend engine `replyCharts`: the app draws a `dua-chart` fence itself (`ChatFence`).
+            payload.put("replyCharts", true)
             // Dua-Backend engine `channelRules` (a `channel_rule_saved` event after a saved rule) and
             // `channelLinks` (the app opens `dua://channel/<id>` itself); both only matter in a channel chat.
             payload.put("channelRules", true)

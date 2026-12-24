@@ -1341,6 +1341,7 @@
     <string name="chat_copied_short">Copied</string>
     <string name="chat_code_fallback_label">Code</string>
     <string name="chat_code_copy_cd">Copy code</string>
+    <string name="chat_chart_incomplete">Chart not complete yet</string>
     <string name="chat_saved_to_space">Saved to Space</string>
     <string name="chat_save_space_failed">Could not save to Space</string>
     <plurals name="chat_pinned_banner">

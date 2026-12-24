@@ -104,6 +104,7 @@ internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
 
 /** The server preview is raw markdown; a list row shows it as one plain line. */
 internal fun chatPreviewText(raw: String): String {
-    val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
+    val noBlockMarks = replyChartsAsTitles(raw).lineSequence()
+        .joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
     return stripChatMarkdown(noBlockMarks).replace("```", "").replace("**", "").trim()
 }

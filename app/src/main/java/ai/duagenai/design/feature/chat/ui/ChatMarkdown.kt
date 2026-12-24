@@ -394,7 +394,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     modifier = Modifier.semantics { heading() }
                 )
 
-                is ChatBlock.Code -> CodeBlock(block = block, body = body, ink = ink)
+                is ChatBlock.Code -> ChatFence(block = block, body = body, ink = ink)
 
                 is ChatBlock.Table -> Column(
                     modifier = Modifier
@@ -427,7 +427,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
 private const val CODE_COPY_RESET_MS = 2_000L
 
 @Composable
-private fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
+internal fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val context = LocalContext.current
