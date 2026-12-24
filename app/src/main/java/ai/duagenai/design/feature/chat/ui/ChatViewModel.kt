@@ -238,7 +238,8 @@ class ChatViewModel(
             selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
             selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
             replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
-            contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
+            contextChips = transcriptStore.draftFor(chatId).contextChips
+                .ifEmpty { saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty() },
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
             isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation,
@@ -307,6 +308,17 @@ class ChatViewModel(
                 .map { it[chatId] }
                 .distinctUntilChanged()
                 .collect { syncMessages() }
+        }
+        viewModelScope.launch {
+            transcriptStore.draftClearEvents.collect { clearedId ->
+                if (clearedId == null || clearedId == chatId) {
+                    pendingAttachments.clear()
+                    if (_uiState.value.contextChips.isNotEmpty()) {
+                        saved[KEY_CHIPS] = ArrayList<String>()
+                        _uiState.update { it.copy(contextChips = emptyList()) }
+                    }
+                }
+            }
         }
         if (memoryRepository != null) {
             viewModelScope.launch {
@@ -377,7 +389,9 @@ class ChatViewModel(
     }
 
     /** Pending attachments keyed by their chip label in [ChatUiState.contextChips]. */
-    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>()
+    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>(
+        transcriptStore.draftFor(chatId).pendingAttachments,
+    )
 
     /**
      * The file bytes of the last sent turn, kept in memory only (too big for the
@@ -410,6 +424,7 @@ class ChatViewModel(
         }
         pendingAttachments.clear()
         val chips = _uiState.value.contextChips
+        transcriptStore.clearDraft(chatId)
         val actions = buildList {
             if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
             if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
@@ -627,9 +642,12 @@ class ChatViewModel(
         val label = attachment.chipLabel.trim()
         if (label.isEmpty()) return
         pendingAttachments[label] = attachment
-        if (label !in _uiState.value.contextChips) {
-            setChips(_uiState.value.contextChips + label)
+        val nextChips = if (label in _uiState.value.contextChips) {
+            _uiState.value.contextChips
+        } else {
+            _uiState.value.contextChips + label
         }
+        setChips(nextChips)
     }
 
     fun removeContextChip(chip: String) {
@@ -737,6 +755,7 @@ class ChatViewModel(
 
     private fun setChips(chips: List<String>) {
         saved[KEY_CHIPS] = ArrayList(chips)
+        transcriptStore.setDraftAttachments(chatId, chips, pendingAttachments)
         _uiState.update { it.copy(contextChips = chips) }
     }
 
@@ -1905,6 +1924,8 @@ class ChatViewModel(
         if (sessionToken() == null) {
             // Stop a reply still streaming, so it cannot write into the cleared thread.
             replyJob?.cancel()
+            pendingAttachments.clear()
+            setChips(emptyList())
             transcriptStore.clear(chatId)
             _uiState.update { it.copy(pinnedMessages = emptyList()) }
             syncMessages()
@@ -1922,6 +1943,8 @@ class ChatViewModel(
                 // Stop a reply still streaming, so it cannot write into the cleared thread.
                 replyJob?.cancel()
                 postStreamBackfillJob?.cancel()
+                pendingAttachments.clear()
+                setChips(emptyList())
                 transcriptStore.clear(chatId)
                 _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
                 syncMessages()

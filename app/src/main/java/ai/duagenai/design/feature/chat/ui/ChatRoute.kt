@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -32,6 +33,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
@@ -193,9 +195,46 @@ fun ChatRoute(
     LaunchedEffect(autoAgent) { viewModel.setAutoAgent(autoAgent) }
 
     // The composer's draft, keyed on chatId so drafts do not leak between
-    // threads. ONE short string, so it belongs in the saved-instance Bundle.
-    val draftState: TextFieldState =
-        rememberSaveable(chatId, saver = TextFieldState.Saver) { TextFieldState("") }
+    // threads. Hydrated from ChatTranscriptStore (in-memory + SharedPreferences)
+    // and synced back on edits and disposal so back navigation and process death
+    // never lose unsent text.
+    val draftState: TextFieldState = rememberSaveable(chatId, saver = TextFieldState.Saver) {
+        TextFieldState(transcriptStore.draftFor(chatId).text)
+    }
+    LaunchedEffect(chatId, transcriptStore) {
+        transcriptStore.awaitDraftsLoaded()
+        val currentText = draftState.text.toString()
+        if (currentText.isEmpty()) {
+            val persisted = transcriptStore.draftFor(chatId).text
+            if (persisted.isNotEmpty()) {
+                draftState.edit { replace(0, length, persisted) }
+            }
+        } else if (currentText != transcriptStore.draftFor(chatId).text) {
+            transcriptStore.setDraftText(chatId, currentText)
+        }
+        snapshotFlow { draftState.text.toString() }
+            .drop(1)
+            .collect { text ->
+                transcriptStore.setDraftText(chatId, text)
+            }
+    }
+    LaunchedEffect(chatId, transcriptStore) {
+        transcriptStore.draftClearEvents.collect { clearedId ->
+            if ((clearedId == null || clearedId == chatId) && draftState.text.isNotEmpty()) {
+                draftState.edit { replace(0, length, "") }
+            }
+        }
+    }
+    DisposableEffect(chatId, transcriptStore) {
+        onDispose {
+            if (transcriptStore.isDraftsLoaded) {
+                val latest = draftState.text.toString()
+                if (latest != transcriptStore.draftFor(chatId).text) {
+                    transcriptStore.setDraftText(chatId, latest)
+                }
+            }
+        }
+    }
 
     // Local fallback for the agent tools when no caller hoists them (previews).
     var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }

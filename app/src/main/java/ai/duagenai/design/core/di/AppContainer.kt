@@ -5,6 +5,7 @@ import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.SharedPreferencesChatDraftPersistence
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.network.RealtimeTableEvent
@@ -264,10 +265,14 @@ class DefaultAppContainer internal constructor(
 
     override val viewModelFactory: ViewModelProvider.Factory by lazy {
         viewModelFactory {
-            // One initializer per ViewModel. ChatTranscriptStore takes no
-            // dependencies; ChatViewModel reads its thread (and any test seam)
-            // from CreationExtras, see ChatViewModel.create.
-            initializer { ChatTranscriptStore() }
+            // One initializer per ViewModel. ChatTranscriptStore gets app-private
+            // SharedPreferences draft persistence; ChatViewModel reads its thread
+            // (and any test seam) from CreationExtras, see ChatViewModel.create.
+            initializer {
+                ChatTranscriptStore(
+                    draftPersistence = SharedPreferencesChatDraftPersistence(appContext),
+                )
+            }
             initializer { ChatViewModel.create(this) }
             initializer { HomeViewModel.create(this) }
             initializer { AgentsViewModel.create(this) }

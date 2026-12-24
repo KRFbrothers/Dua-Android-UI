@@ -4,9 +4,24 @@ import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.common.isOfficialAgentThread
 
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.Immutable
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +30,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -62,18 +80,400 @@ import ai.duagenai.design.core.network.optTrimmedString
  *  (Agent's and a chat's) appending at once cannot lose a message.
  * ==========================================================================*/
 
+/** Maximum number of chat threads whose text drafts are persisted in SharedPreferences. */
+internal const val MAX_PERSISTED_DRAFT_THREADS = 50
+
+/** Maximum character length of a single text draft persisted in SharedPreferences. */
+internal const val MAX_PERSISTED_DRAFT_LENGTH = 8_000
+
+/**
+ * Unsent composer state for a single chat thread.
+ *
+ * [text] is persisted in app-private SharedPreferences (bounded and trimmed of blanks)
+ * so drafts survive process death. [contextChips] and [pendingAttachments] (including
+ * binary [ChatFilePayload] bytes) stay in memory only inside [ChatTranscriptStore] so
+ * they survive back navigation and thread switches without serializing files to disk.
+ */
+data class ChatDraft(
+    val text: String = "",
+    val contextChips: List<String> = emptyList(),
+    val pendingAttachments: Map<String, ChatAttachment> = emptyMap(),
+) {
+    val isEmpty: Boolean
+        get() = text.isEmpty() && contextChips.isEmpty() && pendingAttachments.isEmpty()
+}
+
+/** One persisted text draft entry with its last-updated timestamp for LRU eviction. */
+data class PersistedChatDraft(
+    val text: String,
+    val updatedAt: Long,
+)
+
+/** Storage delegate for per-thread text drafts. Defaults to in-memory for tests and previews. */
+interface ChatDraftPersistence {
+    fun readAll(): Map<String, PersistedChatDraft>
+    fun writeAll(drafts: Map<String, PersistedChatDraft>)
+}
+
+/** In-memory no-op-to-disk delegate used when no Android [Context] is attached. */
+class InMemoryChatDraftPersistence(
+    initial: Map<String, PersistedChatDraft> = emptyMap(),
+) : ChatDraftPersistence {
+    private val lock = Any()
+    private var stored: Map<String, PersistedChatDraft> = initial.toMap()
+
+    override fun readAll(): Map<String, PersistedChatDraft> = synchronized(lock) { stored }
+
+    override fun writeAll(drafts: Map<String, PersistedChatDraft>) {
+        synchronized(lock) { stored = drafts.toMap() }
+    }
+}
+
+/**
+ * Private [SharedPreferences]-backed JSON persistence for unsent text drafts.
+ *
+ * Stores only text and timestamps (`org.json.JSONObject`), never binary attachment bytes
+ * or authentication tokens. Corrupt or truncated JSON recovers cleanly to an empty map.
+ */
+class SharedPreferencesChatDraftPersistence(
+    context: Context,
+    private val prefsName: String = PREFS_FILE_NAME,
+) : ChatDraftPersistence {
+
+    private val appContext: Context = context.applicationContext ?: context
+
+    private fun prefs(): SharedPreferences =
+        appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+
+    override fun readAll(): Map<String, PersistedChatDraft> {
+        val raw = runCatching { prefs().getString(KEY_DRAFTS_JSON, null) }.getOrNull()
+        if (raw.isNullOrBlank()) return emptyMap()
+        return parsePersistedDraftsJson(raw)
+    }
+
+    // commit = true on Dispatchers.IO guarantees durability before process death.
+    override fun writeAll(drafts: Map<String, PersistedChatDraft>) {
+        prefs().edit(commit = true) {
+            if (drafts.isEmpty()) {
+                remove(KEY_DRAFTS_JSON)
+            } else {
+                putString(KEY_DRAFTS_JSON, encodePersistedDraftsJson(drafts))
+            }
+        }
+    }
+
+    companion object {
+        const val PREFS_FILE_NAME = "dua_chat_drafts"
+        const val KEY_DRAFTS_JSON = "drafts_json"
+    }
+}
+
+internal fun encodePersistedDraftsJson(drafts: Map<String, PersistedChatDraft>): String {
+    val root = JSONObject()
+    for ((chatId, entry) in drafts) {
+        if (chatId.isBlank() || entry.text.isBlank()) continue
+        root.put(
+            chatId,
+            JSONObject()
+                .put("text", entry.text.take(MAX_PERSISTED_DRAFT_LENGTH))
+                .put("updatedAt", entry.updatedAt),
+        )
+    }
+    return root.toString()
+}
+
+internal fun parsePersistedDraftsJson(raw: String): Map<String, PersistedChatDraft> = runCatching {
+    val root = JSONObject(raw)
+    val result = LinkedHashMap<String, PersistedChatDraft>()
+    val keys = root.keys()
+    var fallbackOrder = 0L
+    while (keys.hasNext()) {
+        val chatId = keys.next()
+        if (chatId.isBlank()) continue
+        when (val value = root.opt(chatId)) {
+            is JSONObject -> {
+                val text = value.optString("text", "")
+                if (text.isNotBlank()) {
+                    val updatedAt = value.optLong("updatedAt", ++fallbackOrder)
+                    result[chatId] = PersistedChatDraft(
+                        text = text.take(MAX_PERSISTED_DRAFT_LENGTH),
+                        updatedAt = updatedAt,
+                    )
+                }
+            }
+            is String -> {
+                if (value.isNotBlank()) {
+                    result[chatId] = PersistedChatDraft(
+                        text = value.take(MAX_PERSISTED_DRAFT_LENGTH),
+                        updatedAt = ++fallbackOrder,
+                    )
+                }
+            }
+        }
+    }
+    enforcePersistedDraftBounds(result)
+}.getOrElse { emptyMap() }
+
+internal fun enforcePersistedDraftBounds(
+    drafts: Map<String, PersistedChatDraft>,
+    maxThreads: Int = MAX_PERSISTED_DRAFT_THREADS,
+    maxLength: Int = MAX_PERSISTED_DRAFT_LENGTH,
+): Map<String, PersistedChatDraft> {
+    if (drafts.isEmpty() || maxThreads <= 0 || maxLength <= 0) return emptyMap()
+    val filtered = drafts.entries
+        .filter { (chatId, entry) -> chatId.isNotBlank() && entry.text.isNotBlank() }
+        .sortedByDescending { it.value.updatedAt }
+        .take(maxThreads)
+    val bounded = LinkedHashMap<String, PersistedChatDraft>(filtered.size)
+    for ((chatId, entry) in filtered) {
+        bounded[chatId] = if (entry.text.length > maxLength) {
+            entry.copy(text = entry.text.take(maxLength))
+        } else {
+            entry
+        }
+    }
+    return bounded
+}
+
 /**
  * The message store for every open thread, keyed by chat id.
  *
  * Created once by the nav host (`viewModel()`) and passed down, so all threads
  * share one retained instance — the same shape as the repositories.
  */
-class ChatTranscriptStore : ViewModel() {
+class ChatTranscriptStore(
+    private val draftPersistence: ChatDraftPersistence = InMemoryChatDraftPersistence(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
 
     private val _threads = MutableStateFlow<Map<String, List<SavedMessage>>>(emptyMap())
 
     /** Every thread's transcript. Read by the screen; written only here. */
     val threads: StateFlow<Map<String, List<SavedMessage>>> = _threads.asStateFlow()
+
+    private val draftLock = Any()
+    private val _drafts = MutableStateFlow<Map<String, ChatDraft>>(emptyMap())
+
+    /** Per-chatId unsent composer drafts (text, context chips, and in-memory attachments). */
+    val drafts: StateFlow<Map<String, ChatDraft>> = _drafts.asStateFlow()
+
+    private val _draftClearEvents = MutableSharedFlow<String?>(extraBufferCapacity = 16)
+
+    /** Emits a `chatId` when that thread's draft is explicitly cleared, or `null` when all drafts are cleared. */
+    val draftClearEvents: SharedFlow<String?> = _draftClearEvents.asSharedFlow()
+
+    private val persistedTimestamps = HashMap<String, Long>()
+    private val modifiedDraftChatIds = HashSet<String>()
+    private val lastTimestamp = AtomicLong(0L)
+    private var clearAllGeneration: Long = 0L
+
+    private val persistenceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val persistMutex = Mutex()
+    private val persistPending = AtomicBoolean(false)
+    @Volatile
+    private var activePersistJob: Job? = null
+    private val draftsLoadedDeferred = CompletableDeferred<Unit>()
+
+    /** True once the initial persisted drafts have been read from [draftPersistence]. */
+    val isDraftsLoaded: Boolean
+        get() = draftsLoadedDeferred.isCompleted
+
+    init {
+        persistenceScope.launch {
+            val loaded = runCatching { draftPersistence.readAll() }.getOrElse { emptyMap() }
+            if (loaded.isNotEmpty()) {
+                synchronized(draftLock) {
+                    if (clearAllGeneration == 0L) {
+                        val next = _drafts.value.toMutableMap()
+                        var changed = false
+                        for ((chatId, persisted) in loaded) {
+                            if (chatId in modifiedDraftChatIds) continue
+                            if (persisted.text.isBlank()) continue
+                            val existing = next[chatId]
+                            if (existing == null || existing.text.isEmpty()) {
+                                next[chatId] = (existing ?: ChatDraft()).copy(text = persisted.text)
+                                persistedTimestamps[chatId] = persisted.updatedAt
+                                advanceTimestampAtLeast(persisted.updatedAt)
+                                changed = true
+                            }
+                        }
+                        if (changed) {
+                            _drafts.value = next
+                        }
+                    }
+                }
+            }
+            draftsLoadedDeferred.complete(Unit)
+        }
+    }
+
+    /** Suspends until the initial disk load of persisted text drafts finishes. */
+    suspend fun awaitDraftsLoaded() {
+        draftsLoadedDeferred.await()
+    }
+
+    /** Current cached draft for [chatId], or an empty [ChatDraft]. */
+    fun draftFor(chatId: String): ChatDraft = _drafts.value[chatId] ?: ChatDraft()
+
+    /** Updates the unsent composer [text] for [chatId] in memory and schedules IO persistence. */
+    fun setDraftText(chatId: String, text: String) {
+        if (chatId.isBlank()) return
+        val normalized = if (text.isBlank()) "" else text
+        val shouldPersist = synchronized(draftLock) {
+            modifiedDraftChatIds += chatId
+            val currentMap = _drafts.value
+            val existing = currentMap[chatId] ?: ChatDraft()
+            if (existing.text == normalized) return@synchronized false
+            val updated = existing.copy(text = normalized)
+            val next = currentMap.toMutableMap()
+            if (updated.isEmpty) {
+                next.remove(chatId)
+            } else {
+                next[chatId] = updated
+            }
+            if (normalized.isEmpty()) {
+                persistedTimestamps.remove(chatId)
+            } else {
+                persistedTimestamps[chatId] = nextTimestamp()
+            }
+            _drafts.value = next
+            true
+        }
+        if (shouldPersist) {
+            scheduleDraftPersist()
+        }
+    }
+
+    /** Updates in-memory [contextChips] and [pendingAttachments] for [chatId]. Never written to disk. */
+    fun setDraftAttachments(
+        chatId: String,
+        contextChips: List<String>,
+        pendingAttachments: Map<String, ChatAttachment>,
+    ) {
+        if (chatId.isBlank()) return
+        synchronized(draftLock) {
+            val currentMap = _drafts.value
+            val existing = currentMap[chatId] ?: ChatDraft()
+            val chipsCopy = contextChips.toList()
+            val attachmentsCopy = LinkedHashMap(pendingAttachments)
+            if (existing.contextChips == chipsCopy && existing.pendingAttachments == attachmentsCopy) return
+            val updated = existing.copy(
+                contextChips = chipsCopy,
+                pendingAttachments = attachmentsCopy,
+            )
+            val next = currentMap.toMutableMap()
+            if (updated.isEmpty) {
+                next.remove(chatId)
+            } else {
+                next[chatId] = updated
+            }
+            _drafts.value = next
+        }
+    }
+
+    /** Clears the unsent text draft, context chips, and pending attachments for [chatId]. */
+    fun clearDraft(chatId: String) {
+        if (chatId.isBlank()) return
+        val shouldPersist = synchronized(draftLock) {
+            modifiedDraftChatIds += chatId
+            val hadPersisted = persistedTimestamps.remove(chatId) != null
+            val currentMap = _drafts.value
+            val existing = currentMap[chatId]
+            val hadText = existing != null && existing.text.isNotEmpty()
+            if (existing != null) {
+                _drafts.value = currentMap - chatId
+            }
+            hadPersisted || hadText
+        }
+        _draftClearEvents.tryEmit(chatId)
+        if (shouldPersist) {
+            scheduleDraftPersist()
+        }
+    }
+
+    /** Clears all cached and persisted drafts (called on sign-out, account deletion, or account switch). */
+    fun clearAllDrafts() {
+        synchronized(draftLock) {
+            clearAllGeneration++
+            modifiedDraftChatIds.clear()
+            persistedTimestamps.clear()
+            _drafts.value = emptyMap()
+        }
+        _draftClearEvents.tryEmit(null)
+        scheduleDraftPersist()
+    }
+
+    /** Test helper: waits until initial load and any queued draft persistence writes finish. */
+    internal suspend fun flushDraftPersistenceForTest() {
+        draftsLoadedDeferred.await()
+        while (true) {
+            val job = activePersistJob
+            if (job != null) {
+                job.join()
+            }
+            if (!persistPending.get() && (activePersistJob == null || activePersistJob?.isActive != true)) {
+                return
+            }
+        }
+    }
+
+    private fun nextTimestamp(): Long {
+        val now = System.currentTimeMillis()
+        return lastTimestamp.updateAndGet { prev -> if (now > prev) now else prev + 1L }
+    }
+
+    private fun advanceTimestampAtLeast(value: Long) {
+        lastTimestamp.updateAndGet { prev -> if (value > prev) value else prev }
+    }
+
+    private fun buildPersistedSnapshot(): Map<String, PersistedChatDraft> = synchronized(draftLock) {
+        val raw = LinkedHashMap<String, PersistedChatDraft>()
+        for ((chatId, draft) in _drafts.value) {
+            if (draft.text.isBlank()) continue
+            val ts = persistedTimestamps[chatId] ?: nextTimestamp().also { persistedTimestamps[chatId] = it }
+            raw[chatId] = PersistedChatDraft(text = draft.text, updatedAt = ts)
+        }
+        enforcePersistedDraftBounds(raw)
+    }
+
+    private fun scheduleDraftPersist() {
+        persistPending.set(true)
+        val existing = activePersistJob
+        if (existing != null && existing.isActive) return
+        activePersistJob = persistenceScope.launch {
+            persistMutex.withLock {
+                draftsLoadedDeferred.await()
+                while (persistPending.getAndSet(false)) {
+                    val snapshot = buildPersistedSnapshot()
+                    runCatching { draftPersistence.writeAll(snapshot) }
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        persistenceScope.cancel()
+    }
+
+    companion object {
+        /**
+         * Builds a [ViewModelProvider.Factory] backed by [SharedPreferencesChatDraftPersistence],
+         * falling back to [InMemoryChatDraftPersistence] when [context] cannot provide app prefs
+         * (such as Compose previews).
+         */
+        fun factory(context: Context): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val appContext = context.applicationContext
+                val persistence: ChatDraftPersistence = if (appContext != null) {
+                    runCatching { SharedPreferencesChatDraftPersistence(appContext) }
+                        .getOrElse { InMemoryChatDraftPersistence() }
+                } else {
+                    InMemoryChatDraftPersistence()
+                }
+                ChatTranscriptStore(draftPersistence = persistence)
+            }
+        }
+    }
 
     private val _planTaskIds = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
@@ -346,12 +746,14 @@ class ChatTranscriptStore : ViewModel() {
         }
 
     /**
-     * Empties a thread's transcript (the agent profile's "Clear Chat History").
+     * Empties a thread's transcript (the agent profile's "Clear Chat History")
+     * and removes any unsent draft for [chatId].
      * The key stays, mapped to an empty list, so [ensure] does not re-seed
      * the sample conversation the next time the thread opens.
      */
     fun clear(chatId: String) {
         _threads.update { current -> current + (chatId to emptyList()) }
+        clearDraft(chatId)
     }
 
     /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */
@@ -523,6 +925,27 @@ data class ChatFilePayload(
 ) {
     override fun toString(): String = "ChatFilePayload(name=$name, mimeType=$mimeType, bytes=$byteCount)"
 }
+
+/**
+ * A file, photo, video or camera capture attached to the composer before send.
+ *
+ * Kept in `core/data` so [ChatTranscriptStore] can cache staged attachments per `chatId`
+ * in memory across back navigation and thread switches without depending on `feature/chat`.
+ * Binary [file] bytes are never serialized to `SharedPreferences`.
+ *
+ * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
+ * @property promptBlock the text/metadata block merged into the outgoing user turn.
+ * @property file the photo, PDF or video bytes the AI reads, or null for a
+ *   text file (already inside [promptBlock]) or a file too big to send.
+ * @property tooLarge true when the file was too big to send; only its name goes.
+ */
+@Immutable
+data class ChatAttachment(
+    val chipLabel: String,
+    val promptBlock: String,
+    val file: ChatFilePayload? = null,
+    val tooLarge: Boolean = false,
+)
 
 /** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */
 internal const val API_MAX_FILES = 3
