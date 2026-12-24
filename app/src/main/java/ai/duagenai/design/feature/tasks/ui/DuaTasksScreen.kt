@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -766,7 +768,8 @@ fun DuaTasksRoute(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                TasksLoad.Failed(e.message?.takeIf { it.isNotBlank() } ?: fallbackError)
+                Log.d("DuaTasksScreen", "Failed to load tasks", e)
+                TasksLoad.Failed(e.safeUserMessage(fallbackError))
             }
         }
     }
@@ -808,7 +811,8 @@ fun DuaTasksRoute(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    snackbar.showSnackbar(e.message?.takeIf { it.isNotBlank() } ?: actionFailed)
+                    Log.d("DuaTasksScreen", "Task action failed", e)
+                    snackbar.showSnackbar(e.safeUserMessage(actionFailed))
                 } finally {
                     busyIds = busyIds - task.id
                 }
@@ -830,7 +834,8 @@ fun DuaTasksRoute(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        snackbar.showSnackbar(e.message?.takeIf { it.isNotBlank() } ?: actionFailed)
+                        Log.d("DuaTasksScreen", "Failed to create task", e)
+                        snackbar.showSnackbar(e.safeUserMessage(actionFailed))
                     } finally {
                         adding = false
                     }
