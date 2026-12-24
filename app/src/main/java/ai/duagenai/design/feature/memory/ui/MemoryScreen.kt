@@ -88,6 +88,8 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.ui.ScrollableCentered
+import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.SpaceShell
 import ai.duagenai.design.feature.agentprofile.ui.matches
@@ -506,7 +508,7 @@ fun MemoryScreen(
         ) {
             when (val s = state) {
                     is MemoryUiState.Loading -> {
-                        MemoryLoading(modifier = Modifier.fillMaxSize())
+                        SpaceListSkeleton(modifier = Modifier.fillMaxSize())
                     }
 
                     is MemoryUiState.Error -> {
