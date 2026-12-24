@@ -719,6 +719,7 @@ fun ChatScreen(
                     sending = agentTyping,
                     onStop = { stop() },
                     contextChips = contextChips,
+                    attachmentThumbnails = uiState.attachmentThumbnails,
                     onDismissChip = onRemoveContextChip,
                     // Skills belong to agent threads (Dua AI or a made agent).
                     onSkillsClick = if (

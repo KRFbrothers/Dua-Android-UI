@@ -30,6 +30,8 @@ import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -1143,6 +1145,61 @@ class ChatViewModelTest {
 
         // The text file stays inside the prompt; only the photo travels as bytes, on the send and the Retry.
         assertEquals(listOf(listOf(photo), listOf(photo)), source.sentFiles)
+    }
+
+    @Test
+    fun `oversized attachment never enters contextChips or pendingAttachments`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        vm.addAttachment(
+            ChatAttachment(
+                chipLabel = "large.pdf",
+                promptBlock = "[Attached file: large.pdf (application/pdf, 5.0 MB)]",
+                file = null,
+                tooLarge = true,
+            ),
+        )
+
+        assertTrue(vm.uiState.value.contextChips.isEmpty())
+        assertTrue(vm.uiState.value.attachmentThumbnails.isEmpty())
+        assertFalse("cannot send with no text and rejected oversized attachment", vm.send("", emptySet()))
+    }
+
+    @Test
+    fun `multi-photo queueing exposes thumbnails and clears them on remove and send`() = runTest(dispatcher) {
+        val source = ModeRecordingSource()
+        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+        val photos = (1..5).map { idx ->
+            val payload = ChatFilePayload("photo_$idx.jpg", "image/jpeg", "AAAA$idx", 4)
+            ChatAttachment(
+                chipLabel = "photo_$idx.jpg",
+                promptBlock = "[Attached photo: photo_$idx.jpg]",
+                file = payload,
+                previewImage = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(),
+            )
+        }
+        photos.forEach { vm.addAttachment(it) }
+        vm.addAttachment(ChatAttachment("notes.txt", "[Attached file: notes.txt]"))
+
+        assertEquals(
+            listOf("photo_1.jpg", "photo_2.jpg", "photo_3.jpg", "photo_4.jpg", "photo_5.jpg", "notes.txt"),
+            vm.uiState.value.contextChips,
+        )
+        assertEquals(
+            setOf("photo_1.jpg", "photo_2.jpg", "photo_3.jpg", "photo_4.jpg", "photo_5.jpg"),
+            vm.uiState.value.attachmentThumbnails.keys,
+        )
+
+        vm.removeContextChip("photo_2.jpg")
+        assertFalse("removed photo chip should be absent", "photo_2.jpg" in vm.uiState.value.contextChips)
+        assertFalse("removed photo thumbnail should be absent", "photo_2.jpg" in vm.uiState.value.attachmentThumbnails)
+
+        assertTrue(vm.send("review these", emptySet()))
+        advanceUntilIdle()
+
+        assertTrue("chips clear on send", vm.uiState.value.contextChips.isEmpty())
+        assertTrue("thumbnails clear on send", vm.uiState.value.attachmentThumbnails.isEmpty())
+        assertEquals(4, source.sentFiles.single().size)
     }
 
     @Test

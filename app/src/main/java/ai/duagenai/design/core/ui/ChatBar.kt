@@ -36,6 +36,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +48,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -88,8 +90,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -134,6 +138,7 @@ fun ChatBar(
     sending: Boolean = false,
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
+    attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
     onDismissChip: (String) -> Unit = {},
     /** Non-null shows the Prompts chip above the bar while there is text; it opens the Quick Skills sheet. */
     onSkillsClick: (() -> Unit)? = null,
@@ -460,38 +465,92 @@ fun ChatBar(
                 ) {
                     contextChips.forEach { chipText ->
                         val removeCd = stringResource(R.string.chat_remove_chip_cd, chipText)
-                        Surface(
-                            onClick = { onDismissChip(chipText) },
-                            enabled = enabled,
-                            shape = TeamilyShapes.md,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, teamilyPalette().borderStrong),
-                            modifier = Modifier.semantics { contentDescription = removeCd },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        val thumbnail = attachmentThumbnails[chipText]
+                        if (thumbnail != null) {
+                            val removeInteraction = remember { MutableInteractionSource() }
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .testTag("chat_attachment_thumbnail"),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AttachFile,
-                                    contentDescription = null,
-                                    tint = teamilyPalette().accentText,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = chipText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Icon(
-                                    imageVector = DuaIcons.Close,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                                Surface(
+                                    shape = TeamilyShapes.md,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, palette.borderStrong),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    Image(
+                                        bitmap = thumbnail,
+                                        contentDescription = chipText,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(TeamilyShapes.md),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(4.dp)
+                                        .touchTarget48(
+                                            Modifier
+                                                .clickable(
+                                                    enabled = enabled,
+                                                    interactionSource = removeInteraction,
+                                                    indication = null,
+                                                    role = Role.Button,
+                                                    onClick = { onDismissChip(chipText) },
+                                                )
+                                                .semantics { contentDescription = removeCd },
+                                        )
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.actionBlack)
+                                        .indication(removeInteraction, LocalIndication.current),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = DuaIcons.Close,
+                                        contentDescription = null,
+                                        tint = palette.onAction,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                onClick = { onDismissChip(chipText) },
+                                enabled = enabled,
+                                shape = TeamilyShapes.md,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, palette.borderStrong),
+                                modifier = Modifier.semantics { contentDescription = removeCd },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AttachFile,
+                                        contentDescription = null,
+                                        tint = palette.accentText,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = chipText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Icon(
+                                        imageVector = DuaIcons.Close,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -627,6 +686,7 @@ fun ChatBar(
     sending: Boolean = false,
     onStop: (() -> Unit)? = null,
     contextChips: List<String> = emptyList(),
+    attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
     onDismissChip: (String) -> Unit = {},
     onSkillsClick: (() -> Unit)? = null,
     onAgentModeClick: (() -> Unit)? = null,
@@ -665,6 +725,7 @@ fun ChatBar(
         sending = sending,
         onStop = onStop,
         contextChips = contextChips,
+        attachmentThumbnails = attachmentThumbnails,
         onDismissChip = onDismissChip,
         onSkillsClick = onSkillsClick,
         onAgentModeClick = onAgentModeClick,

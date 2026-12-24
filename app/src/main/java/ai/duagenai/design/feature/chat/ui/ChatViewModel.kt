@@ -622,13 +622,28 @@ class ChatViewModel(
         setChips(_uiState.value.contextChips + chip)
     }
 
-    /** Adds or replaces a file/media attachment and its composer chip. */
+    /** Adds or replaces a file/media attachment and its composer chip. Rejects oversized attachments. */
     fun addAttachment(attachment: ChatAttachment) {
+        if (attachment.tooLarge) return
         val label = attachment.chipLabel.trim()
         if (label.isEmpty()) return
         pendingAttachments[label] = attachment
-        if (label !in _uiState.value.contextChips) {
-            setChips(_uiState.value.contextChips + label)
+        val nextChips = if (label in _uiState.value.contextChips) {
+            _uiState.value.contextChips
+        } else {
+            _uiState.value.contextChips + label
+        }
+        saved[KEY_CHIPS] = ArrayList(nextChips)
+        _uiState.update { state ->
+            val nextThumbnails = if (attachment.previewImage != null) {
+                state.attachmentThumbnails + (label to attachment.previewImage)
+            } else {
+                state.attachmentThumbnails - label
+            }
+            state.copy(
+                contextChips = nextChips,
+                attachmentThumbnails = nextThumbnails,
+            )
         }
     }
 
@@ -737,7 +752,13 @@ class ChatViewModel(
 
     private fun setChips(chips: List<String>) {
         saved[KEY_CHIPS] = ArrayList(chips)
-        _uiState.update { it.copy(contextChips = chips) }
+        val chipSet = chips.toSet()
+        _uiState.update { state ->
+            state.copy(
+                contextChips = chips,
+                attachmentThumbnails = state.attachmentThumbnails.filterKeys { it in chipSet },
+            )
+        }
     }
 
     private fun setFailure(errorMessage: String?, failedPrompt: String?) {

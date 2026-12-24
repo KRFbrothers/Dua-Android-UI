@@ -13,6 +13,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import java.util.Locale
 
 /**
@@ -65,6 +66,8 @@ data class ChatUiState(
     val selectedMode: String = ChatModes.AUTO,
     val selectedThinkingLevel: String? = null,
     val contextChips: List<String> = emptyList(),
+    /** In-memory thumbnail previews for pending image/camera attachments, keyed by chip label. Never saved in SavedStateHandle. */
+    val attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
     val failedPrompt: String? = null,
     val errorMessage: String? = null,
     val isOfficialAgent: Boolean = false,
@@ -327,5 +330,6 @@ data class ChatAttachment(
     val promptBlock: String,
     val file: ChatFilePayload? = null,
     val tooLarge: Boolean = false,
+    val previewImage: ImageBitmap? = null,
 )
 

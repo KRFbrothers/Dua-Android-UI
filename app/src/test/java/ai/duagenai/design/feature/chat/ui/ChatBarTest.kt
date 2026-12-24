@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
@@ -34,6 +35,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chrisbanes.haze.HazeState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -532,6 +536,127 @@ class ChatBarTest {
         compose.waitForIdle()
         assertTrue("Dropping below the three-mention cap should recompose bottomBar", bottomBarReads > readsAtCap)
         compose.onNodeWithText("@Writer").assertExists()
+    }
+
+    @Test
+    fun imageThumbnailChip_rendersRoundedThumbnailWith48dpRemoveTarget_whileTextChipsStayText() {
+        var dismissed: String? = null
+        val thumb = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+        compose.setContent {
+            val state = rememberTextFieldState("")
+            DuaGenAITheme(darkTheme = false) {
+                ChatBar(
+                    state = state,
+                    contextChips = listOf("photo.jpg", "report.pdf", "Memory"),
+                    attachmentThumbnails = mapOf("photo.jpg" to thumb),
+                    onDismissChip = { dismissed = it },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("chat_attachment_thumbnail", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("report.pdf").assertExists()
+        compose.onNodeWithText("Memory").assertExists()
+
+        val min = 48f * compose.density.density - 1f
+        val removeThumb = compose.onNodeWithContentDescription("Remove photo.jpg")
+        val bounds = removeThumb.fetchSemanticsNode().boundsInRoot
+        assertTrue("Thumbnail remove width >= 48dp (was ${bounds.width})", bounds.width >= min)
+        assertTrue("Thumbnail remove height >= 48dp (was ${bounds.height})", bounds.height >= min)
+
+        removeThumb.performClick()
+        compose.waitForIdle()
+        assertEquals("photo.jpg", dismissed)
+    }
+
+    @Test
+    fun processResolvedAttachment_rejectsOversizedWithoutAddingToQueue() {
+        val added = mutableListOf<ChatAttachment>()
+        val snackbars = mutableListOf<String>()
+
+        processResolvedAttachment(
+            attachment = ChatAttachment(
+                chipLabel = "deck.pdf",
+                promptBlock = "[Attached file: deck.pdf]",
+                file = null,
+                tooLarge = true,
+            ),
+            onAddAttachment = { added += it },
+            onShowSnackbar = { snackbars += it },
+            attachmentTooLargeMsg = "Files over 3 MB can't be attached",
+            attachmentReadFailedMsg = "Couldn't attach that file",
+        )
+        assertTrue("oversized attachment must not be queued", added.isEmpty())
+        assertEquals(listOf("Files over 3 MB can't be attached"), snackbars)
+
+        processResolvedAttachment(
+            attachment = null,
+            onAddAttachment = { added += it },
+            onShowSnackbar = { snackbars += it },
+            attachmentTooLargeMsg = "Files over 3 MB can't be attached",
+            attachmentReadFailedMsg = "Couldn't attach that file",
+        )
+        assertTrue(added.isEmpty())
+        assertEquals(listOf("Files over 3 MB can't be attached", "Couldn't attach that file"), snackbars)
+    }
+
+    @Test
+    fun readChatAttachmentFromUri_marksOversizedPdfAsTooLarge() {
+        val tempPdf = java.io.File.createTempFile("dua_big_", ".pdf", compose.activity.cacheDir)
+        try {
+            val chunk = ByteArray(64 * 1024) { 0x25 }
+            java.io.FileOutputStream(tempPdf).use { out ->
+                var written = 0
+                while (written <= MAX_ATTACHMENT_SEND_BYTES) {
+                    out.write(chunk)
+                    written += chunk.size
+                }
+            }
+            val attachment = readChatAttachmentFromUri(
+                context = compose.activity,
+                uri = android.net.Uri.fromFile(tempPdf),
+                fallbackName = "fallback.pdf",
+            )
+            requireNotNull(attachment)
+            assertTrue("PDF over 3 MB must be flagged tooLarge", attachment.tooLarge)
+            assertNull("Oversized PDF must not carry file payload", attachment.file)
+        } finally {
+            tempPdf.delete()
+        }
+    }
+
+    @Test
+    fun cameraCapture_readsFullResPhotoWithThumbnailAndDeletesTempFile() {
+        val captureFile = createCameraCaptureFile(compose.activity.cacheDir, prefix = "camera_photo")
+        assertTrue("capture file should be created in camera cache subdir", captureFile.parentFile?.name == CAMERA_CAPTURE_DIR)
+        val bitmap = android.graphics.Bitmap.createBitmap(120, 80, android.graphics.Bitmap.Config.ARGB_8888)
+        java.io.FileOutputStream(captureFile).use { out ->
+            assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out))
+        }
+
+        val attachment = readCameraCaptureAttachment(
+            context = compose.activity,
+            file = captureFile,
+            fallbackName = "camera_photo.jpg",
+            uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+        )
+        assertNotNull("captured photo should resolve to attachment", attachment)
+        assertEquals("image/jpeg", attachment?.file?.mimeType)
+        assertNotNull("captured photo should decode a preview thumbnail", attachment?.previewImage)
+        assertFalse("temporary camera file must be deleted after read", captureFile.exists())
+
+        // Cancel / empty file path also cleans up the temp file.
+        val canceledFile = createCameraCaptureFile(compose.activity.cacheDir, prefix = "camera_photo")
+        assertTrue(canceledFile.exists())
+        val canceledResult = readCameraCaptureAttachment(
+            context = compose.activity,
+            file = canceledFile,
+            fallbackName = "camera_photo.jpg",
+            uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+        )
+        assertNull(canceledResult)
+        assertFalse("empty temporary camera file must be deleted", canceledFile.exists())
     }
 }
 
