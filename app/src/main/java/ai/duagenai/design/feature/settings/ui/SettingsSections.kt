@@ -11,7 +11,6 @@ import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
 import ai.duagenai.design.core.model.SkillItem
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
