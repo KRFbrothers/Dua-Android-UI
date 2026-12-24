@@ -1,14 +1,12 @@
 package ai.duagenai.design.core.di
 
-import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.core.data.SharedPreferencesChatDraftPersistence
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.MemoryRepository
-import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
@@ -17,9 +15,27 @@ import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.data.SharedPreferencesChatDraftPersistence
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SpaceSaveEvents
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.network.NetworkMonitor
+import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.feature.chat.ui.ChatViewModel
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import android.content.Context
+import android.os.Build
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,19 +48,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.data.SpaceSaveEvents
-import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.chat.ui.ChatViewModel
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.feature.computers.ui.ComputersViewModel
-import android.content.Context
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 
 /**
  * App-scoped dependencies, the manual dependency-injection container from
@@ -97,6 +100,9 @@ interface AppContainer {
     /** Emits a foreground refresh signal so open screens catch events missed in background. */
     fun notifyForegroundResume() {}
 
+    /** Observes device network connectivity via [android.net.ConnectivityManager]. */
+    val networkMonitor: NetworkMonitor get() = ALWAYS_ONLINE_MONITOR
+
     /** Factory for feature ViewModels; Phase 2+ registers its ViewModels here. */
     val viewModelFactory: ViewModelProvider.Factory
 }
@@ -104,6 +110,7 @@ interface AppContainer {
 /** [AppContainer.aiAccess] of a container that never checks the session (previews, test fakes). */
 private val UNKNOWN_AI_ACCESS: StateFlow<Boolean?> = MutableStateFlow(null)
 private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
+private val ALWAYS_ONLINE_MONITOR = NetworkMonitor(initialOnline = true)
 
 /**
  * The production [AppContainer]. Everything is created lazily, on first use,
@@ -113,15 +120,25 @@ class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
     realtimeClientOverride: SupabaseRealtimeClient?,
+    networkMonitorOverride: NetworkMonitor? = null
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
         realtimeClientOverride = null,
+        networkMonitorOverride = null
     )
 
     private val appContext: Context = context.applicationContext ?: context
+
+    override val networkMonitor: NetworkMonitor by lazy {
+        networkMonitorOverride ?: if (Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
+            NetworkMonitor(initialOnline = true)
+        } else {
+            NetworkMonitor(appContext)
+        }
+    }
 
     override val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
 
@@ -154,6 +171,7 @@ class DefaultAppContainer internal constructor(
                 runCatching {
                     when (event.target) {
                         SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+
                         SpaceSavedEvent.Target.Memory -> {
                             memoryRepository.refresh()
                             memoryRepository.loadTopics()
@@ -194,6 +212,7 @@ class DefaultAppContainer internal constructor(
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
                         realtimeScope.launch { runCatching { artifactsRepository.load() } }
                     }
+
                     "dua_conversations" -> realtimeScope.launch {
                         runCatching { conversationsRepository.load() }
                     }
@@ -270,7 +289,7 @@ class DefaultAppContainer internal constructor(
             // (and any test seam) from CreationExtras, see ChatViewModel.create.
             initializer {
                 ChatTranscriptStore(
-                    draftPersistence = SharedPreferencesChatDraftPersistence(appContext),
+                    draftPersistence = SharedPreferencesChatDraftPersistence(appContext)
                 )
             }
             initializer { ChatViewModel.create(this) }
@@ -280,6 +299,7 @@ class DefaultAppContainer internal constructor(
             initializer { ArtifactsViewModel.create(this) }
             initializer { SettingsViewModel.create(this) }
             initializer { ComputersViewModel.create(this) }
+            initializer { CreateStudioViewModel.create(this) }
         }
     }
 }

@@ -1,9 +1,17 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
-import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.common.isOfficialAgentThread
-
+import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.UrlConnectionTransport
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optTrimmedString
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
@@ -14,6 +22,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,19 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
-import ai.duagenai.design.core.network.HttpClientProvider
-import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.network.UrlConnectionTransport
-import ai.duagenai.design.core.network.optNonBlankString
-import ai.duagenai.design.core.network.optTrimmedString
 
 /* ============================================================================
  *  ChatTranscriptStore — where a thread's messages LIVE.
@@ -97,28 +96,24 @@ internal const val MAX_PERSISTED_DRAFT_LENGTH = 8_000
 data class ChatDraft(
     val text: String = "",
     val contextChips: List<String> = emptyList(),
-    val pendingAttachments: Map<String, ChatAttachment> = emptyMap(),
+    val pendingAttachments: Map<String, ChatAttachment> = emptyMap()
 ) {
     val isEmpty: Boolean
         get() = text.isEmpty() && contextChips.isEmpty() && pendingAttachments.isEmpty()
 }
 
 /** One persisted text draft entry with its last-updated timestamp for LRU eviction. */
-data class PersistedChatDraft(
-    val text: String,
-    val updatedAt: Long,
-)
+data class PersistedChatDraft(val text: String, val updatedAt: Long)
 
 /** Storage delegate for per-thread text drafts. Defaults to in-memory for tests and previews. */
 interface ChatDraftPersistence {
     fun readAll(): Map<String, PersistedChatDraft>
+
     fun writeAll(drafts: Map<String, PersistedChatDraft>)
 }
 
 /** In-memory no-op-to-disk delegate used when no Android [Context] is attached. */
-class InMemoryChatDraftPersistence(
-    initial: Map<String, PersistedChatDraft> = emptyMap(),
-) : ChatDraftPersistence {
+class InMemoryChatDraftPersistence(initial: Map<String, PersistedChatDraft> = emptyMap()) : ChatDraftPersistence {
     private val lock = Any()
     private var stored: Map<String, PersistedChatDraft> = initial.toMap()
 
@@ -135,15 +130,12 @@ class InMemoryChatDraftPersistence(
  * Stores only text and timestamps (`org.json.JSONObject`), never binary attachment bytes
  * or authentication tokens. Corrupt or truncated JSON recovers cleanly to an empty map.
  */
-class SharedPreferencesChatDraftPersistence(
-    context: Context,
-    private val prefsName: String = PREFS_FILE_NAME,
-) : ChatDraftPersistence {
+class SharedPreferencesChatDraftPersistence(context: Context, private val prefsName: String = PREFS_FILE_NAME) :
+    ChatDraftPersistence {
 
     private val appContext: Context = context.applicationContext ?: context
 
-    private fun prefs(): SharedPreferences =
-        appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+    private fun prefs(): SharedPreferences = appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     override fun readAll(): Map<String, PersistedChatDraft> {
         val raw = runCatching { prefs().getString(KEY_DRAFTS_JSON, null) }.getOrNull()
@@ -176,7 +168,7 @@ internal fun encodePersistedDraftsJson(drafts: Map<String, PersistedChatDraft>):
             chatId,
             JSONObject()
                 .put("text", entry.text.take(MAX_PERSISTED_DRAFT_LENGTH))
-                .put("updatedAt", entry.updatedAt),
+                .put("updatedAt", entry.updatedAt)
         )
     }
     return root.toString()
@@ -197,15 +189,16 @@ internal fun parsePersistedDraftsJson(raw: String): Map<String, PersistedChatDra
                     val updatedAt = value.optLong("updatedAt", ++fallbackOrder)
                     result[chatId] = PersistedChatDraft(
                         text = text.take(MAX_PERSISTED_DRAFT_LENGTH),
-                        updatedAt = updatedAt,
+                        updatedAt = updatedAt
                     )
                 }
             }
+
             is String -> {
                 if (value.isNotBlank()) {
                     result[chatId] = PersistedChatDraft(
                         text = value.take(MAX_PERSISTED_DRAFT_LENGTH),
-                        updatedAt = ++fallbackOrder,
+                        updatedAt = ++fallbackOrder
                     )
                 }
             }
@@ -217,7 +210,7 @@ internal fun parsePersistedDraftsJson(raw: String): Map<String, PersistedChatDra
 internal fun enforcePersistedDraftBounds(
     drafts: Map<String, PersistedChatDraft>,
     maxThreads: Int = MAX_PERSISTED_DRAFT_THREADS,
-    maxLength: Int = MAX_PERSISTED_DRAFT_LENGTH,
+    maxLength: Int = MAX_PERSISTED_DRAFT_LENGTH
 ): Map<String, PersistedChatDraft> {
     if (drafts.isEmpty() || maxThreads <= 0 || maxLength <= 0) return emptyMap()
     val filtered = drafts.entries
@@ -243,7 +236,7 @@ internal fun enforcePersistedDraftBounds(
  */
 class ChatTranscriptStore(
     private val draftPersistence: ChatDraftPersistence = InMemoryChatDraftPersistence(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _threads = MutableStateFlow<Map<String, List<SavedMessage>>>(emptyMap())
@@ -270,6 +263,7 @@ class ChatTranscriptStore(
     private val persistenceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val persistMutex = Mutex()
     private val persistPending = AtomicBoolean(false)
+
     @Volatile
     private var activePersistJob: Job? = null
     private val draftsLoadedDeferred = CompletableDeferred<Unit>()
@@ -348,7 +342,7 @@ class ChatTranscriptStore(
     fun setDraftAttachments(
         chatId: String,
         contextChips: List<String>,
-        pendingAttachments: Map<String, ChatAttachment>,
+        pendingAttachments: Map<String, ChatAttachment>
     ) {
         if (chatId.isBlank()) return
         synchronized(draftLock) {
@@ -359,7 +353,7 @@ class ChatTranscriptStore(
             if (existing.contextChips == chipsCopy && existing.pendingAttachments == attachmentsCopy) return
             val updated = existing.copy(
                 contextChips = chipsCopy,
-                pendingAttachments = attachmentsCopy,
+                pendingAttachments = attachmentsCopy
             )
             val next = currentMap.toMutableMap()
             if (updated.isEmpty) {
@@ -475,20 +469,20 @@ class ChatTranscriptStore(
         }
     }
 
-    private val _planTaskIds = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    private val planTaskIdsFlow = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
     /** Task ids this chat planned, so a reopened thread can load those tasks again. */
-    fun planTaskIds(chatId: String): List<String> = _planTaskIds.value[chatId].orEmpty()
+    fun planTaskIds(chatId: String): List<String> = planTaskIdsFlow.value[chatId].orEmpty()
 
     /** Remembers [taskId] for [chatId]. A repeat id is ignored. */
     fun rememberPlanTask(chatId: String, taskId: String) {
         if (chatId.isBlank() || taskId.isBlank()) return
         while (true) {
-            val current = _planTaskIds.value
+            val current = planTaskIdsFlow.value
             val existing = current[chatId].orEmpty()
             if (taskId in existing) return
             val next = current + (chatId to (existing + taskId))
-            if (_planTaskIds.compareAndSet(current, next)) return
+            if (planTaskIdsFlow.compareAndSet(current, next)) return
         }
     }
 
@@ -638,8 +632,11 @@ class ChatTranscriptStore(
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
             val updated = existing.filterNot { row ->
-                if (!target.serverId.isNullOrBlank()) row.serverId == target.serverId
-                else row == target
+                if (!target.serverId.isNullOrBlank()) {
+                    row.serverId == target.serverId
+                } else {
+                    row == target
+                }
             }
             if (updated.size == existing.size) current else current + (chatId to updated)
         }
@@ -655,7 +652,9 @@ class ChatTranscriptStore(
                 if (row.serverId == messageId && row.pinned != pinned) {
                     changed = true
                     row.copy(pinned = pinned)
-                } else row
+                } else {
+                    row
+                }
             }
             if (changed) current + (chatId to updated) else current
         }
@@ -671,14 +670,14 @@ class ChatTranscriptStore(
         agentName: String?,
         delta: String,
         time: String,
-        thinking: String = "",
+        thinking: String = ""
     ) = appendOrUpdateStreaming(
         chatId = chatId,
         agentId = agentId,
         agentName = agentName,
         delta = delta,
         timeProvider = { time },
-        thinking = thinking,
+        thinking = thinking
     )
 
     /**
@@ -691,7 +690,7 @@ class ChatTranscriptStore(
         agentName: String?,
         delta: String,
         timeProvider: () -> String,
-        thinking: String = "",
+        thinking: String = ""
     ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
@@ -707,7 +706,7 @@ class ChatTranscriptStore(
                     time = timeProvider(),
                     agentId = agentId,
                     agentName = agentName,
-                    thinking = thinking,
+                    thinking = thinking
                 )
                 current + (chatId to existing.appendOne(newMsg))
             }
@@ -758,7 +757,7 @@ class ChatTranscriptStore(
 
     /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */
     private fun MutableStateFlow<Map<String, List<SavedMessage>>>.update(
-        transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>,
+        transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>
     ) {
         while (true) {
             val current = value
@@ -778,7 +777,7 @@ class ChatTranscriptStore(
  *  caller injects a source.
  * ==========================================================================*/
 
-/**
+/*
  * Sends one user turn and returns the assistant text.
  *
  * @param skills the enabled Dua AI skill ids. A normal thread ignores them.
@@ -790,23 +789,16 @@ class ChatTranscriptStore(
  * Their default bodies drop the id and delegate to the original methods, so a
  * fake source that overrides only the original methods keeps working.
  */
+
 /** Live SSE progress update emitted by the agent engine (`type: "progress"`). */
-data class ChatProgressEvent(
-    val step: String,
-    val label: String,
-    val state: String = "active",
-)
+data class ChatProgressEvent(val step: String, val label: String, val state: String = "active")
 
 /**
  * One of the user's own agents that Dua AI suggests for this request
  * (engine `type: "agent_suggestion"`, Dua-Backend `agent_suggest.py`). Nothing
  * is called until the user taps it; the tap fills an @mention into the composer.
  */
-data class AgentSuggestion(
-    val agentId: String,
-    val agentName: String,
-    val reason: String = "",
-)
+data class AgentSuggestion(val agentId: String, val agentName: String, val reason: String = "")
 
 /**
  * Something Dua AI saved to Space during a reply (engine `space_artifact_saved` /
@@ -820,7 +812,7 @@ data class SpaceSavedEvent(
     /** The artifact title, or the memory's topic or title; may be empty. */
     val title: String = "",
     /** The artifact kind (`document`, `code`, ...) or `memory`. */
-    val kind: String = "",
+    val kind: String = ""
 ) {
     enum class Target { Artifact, Memory }
 }
@@ -863,7 +855,8 @@ class ChannelRuleSink(val onSaved: (rule: String) -> Unit) : AbstractCoroutineCo
  * Dua-Backend `reply_suggest.py`), carried in the coroutine context of the `streamMessage` call
  * like [SpaceSaveSink]. Only a Dua AI engine turn asks for them (`replySuggestions: true`).
  */
-class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) : AbstractCoroutineContextElement(ReplySuggestionSink) {
+class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) :
+    AbstractCoroutineContextElement(ReplySuggestionSink) {
     companion object Key : CoroutineContext.Key<ReplySuggestionSink>
 }
 
@@ -876,10 +869,8 @@ class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) : AbstractCorou
  * @param onSelected called before the first text when an agent answers (engine `type: "agent_selected"`).
  *   The text deltas that follow carry no agent of their own.
  */
-class AutoAgentTurn(
-    val previousAgentId: String?,
-    val onSelected: (agentId: String, agentName: String) -> Unit,
-) : AbstractCoroutineContextElement(AutoAgentTurn) {
+class AutoAgentTurn(val previousAgentId: String?, val onSelected: (agentId: String, agentName: String) -> Unit) :
+    AbstractCoroutineContextElement(AutoAgentTurn) {
     companion object Key : CoroutineContext.Key<AutoAgentTurn>
 }
 
@@ -899,15 +890,11 @@ data class PendingAgentApproval(
     val submitting: Boolean = false,
     val resolutionStatus: String? = null,
     val resolutionText: String? = null,
-    val errorMessage: String? = null,
+    val errorMessage: String? = null
 )
 
 /** Outcome returned by `POST /api/agent/action` (`status`: `"done"`, `"failed"`, or `"rejected"`). */
-data class AgentActionResult(
-    val status: String,
-    val text: String,
-    val tool: String = "",
-)
+data class AgentActionResult(val status: String, val text: String, val tool: String = "")
 
 /**
  * One file's bytes for the AI, already base64 (no line breaks).
@@ -917,12 +904,7 @@ data class AgentActionResult(
  * engine (`decode_attachments` in `app.py`) both read that shape.
  * [toString] never prints [base64].
  */
-data class ChatFilePayload(
-    val name: String,
-    val mimeType: String,
-    val base64: String,
-    val byteCount: Int,
-) {
+data class ChatFilePayload(val name: String, val mimeType: String, val base64: String, val byteCount: Int) {
     override fun toString(): String = "ChatFilePayload(name=$name, mimeType=$mimeType, bytes=$byteCount)"
 }
 
@@ -944,7 +926,7 @@ data class ChatAttachment(
     val chipLabel: String,
     val promptBlock: String,
     val file: ChatFilePayload? = null,
-    val tooLarge: Boolean = false,
+    val tooLarge: Boolean = false
 )
 
 /** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */
@@ -989,7 +971,7 @@ interface ChatDataSource {
         chatId: String,
         text: String,
         skills: Set<String>,
-        history: List<SavedMessage> = emptyList(),
+        history: List<SavedMessage> = emptyList()
     ): String
 
     /**
@@ -1004,7 +986,7 @@ interface ChatDataSource {
         text: String,
         skills: Set<String>,
         history: List<SavedMessage> = emptyList(),
-        conversationId: String?,
+        conversationId: String?
     ): String = sendMessage(chatId, text, skills, history)
 
     suspend fun streamMessage(
@@ -1013,7 +995,7 @@ interface ChatDataSource {
         skills: Set<String>,
         history: List<SavedMessage> = emptyList(),
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> }
     ): String {
         val reply = sendMessage(chatId, text, skills, history)
         onChunk(null, null, reply)
@@ -1029,7 +1011,7 @@ interface ChatDataSource {
         history: List<SavedMessage> = emptyList(),
         conversationId: String?,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> }
     ): String = streamMessage(chatId, text, skills, history, onChunk, onAgentDone)
 
     /**
@@ -1075,7 +1057,7 @@ interface ChatDataSource {
         onMemoryFact: (String) -> Unit = {},
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         thinkingLevel: String? = null,
-        replyLanguage: String? = null,
+        replyLanguage: String? = null
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** [streamMessage] with explicit attached memory notes passed in the request `memory` field. */
@@ -1098,7 +1080,7 @@ interface ChatDataSource {
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
-        memory: String?,
+        memory: String?
     ): String = streamMessage(
         chatId = chatId,
         text = text,
@@ -1117,16 +1099,12 @@ interface ChatDataSource {
         onMemoryFact = onMemoryFact,
         onThinking = onThinking,
         thinkingLevel = thinkingLevel,
-        replyLanguage = replyLanguage,
+        replyLanguage = replyLanguage
     )
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
-    suspend fun submitAgentAction(
-        approvalId: String,
-        approve: Boolean,
-    ): AgentActionResult {
+    suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
         throw UnsupportedOperationException("Agent approvals are unavailable offline.")
-    }
 }
 
 /**
@@ -1138,16 +1116,13 @@ interface ChatDataSource {
  * `chat_reply_interrupted`). The exception message is the reason name only,
  * never a server body, a stack trace or a token.
  */
-class ChatReplyException(
-    val reason: Reason,
-    cause: Throwable? = null,
-) : Exception(reason.name, cause) {
+class ChatReplyException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
     enum class Reason {
         /** The server finished (or closed the stream) without any answer text. */
         EMPTY_REPLY,
 
         /** The stream broke with a failure that is neither HTTP nor network. */
-        INTERRUPTED,
+        INTERRUPTED
     }
 }
 
@@ -1171,15 +1146,15 @@ class RemoteChatDataSource(
     private val client: JsonHttpClient = JsonHttpClient(
         transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
         label = "Chat request",
-        tokenProvider = TokenStore.provider,
-    ),
+        tokenProvider = TokenStore.provider
+    )
 ) : ChatDataSource {
 
     override suspend fun sendMessage(
         chatId: String,
         text: String,
         skills: Set<String>,
-        history: List<SavedMessage>,
+        history: List<SavedMessage>
     ): String = sendMessage(chatId, text, skills, history, conversationId = null)
 
     override suspend fun sendMessage(
@@ -1187,11 +1162,12 @@ class RemoteChatDataSource(
         text: String,
         skills: Set<String>,
         history: List<SavedMessage>,
-        conversationId: String?,
+        conversationId: String?
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId)
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
-        val payload = buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
+        val payload =
+            buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
         val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
         if (isEngine) parseAgentReply(body) else plainChatText(body)
     }
@@ -1202,8 +1178,16 @@ class RemoteChatDataSource(
         skills: Set<String>,
         history: List<SavedMessage>,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-    ): String = streamMessage(chatId, text, skills, history, conversationId = null, onChunk = onChunk, onAgentDone = onAgentDone)
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit
+    ): String = streamMessage(
+        chatId,
+        text,
+        skills,
+        history,
+        conversationId = null,
+        onChunk = onChunk,
+        onAgentDone = onAgentDone
+    )
 
     override suspend fun streamMessage(
         chatId: String,
@@ -1212,7 +1196,7 @@ class RemoteChatDataSource(
         history: List<SavedMessage>,
         conversationId: String?,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit
     ): String = streamMessage(
         chatId = chatId,
         text = text,
@@ -1231,7 +1215,7 @@ class RemoteChatDataSource(
         onMemoryFact = {},
         onThinking = { _, _, _ -> },
         thinkingLevel = null,
-        replyLanguage = null,
+        replyLanguage = null
     )
 
     override suspend fun streamMessage(
@@ -1252,7 +1236,7 @@ class RemoteChatDataSource(
         onMemoryFact: (String) -> Unit,
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
-        replyLanguage: String?,
+        replyLanguage: String?
     ): String = streamMessage(
         chatId = chatId,
         text = text,
@@ -1272,7 +1256,7 @@ class RemoteChatDataSource(
         onThinking = onThinking,
         thinkingLevel = thinkingLevel,
         replyLanguage = replyLanguage,
-        memory = null,
+        memory = null
     )
 
     override suspend fun streamMessage(
@@ -1294,14 +1278,14 @@ class RemoteChatDataSource(
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
-        memory: String?,
+        memory: String?
     ): String = withContext(Dispatchers.IO) {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         val autoAgent = coroutineContext[AutoAgentTurn]
         val payload = buildChatPayload(
             chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
-            replyLanguage = replyLanguage, memory = memory, autoAgent = autoAgent,
+            replyLanguage = replyLanguage, memory = memory, autoAgent = autoAgent
         )
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
@@ -1325,7 +1309,7 @@ class RemoteChatDataSource(
             },
             onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
             onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
-            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
+            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) }
         )
 
         try {
@@ -1355,36 +1339,34 @@ class RemoteChatDataSource(
         parser.finish()
     }
 
-    override suspend fun submitAgentAction(
-        approvalId: String,
-        approve: Boolean,
-    ): AgentActionResult = withContext(Dispatchers.IO) {
-        val id = approvalId.trim()
-        if (id.isEmpty()) throw ApiError.forMalformedResponse("Agent action")
-        val payload = JSONObject()
-            .put("id", id)
-            .put("decision", if (approve) "approve" else "reject")
-            .toString()
-        val body = try {
-            client.requestOrThrow("POST", ApiConfig.engineUrl(AGENT_ACTION_PATH), payload, label = "Agent action")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiError) {
-            throw e.scrubbedForChat()
+    override suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
+        withContext(Dispatchers.IO) {
+            val id = approvalId.trim()
+            if (id.isEmpty()) throw ApiError.forMalformedResponse("Agent action")
+            val payload = JSONObject()
+                .put("id", id)
+                .put("decision", if (approve) "approve" else "reject")
+                .toString()
+            val body = try {
+                client.requestOrThrow("POST", ApiConfig.engineUrl(AGENT_ACTION_PATH), payload, label = "Agent action")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                throw e.scrubbedForChat()
+            }
+            val obj = runCatching { JSONObject(body) }.getOrNull()
+                ?: throw ApiError.forMalformedResponse("Agent action")
+            val status = obj.optString("status").trim()
+            val text = obj.optString("text").trim()
+            if (status !in VALID_ACTION_STATUSES || text.isEmpty()) {
+                throw ApiError.forMalformedResponse("Agent action")
+            }
+            AgentActionResult(
+                status = status,
+                text = text,
+                tool = obj.optString("tool").trim()
+            )
         }
-        val obj = runCatching { JSONObject(body) }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Agent action")
-        val status = obj.optString("status").trim()
-        val text = obj.optString("text").trim()
-        if (status !in VALID_ACTION_STATUSES || text.isEmpty()) {
-            throw ApiError.forMalformedResponse("Agent action")
-        }
-        AgentActionResult(
-            status = status,
-            text = text,
-            tool = obj.optString("tool").trim(),
-        )
-    }
 
     private fun buildChatPayload(
         chatId: String,
@@ -1400,7 +1382,7 @@ class RemoteChatDataSource(
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
         memory: String? = null,
-        autoAgent: AutoAgentTurn? = null,
+        autoAgent: AutoAgentTurn? = null
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -1410,7 +1392,7 @@ class RemoteChatDataSource(
         messages.put(
             JSONObject()
                 .put("role", "user")
-                .put("text", text),
+                .put("text", text)
         )
         val payload = JSONObject()
             .put("model", "Dua")
@@ -1436,7 +1418,7 @@ class RemoteChatDataSource(
                     JSONObject()
                         .put("name", file.name)
                         .put("mimeType", file.mimeType)
-                        .put("data", file.base64),
+                        .put("data", file.base64)
                 )
             }
             payload.put("attachments", list)
@@ -1488,7 +1470,9 @@ internal const val AGENT_CONNECTORS_PATH: String = "/api/agent/connectors"
 /** Fetches the configured MCP server names for the composer's MCP sheet. Names only, no URLs. */
 suspend fun fetchAgentConnectors(client: JsonHttpClient = HttpClientProvider.client): List<String> =
     withContext(Dispatchers.IO) {
-        parseConnectorNames(client.requestOrThrow("GET", ApiConfig.url(AGENT_CONNECTORS_PATH), label = "Connectors request"))
+        parseConnectorNames(
+            client.requestOrThrow("GET", ApiConfig.url(AGENT_CONNECTORS_PATH), label = "Connectors request")
+        )
     }
 
 /** `{ "connectors": [{ "name": … }] }` to the names, skipping blanks; bad JSON is an empty list. */
@@ -1507,7 +1491,7 @@ internal val CONTEXT_ACTIONS: Set<String> = setOf(CONTEXT_ACTION_REMEMBER, CONTE
 /** Engine `replyLanguage` values (Dua-Backend `REPLY_LANGUAGES` in `app.py`): a fixed list, never free text. */
 internal val REPLY_LANGUAGES: List<String> = listOf(
     "English", "Hindi", "Hinglish", "Urdu", "Bengali", "Arabic", "Spanish", "French",
-    "German", "Portuguese", "Russian", "Turkish", "Indonesian", "Chinese", "Japanese", "Korean",
+    "German", "Portuguese", "Russian", "Turkish", "Indonesian", "Chinese", "Japanese", "Korean"
 )
 
 /** Engine `thinkingLevel` values (Dua-Backend `THINKING_LEVELS`). */
@@ -1523,7 +1507,7 @@ private const val DEFAULT_APPROVAL_EXPIRES_S = 900
 private val CONVERSATION_UUID =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
-/**
+/*
  * The `conversation_id` for a `/api/chat` request (Node API or Python engine),
  * or null to omit it.
  *
@@ -1532,6 +1516,7 @@ private val CONVERSATION_UUID =
  * (local route ids such as `chat_agent`, `dua-ai`, `dua-<uuid>`,
  * `group_<uuid>`, `made_agent_…`) give null, and the key is omitted.
  */
+
 /** Route-id prefixes the app gives a thread it creates locally, each followed by a UUID. */
 private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX)
 
@@ -1608,7 +1593,12 @@ internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
             else -> return@mapNotNull null
         }
         // The Node API refuses a user turn over 8000 characters.
-        if (message.text.isBlank()) null else role to (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
+        if (message.text.isBlank()) {
+            null
+        } else {
+            role to
+                (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
+        }
     }
     val kept = ArrayDeque<Pair<String, String>>()
     var chars = 0
@@ -1638,7 +1628,7 @@ internal fun chatHistoryBefore(
     transcript: List<SavedMessage>,
     text: String,
     alreadyRecorded: Boolean,
-    skipAgentText: String? = null,
+    skipAgentText: String? = null
 ): List<SavedMessage> {
     val last = transcript.lastOrNull()
     val prior = if (alreadyRecorded && last != null && last.who == SavedMessage.USER && last.text == text) {
@@ -1656,8 +1646,7 @@ internal fun chatHistoryBefore(
 /**
  * Skill ids in a deterministic sorted order so the request body stays comparable.
  */
-private fun skillIds(enabled: Set<String>): JSONArray =
-    JSONArray().apply { enabled.sorted().forEach { put(it) } }
+private fun skillIds(enabled: Set<String>): JSONArray = JSONArray().apply { enabled.sorted().forEach { put(it) } }
 
 private val TEAM_STEP_STATUSES = setOf("done", "failed", "skipped")
 
@@ -1692,7 +1681,7 @@ internal class ChatStreamParser(
     private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
     private val onReplySuggestions: (List<String>) -> Unit = {},
     private val onChannelRuleSaved: (rule: String) -> Unit = {},
-    private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> },
+    private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> }
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1715,12 +1704,16 @@ internal class ChatStreamParser(
                 event = null
                 if (!sawData) plainBody.append('\n')
             }
+
             line.startsWith(":") -> Unit // heartbeat / comment
+
             line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+
             line.startsWith("data:") -> {
                 sawData = true
                 onData(line.removePrefix("data:").trim())
             }
+
             !sawData && plainBody.length < PLAIN_BODY_MAX_CHARS -> plainBody.append(line).append('\n')
         }
     }
@@ -1754,11 +1747,13 @@ internal class ChatStreamParser(
                     onText(agentId, agentName, delta)
                 }
             }
+
             // A thought summary: shown in the Thought card, never added to the answer.
             "thinking" -> {
                 val delta = obj.optString("delta").ifEmpty { obj.optString("text") }
                 if (delta.isNotEmpty()) onThinking(agentId, agentName, delta)
             }
+
             "progress" -> {
                 val label = obj.optString("label").trim()
                 if (label.isNotEmpty()) {
@@ -1767,29 +1762,43 @@ internal class ChatStreamParser(
                     onProgress(ChatProgressEvent(step = step, label = label, state = state))
                 }
             }
+
             "team_plan" -> parseTeamPlan(obj)
+
             "team_step" -> parseTeamStep(obj)
+
             "approval" -> parseApprovalEvent(obj)?.let { approval ->
                 sawApproval = true
                 onApproval(approval)
             }
+
             "agent_suggestion" -> {
                 if (agentId != null && agentName != null) {
-                    onSuggestion(AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)))
+                    onSuggestion(
+                        AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX))
+                    )
                 }
             }
+
             "agent_selected" -> if (agentId != null && agentName != null) onAgentSelected(agentId, agentName)
+
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
+
             "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
+
             "channel_rule_saved" -> if (obj.optString("id").isNotBlank()) {
                 obj.optTrimmedString("rule")?.take(CHANNEL_RULE_SHOWN_MAX)?.let(onChannelRuleSaved)
             }
+
             "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
+
             "agent_done" -> onAgentDone(agentId, agentName)
+
             "done" -> {
                 sawDone = true
                 onAgentDone(agentId, agentName)
             }
+
             "error" -> error = streamErrorOf(obj)
         }
     }
@@ -1816,10 +1825,10 @@ internal class ChatStreamParser(
         onProgress(ChatProgressEvent(step = "team:$agentId", label = label, state = state))
     }
 
-    private fun JSONObject.teamString(key: String): String? =
-        if (opt(key) is String) optTrimmedString(key) else null
+    private fun JSONObject.teamString(key: String): String? = if (opt(key) is String) optTrimmedString(key) else null
 
-    /** A Space save event with a usable id, else null (nothing to confirm). */
+    /* A Space save event with a usable id, else null (nothing to confirm). */
+
     /** At most three distinct, trimmed, single-line quick replies of at most 40 characters. */
     private fun parseReplySuggestions(obj: JSONObject): List<String> {
         val raw = obj.optJSONArray("replies") ?: return emptyList()
@@ -1838,10 +1847,16 @@ internal class ChatStreamParser(
     private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
         val id = obj.optTrimmedString("id") ?: return null
         return SpaceSavedEvent(
-            target = if (type == "space_artifact_saved") SpaceSavedEvent.Target.Artifact else SpaceSavedEvent.Target.Memory,
+            target = if (type ==
+                "space_artifact_saved"
+            ) {
+                SpaceSavedEvent.Target.Artifact
+            } else {
+                SpaceSavedEvent.Target.Memory
+            },
             id = id,
             title = obj.optTrimmedString("title_or_topic").orEmpty().take(SPACE_SAVED_TITLE_MAX),
-            kind = obj.optTrimmedString("kind").orEmpty(),
+            kind = obj.optTrimmedString("kind").orEmpty()
         )
     }
 
@@ -1873,7 +1888,7 @@ internal class ChatStreamParser(
             details = details,
             expiresInSeconds = expiresIn,
             diff = diff,
-            diffTruncated = diffTruncated,
+            diffTruncated = diffTruncated
         )
     }
 
@@ -1914,16 +1929,20 @@ internal class ChatStreamParser(
     private companion object {
         /** A plain JSON reply larger than this is not a chat reply. */
         const val PLAIN_BODY_MAX_CHARS = 1_000_000
+
         /** Most quick replies kept, and the longest one; the engine caps them at 3 and 40 too. */
         const val REPLY_SUGGESTIONS_MAX = 3
         const val REPLY_SUGGESTION_LENGTH_MAX = 40
 
         /** Longest suggestion reason kept; the engine caps it at 160 too. */
         const val SUGGESTION_REASON_MAX = 160
+
         /** Longest proposed memory fact kept; the engine's `remember` caps it at 200 too. */
         const val MEMORY_FACT_MAX = 200
+
         /** Longest Space save title kept for the chat chip. */
         const val SPACE_SAVED_TITLE_MAX = 200
+
         /** The longest saved channel rule the "Rule saved" line shows. */
         const val CHANNEL_RULE_SHOWN_MAX = 120
     }
@@ -1954,7 +1973,7 @@ internal fun streamErrorOf(event: JSONObject): ApiError {
     val candidates = listOfNotNull(
         event.optString("message"),
         nested,
-        if (nested == null) event.optString("error") else null,
+        if (nested == null) event.optString("error") else null
     )
     val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(it) }
     val status = event.optInt("status", 0).takeIf { it in 400..599 }
@@ -1974,7 +1993,7 @@ private val STACK_TRACE_HINTS = listOf(
     Regex("File \"[^\"]*\", line \\d+"), // Python frame
     Regex("\\.(kt|java|py|js|mjs|ts):\\d+"),
     Regex("\\b\\w*(Exception|Error)\\s*:"), // `ValueError: ...`, `java.io.IOException: ...`
-    Regex("node_modules|site-packages"),
+    Regex("node_modules|site-packages")
 )
 
 private val SECRET_HINTS = listOf(
@@ -1983,7 +2002,7 @@ private val SECRET_HINTS = listOf(
     Regex("eyJ[\\w-]{8,}\\.[\\w-]{8,}"), // JWT
     Regex("\\b(sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs])[-_][A-Za-z0-9_-]{8,}"),
     Regex("\\bAIza[0-9A-Za-z_-]{20,}"),
-    Regex("[A-Za-z0-9+/_=-]{32,}"), // any long opaque key-like run
+    Regex("[A-Za-z0-9+/_=-]{32,}") // any long opaque key-like run
 )
 
 /**
@@ -2015,8 +2034,11 @@ internal fun safeChatErrorMessage(raw: String?): String? {
 internal fun ApiError.scrubbedForChat(): ApiError {
     if (safeChatErrorMessage(userMessage) == userMessage) return this
     val curated = status?.let { ApiError.forStatus(it, "Chat request").userMessage }
-        ?: if (timedOut) ApiError.forReadTimeout("Chat request").userMessage
-        else ApiError.forNetworkFailure("Chat request").userMessage
+        ?: if (timedOut) {
+            ApiError.forReadTimeout("Chat request").userMessage
+        } else {
+            ApiError.forNetworkFailure("Chat request").userMessage
+        }
     return copy(userMessage = curated)
 }
 

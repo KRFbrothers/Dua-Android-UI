@@ -1,15 +1,15 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
-import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -85,7 +85,7 @@ fun ChatRoute(
     skillsRepository: SkillsRepository? = null,
     highlightText: String? = null,
     onOpenTasks: (() -> Unit)? = null,
-    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
+    onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
@@ -111,7 +111,7 @@ fun ChatRoute(
         signInRequired = stringResource(R.string.chat_sign_in_required),
         teamStepDone = stringResource(R.string.chat_team_step_done),
         teamStepFailed = stringResource(R.string.chat_team_step_failed),
-        teamStepSkipped = stringResource(R.string.chat_team_step_skipped),
+        teamStepSkipped = stringResource(R.string.chat_team_step_skipped)
     )
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as? DuaGenAIApplication }
@@ -130,7 +130,7 @@ fun ChatRoute(
                 progressPercent: Int,
                 isComplete: Boolean,
                 agentId: String?,
-                chatId: String?,
+                chatId: String?
             ) {
                 notificationManager.postAgentLiveUpdate(
                     runId = runId,
@@ -139,7 +139,7 @@ fun ChatRoute(
                     progressPercent = progressPercent,
                     isComplete = isComplete,
                     agentId = agentId,
-                    chatId = chatId,
+                    chatId = chatId
                 )
             }
         }
@@ -162,8 +162,8 @@ fun ChatRoute(
                 conversationId = conversationId,
                 initialMessage = initialMessage,
                 seed = seed,
-                isNewThread = isNewThread,
-            ),
+                isNewThread = isNewThread
+            )
         )
         set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)
         set(ChatViewModel.STRINGS_KEY, strings)
@@ -177,7 +177,7 @@ fun ChatRoute(
         viewModelStoreOwner = owner,
         key = "chat:$chatId",
         factory = factory,
-        extras = extras,
+        extras = extras
     )
     val realtimeEvents = remember(context) {
         (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
@@ -267,6 +267,7 @@ fun ChatRoute(
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(event.message)
                 }
+
                 is ChatUiEvent.RuleSaved -> scope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(resources.getString(R.string.chat_rule_saved, event.rule))
@@ -336,6 +337,6 @@ fun ChatRoute(
         onLoadAvailableMemories = viewModel::loadAvailableMemories,
         onAttachMemory = viewModel::attachMemory,
         onDetachMemory = viewModel::detachMemory,
-        onEnhancePrompt = viewModel::enhancePrompt,
+        onEnhancePrompt = viewModel::enhancePrompt
     )
 }

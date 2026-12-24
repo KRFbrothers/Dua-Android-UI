@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,7 +49,7 @@ class ChatDraftPersistenceTest {
         emptyReply = "Empty reply",
         interrupted = "Interrupted",
         replyFailed = "Reply failed",
-        defaultConversationTitle = "New chat",
+        defaultConversationTitle = "New chat"
     )
 
     private fun fakeChatDataSource(): ChatDataSource = object : ChatDataSource {
@@ -57,14 +57,15 @@ class ChatDraftPersistenceTest {
             chatId: String,
             text: String,
             skills: Set<String>,
-            history: List<ai.duagenai.design.core.model.SavedMessage>,
+            history: List<ai.duagenai.design.core.model.SavedMessage>
         ): String = "ok"
     }
 
     @Test
     fun `persists text drafts to SharedPreferences and restores after simulated process death`() = runBlocking {
         val persistence = SharedPreferencesChatDraftPersistence(appContext, testPrefsName)
-        val firstProcessStore = ChatTranscriptStore(draftPersistence = persistence, ioDispatcher = Dispatchers.Unconfined)
+        val firstProcessStore =
+            ChatTranscriptStore(draftPersistence = persistence, ioDispatcher = Dispatchers.Unconfined)
         firstProcessStore.setDraftText("thread-a", "Draft prompt for thread A")
         firstProcessStore.flushDraftPersistenceForTest()
 
@@ -101,19 +102,19 @@ class ChatDraftPersistenceTest {
     }
 
     @Test
-    fun `retains staged attachments and context chips across ChatViewModel recreation without writing bytes to prefs`() = runBlocking {
+    fun `retains attachments and chips across ChatViewModel recreation without writing bytes to prefs`() = runBlocking {
         val persistence = SharedPreferencesChatDraftPersistence(appContext, testPrefsName)
         val store = ChatTranscriptStore(draftPersistence = persistence, ioDispatcher = Dispatchers.Unconfined)
         val photo = ChatFilePayload(
             name = "photo.jpg",
             mimeType = "image/jpeg",
             base64 = "U0VDUkVUX0JJTkFSWV9QQVlMT0FE",
-            byteCount = 20,
+            byteCount = 20
         )
         val attachment = ChatAttachment(
             chipLabel = "photo.jpg",
             promptBlock = "[Attached photo: photo.jpg]",
-            file = photo,
+            file = photo
         )
 
         val vm1 = ChatViewModel(
@@ -121,7 +122,7 @@ class ChatDraftPersistenceTest {
             transcriptStore = store,
             strings = testStrings(),
             chatDataSource = fakeChatDataSource(),
-            ioDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined
         )
         vm1.addAttachment(attachment)
         vm1.addContextChip("Memory")
@@ -142,7 +143,7 @@ class ChatDraftPersistenceTest {
             transcriptStore = store,
             strings = testStrings(),
             chatDataSource = fakeChatDataSource(),
-            ioDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined
         )
         assertEquals(listOf("photo.jpg", "Memory"), vm2.uiState.value.contextChips)
         assertEquals(attachment, store.draftFor("thread-a").pendingAttachments["photo.jpg"])
@@ -153,7 +154,7 @@ class ChatDraftPersistenceTest {
             transcriptStore = store,
             strings = testStrings(),
             chatDataSource = fakeChatDataSource(),
-            ioDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined
         )
         assertTrue(vmB.uiState.value.contextChips.isEmpty())
     }
@@ -167,7 +168,7 @@ class ChatDraftPersistenceTest {
             transcriptStore = store,
             strings = testStrings(),
             chatDataSource = fakeChatDataSource(),
-            ioDispatcher = Dispatchers.Unconfined,
+            ioDispatcher = Dispatchers.Unconfined
         )
         store.setDraftText("thread-a", "Hello world")
         store.setDraftText("thread-b", "Keep me")
@@ -275,7 +276,7 @@ class ChatDraftPersistenceTest {
                     chatId = id,
                     chatTitle = "Chat $id",
                     transcriptStore = store,
-                    chatDataSource = fakeChatDataSource(),
+                    chatDataSource = fakeChatDataSource()
                 )
             }
         }

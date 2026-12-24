@@ -1,17 +1,17 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.data.AgentSuggestion
-import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.REPLY_LANGUAGES
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.runtime.Immutable
 import java.util.Locale
 
@@ -121,7 +121,7 @@ data class ChatUiState(
     /** True while `POST /api/memories/enhance-prompt` is in flight. */
     val enhancingPrompt: Boolean = false,
     /** Plan cards for tasks this chat created. State comes from the task row. */
-    val planCards: List<PlanCardUi> = emptyList(),
+    val planCards: List<PlanCardUi> = emptyList()
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
@@ -140,7 +140,7 @@ data class PlanCardUi(
     val taskId: String?,
     val title: String,
     val steps: List<String>,
-    val phase: PlanCardPhase,
+    val phase: PlanCardPhase
 )
 
 /** What the chat is doing, for the context header: answering, waiting for the owner, or done. */
@@ -149,8 +149,10 @@ enum class ChatContextStatus { Working, NeedsInput, Ready }
 /** Working while a reply streams; Needs input while an approval or a ready plan waits; Ready otherwise. */
 fun chatContextStatus(state: ChatUiState): ChatContextStatus = when {
     state.isStreaming -> ChatContextStatus.Working
+
     state.pendingApprovals.any { it.resolutionStatus == null } ||
         state.planCards.any { it.phase == PlanCardPhase.Ready } -> ChatContextStatus.NeedsInput
+
     else -> ChatContextStatus.Ready
 }
 
@@ -169,7 +171,7 @@ fun planCardFromTask(task: DuaTask, key: String = task.id): PlanCardUi = PlanCar
         DuaTaskState.Completed -> PlanCardPhase.Done
         DuaTaskState.Failed, DuaTaskState.TimedOut -> PlanCardPhase.Failed
         DuaTaskState.Stopped -> PlanCardPhase.Cancelled
-    },
+    }
 )
 
 /**
@@ -227,7 +229,7 @@ fun shouldShowMentionSuggestions(
     isAgentChat: Boolean,
     isGroup: Boolean,
     mentionPickerEverywhere: Boolean,
-    draft: CharSequence,
+    draft: CharSequence
 ): Boolean {
     val enabledForThread = isOfficialAgent || (mentionPickerEverywhere && (isAgentChat || isGroup))
     return enabledForThread && MENTION.findAll(draft).count() < CHAT_MENTION_MAX
@@ -318,4 +320,3 @@ sealed interface ChatUiEvent {
  * without depending on `feature/chat`.
  */
 typealias ChatAttachment = ai.duagenai.design.core.data.ChatAttachment
-
