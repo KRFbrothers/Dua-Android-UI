@@ -56,10 +56,10 @@ class FrostedChromeTest {
         assertEquals(Color(0xEBFFFFFF), TeamilyLightPalette.bgGlassSafe)
         assertEquals(Color(0xF5FFFFFF), TeamilyLightPalette.bgGlassA11y)
         assertEquals(Color(0xCCF6EFE7), TeamilyLightPalette.chromeActive)
-        assertEquals(Color(0xD1302B26), TeamilyDarkPalette.bgGlass)
-        assertEquals(Color(0xFA2B2723), TeamilyDarkPalette.bgGlassSafe)
-        assertEquals(Color(0xFF2B2723), TeamilyDarkPalette.bgGlassA11y)
-        assertEquals(Color(0xE02A241E), TeamilyDarkPalette.chromeActive)
+        assertEquals(Color(0xD1313236), TeamilyDarkPalette.bgGlass)
+        assertEquals(Color(0xFC2C2D31), TeamilyDarkPalette.bgGlassSafe)
+        assertEquals(Color(0xFF2C2D31), TeamilyDarkPalette.bgGlassA11y)
+        assertEquals(Color(0xE027282C), TeamilyDarkPalette.chromeActive)
     }
 
     @Test
