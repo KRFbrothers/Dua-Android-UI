@@ -505,7 +505,6 @@
     <string name="login_email_action">Continue with Email</string>
     <string name="login_advanced">Advanced: sign in with an API token</string>
     <string name="settings_token_login_title">Token Login</string>
-    <string name="settings_token_login_subtitle">Store a user bearer token in EncryptedSharedPreferences.</string>
     <string name="settings_token_manage_subtitle">Update or clear the encrypted API bearer token.</string>
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
