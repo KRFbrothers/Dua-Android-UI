@@ -25,6 +25,10 @@ internal fun shownChatTitle(title: String, isGroup: Boolean = false): String =
 
 internal fun shownChatTitle(item: ConversationItem): String = shownChatTitle(item.title, item.isGroup)
 
+/** The chat still has the title every new one is saved with, so its title does not tell it apart. */
+internal fun hasDefaultChatTitle(title: String, isGroup: Boolean = false): Boolean =
+    !isGroup && title.trim().let { it.isEmpty() || it == DUA_THREAD_TITLE || it == DUA_AI_TITLE || it == "New chat" }
+
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official agent of Dua"

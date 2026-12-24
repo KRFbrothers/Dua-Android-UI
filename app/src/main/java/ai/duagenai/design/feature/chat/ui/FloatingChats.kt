@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -38,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -241,7 +242,7 @@ private fun FloatingChatCard(
                 }
             }
         }
-        Box(
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -249,18 +250,36 @@ private fun FloatingChatCard(
                 .clip(shape.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)))
                 .background(teamilyPalette().bgSurface)
         ) {
-            ChatMiniature(chat.text, Modifier.padding(start = spacing.smd, end = spacing.smd, top = spacing.smd))
-            // Links in the small copy must not catch the tap that opens the chat.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clearAndSetSemantics {}
-                    .clickable(interactionSource = null, indication = null, onClick = onOpen)
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = spacing.smd, end = spacing.smd, top = spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                Box(Modifier.weight(1f, fill = false)) {
+                    ChatMiniature(chat.text)
+                    // Links in the small copy must not catch the tap that opens the chat.
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clearAndSetSemantics {}
+                            .clickable(interactionSource = null, indication = null, onClick = onOpen)
+                    )
+                }
+                chat.progress?.let { step ->
+                    Text(
+                        text = step.ifBlank { stringResource(R.string.chat_thinking) },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = teamilyPalette().textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .padding(spacing.sm)
+                    .testTag("floating_chat_name")
                     .fillMaxWidth()
                     .background(FloatingChatColors.control, CircleShape)
                     .padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -268,7 +287,7 @@ private fun FloatingChatCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CardIcon(DuaIcons.MessageSquare, FloatingChatColors.onControl)
-                CardText(chat.title, FloatingChatColors.onControl, Modifier.weight(1f))
+                CardText(chat.name, FloatingChatColors.onControl, Modifier.weight(1f))
                 if (count > 1) {
                     val nextLabel = stringResource(R.string.floating_chat_next, position, count)
                     Row(
@@ -298,7 +317,7 @@ private fun FloatingChatCard(
 
 /** The end of the chat's last message, drawn like the chat draws it but smaller. TalkBack skips it. */
 @Composable
-private fun ChatMiniature(text: String, modifier: Modifier = Modifier) {
+private fun ChatMiniature(text: String) {
     val density = LocalDensity.current
     val end = if (text.length <= MINIATURE_CHARS) {
         text
@@ -306,17 +325,16 @@ private fun ChatMiniature(text: String, modifier: Modifier = Modifier) {
         text.takeLast(MINIATURE_CHARS).let { it.substringAfter("\n\n", missingDelimiterValue = it) }
     }
     Box(
-        modifier
-            .fillMaxSize()
-            // The title pill lies over the last lines.
-            .padding(bottom = LocalDuaGenAISizes.current.segmentPill)
+        Modifier
+            .fillMaxWidth()
             .clip(TeamilyShapes.tag)
-            .clearAndSetSemantics {}
+            .clearAndSetSemantics { testTag = "floating_chat_text" }
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                layout(constraints.maxWidth, constraints.maxHeight) {
+                val height = minOf(placeable.height, constraints.maxHeight)
+                layout(constraints.maxWidth, height) {
                     // From the top while it fits, then follow the newest lines.
-                    placeable.place(0, minOf(0, constraints.maxHeight - placeable.height))
+                    placeable.place(0, height - placeable.height)
                 }
             }
     ) {

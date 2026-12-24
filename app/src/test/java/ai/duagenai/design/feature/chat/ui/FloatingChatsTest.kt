@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +83,28 @@ class FloatingChatsTest {
         compose.onNodeWithText("Stop").assertDoesNotExist()
         compose.onNodeWithContentDescription("Close card").performClick()
         assertEquals(listOf("a"), dismissed)
+    }
+
+    @Test
+    fun `a chat saved as Dua goes by its question, and the card says what it is doing`() {
+        val dua = chat("a", FloatingChatStatus.Working)
+            .copy(title = "Dua", question = "Plan my week", progress = "Improving answer...")
+        show(dua)
+        compose.onNodeWithText("Plan my week").assertIsDisplayed()
+        compose.onNodeWithText("Improving answer...").assertIsDisplayed()
+
+        compose.runOnIdle { chats = listOf(dua.copy(progress = "")) }
+        compose.onNodeWithText("Thinking...").assertIsDisplayed()
+        compose.runOnIdle { chats = listOf(dua.copy(progress = null)) }
+        compose.onNodeWithText("Thinking...").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a long answer ends above the name`() {
+        show(chat("a", FloatingChatStatus.Ready).copy(text = "A long line of the answer. ".repeat(60)))
+        val text = compose.onNodeWithTag("floating_chat_text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val name = compose.onNodeWithTag("floating_chat_name", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("$text, $name", text.bottom < name.top)
     }
 
     @Test

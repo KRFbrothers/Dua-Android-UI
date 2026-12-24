@@ -261,11 +261,14 @@ class ChatSessionsTest {
         runCurrent()
         assertEquals(listOf("chat_1" to FloatingChatStatus.Working), cards())
         assertEquals("Planner", sessions.floatingChats.value.single().title)
+        assertEquals("", sessions.floatingChats.value.single().progress)
 
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(listOf("chat_1" to FloatingChatStatus.Ready), cards())
         assertEquals("Jawab", sessions.floatingChats.value.single().text)
+        assertEquals("Plan my week", sessions.floatingChats.value.single().question)
+        assertEquals(null, sessions.floatingChats.value.single().progress)
 
         openChat("chat_1")
         runCurrent()
@@ -335,5 +338,13 @@ class ChatSessionsTest {
         val named = listOf(card, card.copy(chatId = "chat_1", title = "Planner"))
             .withConversationTitles(listOf(ConversationItem(id = uuid, title = "Weekly plan")))
         assertEquals(listOf("Weekly plan", "Planner"), named.map { it.title })
+    }
+
+    @Test
+    fun `a chat still saved as Dua goes by its question on the card`() {
+        val card = FloatingChat("chat_1", null, "Dua", FloatingChatStatus.Working, "", question = "Plan my week")
+        assertEquals("Plan my week", card.name)
+        assertEquals("Dua Gen AI", card.copy(question = "").name)
+        assertEquals("Planner", card.copy(title = "Planner").name)
     }
 }

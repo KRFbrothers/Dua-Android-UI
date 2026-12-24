@@ -10,6 +10,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.formatChatTime
+import ai.duagenai.design.core.common.hasDefaultChatTitle
 import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -950,11 +951,7 @@ private fun AgentHomeHeaderBlock(
  * could not be told apart. Such a row shows its message as the title and the
  * agent name ([DUA_AI_TITLE]) under it. Named chats, groups and teams keep their title.
  */
-internal fun hasDefaultChatTitle(item: ConversationItem): Boolean {
-    if (item.isGroup) return false
-    val title = item.title.trim()
-    return title.isEmpty() || title == DUA_THREAD_TITLE || title == DUA_AI_TITLE || title == "New chat"
-}
+internal fun hasDefaultChatTitle(item: ConversationItem): Boolean = hasDefaultChatTitle(item.title, item.isGroup)
 
 /** The Home row's title and subtitle, without Compose, so tests can call it. */
 internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText: String, emptyText: String): Pair<String, String> {

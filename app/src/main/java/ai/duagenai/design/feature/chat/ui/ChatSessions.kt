@@ -1,7 +1,11 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.common.hasDefaultChatTitle
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.SavedMessage
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
@@ -39,8 +43,16 @@ data class FloatingChat(
     val conversationId: String?,
     val title: String,
     val status: FloatingChatStatus,
-    val text: String
-)
+    val text: String,
+    /** The owner's last message. */
+    val question: String = "",
+    /** The step the chat shows while no word of the answer is there; empty before the first step, else null. */
+    val progress: String? = null
+) {
+    /** What the card calls the chat: many are all saved as "Dua", so those go by their question. */
+    val name: String
+        get() = if (hasDefaultChatTitle(title)) question.ifBlank { shownChatTitle(title) } else title
+}
 
 /** A saved chat carries the name the chat list gives it: every new one starts as "Dua Gen AI". */
 internal fun List<FloatingChat>.withConversationTitles(conversations: List<ConversationItem>): List<FloatingChat> =
@@ -105,12 +117,17 @@ class ChatSessions : ViewModel() {
             state.showError -> FloatingChatStatus.Failed
             else -> FloatingChatStatus.Ready
         }
+        val lastMessage = state.messages.lastOrNull { it.text.isNotBlank() }
+        val answerStarted = lastMessage != null && lastMessage.who != SavedMessage.USER
         return FloatingChat(
             chatId = left.chatId,
             conversationId = chat.activeServerConversationId(),
             title = state.chatTitle,
             status = status,
-            text = state.messages.lastOrNull { it.text.isNotBlank() }?.text.orEmpty()
+            text = lastMessage?.text.orEmpty(),
+            question = state.messages.lastOrNull { it.who == SavedMessage.USER && it.text.isNotBlank() }
+                ?.let { chatPreviewText(it.text) }.orEmpty(),
+            progress = if (state.isStreaming && !answerStarted) state.progressStatus.orEmpty() else null
         )
     }
 
