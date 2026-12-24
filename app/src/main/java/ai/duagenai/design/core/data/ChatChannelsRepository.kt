@@ -169,8 +169,14 @@ class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
     private val _channels = MutableStateFlow<List<ChatChannel>>(emptyList())
     val channels: StateFlow<List<ChatChannel>> = _channels.asStateFlow()
 
+    private val _loadEnded = MutableStateFlow(false)
+
+    /** Whether the last [load] is over, read or failed: an empty list then is not "still loading". */
+    val loadEnded: StateFlow<Boolean> = _loadEnded.asStateFlow()
+
     suspend fun load() {
         val source = dataSource ?: return
+        _loadEnded.value = false
         try {
             _channels.value = source.fetch()
         } catch (e: CancellationException) {
@@ -178,6 +184,7 @@ class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
         } catch (_: Exception) {
             // Keep the last list; the next open of the Sidebar tries again.
         }
+        _loadEnded.value = true
     }
 
     /**

@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -207,25 +206,6 @@ class EverythingHubStatesTest {
         DuaTask(id = id, title = "Task $id", state = state, createdAtMs = at)
 
     private fun quantity(id: Int, n: Int) = compose.activity.resources.getQuantityString(id, n, n)
-
-    @Test
-    fun homeSaysHowManyTasksNeedTheOwnerAndOpensTheHub() {
-        var needsYou by mutableStateOf(0)
-        val selected = mutableListOf<HomeTab>()
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeScreen(mode = HomeMode.Dua, needsYouCount = needsYou, onSelectTab = { selected += it })
-            }
-        }
-        compose.waitForIdle()
-        compose.onNodeWithTag("home_open_hub").assertTextEquals(string(R.string.everything_hub_open))
-        needsYou = 2
-        compose.waitForIdle()
-        compose.onNodeWithTag("home_open_hub").assertTextEquals(quantity(R.plurals.dua_home_needs_you, 2))
-        compose.onNodeWithTag("home_open_hub").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        assertEquals(listOf(HomeTab.Hub), selected)
-    }
 
     /** Important is the top three that need the owner; a running task and the rest are counted in All tasks. */
     @Test

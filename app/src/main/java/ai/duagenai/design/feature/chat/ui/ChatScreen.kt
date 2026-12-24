@@ -26,6 +26,7 @@ import ai.duagenai.design.core.ui.ComposerSheet
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
+import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.compose.foundation.background
@@ -781,6 +782,7 @@ fun ChatScreen(
                             }
                         }
                         val threadAgent = LocalThreadAgent.current
+                        val mainChat = LocalMainChatChrome.current
                         ChatBar(
                             state = draftState,
                             hasMessages = messages.isNotEmpty(),
@@ -837,9 +839,11 @@ fun ChatScreen(
                             enhancingPrompt = uiState.enhancingPrompt,
                             modifier = Modifier.padding(
                                 top = spacing.xs,
-                                bottom = spacing.smd
+                                bottom = if (mainChat != null) spacing.xs else spacing.smd
                             )
                         )
+                        // The main screen keeps the dock under its composer; it hides itself for the keyboard.
+                        mainChat?.dock?.invoke()
                     }
                 }
             }

@@ -13,11 +13,11 @@ import androidx.compose.ui.tooling.preview.Preview
 
 @Preview(name = "Home Dua — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeDuaLight() = DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua, userName = "Fareed") }
+private fun HomeDuaLight() = DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) }
 
 @Preview(name = "Home Dua — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun HomeDuaDark() = DuaGenAITheme(darkTheme = true) { HomeScreen(mode = HomeMode.Dua, userName = "Fareed") }
+private fun HomeDuaDark() = DuaGenAITheme(darkTheme = true) { HomeScreen(mode = HomeMode.Dua) }
 
 private fun previewEverythingHubTasks(): List<DuaTask> = listOf(
     DuaTask(
@@ -170,15 +170,5 @@ private fun HomeAgentErrorDark() = DuaGenAITheme(darkTheme = true) {
     HomeScreen(
         mode = HomeMode.Agent,
         conversationsState = ConversationsUiState.Error("Could not load conversations."),
-    )
-}
-
-@Preview(name = "Dua Home Center — light", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun DuaHomeCenterPreview() = DuaGenAITheme(darkTheme = false) {
-    DuaHomeCenter(
-        userName = "Fareed",
-        needsYouCount = 2,
-        onOpenHub = {},
     )
 }
