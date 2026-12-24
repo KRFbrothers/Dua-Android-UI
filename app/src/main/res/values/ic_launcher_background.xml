@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Adaptive-icon background: the Dua Warm light canvas, so the ink dot reads as black on white. -->
-    <color name="ic_launcher_background">#F6F8F5</color>
-    <!-- The dot on the launcher icon: Dua Warm action-black (light). -->
-    <color name="ic_launcher_ink">#17201B</color>
+    <!-- Adaptive-icon background: Quiet Luxury light canvas (#FAF8F5). -->
+    <color name="ic_launcher_background">#FAF8F5</color>
+    <!-- The dot on the launcher icon: Quiet Luxury Deep Espresso (#1C1917). -->
+    <color name="ic_launcher_ink">#1C1917</color>
 </resources>

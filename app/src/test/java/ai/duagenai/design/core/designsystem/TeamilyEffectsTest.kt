@@ -112,4 +112,28 @@ class TeamilyEffectsTest {
 
         assertEquals(unpressedWidth, widthPx, 0.01f)
     }
+
+    @Test
+    fun quietLuxuryAmbientGlow_composesInBothThemesAndRespectsReduceMotion() {
+        val resolver = compose.activity.contentResolver
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+
+        var reducedGlowModifier: Modifier? = null
+        var normalGlowModifier: Modifier? = null
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                normalGlowModifier = Modifier.quietLuxuryAmbientGlow(reduceMotion = false)
+                reducedGlowModifier = Modifier.quietLuxuryAmbientGlow(reduceMotion = true)
+                Box(modifier = Modifier.size(100.dp).then(normalGlowModifier!!))
+            }
+            DuaGenAITheme(darkTheme = true) {
+                Box(modifier = Modifier.size(100.dp).quietLuxuryAmbientGlow())
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(Modifier, reducedGlowModifier)
+        assertTrue(normalGlowModifier !== Modifier)
+    }
 }

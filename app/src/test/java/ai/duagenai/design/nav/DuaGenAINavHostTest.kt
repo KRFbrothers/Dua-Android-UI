@@ -1153,11 +1153,11 @@ class DuaGenAINavHostTest {
         )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
-        // Light and dark primary are both Dua Warm 5 accent (#087C45) with white onPrimary.
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), light.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF087C45), dark.primary)
+        // Light primary #9C6B3B (onPrimary #FFFFFF); dark primary #C4935E (onPrimary #141210).
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF9C6B3B), light.primary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFC4935E), dark.primary)
         org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), light.onPrimary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFFFFFFF), dark.onPrimary)
+        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF141210), dark.onPrimary)
         org.junit.Assert.assertEquals(lp.bgLayerBase, light.surfaceContainerHigh)
         org.junit.Assert.assertEquals(dp.bgElevated, dark.surfaceContainerHigh)
         val lightRoles = listOf(

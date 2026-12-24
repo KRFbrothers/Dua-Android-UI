@@ -15,13 +15,13 @@
 
 package ai.duagenai.design.feature.home.ui
 
-
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.quietLuxuryAmbientGlow
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.ChatBar
@@ -331,7 +331,7 @@ fun HomeScreen(
                 Box(
                     Modifier
                         .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxWidth().quietLuxuryAmbientGlow()
                         .testTag("dua_home_center"),
                 ) {
                     DuaHomeCenter(

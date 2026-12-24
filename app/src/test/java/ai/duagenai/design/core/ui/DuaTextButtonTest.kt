@@ -25,10 +25,10 @@ class DuaTextButtonTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `the dark label is the light green and readable on a card`() = assertLabel(true, Color(0xFFA2E4B6))
+    fun `the dark label is warm champagne bronze and readable on a card`() = assertLabel(true, Color(0xFFD4A874))
 
     @Test
-    fun `the light label is the deep green and readable on a card`() = assertLabel(false, Color(0xFF066A3B))
+    fun `the light label is deep bronze and readable on a card`() = assertLabel(false, Color(0xFF7A512A))
 
     private fun assertLabel(dark: Boolean, expected: Color) {
         var label = Color.Unspecified

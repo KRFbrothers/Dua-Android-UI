@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,9 +36,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /* ============================================================================
- *  Teamily 1:1 spec effects (sections 3 and 8): resting
- *  glass shadow, primary green glow and press lift. Every colour comes from
- *  [TeamilyPalette]; screens apply these modifiers instead of raw values.
+ *  Quiet Luxury effects: resting glass shadow, frosted rim, ambient glow, and
+ *  press lift. Every colour comes from [TeamilyPalette].
  * ==========================================================================*/
 
 /**
@@ -144,15 +144,15 @@ fun rememberReduceMotion(): Boolean {
 }
 
 /**
- * Diagonal 145deg specular rim border for floating frosted sage glass chrome
- * (`dua_warm_5_design_system.md`). Switches automatically with the active theme.
+ * Subtle vertical frosted glass rim border with a top inner highlight and minimal
+ * hairline edge (Quiet Luxury). Switches automatically with the active theme.
  */
 @Composable
 fun frostedGlassBorder(
     width: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.strokeThin,
 ): androidx.compose.foundation.BorderStroke {
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+    val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
         colors = if (dark) {
             listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimEndDark)
         } else {
@@ -163,8 +163,8 @@ fun frostedGlassBorder(
 }
 
 /**
- * Soft ambient shadow for floating frosted sage glass chrome (top bar, composer,
- * bottom dock), tinted per theme (`dua_warm_5_design_system.md`).
+ * Soft diffused ambient shadow for floating frosted glass chrome (top bar, composer,
+ * bottom dock), tinted per theme (Quiet Luxury).
  */
 @Composable
 fun Modifier.frostedChromeShadow(
@@ -234,4 +234,31 @@ fun Modifier.frostedGlass(
             fallbackTint = HazeTint(fill),
         ),
     )
+}
+
+/**
+ * Subtle warm champagne radial ambient glow behind hero/top areas (Quiet Luxury).
+ *
+ * Uses a static radial gradient centered around `(50%, 34%)` that fades smoothly
+ * into the canvas. Skipped when [reduceMotion] is true so high-contrast / reduced-motion
+ * sessions stay flat and distraction-free.
+ */
+@Composable
+fun Modifier.quietLuxuryAmbientGlow(reduceMotion: Boolean = rememberReduceMotion()): Modifier {
+    if (reduceMotion) return this
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glowCenter = if (dark) DuagenAIGlowDark else DuagenAIGlowLight
+    val glowEdge = (if (dark) DuagenAILayerBaseDark else DuagenAICanvas).copy(alpha = 0f)
+    return this.drawBehind {
+        val radius = maxOf(size.width, size.height) * 0.62f
+        if (radius > 0f) {
+            drawRect(
+                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(glowCenter, glowEdge),
+                    center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.34f),
+                    radius = radius
+                )
+            )
+        }
+    }
 }

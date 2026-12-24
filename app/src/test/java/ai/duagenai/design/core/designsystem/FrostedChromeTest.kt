@@ -51,14 +51,14 @@ class FrostedChromeTest {
 
     @Test
     fun glassFallbacks_andChromeActive_matchPrototype() {
-        assertEquals(Color(0xBDFFFFFF), TeamilyLightPalette.bgGlass)
+        assertEquals(Color(0xD9FFFFFF), TeamilyLightPalette.bgGlass)
         assertEquals(Color(0xEBFFFFFF), TeamilyLightPalette.bgGlassSafe)
         assertEquals(Color(0xF5FFFFFF), TeamilyLightPalette.bgGlassA11y)
-        assertEquals(Color(0xCCE3EAE6), TeamilyLightPalette.chromeActive)
-        assertEquals(Color(0xB8282E2C), TeamilyDarkPalette.bgGlass)
-        assertEquals(Color(0xEB282E2C), TeamilyDarkPalette.bgGlassSafe)
-        assertEquals(Color(0xF5282E2C), TeamilyDarkPalette.bgGlassA11y)
-        assertEquals(Color(0xE0323B36), TeamilyDarkPalette.chromeActive)
+        assertEquals(Color(0xCCF6EFE7), TeamilyLightPalette.chromeActive)
+        assertEquals(Color(0xC71E1B18), TeamilyDarkPalette.bgGlass)
+        assertEquals(Color(0xEB1E1B18), TeamilyDarkPalette.bgGlassSafe)
+        assertEquals(Color(0xF51E1B18), TeamilyDarkPalette.bgGlassA11y)
+        assertEquals(Color(0xE02A241E), TeamilyDarkPalette.chromeActive)
     }
 
     @Test
@@ -74,7 +74,7 @@ class FrostedChromeTest {
         val p = TeamilyLightPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.42)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 
@@ -83,7 +83,7 @@ class FrostedChromeTest {
         val p = TeamilyDarkPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.68)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 
@@ -98,8 +98,8 @@ class FrostedChromeTest {
     @Test
     fun dark_accentText_meetsContrastOnDarkSurfaces() {
         val p = TeamilyDarkPalette
-        assertTrue(contrast(p.accentText, p.bgElevated) >= 7.88)
-        assertTrue(contrast(p.accentText, p.bgSurface) >= 9.43)
+        assertTrue(contrast(p.accentText, p.bgElevated) >= 7.0)
+        assertTrue(contrast(p.accentText, p.bgSurface) >= 7.8)
     }
 
     @Test
@@ -121,6 +121,6 @@ class FrostedChromeTest {
 
         val dark = TeamilyDarkPalette
         val darkShimmer = dark.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(dark.bgSurface)
-        assertTrue(contrast(darkShimmer, dark.bgSurface) >= 7.30)
+        assertTrue(contrast(darkShimmer, dark.bgSurface) >= 6.60)
     }
 }

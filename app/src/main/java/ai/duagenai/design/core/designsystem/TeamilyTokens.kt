@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- * Dua Warm 5 + Frosted Glass semantic palette.
+ * Quiet Luxury (Silk Alabaster + Deep Espresso & Warm Bronze) semantic palette.
  *
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
- * Light uses soft sage-white canvas and neutral surfaces; dark uses warm dark
- * slate-green with emerald highlights. Floating chrome uses translucent glass.
+ * Light uses Warm Silk (#FAF8F5) with Deep Espresso ink and Brushed Bronze;
+ * dark uses Deep Espresso Obsidian (#141210) with Warm Champagne-Bronze.
  * ==========================================================================*/
 
 data class TeamilyPalette(
@@ -114,7 +114,7 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
-    /** Contrast-safe Dua Warm 5 Emerald text in light mode (`#066A3B`) and mint text in dark mode (`#A2E4B6`). */
+    /** Contrast-safe Quiet Luxury bronze text in light mode (`#7A512A`) and champagne text in dark mode (`#D4A874`). */
     val accentText: Color,
     val danger: Color,
     val dangerSoft: Color,
@@ -203,8 +203,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     actionBlack = DuagenAIActionBlackDark,
     onAction = DuagenAIActionBlack,
     accent = DuagenAIGreenDark,
-    // Ember hover and text roles.
-    accentHover = DuagenAIMint,
+    // Warm champagne hover accent in dark mode.
+    accentHover = DuagenAIGreenDarkInk,
     accentSoft = DuagenAIBrandSoftDark,
     // Dark --action-primary-text.
     accentContrast = DuagenAIGreenDarkOn,
@@ -394,8 +394,8 @@ object TeamilyMarks {
     /** Opaque black. Vector masks. */
     val ink = Color(0xFF000000)
 
-    val dimDark = Color(0xFF8A958E)
-    val hairlineDark = Color(0xFF343A36)
+    val dimDark = Color(0xFF8E857A)
+    val hairlineDark = Color(0xFF332D27)
 
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)
@@ -451,8 +451,8 @@ val DuaOrbDarkPalette = DuaOrbPalette(
     caustic = DuagenAIInkDark,
     dotFront = DuagenAIOrbDotLightDark,
     dotBack = DuagenAIOrbDotSoftDark,
-    approvalAccent = DuagenAIMint,
-    ringColor = DuagenAIMint,
+    approvalAccent = DuagenAIGreenDarkInk,
+    ringColor = DuagenAIGreenDarkInk,
     pillSepRing = DuagenAIActionBlack,
     badgeBorder = DuagenAIActionBlack,
     pillEdge = DuagenAILineStrongDark,
