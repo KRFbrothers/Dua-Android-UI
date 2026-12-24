@@ -16,6 +16,7 @@ import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
@@ -46,18 +47,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -215,10 +204,10 @@ internal fun ChatEmptyCard(
     val palette = teamilyPalette()
     val nextSteps = stringResource(R.string.chat_next_steps_prompt)
     val prompts = listOf(
-        Triple(stringResource(R.string.chat_next_steps), nextSteps, Icons.Outlined.AutoAwesome),
-        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), Icons.Outlined.CalendarToday),
-        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), Icons.Outlined.EditNote),
-        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), Icons.Outlined.Lightbulb),
+        Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
+        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), DuaIcons.Calendar),
+        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), DuaIcons.SquarePen),
+        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), DuaIcons.Lightbulb),
     )
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -237,7 +226,7 @@ internal fun ChatEmptyCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 Icon(
-                    Icons.Outlined.AutoAwesome,
+                    DuaIcons.Sparkles,
                     contentDescription = null,
                     tint = palette.accentText,
                     modifier = Modifier.size(18.dp),
@@ -317,7 +306,7 @@ internal fun AgentSuggestionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.PersonAdd,
+                imageVector = DuaIcons.UserPlus,
                 contentDescription = null,
                 tint = teamilyPalette().accentText,
                 modifier = Modifier.size(20.dp),
@@ -435,7 +424,7 @@ internal fun ChatContextHeader(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                imageVector = DuaIcons.ExternalLink,
                 contentDescription = null,
                 tint = palette.textSecondary,
                 modifier = Modifier.size(18.dp),
@@ -458,11 +447,11 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
     )
     val openCd = stringResource(R.string.chat_space_card_open_cd, title)
     val icon = when {
-        !artifact -> Icons.Outlined.Psychology
-        saved.kind == "code" -> Icons.Outlined.Code
-        saved.kind == "website" || saved.kind == "html" -> Icons.Outlined.Language
-        saved.kind == "slides" -> Icons.Outlined.Slideshow
-        else -> Icons.Outlined.Description
+        !artifact -> DuaIcons.Brain
+        saved.kind == "code" -> DuaIcons.Code2
+        saved.kind == "website" || saved.kind == "html" -> DuaIcons.Globe
+        saved.kind == "slides" -> DuaIcons.Presentation
+        else -> DuaIcons.FileText
     }
     Surface(
         onClick = { onOpen?.invoke(saved) },
@@ -507,7 +496,7 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
             }
             if (onOpen != null) {
                 Icon(
-                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    DuaIcons.ExternalLink,
                     contentDescription = null,
                     tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),

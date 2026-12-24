@@ -34,10 +34,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.MaterialTheme
@@ -112,7 +108,7 @@ fun ComputersScreen(
                 onBack = onBack,
                 backTestTag = "computers_close_button",
                 backContentDescription = stringResource(R.string.computers_close_cd),
-                backIcon = DuaIcons.Close,
+                backIcon = DuaIcons.X,
                 action = {
                     DuaIconButton(
                         onClick = onCheckAgain,
@@ -120,7 +116,7 @@ fun ComputersScreen(
                         enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
                         modifier = Modifier.align(Alignment.CenterEnd).testTag("computers_refresh_button"),
                     ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null)
+                        Icon(DuaIcons.RefreshCw, contentDescription = null)
                     }
                 },
             )
@@ -258,7 +254,7 @@ private fun ComputerList(
             actionLabel = stringResource(R.string.computers_add),
             onAction = { if (!state.busy) onAdd() },
             actionTestTag = "add_computer_button",
-            icon = { DuaEmptyIcon(Icons.Outlined.Computer) },
+            icon = { DuaEmptyIcon(DuaIcons.Monitor) },
             modifier = Modifier.fillMaxWidth().padding(vertical = space.xxl),
         )
         LinkText(stringResource(R.string.computers_missing), onMissing)
@@ -300,7 +296,7 @@ private fun ComputerList(
         online = null,
         enabled = !state.busy,
         onClick = onAdd,
-        icon = DuaIcons.Add,
+        icon = DuaIcons.Plus,
         chevron = false,
         modifier = Modifier.testTag("add_computer_button"),
     )
@@ -363,7 +359,7 @@ private fun ComputerCard(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.Computer,
+    icon: ImageVector = DuaIcons.Monitor,
     chevron: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -400,7 +396,7 @@ private fun ComputerCard(
                 }
             }
             if (chevron) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
+                Icon(DuaIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
             }
         }
     }

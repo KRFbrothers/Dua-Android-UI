@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -448,7 +446,7 @@ internal fun SkillIcon() {
         modifier = Modifier.size(32.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(DuaIcons.Zap, contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }

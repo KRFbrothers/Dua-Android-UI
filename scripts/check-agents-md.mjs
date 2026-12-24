@@ -1654,7 +1654,7 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
 claim("1", "Next Actions follows Dua-Duet NextActionsDetailScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/nextactions/ui/NextActionsScreen.kt");
   const agents = readRules();
-  const ok = screen.includes("Icons.Outlined.RadioButtonUnchecked") && screen.includes("next_actions_caught_up")
+  const ok = screen.includes("DuaIcons.Circle") && screen.includes("next_actions_caught_up")
     && !screen.includes("TeamilySerifFontFamily") && !screen.includes("DuaCard(") && !screen.includes("Checkbox(")
     && agents.includes("Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen`");
   return {
@@ -1691,7 +1691,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   const user = bubbles.slice(bubbles.indexOf("internal fun UserBubble("), bubbles.indexOf("internal fun ChatMessageRow("));
   const agent = bubbles.slice(bubbles.indexOf("internal fun AgentBubble("), bubbles.indexOf("private fun MessageFeedbackBar("));
   const ok = bubbles.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
-    && !user.includes("Icons.Rounded.Check") && agent.includes("color = palette.bgSurface")
+    && !user.includes("DuaIcons.Check") && agent.includes("color = palette.bgSurface")
     && agent.includes("shape = DuagenAIShapeTokens.chatBubble")
     && agents.includes("a user message is Duet `UserChatBubble`")
     && bubbles.slice(bubbles.indexOf("internal fun TypingBubble("), bubbles.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
@@ -1850,11 +1850,13 @@ claim("6.12", "every font family in res/font is in TeamilyTypography.kt and ship
   return { ok: fonts.length > 0 && missing.length === 0, expected: "a typography entry and a license per font", actual: missing.join(", ") || fonts.length + " fonts" };
 });
 
-claim("6.9", "DuaIcons.kt is the one icon registry and ships the Lucide license", () => {
+claim("6.9", "DuaIcons.kt is the one icon registry, ships the Lucide license and no Material icon is left", () => {
   const license = "app/src/main/assets/licenses/lucide-ISC.txt";
   const registries = grepOccurrences("object DuaIcons {", ["app/src/main/java"]);
-  const ok = registries === 1 && exists(license) && read(license).includes("ISC License");
-  return { ok, expected: "1 object DuaIcons and lucide-ISC.txt", actual: ok ? "holds" : registries + " registries, or no license text" };
+  const material = grepOccurrences("androidx.compose.material.icons", ["app/src"]);
+  const dependency = read("app/build.gradle.kts").includes("material-icons");
+  const ok = registries === 1 && exists(license) && read(license).includes("ISC License") && material === 0 && !dependency;
+  return { ok, expected: "1 object DuaIcons, lucide-ISC.txt, 0 Material icon imports, no material-icons dependency", actual: ok ? "holds" : `${registries} registries, ${material} Material icon uses, dependency ${dependency}, or no license text` };
 });
 
 const skipped = [

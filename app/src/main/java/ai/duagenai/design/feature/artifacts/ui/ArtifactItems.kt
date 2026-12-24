@@ -41,9 +41,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -80,6 +77,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
 import ai.duagenai.design.core.ui.minTouchTarget
 
@@ -190,7 +188,7 @@ internal fun ArtifactRow(
                 },
         ) {
             Icon(
-                imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                imageVector = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
                 contentDescription = null,
                 tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(sizes.iconBase),
@@ -339,7 +337,7 @@ internal fun ArtifactCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                            imageVector = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
                             contentDescription = null,
                             tint = if (bookmarked) palette.bookmarkOn else scheme.onSurfaceVariant,
                             modifier = Modifier.size(sizes.iconBase),

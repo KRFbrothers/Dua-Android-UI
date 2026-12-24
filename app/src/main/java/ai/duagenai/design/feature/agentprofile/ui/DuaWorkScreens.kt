@@ -221,7 +221,7 @@ internal fun AgentAppBar(
                 AgentIcon("close", 24.dp, titleColor)
             } else {
                 Icon(
-                    imageVector = DuaIcons.Back,
+                    imageVector = DuaIcons.ArrowLeft,
                     contentDescription = null,
                     tint = titleColor,
                     modifier = Modifier.size(24.dp),

@@ -48,22 +48,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.AddTask
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,7 +114,7 @@ internal fun VoiceNoteRecorderBar(
                 modifier = Modifier.minTouchTarget()
             ) {
                 Icon(
-                    imageVector = DuaIcons.Close,
+                    imageVector = DuaIcons.X,
                     contentDescription = stringResource(R.string.voice_note_cancel_cd),
                     tint = scheme.onSurfaceVariant
                 )
@@ -151,7 +135,7 @@ internal fun VoiceNoteRecorderBar(
                 contentDescription = stringResource(R.string.voice_note_send_cd)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowUpward,
+                    imageVector = DuaIcons.ArrowUp,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -171,7 +155,7 @@ internal fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modi
         contentDescription = stringResource(R.string.chat_scroll_bottom_cd),
         modifier = modifier
     ) {
-        Icon(Icons.Rounded.KeyboardDoubleArrowDown, contentDescription = null, modifier = Modifier.size(24.dp))
+        Icon(DuaIcons.ChevronsDown, contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -257,14 +241,14 @@ internal fun InChatSearchBar(
                 maxLines = 1
             )
             DuaIconButton(onClick = onPrev, contentDescription = stringResource(R.string.chat_search_prev_cd)) {
-                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(DuaIcons.ChevronUp, contentDescription = null, modifier = Modifier.size(20.dp))
             }
             DuaIconButton(onClick = onNext, contentDescription = stringResource(R.string.chat_search_next_cd)) {
                 Icon(DuaIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp))
             }
         }
         DuaIconButton(onClick = onClose, contentDescription = stringResource(R.string.chat_search_close_cd)) {
-            Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(DuaIcons.X, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -347,7 +331,7 @@ internal fun MultiSelectMessageBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = DuaIcons.Close,
+                        imageVector = DuaIcons.X,
                         contentDescription = stringResource(R.string.chat_select_cancel_cd)
                     )
                 }
@@ -360,19 +344,19 @@ internal fun MultiSelectMessageBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCopy, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = DuaIcons.Copy,
                         contentDescription = stringResource(R.string.chat_action_copy)
                     )
                 }
                 IconButton(onClick = onSaveToSpace, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = Icons.Outlined.BookmarkBorder,
+                        imageVector = DuaIcons.Bookmark,
                         contentDescription = stringResource(R.string.chat_action_save_space)
                     )
                 }
                 IconButton(onClick = onForward, modifier = Modifier.minTouchTarget()) {
                     Icon(
-                        imageVector = DuaIcons.Send,
+                        imageVector = DuaIcons.ArrowUp,
                         contentDescription = stringResource(R.string.chat_action_forward)
                     )
                 }
@@ -404,7 +388,7 @@ internal fun PinnedMessagesBanner(count: Int, preview: String, onClick: () -> Un
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Icon(
-                imageVector = Icons.Outlined.PushPin,
+                imageVector = DuaIcons.Pin,
                 contentDescription = null,
                 tint = teamilyPalette().accentText,
                 modifier = Modifier.size(16.dp)
@@ -464,20 +448,20 @@ internal fun MessageActionsSheet(
                 modifier = Modifier.padding(bottom = spacing.xs)
             )
             MessageActionRow(
-                icon = Icons.Outlined.ContentCopy,
+                icon = DuaIcons.Copy,
                 label = stringResource(R.string.chat_action_copy),
                 onClick = onCopy
             )
             if (onFeedback != null) {
                 MessageActionRow(
-                    icon = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                    icon = if (rating == "up") DuaIcons.ThumbsUpFilled else DuaIcons.ThumbsUp,
                     label = stringResource(R.string.chat_feedback_up_cd),
                     tint = if (rating == "up") teamilyPalette().accentText else scheme.onSurface,
                     enabled = !feedbackBusy,
                     onClick = { onFeedback("up") }
                 )
                 MessageActionRow(
-                    icon = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                    icon = if (rating == "down") DuaIcons.ThumbsDownFilled else DuaIcons.ThumbsDown,
                     label = stringResource(R.string.chat_feedback_down_cd),
                     tint = if (rating == "down") scheme.error else scheme.onSurface,
                     enabled = !feedbackBusy,
@@ -486,45 +470,45 @@ internal fun MessageActionsSheet(
             }
             if (onTogglePin != null) {
                 MessageActionRow(
-                    icon = Icons.Outlined.PushPin,
+                    icon = DuaIcons.Pin,
                     label = stringResource(if (isPinned) R.string.chat_action_unpin else R.string.chat_action_pin),
                     enabled = !pinBusy,
                     onClick = onTogglePin
                 )
             }
             MessageActionRow(
-                icon = Icons.Outlined.BookmarkBorder,
+                icon = DuaIcons.Bookmark,
                 label = stringResource(R.string.chat_action_save_space),
                 onClick = onSaveToSpace
             )
             if (onSaveToMemory != null) {
                 MessageActionRow(
-                    icon = Icons.Outlined.Psychology,
+                    icon = DuaIcons.Brain,
                     label = stringResource(R.string.chat_action_save_memory),
                     onClick = onSaveToMemory
                 )
             }
             if (onCreateTask != null) {
                 MessageActionRow(
-                    icon = Icons.Outlined.AddTask,
+                    icon = DuaIcons.ListPlus,
                     label = stringResource(R.string.chat_action_create_task),
                     onClick = onCreateTask
                 )
             }
             MessageActionRow(
-                icon = DuaIcons.Send,
+                icon = DuaIcons.ArrowUp,
                 label = stringResource(R.string.chat_action_forward),
                 onClick = onForward
             )
             if (onSelect != null) {
                 MessageActionRow(
-                    icon = Icons.Outlined.CheckCircle,
+                    icon = DuaIcons.CheckCircle2,
                     label = stringResource(R.string.chat_action_select),
                     onClick = onSelect
                 )
             }
             MessageActionRow(
-                icon = Icons.Outlined.Delete,
+                icon = DuaIcons.Trash2,
                 label = stringResource(R.string.chat_action_delete),
                 tint = scheme.error,
                 onClick = onDelete
@@ -780,7 +764,7 @@ internal fun MemoryPickerSheet(
                                 }
                                 if (attached) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Check,
+                                        imageVector = DuaIcons.Check,
                                         contentDescription = null,
                                         tint = teamilyPalette().accentText
                                     )

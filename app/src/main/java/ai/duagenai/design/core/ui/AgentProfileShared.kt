@@ -108,7 +108,7 @@ fun AgentChatHeaderPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaIconButton(onClick = onBack, contentDescription = backLabel) {
-            Icon(DuaIcons.Back, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         // Name pill: one tap target that opens the agent's profile. It grows with the
         // name up to the space left of the buttons, so a long name is not cut early, and a
@@ -151,7 +151,7 @@ fun AgentChatHeaderPill(
             HeaderMoreMenu(ink = ink, onOpenTaskHistory = onOpenTaskHistory, onOpenWorkspace = onOpenWorkspace)
         } else if (onOpenWorkspace != null) {
             DuaIconButton(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
-                Icon(DuaIcons.MoreHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(DuaIcons.MoreHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -163,7 +163,7 @@ private fun HeaderMoreMenu(ink: Color, onOpenTaskHistory: () -> Unit, onOpenWork
     var open by remember { mutableStateOf(false) }
     Box {
         DuaIconButton(onClick = { open = true }, contentDescription = stringResource(R.string.tasks_detail_more_cd)) {
-            Icon(DuaIcons.MoreHoriz, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            Icon(DuaIcons.MoreHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(

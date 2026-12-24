@@ -201,12 +201,11 @@ package ai.duagenai.design.feature.example.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -235,7 +234,7 @@ fun ExampleScreen(
     ) {
         Row(Modifier.padding(horizontal = space.lg), verticalAlignment = Alignment.CenterVertically) {
             DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Icon(DuaIcons.ArrowLeft, contentDescription = null)
             }
             Text(stringResource(R.string.example_title), style = MaterialTheme.typography.titleLarge)
         }
