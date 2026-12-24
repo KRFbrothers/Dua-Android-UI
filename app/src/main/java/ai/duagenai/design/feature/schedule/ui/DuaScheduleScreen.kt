@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.schedule.ui
 
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -455,7 +457,11 @@ private fun ScheduleTriggerCard(
                     enabled = !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_delete_${trigger.id}"),
                 ) {
-                    Text(stringResource(R.string.automation_delete), style = action, color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.automation_delete),
+                        style = action,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }
@@ -521,7 +527,8 @@ fun DuaScheduleRoute(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ScheduleLoad.Failed(e.message?.takeIf { it.isNotBlank() } ?: loadError)
+                Log.d("DuaScheduleScreen", "Failed to load schedules", e)
+                ScheduleLoad.Failed(e.safeUserMessage(loadError))
             }
         }
     }
@@ -554,8 +561,9 @@ fun DuaScheduleRoute(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
+                            Log.d("DuaScheduleScreen", "Failed to update schedule", e)
                             replace(trigger)
-                            show(e.message?.takeIf { it.isNotBlank() } ?: toggleError)
+                            show(e.safeUserMessage(toggleError))
                         }
                     }
                 }

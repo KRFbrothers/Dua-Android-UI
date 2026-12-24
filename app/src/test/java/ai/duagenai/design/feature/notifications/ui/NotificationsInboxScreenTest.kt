@@ -80,7 +80,8 @@ class NotificationsInboxScreenTest {
     @Test
     fun aFailedLoadShowsRetry() {
         screen(load = { error("Server down") })
-        compose.onNodeWithText("Server down").assertIsDisplayed()
+        compose.onNodeWithText("Could not load notifications.").assertIsDisplayed()
+        compose.onNodeWithText("Server down").assertDoesNotExist()
         compose.onNodeWithText("Retry").assertIsDisplayed()
     }
 

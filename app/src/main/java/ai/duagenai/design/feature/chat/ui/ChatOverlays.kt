@@ -940,8 +940,26 @@ internal fun ChatComposerSheetsHost(
         }
         ComposerSheet.Mcp -> ComposerMcpSheet(
             connectors = uiState.connectors.orEmpty(),
-            onDismiss = { onSheetChange(ComposerSheet.None) },
+            emptyNote = stringResource(
+                when (uiState.connectorsLoadState) {
+                    ConnectorsLoadState.SignedOut -> R.string.plugins_sign_in
+
+                    ConnectorsLoadState.Failed -> R.string.plugins_load_failed
+
+                    ConnectorsLoadState.Idle,
+                    ConnectorsLoadState.Loading -> R.string.plugins_loading
+
+                    ConnectorsLoadState.Loaded -> R.string.mcp_none_configured
+                }
+            ),
+            onRetry = if (uiState.connectorsLoadState == ConnectorsLoadState.Failed) {
+                onLoadConnectors
+            } else {
+                null
+            },
+            onDismiss = { onSheetChange(ComposerSheet.None) }
         )
+
         ComposerSheet.AgentMode -> ComposerAgentModeSheet(
             options = agentModeOptions,
             selected = uiState.selectedMode,
@@ -952,8 +970,9 @@ internal fun ChatComposerSheetsHost(
             onDismiss = { onSheetChange(ComposerSheet.None) },
             thinkingOptions = thinkingLevelOptions,
             selectedThinkingLevel = uiState.selectedThinkingLevel,
-            onSelectThinkingLevel = onSelectThinkingLevel,
+            onSelectThinkingLevel = onSelectThinkingLevel
         )
+
         ComposerSheet.None -> Unit
     }
 }

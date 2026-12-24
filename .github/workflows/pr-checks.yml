@@ -1,18 +1,20 @@
-# Runs JVM unit tests, Android lint, and R8 minification on every PR targeting `main`.
+# Runs JVM unit tests, Android lint, R8 minification, and standalone ktlint on every PR targeting `main`.
 #
 # Why a separate file from debug-apk-release.yml: release publishing stays push-only
 # with `contents: write`. PR checks stay read-only (`contents: read`).
 #
 # Why not `assembleDebug`: PRs only need to verify compilation, unit tests, lint
-# (against app/lint-baseline.xml), and R8 keep rules.
+# (against app/lint-baseline.xml), R8 keep rules, and Kotlin style (against ktlint-baseline.xml).
 #
-# Why two Gradle jobs behind a path filter and status gate: a lightweight `changes`
-# job detects Markdown-only PRs in-workflow so Gradle jobs skip when only `*.md`
-# files changed, while `PR checks gate` always reports a single status check for
-# branch protection. Debug (unit tests + lint, ~7 min) and Release (R8, ~6 min)
-# run side by side on two runners so the PR waits ~7-8 min instead of ~13-14 min.
-# Each job is its own machine with its own memory, so the Kotlin daemon OOM that
-# PR #233/#234 fixed (Debug and Release compiling in one JVM) cannot come back.
+# Why three check jobs behind a path filter and status gate: a lightweight `changes`
+# job detects Markdown-only PRs in-workflow so Gradle and ktlint jobs skip when only
+# `*.md` files changed, while `PR checks gate` always reports a single status check
+# for branch protection. Debug (unit tests + lint, ~7 min), Release (R8, ~6 min),
+# and Kotlin style (standalone ktlint on JDK 21, ~1 min) run side by side so the PR
+# waits ~7-8 min instead of ~13-14 min. Each Gradle job is its own machine with its
+# own memory, so the Kotlin daemon OOM that PR #233/#234 fixed (Debug and Release
+# compiling in one JVM) cannot come back, and `kotlin-style` needs neither the
+# Android SDK nor Gradle.
 # Every check that ran before still runs; nothing was dropped.
 
 name: PR checks
@@ -148,10 +150,41 @@ jobs:
         timeout-minutes: 10
         run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
+  kotlin-style:
+    name: Kotlin style
+    needs: [changes]
+    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install and verify ktlint
+        env:
+          KTLINT_VERSION: "2.0.0"
+          KTLINT_SHA256: "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5"
+        run: |
+          mkdir -p "${RUNNER_TEMP}/bin"
+          curl -sSfL -o "${RUNNER_TEMP}/bin/ktlint" "https://github.com/ktlint/ktlint/releases/download/${KTLINT_VERSION}/ktlint"
+          echo "${KTLINT_SHA256}  ${RUNNER_TEMP}/bin/ktlint" | sha256sum -c -
+          chmod +x "${RUNNER_TEMP}/bin/ktlint"
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+
+      - name: Run ktlint
+        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt"
+
   pr-checks-gate:
     name: PR checks gate
-    needs: [changes, unit-tests, r8-release]
-    # Run even when Gradle jobs are skipped (Markdown-only PR) or fail, but stay
+    needs: [changes, unit-tests, r8-release, kotlin-style]
+    # Run even when check jobs are skipped (Markdown-only PR) or fail, but stay
     # skipped on title/description edits so prior check statuses are preserved.
     if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
@@ -164,23 +197,24 @@ jobs:
           RUN_GRADLE: ${{ needs.changes.outputs.run_gradle }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
           R8_RELEASE_RESULT: ${{ needs.r8-release.result }}
+          KOTLIN_STYLE_RESULT: ${{ needs.kotlin-style.result }}
         run: |
           set -euo pipefail
-          echo "changes=${CHANGES_RESULT} run_gradle=${RUN_GRADLE} unit-tests=${UNIT_TESTS_RESULT} r8-release=${R8_RELEASE_RESULT}"
+          echo "changes=${CHANGES_RESULT} run_gradle=${RUN_GRADLE} unit-tests=${UNIT_TESTS_RESULT} r8-release=${R8_RELEASE_RESULT} kotlin-style=${KOTLIN_STYLE_RESULT}"
           if [[ "${CHANGES_RESULT}" != "success" ]]; then
             echo "::error::Path filter job 'changes' did not succeed (result: ${CHANGES_RESULT})."
             exit 1
           fi
           if [[ "${RUN_GRADLE}" == "false" ]]; then
-            echo "Markdown-only PR; Gradle checks skipped."
+            echo "Markdown-only PR; Gradle and ktlint checks skipped."
             exit 0
           fi
           if [[ "${RUN_GRADLE}" != "true" ]]; then
             echo "::error::Unexpected run_gradle output '${RUN_GRADLE}'."
             exit 1
           fi
-          if [[ "${UNIT_TESTS_RESULT}" != "success" || "${R8_RELEASE_RESULT}" != "success" ]]; then
-            echo "::error::Required Gradle checks did not succeed (unit-tests: ${UNIT_TESTS_RESULT}, r8-release: ${R8_RELEASE_RESULT})."
+          if [[ "${UNIT_TESTS_RESULT}" != "success" || "${R8_RELEASE_RESULT}" != "success" || "${KOTLIN_STYLE_RESULT}" != "success" ]]; then
+            echo "::error::Required PR checks did not succeed (unit-tests: ${UNIT_TESTS_RESULT}, r8-release: ${R8_RELEASE_RESULT}, kotlin-style: ${KOTLIN_STYLE_RESULT})."
             exit 1
           fi
           echo "All required PR checks succeeded."
