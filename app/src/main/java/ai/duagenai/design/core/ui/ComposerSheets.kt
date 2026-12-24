@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +106,7 @@ fun QuickActionSheet(
     onVoiceCall: () -> Unit = onDismiss,
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
-    onContext: (String) -> Unit = { onDismiss() },
+    onContext: ((String) -> Unit)? = { onDismiss() },
     onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
@@ -157,7 +155,7 @@ fun ComposerPlusSheet(
     onVoiceCall: () -> Unit = onDismiss,
     onVoiceNote: () -> Unit = onDismiss,
     onAutomate: (String) -> Unit = { onDismiss() },
-    onContext: (String) -> Unit = { onDismiss() },
+    onContext: ((String) -> Unit)? = { onDismiss() },
     onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
     onAllAutomations: () -> Unit = onDismiss,
@@ -348,7 +346,7 @@ fun ComposerAgentModeSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Psychology,
+                        imageVector = DuaIcons.Brain,
                         contentDescription = null,
                         tint = teamilyPalette().accentText,
                         modifier = Modifier.size(18.dp)

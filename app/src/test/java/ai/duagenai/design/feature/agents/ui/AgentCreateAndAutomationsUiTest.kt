@@ -135,6 +135,8 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithText("Every Tuesday, 4:05 AM").assertExists()
         compose.onNodeWithTag("automation_run_t1").performScrollTo().performClick()
         compose.onNodeWithTag("automation_delete_t2").performScrollTo().performClick()
+        assertNull(deleted)
+        compose.onNodeWithTag("schedule_delete_confirm").performClick()
         assertEquals("t1", ran)
         assertEquals("t2", deleted)
     }

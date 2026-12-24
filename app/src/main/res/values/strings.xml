@@ -209,7 +209,7 @@
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
     <string name="voice_live_mic_permission_allow">Allow mic</string>
     <string name="voice_live_mic_permission_settings">Open settings</string>
-    <string name="voice_live_sign_in">Sign in from Settings to use Live Voice</string>
+    <string name="voice_live_sign_in">Sign in to use Live Voice</string>
     <string name="voice_live_connecting">Connecting…</string>
     <string name="voice_live_speaking">Dua is speaking…</string>
     <string name="voice_live_ended">Call ended</string>
@@ -236,7 +236,6 @@
     <string name="quick_actions_voice_call">Voice call</string>
     <string name="quick_actions_create">Create</string>
     <string name="quick_actions_explore_more">Explore more</string>
-    <string name="quick_actions_pro">Pro</string>
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
     <string name="quick_actions_slides">Slides</string>
@@ -341,6 +340,8 @@
     <string name="automation_run">Run now</string>
     <string name="automation_edit">Edit</string>
     <string name="automation_delete">Delete</string>
+    <string name="schedule_delete_title">Delete schedule?</string>
+    <string name="schedule_delete_body">\u201c%1$s\u201d will be deleted permanently.</string>
     <string name="automation_last_run">Last run: %1$s</string>
     <string name="automation_status_active">Active</string>
     <string name="automation_status_paused">Paused</string>
@@ -656,6 +657,8 @@
     <string name="channel_info_rules_failed">The rules could not be loaded.</string>
     <string name="channel_info_retry">Retry</string>
     <string name="channel_info_delete_rule_cd">Delete rule: %1$s</string>
+    <string name="channel_info_delete_rule_title">Delete rule?</string>
+    <string name="channel_info_delete_rule_body">\u201c%1$s\u201d will be deleted permanently.</string>
     <string name="channel_info_delete_failed">The rule could not be deleted. Try again.</string>
     <string name="channel_info_everything_note">Everything takes any request. Dua answers here and follows the matching channel\'s rules.</string>
     <string name="channel_hub_back_cd">Close channel hub</string>
@@ -1334,6 +1337,9 @@
     </plurals>
     <string name="chat_pinned_sheet_title">Pinned messages</string>
     <string name="chat_pin_failed">Could not update pin</string>
+    <string name="chat_delete_msg_title">Delete message?</string>
+    <string name="chat_delete_msg_body">\u201c%1$s\u201d will be deleted permanently.</string>
+    <string name="chat_delete_msg_body_empty">This message will be deleted permanently.</string>
     <string name="chat_delete_msg_failed">Could not delete message</string>
     <string name="chat_forward_title">Forward to conversation</string>
     <string name="chat_forward_empty">No other conversations yet</string>
@@ -1401,6 +1407,10 @@
     <string name="artifacts_preview_code">Code</string>
     <string name="artifacts_preview_mobile">Mobile</string>
     <string name="artifacts_preview_desktop">Desktop</string>
+    <string name="artifacts_copy_action">Copy</string>
+    <string name="artifacts_copied">Copied</string>
+    <string name="artifacts_expand_action">Expand</string>
+    <string name="artifacts_collapse_action">Collapse</string>
     <!-- Phase 2C: clear chat -->
     <!-- Phase 2C: Memory updates, tags, export -->
     <string name="memory_filters_sort">Order</string>
