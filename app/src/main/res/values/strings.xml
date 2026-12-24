@@ -209,7 +209,7 @@
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
     <string name="voice_live_mic_permission_allow">Allow mic</string>
     <string name="voice_live_mic_permission_settings">Open settings</string>
-    <string name="voice_live_sign_in">Sign in from Settings to use Live Voice</string>
+    <string name="voice_live_sign_in">Sign in to use Live Voice</string>
     <string name="voice_live_connecting">Connecting…</string>
     <string name="voice_live_speaking">Dua is speaking…</string>
     <string name="voice_live_ended">Call ended</string>
@@ -236,7 +236,6 @@
     <string name="quick_actions_voice_call">Voice call</string>
     <string name="quick_actions_create">Create</string>
     <string name="quick_actions_explore_more">Explore more</string>
-    <string name="quick_actions_pro">Pro</string>
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
     <string name="quick_actions_slides">Slides</string>
@@ -1405,6 +1404,10 @@
     <string name="artifacts_preview_code">Code</string>
     <string name="artifacts_preview_mobile">Mobile</string>
     <string name="artifacts_preview_desktop">Desktop</string>
+    <string name="artifacts_copy_action">Copy</string>
+    <string name="artifacts_copied">Copied</string>
+    <string name="artifacts_expand_action">Expand</string>
+    <string name="artifacts_collapse_action">Collapse</string>
     <!-- Phase 2C: clear chat -->
     <!-- Phase 2C: Memory updates, tags, export -->
     <string name="memory_filters_sort">Order</string>

@@ -40,6 +40,7 @@ fun VoiceLiveRoute(
     modifier: Modifier = Modifier,
     userName: String = "",
     voiceViewModel: VoiceLiveViewModel? = null,
+    onSignIn: () -> Unit = {},
     transcriptStore: ChatTranscriptStore? = null,
     onOpenChat: ((String) -> Unit)? = null
 ) {
@@ -116,7 +117,11 @@ fun VoiceLiveRoute(
         onSwitchCamera = vm::switchCamera,
         onStart = { vm.start(VoiceLiveMode.Audio) },
         onReconnect = vm::reconnect,
-        onOpenAppSettings = cameraPermission.openSettings
+        onOpenAppSettings = cameraPermission.openSettings,
+        onSignIn = {
+            vm.stop()
+            onSignIn()
+        }
     )
 }
 

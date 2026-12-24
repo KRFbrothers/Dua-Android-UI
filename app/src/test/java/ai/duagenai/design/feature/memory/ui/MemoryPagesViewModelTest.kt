@@ -361,4 +361,16 @@ class MemoryPagesViewModelTest {
         vm.setSortByUpdates(false)
         assertEquals(3, vm.uiState.value.visibleMemories.size)
     }
+
+    @Test
+    fun `openPage sets openPageId for a saved memory id`() = runTest(dispatcher) {
+        val repo = MemoryRepository(seed = seed, loadDelayMs = 0)
+        val vm = remember { MemoryViewModel(initialRepository = repo) }
+        vm.retry()
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.openPageId)
+        vm.openPage("a1")
+        assertEquals("a1", vm.uiState.value.openPageId)
+    }
 }

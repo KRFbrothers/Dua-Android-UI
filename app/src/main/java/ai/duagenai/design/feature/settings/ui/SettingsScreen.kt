@@ -27,14 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.Login
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -169,7 +161,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsHeaderCircle(
-                    icon = DuaIcons.Back,
+                    icon = DuaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
                     onClick = onBack,
                     tag = "settings_back_button"
@@ -182,7 +174,7 @@ fun SettingsScreen(
                     modifier = Modifier.weight(1f).semantics { heading() }
                 )
                 SettingsHeaderCircle(
-                    icon = Icons.Filled.Search,
+                    icon = DuaIcons.Search,
                     contentDescription = stringResource(R.string.settings_search_action),
                     onClick = { searchFocus.requestFocus() },
                     tag = "settings_header_search_button"
@@ -250,7 +242,7 @@ fun SettingsScreen(
                                 )
                             }
                                 Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                DuaIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
@@ -271,7 +263,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.settings_sign_in_label),
                                 subtitle = stringResource(R.string.settings_sign_in_subtitle),
-                                icon = Icons.AutoMirrored.Outlined.Login,
+                                icon = DuaIcons.LogIn,
                                 onClick = openTokenLoginAction,
                                 modifier = Modifier.testTag("settings_sign_in_row")
                             )
@@ -279,21 +271,21 @@ fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.settings_edit_profile_label),
                                 subtitle = stringResource(R.string.settings_edit_profile_subtitle),
-                                icon = Icons.Outlined.Person,
+                                icon = DuaIcons.User,
                                 onClick = onOpenProfile
                             )
                         } else {
                             SettingsRow(
                                 title = stringResource(R.string.settings_edit_profile_label),
                                 subtitle = stringResource(R.string.settings_edit_profile_subtitle),
-                                icon = Icons.Outlined.Person,
+                                icon = DuaIcons.User,
                                 onClick = onOpenProfile
                             )
                             DuaDivider()
                             SettingsRow(
                                 title = stringResource(R.string.settings_token_login_title),
                                 subtitle = stringResource(R.string.settings_token_manage_subtitle),
-                                icon = Icons.Outlined.VpnKey,
+                                icon = DuaIcons.KeyRound,
                                 onClick = openTokenLoginAction,
                                     modifier = Modifier.testTag("settings_token_login_row")
                             )
@@ -301,7 +293,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.settings_delete_account_title),
                                 subtitle = stringResource(R.string.settings_delete_account_subtitle),
-                                icon = Icons.Outlined.Delete,
+                                icon = DuaIcons.Trash2,
                                 onClick = {
                                     deleteConfirmationText = ""
                                     deleteAccountError = null
@@ -331,7 +323,7 @@ fun SettingsScreen(
                             SettingsRow(
                                 title = stringResource(R.string.settings_replay_onboarding_title),
                                 subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
-                                icon = Icons.Outlined.Info,
+                                icon = DuaIcons.Info,
                                 onClick = onReplayOnboarding,
                                 modifier = Modifier.testTag("settings_replay_onboarding_row")
                                 )
