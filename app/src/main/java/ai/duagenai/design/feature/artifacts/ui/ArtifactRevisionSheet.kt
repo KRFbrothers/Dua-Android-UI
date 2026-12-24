@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -126,8 +128,8 @@ internal fun ArtifactRevisionSheet(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorText = e.message?.takeIf { it.isNotBlank() }
-                ?: revisionsFailedText
+            Log.d("ArtifactRevisionSheet", "Failed to load artifact versions", e)
+            errorText = e.safeUserMessage(revisionsFailedText)
             emptyList()
         }
         isLoading = false
@@ -331,7 +333,8 @@ internal fun ArtifactRevisionSheet(
                                         } catch (e: CancellationException) {
                                             throw e
                                         } catch (e: Exception) {
-                                            errorText = e.message?.takeIf { it.isNotBlank() } ?: editFailedText
+                                            Log.d("ArtifactRevisionSheet", "Failed to save artifact edit", e)
+                                            errorText = e.safeUserMessage(editFailedText)
                                         } finally {
                                             isSubmitting = false
                                         }
@@ -474,7 +477,8 @@ internal fun ArtifactRevisionSheet(
                                             } catch (e: CancellationException) {
                                                 throw e
                                             } catch (e: Exception) {
-                                                errorText = e.message?.takeIf { it.isNotBlank() } ?: restoreFailedText
+                                                Log.d("ArtifactRevisionSheet", "Failed to restore artifact version", e)
+                                                errorText = e.safeUserMessage(restoreFailedText)
                                             } finally {
                                                 isSubmitting = false
                                             }
@@ -541,8 +545,8 @@ internal fun ArtifactRevisionSheet(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                errorText = e.message?.takeIf { it.isNotBlank() }
-                                    ?: reviseFailedText
+                                Log.d("ArtifactRevisionSheet", "Failed to revise artifact", e)
+                                errorText = e.safeUserMessage(reviseFailedText)
                             } finally {
                                 isSubmitting = false
                             }
