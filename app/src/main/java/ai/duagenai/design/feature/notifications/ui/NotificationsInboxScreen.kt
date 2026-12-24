@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.notifications.ui
 
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -102,7 +104,8 @@ fun NotificationsInboxScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message?.takeIf { it.isNotBlank() } ?: fallbackError
+            Log.d("NotificationsInboxScreen", "Failed to load notifications", e)
+            error = e.safeUserMessage(fallbackError)
         }
     }
 

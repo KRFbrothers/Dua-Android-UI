@@ -1,23 +1,24 @@
 package ai.duagenai.design.feature.chat.navigation
 
-import ai.duagenai.design.core.ui.channelArtifacts
-import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.R
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.core.data.TaskAttention
-import ai.duagenai.design.core.ui.ChannelInfoSheet
-import ai.duagenai.design.core.ui.ChannelRulesState
-import ai.duagenai.design.core.ui.LocalThreadAgent
-import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.data.TaskOpenRequest
+import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.ui.ChannelInfoSheet
+import ai.duagenai.design.core.ui.ChannelRulesState
+import ai.duagenai.design.core.ui.LocalThreadAgent
+import ai.duagenai.design.core.ui.channelArtifacts
 import ai.duagenai.design.feature.agentprofile.ui.isAgentChatId
 import ai.duagenai.design.feature.agentprofile.ui.isGroupChatId
 import ai.duagenai.design.feature.agents.ui.AgentsTab
-import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
@@ -27,7 +28,6 @@ import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.WorkspaceTabs
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,7 +57,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
     memoryViewModel: MemoryViewModel,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
-    chatChannelsRepository: ChatChannelsRepository,
+    chatChannelsRepository: ChatChannelsRepository
 ) {
     entry<DuaNavKey.Chat> { key ->
         val chatId = key.chatId
@@ -78,6 +78,7 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         var channelInfoOpen by remember(chatId) { mutableStateOf(false) }
         var channelRules by remember(chatId) { mutableStateOf<ChannelRulesState>(ChannelRulesState.Loading) }
         var ruleDeleteFailed by remember(chatId) { mutableStateOf(false) }
+
         fun loadChannelRules(id: String) {
             channelRules = ChannelRulesState.Loading
             scope.launch {
@@ -97,76 +98,78 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
         val threadAgent = remoteAgents.firstOrNull { it.id == chatId || it.id == conversationAgentId }
             ?.takeUnless { it.isOfficial || isOfficialAgentId(it.id) }
         CompositionLocalProvider(LocalOpenChannel provides openChannel, LocalThreadAgent provides threadAgent) {
-        ChatRoute(
-            chatId = chatId,
-            initialMessage = key.initialMessage?.ifBlank { null },
-            isNewThread = key.isNew,
-            onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
-            // A new Dua thread from Dua home is a Dua AI chat
-            // from its first message, before the list knows its agent.
-            isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId),
-            chatTitle = shownTitle,
-            isGroup = isGroupChatId(chatId),
-            onBack = navigator::popBack,
-            enabledSkillIds = enabledSkills.toSet(),
-            onToggleSkill = { id ->
-                val match = remoteSkills?.firstOrNull { it.id == id }
-                if (match != null) {
-                    scope.launch { skillsRepository.setEnabled(match, !match.enabled) }
+            ChatRoute(
+                chatId = chatId,
+                initialMessage = key.initialMessage?.ifBlank { null },
+                isNewThread = key.isNew,
+                onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
+                // A new Dua thread from Dua home is a Dua AI chat
+                // from its first message, before the list knows its agent.
+                isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId),
+                chatTitle = shownTitle,
+                isGroup = isGroupChatId(chatId),
+                onBack = navigator::popBack,
+                enabledSkillIds = enabledSkills.toSet(),
+                onToggleSkill = { id ->
+                    val match = remoteSkills?.firstOrNull { it.id == id }
+                    if (match != null) {
+                        scope.launch { skillsRepository.setEnabled(match, !match.enabled) }
+                    } else {
+                        val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
+                        enabledSkillsState.value = next.joinToString(",")
+                    }
+                },
+                dynamicSkills = remoteSkills,
+                transcriptStore = transcriptStore,
+                onOpenAgentProfile = when {
+                    channel != null -> {
+                        {
+                            ruleDeleteFailed = false
+                            channelInfoOpen = true
+                            loadChannelRules(channel.id)
+                        }
+                    }
+
+                    isAgentChatId(chatId) || remoteAgents.any { it.id == chatId } -> {
+                        { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
+                    }
+
+                    else -> null
+                },
+                // A channel is a Dua AI conversation, so its 3-dot opens Dua AI's workspace.
+                onOpenWorkspace = if (channel != null) {
+                    { navigator.navigate(DuaNavKey.AgentWorkspace(tab = WorkspaceTabs.HUB)) }
                 } else {
-                    val next = if (id in enabledSkills) enabledSkills - id else enabledSkills + id
-                    enabledSkillsState.value = next.joinToString(",")
-                }
-            },
-            dynamicSkills = remoteSkills,
-            transcriptStore = transcriptStore,
-            onOpenAgentProfile = when {
-                channel != null -> {
-                    {
-                        ruleDeleteFailed = false
-                        channelInfoOpen = true
-                        loadChannelRules(channel.id)
+                    { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
+                },
+                replyLanguage = settingsState.replyLanguage,
+                autoAgent = settingsState.autoAgent,
+                onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
+                onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
+                onOpenAutomations = {
+                    agentsViewModel.selectTab(AgentsTab.Automations)
+                    navigator.navigateToTab(HomeTab.Managed)
+                },
+                // The agent catalog was removed (owner, 19 Dec 2026, Dua-Duet audit): Explore more
+                // opens the Agents tab.
+                onOpenAgentCatalog = {
+                    agentsViewModel.selectTab(AgentsTab.Agents)
+                    navigator.navigateToTab(HomeTab.Managed)
+                },
+                mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
+                skillsRepository = skillsRepository,
+                highlightText = key.highlightText,
+                onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
+                onOpenSpaceSave = { saved ->
+                    if (saved.target == SpaceSavedEvent.Target.Artifact) {
+                        artifactsViewModel.requestOpenArtifact(saved.id)
+                        navigator.openArtifacts()
+                    } else {
+                        if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
+                        navigator.navigate(DuaNavKey.Memory, singleTop = true)
                     }
                 }
-                isAgentChatId(chatId) || remoteAgents.any { it.id == chatId } -> {
-                    { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
-                }
-                else -> null
-            },
-            // A channel is a Dua AI conversation, so its 3-dot opens Dua AI's workspace.
-            onOpenWorkspace = if (channel != null) {
-                { navigator.navigate(DuaNavKey.AgentWorkspace(tab = WorkspaceTabs.HUB)) }
-            } else {
-                { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
-            },
-            replyLanguage = settingsState.replyLanguage,
-            autoAgent = settingsState.autoAgent,
-            onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
-            onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-            onOpenAutomations = {
-                agentsViewModel.selectTab(AgentsTab.Automations)
-                navigator.navigateToTab(HomeTab.Managed)
-            },
-            // The agent catalog was removed (owner, 19 Dec 2026, Dua-Duet audit): Explore more
-            // opens the Agents tab.
-            onOpenAgentCatalog = {
-                agentsViewModel.selectTab(AgentsTab.Agents)
-                navigator.navigateToTab(HomeTab.Managed)
-            },
-            mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
-            skillsRepository = skillsRepository,
-            highlightText = key.highlightText,
-            onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            onOpenSpaceSave = { saved ->
-                if (saved.target == SpaceSavedEvent.Target.Artifact) {
-                    artifactsViewModel.requestOpenArtifact(saved.id)
-                    navigator.openArtifacts()
-                } else {
-                    if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
-                    navigator.navigate(DuaNavKey.Memory, singleTop = true)
-                }
-            },
-        )
+            )
         }
         // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
         val signedIn = TokenStore.session.collectAsStateWithLifecycle().value != null
@@ -204,7 +207,9 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                         agentsViewModel.openScheduleForChannel(channel.id, channel.title)
                         navigator.navigate(DuaNavKey.Schedule)
                     }
-                } else null,
+                } else {
+                    null
+                },
                 // The backend does not say which chat a task came from, so only Everything lists tasks.
                 tasks = liveTasks.takeIf { channel.everything },
                 artifacts = channelArtifacts(channel, artifactsState.artifacts),
@@ -227,12 +232,14 @@ internal fun EntryProviderScope<NavKey>.chatEntries(
                         channelInfoOpen = false
                         navigator.openArtifacts()
                     }
-                } else null,
+                } else {
+                    null
+                },
                 onOpenArtifact = { artifact ->
                     channelInfoOpen = false
                     artifactsViewModel.requestOpenArtifact(artifact.id)
                     navigator.openArtifacts()
-                },
+                }
             )
         }
     }

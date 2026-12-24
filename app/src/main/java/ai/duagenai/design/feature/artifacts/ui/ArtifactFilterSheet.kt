@@ -1,7 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.selection.selectableGroup

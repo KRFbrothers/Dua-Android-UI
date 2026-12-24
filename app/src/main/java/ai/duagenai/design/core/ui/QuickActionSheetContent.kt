@@ -1,5 +1,10 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -25,9 +30,9 @@ import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Biotech
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CoPresent
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
@@ -58,11 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.TeamilyMarks
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.common.DuaFeatures
 
 @Composable
 fun QuickActionSheetContent(
@@ -81,23 +81,23 @@ fun QuickActionSheetContent(
     onContext: ((String) -> Unit)? = { onDismiss() },
     onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
-    onAllAutomations: () -> Unit = onDismiss,
+    onAllAutomations: () -> Unit = onDismiss
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Box(
         modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
-                .fillMaxWidth(),
+                .fillMaxWidth()
         ) {
             // Header (sticky at top of sheet): Centered "Quick Actions" title (titleLarge, onSurface) + far-right ✕ close IconButton (48.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter, vertical = 4.dp),
+                    .padding(horizontal = spacing.gutter, vertical = 4.dp)
             ) {
                 Text(
                     text = stringResource(R.string.quick_actions_title),
@@ -105,18 +105,18 @@ fun QuickActionSheetContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .semantics { heading() },
+                        .semantics { heading() }
                 )
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(48.dp)
-                        .align(Alignment.CenterEnd),
+                        .align(Alignment.CenterEnd)
                 ) {
                     Icon(
                         imageVector = DuaIcons.Close,
                         contentDescription = stringResource(R.string.quick_actions_close_cd),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -130,7 +130,7 @@ fun QuickActionSheetContent(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = spacing.gutter)
                     .navigationBarsPadding()
-                    .padding(bottom = spacing.lg),
+                    .padding(bottom = spacing.lg)
             ) {
                 // 1. Agent tools (2-column row, 48.dp min-height clickable rows with 22.dp outlined icon + 12.dp gap + label)
                 Text(
@@ -139,23 +139,23 @@ fun QuickActionSheetContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .padding(bottom = 8.dp)
-                        .semantics { heading() },
+                        .semantics { heading() }
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.Extension,
                         label = stringResource(R.string.quick_actions_skills),
                         onClick = onOpenSkills,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.Outlined.Link,
                         label = stringResource(R.string.quick_actions_connectors),
                         onClick = onOpenMcp,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -168,59 +168,59 @@ fun QuickActionSheetContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .padding(bottom = 8.dp)
-                        .semantics { heading() },
+                        .semantics { heading() }
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.AttachFile,
                         label = stringResource(R.string.quick_actions_upload),
                         onClick = onUpload,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.Outlined.PhotoLibrary,
                         label = stringResource(R.string.quick_actions_photos),
                         onClick = onPhotos,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.PhotoCamera,
                         label = stringResource(R.string.quick_actions_camera),
                         onClick = onCamera,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.Outlined.Movie,
                         label = stringResource(R.string.quick_actions_videos),
                         onClick = onVideos,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.Phone,
                         label = stringResource(R.string.quick_actions_voice_call),
                         onClick = onVoiceCall,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.Outlined.Mic,
                         label = stringResource(R.string.quick_actions_voice_note),
                         onClick = onVoiceNote,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -232,32 +232,32 @@ fun QuickActionSheetContent(
                         .fillMaxWidth()
                         .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.quick_actions_create),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.semantics { heading() }
                     )
                     Row(
                         modifier = Modifier
                             .sizeIn(minHeight = 48.dp)
                             .clip(TeamilyShapes.tag)
                             .clickable(role = Role.Button, onClick = onExploreMore),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = stringResource(R.string.quick_actions_explore_more),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Outlined.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -269,18 +269,38 @@ fun QuickActionSheetContent(
                 val website = DuaFeatures.websiteTile
                 val slides = DuaFeatures.slidesTile
                 val createTiles = listOfNotNull(
-                    CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
-                    CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
-                    CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
+                    CreateTileSpec(
+                        Icons.Outlined.Public,
+                        R.string.quick_actions_website,
+                        TeamilyMarks.tileWebsite,
+                        "website"
+                    ).takeIf { website },
+                    CreateTileSpec(
+                        Icons.Outlined.Description,
+                        R.string.quick_actions_document,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        "document"
+                    ),
+                    CreateTileSpec(
+                        Icons.Outlined.CoPresent,
+                        R.string.quick_actions_slides,
+                        TeamilyMarks.tileSlides,
+                        "slides"
+                    ).takeIf { slides },
                     CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
-                    CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video"),
-                    CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
+                    CreateTileSpec(
+                        Icons.Outlined.PhotoCamera,
+                        R.string.quick_actions_video,
+                        TeamilyMarks.tileVideo,
+                        "video"
+                    ),
+                    CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build")
                 )
                 createTiles.chunked(4).forEachIndexed { rowIndex, rowTiles ->
                     if (rowIndex > 0) Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         rowTiles.forEach { tile ->
                             QuickActionCreateTile(
@@ -291,7 +311,7 @@ fun QuickActionSheetContent(
                                     onDismiss()
                                     onOpenCreate(tile.kind)
                                 },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         repeat(4 - rowTiles.size) { Spacer(Modifier.weight(1f)) }
@@ -306,39 +326,39 @@ fun QuickActionSheetContent(
                         .fillMaxWidth()
                         .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.quick_actions_automate),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.semantics { heading() }
                     )
                     Row(
                         modifier = Modifier
                             .sizeIn(minHeight = 48.dp)
                             .clip(TeamilyShapes.tag)
                             .clickable(role = Role.Button, onClick = onAllAutomations),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = stringResource(R.string.quick_actions_all_automations),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Outlined.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.Notifications,
@@ -346,7 +366,7 @@ fun QuickActionSheetContent(
                         onClick = { onAutomate("meeting_reminder") },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.AutoMirrored.Outlined.Article,
@@ -354,13 +374,13 @@ fun QuickActionSheetContent(
                         onClick = { onAutomate("daily_brief") },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QuickActionRowItem(
                         icon = Icons.Outlined.Biotech,
@@ -368,7 +388,7 @@ fun QuickActionSheetContent(
                         onClick = { onAutomate("expert_research") },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     QuickActionRowItem(
                         icon = Icons.Outlined.TrackChanges,
@@ -376,7 +396,7 @@ fun QuickActionSheetContent(
                         onClick = { onAutomate("drive_goal") },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -390,24 +410,24 @@ fun QuickActionSheetContent(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .padding(bottom = 8.dp)
-                            .semantics { heading() },
+                            .semantics { heading() }
                     )
                     if (onContext != null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             QuickActionRowItem(
                                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                                 label = stringResource(R.string.quick_actions_memory),
                                 onClick = { onContext("memory") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f)
                             )
                             QuickActionRowItem(
                                 icon = Icons.Outlined.Psychology,
                                 label = stringResource(R.string.quick_actions_recall),
                                 onClick = { onContext("recall") },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -419,7 +439,7 @@ fun QuickActionSheetContent(
                             icon = Icons.Outlined.AttachFile,
                             label = stringResource(R.string.quick_actions_attach_memory),
                             onClick = onAttachMemory,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -436,7 +456,7 @@ private fun QuickActionRowItem(
     modifier: Modifier = Modifier,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     maxLines: Int = Int.MAX_VALUE,
-    overflow: TextOverflow = TextOverflow.Clip,
+    overflow: TextOverflow = TextOverflow.Clip
 ) {
     Row(
         modifier = modifier
@@ -445,13 +465,13 @@ private fun QuickActionRowItem(
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.width(12.dp))
         Text(
@@ -459,7 +479,7 @@ private fun QuickActionRowItem(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = maxLines,
-            overflow = overflow,
+            overflow = overflow
         )
     }
 }
@@ -469,7 +489,7 @@ private data class CreateTileSpec(
     val icon: ImageVector,
     @StringRes val labelRes: Int,
     val iconTint: Color,
-    val kind: String,
+    val kind: String
 )
 
 @Composable
@@ -478,7 +498,7 @@ private fun QuickActionCreateTile(
     label: String,
     iconTint: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
@@ -488,14 +508,14 @@ private fun QuickActionCreateTile(
             .semantics { contentDescription = label }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(28.dp)
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -505,7 +525,7 @@ private fun QuickActionCreateTile(
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
