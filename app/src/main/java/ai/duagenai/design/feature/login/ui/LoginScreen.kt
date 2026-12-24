@@ -1,36 +1,49 @@
 package ai.duagenai.design.feature.login.ui
 
-import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaTextButton
-import androidx.compose.ui.semantics.LiveRegionMode
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaSecureTextField
-import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.EncryptedTokenStore
 import ai.duagenai.design.core.auth.GoogleSignIn
 import ai.duagenai.design.core.auth.GoogleSignInException
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.maskBearerToken
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsStore
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaMark
+import ai.duagenai.design.core.ui.DuaSecureTextField
+import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -39,15 +52,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Surface
-import ai.duagenai.design.core.ui.DuaMark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,33 +74,26 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.common.maskBearerToken
-import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Login screen UI that accepts a user bearer token, validates and normalises
@@ -103,6 +108,7 @@ fun LoginScreen(
     accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
     onBack: () -> Unit = {},
     onAuthenticated: () -> Unit = {},
+    googleSignInAction: (((String?) -> Unit) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -131,7 +137,8 @@ fun LoginScreen(
     var googleBusy by remember { mutableStateOf(false) }
     var googleError by rememberSaveable { mutableStateOf<String?>(null) }
     var tokenActionBusy by remember { mutableStateOf(false) }
-    val signInWithGoogle = rememberGoogleSignIn(accountDataSource, onSignedIn = onAuthenticated)
+    val defaultGoogleSignIn = rememberGoogleSignIn(accountDataSource, onSignedIn = onAuthenticated)
+    val signInWithGoogle = googleSignInAction ?: defaultGoogleSignIn
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -227,11 +234,28 @@ fun LoginScreen(
                                 .heightIn(min = 52.dp)
                                 .testTag("login_google_button"),
                         ) {
-                            Text(
-                                text = stringResource(R.string.sign_in_google),
-                                style = DuaGenAITextStyles.cardTitle,
-                                textAlign = TextAlign.Center,
-                            )
+                            if (googleBusy) {
+                                DuaLoadingIndicator(
+                                    contentDescription = stringResource(R.string.sign_in_busy),
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .testTag("login_google_loading"),
+                                    color = teamilyPalette().accentText,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(spacing.sm))
+                                Text(
+                                    text = stringResource(R.string.sign_in_busy),
+                                    style = DuaGenAITextStyles.cardTitle,
+                                    textAlign = TextAlign.Center
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.sign_in_google),
+                                    style = DuaGenAITextStyles.cardTitle,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
@@ -655,21 +679,28 @@ internal fun AccountSignInDialog(
                 }
             }
         },
-        onResetPassword = { email, onResult ->
+        onResetPassword = { email, onSuccess, onFailure ->
             scope.launch {
                 try {
                     accountDataSource.resetPassword(email)
-                    onResult(resetSentText)
+                    onSuccess(resetSentText)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ApiError) {
-                    onResult(e.userMessage)
+                    onFailure(e.userMessage)
                 } catch (_: Exception) {
-                    onResult(resetFailedText)
+                    onFailure(resetFailedText)
                 }
             }
         },
     )
+}
+
+private val SignInEmailPattern = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+internal fun isValidSignInEmail(email: String): Boolean {
+    val trimmed = email.trim()
+    return trimmed.isNotEmpty() && SignInEmailPattern.matches(trimmed)
 }
 
 /**
@@ -688,10 +719,15 @@ internal fun SignInDialogFields(
     error: String?,
     infoMessage: String?,
     busy: Boolean,
+    emailError: String? = null,
+    googleBusy: Boolean = false,
+    onSubmit: (() -> Unit)? = null,
     onGoogle: (() -> Unit)? = null,
     onResetPassword: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    var showPassword by rememberSaveable { mutableStateOf(false) }
+    val passwordFocusRequester = remember { FocusRequester() }
     val passwordState = rememberTextFieldState(initialText = password)
     val currentPassword by rememberUpdatedState(password)
     val currentOnPasswordChange by rememberUpdatedState(onPasswordChange)
@@ -709,16 +745,28 @@ internal fun SignInDialogFields(
             modifier = Modifier.fillMaxWidth().testTag("sign_in_email_input"),
             enabled = !busy,
             singleLine = true,
-            isError = error != null,
+            isError = emailError != null || error != null,
+            errorText = emailError,
+            errorTestTag = "sign_in_email_error",
             isRequired = true,
             label = { Text(stringResource(R.string.sign_in_email_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { passwordFocusRequester.requestFocus() }
+            )
         )
         DuaSecureTextField(
             state = passwordState,
-            modifier = Modifier.fillMaxWidth().testTag("sign_in_password_input"),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(passwordFocusRequester)
+                .testTag("sign_in_password_input"),
             enabled = !busy,
             errorText = error,
+            errorTestTag = "sign_in_error",
             isRequired = true,
             label = { Text(stringResource(R.string.sign_in_password_label)) },
             inputTransformation = InputTransformation {
@@ -728,8 +776,44 @@ internal fun SignInDialogFields(
                     currentOnPasswordChange(newText)
                 }
             },
-            textObfuscationMode = TextObfuscationMode.Hidden,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            textObfuscationMode = if (showPassword) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.Hidden
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            onKeyboardAction = {
+                if (!busy && email.isNotBlank() && password.isNotEmpty()) {
+                    onSubmit?.invoke()
+                }
+            },
+            trailingIcon = {
+                IconButton(
+                    onClick = { showPassword = !showPassword },
+                    enabled = !busy,
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("sign_in_password_visibility_toggle")
+                ) {
+                    Icon(
+                        imageVector = if (showPassword) {
+                            DuaIcons.EyeOff
+                        } else {
+                            DuaIcons.Eye
+                        },
+                        contentDescription = stringResource(
+                            if (showPassword) {
+                                R.string.sign_in_password_hide_cd
+                            } else {
+                                R.string.sign_in_password_show_cd
+                            }
+                        )
+                    )
+                }
+            }
         )
         if (onGoogle != null) {
             OutlinedButton(
@@ -737,14 +821,29 @@ internal fun SignInDialogFields(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().testTag("sign_in_google"),
             ) {
-                Text(stringResource(R.string.sign_in_google))
+                if (googleBusy) {
+                    DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.sign_in_busy),
+                        modifier = Modifier
+                            .size(18.dp)
+                            .testTag("sign_in_google_loading"),
+                        color = teamilyPalette().accentText,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(spacing.sm))
+                    Text(stringResource(R.string.sign_in_busy))
+                } else {
+                    Text(stringResource(R.string.sign_in_google))
+                }
             }
         }
         if (onResetPassword != null && email.isNotBlank()) {
             DuaTextButton(
                 onClick = onResetPassword,
                 enabled = !busy,
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag("sign_in_forgot_password")
             ) {
                 Text(stringResource(R.string.sign_in_forgot_password), style = DuaGenAITextStyles.meta)
             }
@@ -755,6 +854,7 @@ internal fun SignInDialogFields(
                 style = DuaGenAITextStyles.meta,
                 color = teamilyPalette().accentText,
                 liveRegionMode = LiveRegionMode.Polite,
+                modifier = Modifier.testTag("sign_in_info_message")
             )
         }
     }
@@ -764,80 +864,151 @@ internal fun SignInDialogFields(
 internal fun SignInDialog(
     onDismiss: () -> Unit,
     onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
-    onResetPassword: ((email: String, onResult: (String?) -> Unit) -> Unit)? = null,
+    onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
     /**
      * Google sign-in reports a failure message, or null on success or when the
      * user cancelled. Null hides the button.
      */
     onGoogle: (((String?) -> Unit) -> Unit)? = null,
 ) {
+    SignInDialogHost(
+        onDismiss = onDismiss,
+        onSubmit = onSubmit,
+        onResetPassword = onResetPassword,
+        onGoogle = onGoogle
+    ) { busy, title, text, confirmButton, dismissButton ->
+        DuaAlertDialog(
+            onDismissRequest = { if (!busy) onDismiss() },
+            title = title,
+            text = text,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton
+        )
+    }
+}
+
+@Composable
+internal fun SignInDialogHost(
+    onDismiss: () -> Unit,
+    onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
+    onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
+    onGoogle: (((String?) -> Unit) -> Unit)? = null,
+    container: @Composable (
+        busy: Boolean,
+        title: @Composable () -> Unit,
+        text: @Composable () -> Unit,
+        confirmButton: @Composable () -> Unit,
+        dismissButton: @Composable () -> Unit
+    ) -> Unit
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var emailError by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    DuaAlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(R.string.sign_in_title)) },
-        text = {
+    var googleBusy by remember { mutableStateOf(false) }
+    val invalidEmailText = stringResource(R.string.sign_in_email_invalid)
+
+    val submitCredentials = {
+        if (!busy && email.isNotBlank() && password.isNotEmpty()) {
+            val trimmedEmail = email.trim()
+            if (!isValidSignInEmail(trimmedEmail)) {
+                emailError = invalidEmailText
+                error = null
+                infoMessage = null
+            } else {
+                busy = true
+                googleBusy = false
+                emailError = null
+                error = null
+                infoMessage = null
+                onSubmit(trimmedEmail, password) { failure ->
+                    busy = false
+                    error = failure
+                }
+            }
+        }
+    }
+
+    container(
+        busy,
+        { Text(stringResource(R.string.sign_in_title)) },
+        {
             SignInDialogFields(
                 email = email,
                 onEmailChange = {
                     email = it
+                    emailError = null
                     error = null
                     infoMessage = null
                 },
                 password = password,
                 onPasswordChange = {
                     password = it
+                    emailError = null
                     error = null
                     infoMessage = null
                 },
                 error = error,
                 infoMessage = infoMessage,
                 busy = busy,
+                emailError = emailError,
+                googleBusy = googleBusy,
+                onSubmit = submitCredentials,
                 onGoogle = onGoogle?.let { googleAction ->
                     {
                         busy = true
+                        googleBusy = true
+                        emailError = null
                         error = null
                         infoMessage = null
                         googleAction { failure ->
                             busy = false
+                            googleBusy = false
                             error = failure
                         }
                     }
                 },
                 onResetPassword = onResetPassword?.let { resetAction ->
                     {
-                        busy = true
-                        error = null
-                        infoMessage = null
-                        resetAction(email) { res ->
-                            busy = false
-                            infoMessage = res
+                        val trimmedEmail = email.trim()
+                        if (!isValidSignInEmail(trimmedEmail)) {
+                            emailError = invalidEmailText
+                            error = null
+                            infoMessage = null
+                        } else {
+                            busy = true
+                            googleBusy = false
+                            emailError = null
+                            error = null
+                            infoMessage = null
+                            resetAction(
+                                trimmedEmail,
+                                { successMessage ->
+                                    busy = false
+                                    infoMessage = successMessage
+                                },
+                                { failureMessage ->
+                                    busy = false
+                                    error = failureMessage
+                                }
+                            )
                         }
                     }
                 },
             )
         },
-        confirmButton = {
+        {
             DuaButton(
                 enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
-                onClick = {
-                    busy = true
-                    error = null
-                    infoMessage = null
-                    onSubmit(email, password) { failure ->
-                        busy = false
-                        error = failure
-                    }
-                },
+                onClick = submitCredentials,
                 modifier = Modifier.testTag("sign_in_confirm"),
             ) {
                 Text(stringResource(if (busy) R.string.sign_in_busy else R.string.sign_in_title))
             }
         },
-        dismissButton = {
+        {
             DuaButton(variant = DuaButtonVariant.Outline, enabled = !busy, onClick = onDismiss) {
                 Text(stringResource(R.string.action_cancel))
             }
