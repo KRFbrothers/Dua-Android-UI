@@ -30,7 +30,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -141,7 +141,7 @@ class AgentProfileAndSkillsTest {
         assertEquals(listOf(OFFICIAL_AGENT_ID), source.fetchedInstructionAgentIds)
         assertEquals(listOf(OFFICIAL_AGENT_ID), source.fetchedTriggerAgentIds)
         compose.onNodeWithContentDescription("Loading instructions").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Loading triggers").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Loading schedules").performScrollTo().assertIsDisplayed()
 
         // Complete both loads with failures -> error + Retry on each section.
         source.instructionsGate?.complete(Unit)
@@ -151,7 +151,7 @@ class AgentProfileAndSkillsTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Instructions could not load.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Triggers could not load.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Schedules could not load.").performScrollTo().assertIsDisplayed()
         val retryButtons = compose.onAllNodes(hasText("Retry") and hasClickAction()).fetchSemanticsNodes()
         assertEquals(2, retryButtons.size)
 
@@ -163,7 +163,7 @@ class AgentProfileAndSkillsTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("No instructions yet.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("No triggers yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No schedules yet.").performScrollTo().assertIsDisplayed()
 
         // Re-open with real instructions and triggers -> lists them, and Run calls runTrigger + refreshes.
         source.instructionRows = listOf(
@@ -189,7 +189,7 @@ class AgentProfileAndSkillsTest {
 
         assertEquals(listOf(OFFICIAL_AGENT_ID to "t1"), source.ranTriggers)
         assertTrue(source.fetchedTriggerAgentIds.size > triggersBeforeRun)
-        compose.onNodeWithText("Trigger started.").assertIsDisplayed()
+        compose.onNodeWithText("Schedule started.").assertIsDisplayed()
         compose.onNodeWithText("Last: Just now", substring = true).performScrollTo().assertIsDisplayed()
     }
 
@@ -227,7 +227,7 @@ class AgentProfileAndSkillsTest {
         compose.onNodeWithTag("trigger_run_t1").performScrollTo().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Could not run trigger. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Could not run schedule. Try again.").assertIsDisplayed()
     }
 
     @Test
