@@ -179,6 +179,32 @@ internal fun isHtmlArtifact(kind: String, type: String, content: String): Boolea
         content.trimStart().startsWith("<")
 
 /**
+ * True when the viewer should render this artifact's content in monospace code style.
+ */
+internal fun isCodeArtifact(kind: String, type: String): Boolean =
+    kind == "code" || type.equals("Code", ignoreCase = true)
+
+/**
+ * Formats the plain-text share body for an artifact. Prefers [contentOverride]
+ * when non-blank (for example, the full loaded version in [ArtifactRevisionSheet]),
+ * otherwise falls back to [resolvedUrl] or [ArtifactItem.preview].
+ */
+internal fun formatArtifactShareBody(
+    item: ArtifactItem,
+    resolvedUrl: String? = null,
+    contentOverride: String? = null
+): String = buildString {
+    append(item.title)
+    val body = contentOverride?.takeIf { it.isNotBlank() }
+        ?: resolvedUrl?.takeIf { it.isNotBlank() }
+        ?: item.preview.takeIf { it.isNotBlank() }
+    if (body != null) {
+        append("\n")
+        append(body)
+    }
+}
+
+/**
  * The one WebView lock-down for HTML artifacts: JavaScript, file/content access,
  * outbound network loads, storage, cache, and multiple windows are all OFF.
  */
@@ -201,35 +227,28 @@ internal fun lockDownArtifactWebView(settings: WebSettings) {
  * - Blocks all in-WebView navigation and automatic redirects (`shouldOverrideUrlLoading` always returns `true`).
  * - Forwards only explicit main-frame user-gesture non-redirect `https://` navigations to [onOpenUrl].
  */
-internal fun createArtifactWebViewClient(onOpenUrl: (String) -> Unit): WebViewClient =
-    object : WebViewClient() {
-        override fun shouldInterceptRequest(
-            view: WebView?,
-            request: WebResourceRequest?,
-        ): WebResourceResponse? {
-            if (request?.url?.scheme?.equals("data", ignoreCase = true) == true) {
-                return null
-            }
-            return WebResourceResponse(
-                "text/plain",
-                "UTF-8",
-                ByteArrayInputStream(ByteArray(0)),
-            )
+internal fun createArtifactWebViewClient(onOpenUrl: (String) -> Unit): WebViewClient = object : WebViewClient() {
+    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+        if (request?.url?.scheme?.equals("data", ignoreCase = true) == true) {
+            return null
         }
-
-        override fun shouldOverrideUrlLoading(
-            view: WebView?,
-            request: WebResourceRequest?,
-        ): Boolean {
-            if (request != null && request.isForMainFrame && request.hasGesture() && !request.isRedirect) {
-                val url = request.url?.toString()
-                if (url != null && UrlOpener.isWebUrl(url)) {
-                    onOpenUrl(url)
-                }
-            }
-            return true
-        }
+        return WebResourceResponse(
+            "text/plain",
+            "UTF-8",
+            ByteArrayInputStream(ByteArray(0))
+        )
     }
+
+    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+        if (request != null && request.isForMainFrame && request.hasGesture() && !request.isRedirect) {
+            val url = request.url?.toString()
+            if (url != null && UrlOpener.isWebUrl(url)) {
+                onOpenUrl(url)
+            }
+        }
+        return true
+    }
+}
 
 /** How the artifacts are laid out. The reference's list/grid toggle. */
 enum class ArtifactViewMode { List, Grid }
@@ -301,14 +320,14 @@ fun ArtifactsScreen(
      * The Memory tab is a real destination, so this navigates there rather than
      * drawing a second copy of the Memory list inside this screen.
      */
-    onOpenMemory: () -> Unit = {},
+    onOpenMemory: () -> Unit = {}
 ) {
     val viewModel: ArtifactsViewModel = viewModel(
         key = "artifacts:${System.identityHashCode(repository)}",
         factory = ArtifactsViewModel.Factory,
         extras = MutableCreationExtras().apply {
             set(ArtifactsViewModel.REPOSITORY_KEY, repository)
-        },
+        }
     )
     androidx.compose.runtime.LaunchedEffect(repository) {
         viewModel.bind(repository)
@@ -321,7 +340,7 @@ fun ArtifactsScreen(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onNew = onNew,
-        onOpenMemory = onOpenMemory,
+        onOpenMemory = onOpenMemory
     )
 }
 
@@ -347,7 +366,17 @@ fun ArtifactsScreen(
     /** A short-lived link to an artifact's stored file (by id), or null when it cannot be fetched. */
     onFetchFileUrl: suspend (String) -> String? = { null },
     /** Uploads a local file (<= 50 MB) to Space; null hides the header upload button. */
-    onUploadFile: ((name: String, mimeType: String, sizeBytes: Long, bytesLoader: suspend () -> ByteArray?, tooLargeMessage: String, failureMessage: String, successMessage: String) -> Unit)? = null,
+    onUploadFile: (
+        (
+            name: String,
+            mimeType: String,
+            sizeBytes: Long,
+            bytesLoader: suspend () -> ByteArray?,
+            tooLargeMessage: String,
+            failureMessage: String,
+            successMessage: String
+        ) -> Unit
+    )? = null,
     /** Renames one artifact: (id, new title). */
     onRename: (String, String) -> Unit = { _, _ -> },
     onSelectPane: (ArtifactPane) -> Unit = {},
@@ -373,7 +402,7 @@ fun ArtifactsScreen(
     /** Opens this artifact in the existing viewer once it is in the loaded list. */
     openArtifactId: String? = null,
     /** Called after [openArtifactId] has been found and the viewer is open. */
-    onOpenArtifactConsumed: (String) -> Unit = {},
+    onOpenArtifactConsumed: (String) -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -395,7 +424,8 @@ fun ArtifactsScreen(
         var fileName = uri.lastPathSegment?.substringAfterLast('/')?.trim().orEmpty().ifBlank { "file" }
         var fileSize = -1L
         runCatching {
-            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            val projection = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+            resolver.query(uri, projection, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (nameIdx >= 0 && !cursor.isNull(nameIdx)) {
@@ -415,27 +445,29 @@ fun ArtifactsScreen(
             fileSize.coerceAtLeast(0L),
             {
                 runCatching {
-                    resolver.openInputStream(uri)?.use { readBoundedUploadBytes(it, RemoteFilesDataSource.MAX_UPLOAD_BYTES) }
+                    resolver.openInputStream(uri)?.use {
+                        readBoundedUploadBytes(it, RemoteFilesDataSource.MAX_UPLOAD_BYTES)
+                    }
                 }.getOrNull()
             },
             uploadTooLargeText,
             uploadFailedText,
-            uploadSuccessText,
+            uploadSuccessText
         )
     }
-    val shareArtifact: (ArtifactItem) -> Unit = { item ->
+
+    fun shareArtifact(item: ArtifactItem, contentOverride: String? = null) {
         scope.launch {
-            val resolvedUrl = item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
-            val shareBody = buildString {
-                append(item.title)
-                if (!resolvedUrl.isNullOrBlank()) {
-                    append("\n")
-                    append(resolvedUrl)
-                } else if (item.preview.isNotBlank()) {
-                    append("\n")
-                    append(item.preview)
-                }
+            val resolvedUrl = if (contentOverride.isNullOrBlank()) {
+                item.url ?: if (!item.filePath.isNullOrBlank()) onFetchFileUrl(item.id) else null
+            } else {
+                null
             }
+            val shareBody = formatArtifactShareBody(
+                item = item,
+                resolvedUrl = resolvedUrl,
+                contentOverride = contentOverride
+            )
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_SUBJECT, item.title)
@@ -444,7 +476,7 @@ fun ArtifactsScreen(
             runCatching {
                 context.startActivity(
                     Intent.createChooser(sendIntent, shareSubjectLabel)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }
         }
@@ -630,7 +662,7 @@ fun ArtifactsScreen(
                                 query = query,
                                 onClear = {
                                     onFilterChange(ArtifactFilter.All)
-                                            onSourceFilterChange(ArtifactSourceFilter.All)
+                                    onSourceFilterChange(ArtifactSourceFilter.All)
                                     onQueryChange("")
                                 },
                                 modifier = Modifier.padding(horizontal = spacing.gutter)
@@ -683,16 +715,16 @@ fun ArtifactsScreen(
                                     },
                                     onDownload = {
                                         menuFor = null
-                                                downloadArtifact(artifact)
+                                        downloadArtifact(artifact)
                                     },
                                     onDelete = {
                                         menuFor = null
                                         pendingDeleteId = artifact.id
                                     },
                                     onSwipeDelete = { pendingDeleteId = artifact.id }
-                                        )
+                                )
                             }
-                                    item(key = "artifacts_paging_footer", span = { GridItemSpan(maxLineSpan) }) {
+                            item(key = "artifacts_paging_footer", span = { GridItemSpan(maxLineSpan) }) {
                                 SpacePagingFooter(
                                     paging = uiState.paging,
                                     loadedCount = all.size,
@@ -863,6 +895,7 @@ fun ArtifactsScreen(
             } else {
                 null
             },
+            onShare = { content -> shareArtifact(artifact, content) },
             onOpenSourceChat = if (onOpenSourceChat != null && !artifact.conversationId.isNullOrBlank()) {
                 {
                     revisionSubjectId = null
