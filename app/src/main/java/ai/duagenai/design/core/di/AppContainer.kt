@@ -40,6 +40,7 @@ import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
@@ -111,13 +112,13 @@ private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
 class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
-    realtimeClientOverride: SupabaseRealtimeClient?,
+    realtimeClientOverride: SupabaseRealtimeClient?
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
-        realtimeClientOverride = null,
+        realtimeClientOverride = null
     )
 
     private val appContext: Context = context.applicationContext ?: context
@@ -153,6 +154,7 @@ class DefaultAppContainer internal constructor(
                 runCatching {
                     when (event.target) {
                         SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+
                         SpaceSavedEvent.Target.Memory -> {
                             memoryRepository.refresh()
                             memoryRepository.loadTopics()
@@ -193,6 +195,7 @@ class DefaultAppContainer internal constructor(
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
                         realtimeScope.launch { runCatching { artifactsRepository.load() } }
                     }
+
                     "dua_conversations" -> realtimeScope.launch {
                         runCatching { conversationsRepository.load() }
                     }
@@ -275,6 +278,7 @@ class DefaultAppContainer internal constructor(
             initializer { ArtifactsViewModel.create(this) }
             initializer { SettingsViewModel.create(this) }
             initializer { ComputersViewModel.create(this) }
+            initializer { CreateStudioViewModel.create(this) }
         }
     }
 }

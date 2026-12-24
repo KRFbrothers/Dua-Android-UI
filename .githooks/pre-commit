@@ -1,0 +1,23 @@
+#!/bin/sh
+# Lightweight local pre-commit hook for Dua-Android-UI.
+# Runs AGENTS.md claim checks and staged Gitleaks secret scanning in seconds
+# without invoking Gradle (AGENTS.md Rule 6.18).
+#
+# Opt in once per clone:
+#   git config core.hooksPath .githooks
+
+set -eu
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node is required to run scripts/check-agents-md.mjs" >&2
+  exit 1
+fi
+
+node scripts/check-agents-md.mjs
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact
+else
+  echo "pre-commit: gitleaks not found on PATH; skipping local secret scan." >&2
+  echo "pre-commit: install gitleaks (https://github.com/gitleaks/gitleaks) for local scanning; CI still scans every PR." >&2
+fi

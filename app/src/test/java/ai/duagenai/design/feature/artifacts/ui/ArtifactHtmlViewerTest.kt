@@ -208,7 +208,7 @@ class ArtifactHtmlViewerTest {
             timestamp = "Just now",
             sizeBytes = 512,
             preview = "Short 280-char preview",
-            kind = "document",
+            kind = "document"
         )
 
         assertEquals(
@@ -216,32 +216,32 @@ class ArtifactHtmlViewerTest {
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = "https://example.com/file.md",
-                contentOverride = fullContent,
-            ),
+                contentOverride = fullContent
+            )
         )
         assertEquals(
             "Launch Spec\nhttps://example.com/file.md",
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = "https://example.com/file.md",
-                contentOverride = "   ",
-            ),
+                contentOverride = "   "
+            )
         )
         assertEquals(
             "Launch Spec\nShort 280-char preview",
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = null,
-                contentOverride = null,
-            ),
+                contentOverride = null
+            )
         )
         assertEquals(
             "Empty Doc",
             formatArtifactShareBody(
                 item = item.copy(title = "Empty Doc", preview = ""),
                 resolvedUrl = null,
-                contentOverride = null,
-            ),
+                contentOverride = null
+            )
         )
     }
 
@@ -249,13 +249,18 @@ class ArtifactHtmlViewerTest {
         url: String,
         isMainFrame: Boolean = true,
         hasGesture: Boolean = false,
-        isRedirect: Boolean = false,
+        isRedirect: Boolean = false
     ): WebResourceRequest = object : WebResourceRequest {
         override fun getUrl(): Uri = Uri.parse(url)
+
         override fun isForMainFrame(): Boolean = isMainFrame
+
         override fun isRedirect(): Boolean = isRedirect
+
         override fun hasGesture(): Boolean = hasGesture
+
         override fun getMethod(): String = "GET"
+
         override fun getRequestHeaders(): MutableMap<String, String> = mutableMapOf()
     }
 }
