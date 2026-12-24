@@ -436,16 +436,15 @@ class AgentsViewModel(
         }
     }
 
-    fun cancelWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction(run) {
+    fun cancelWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction {
         workflowsSource.cancel(run.id, run.attempt)
     }
 
-    fun retryWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction(run) {
+    fun retryWorkflowRun(run: WorkflowExecutionItem) = workflowRunAction {
         workflowsSource.retry(run.id, run.attempt)
     }
 
     private fun workflowRunAction(
-        run: WorkflowExecutionItem,
         op: suspend () -> WorkflowExecutionItem,
     ) {
         if (_uiState.value.workflowRunBusy) return
