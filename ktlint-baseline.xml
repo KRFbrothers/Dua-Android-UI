@@ -11638,10 +11638,10 @@
         <error line="32" column="94" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/test/java/ai/duagenai/design/core/designsystem/FrostedChromeTest.kt">
-        <error line="119" column="27" source="standard:property-wrapping" />
-        <error line="119" column="108" source="standard:argument-list-wrapping" />
-        <error line="119" column="122" source="standard:argument-list-wrapping" />
-        <error line="119" column="121" source="standard:max-line-length" />
+        <error line="120" column="27" source="standard:property-wrapping" />
+        <error line="120" column="108" source="standard:argument-list-wrapping" />
+        <error line="120" column="122" source="standard:argument-list-wrapping" />
+        <error line="120" column="121" source="standard:max-line-length" />
     </file>
     <file name="app/src/test/java/ai/duagenai/design/core/designsystem/HeroCardTintTest.kt">
         <error line="25" column="28" source="standard:trailing-comma-on-call-site" />

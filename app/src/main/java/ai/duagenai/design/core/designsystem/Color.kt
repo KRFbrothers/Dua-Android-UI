@@ -3,7 +3,7 @@ package ai.duagenai.design.core.designsystem
 import androidx.compose.ui.graphics.Color
 
 // ===========================================================================
-//  DuagenAI — Color.kt (Dua Warm 5 + Frosted Glass)
+//  DuagenAI — Color.kt (Quiet Luxury: Silk Alabaster + Deep Espresso & Warm Bronze)
 //  ---------------------------------------------------------------------------
 //  Hex literals stay in core design-system tokens. Composables use
 //  MaterialTheme.colorScheme.<role> so light and dark switch together.
@@ -14,64 +14,64 @@ import androidx.compose.ui.graphics.Color
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
-//  Brand palette — raw tokens (Dua Warm 5 Light)
+//  Brand palette — raw tokens (Quiet Luxury Light)
 // ---------------------------------------------------------------------------
 
-// Primary — Dua Warm 5 Emerald accent (#087C45) with white on-primary contrast
-val DuagenAIGreen          = Color(0xFF087C45)
+// Primary — Brushed Bronze accent (#9C6B3B) with white on-primary contrast (WCAG AA 4.59:1)
+val DuagenAIGreen          = Color(0xFF9C6B3B)
 val DuagenAIGreenOn        = Color(0xFFFFFFFF)
-val DuagenAIGreenSoft      = Color(0xFFDDF3E5)
-val DuagenAIGreenInk       = Color(0xFF066A3B)
+val DuagenAIGreenSoft      = Color(0xFFF6EFE7)
+val DuagenAIGreenInk       = Color(0xFF7A512A)
 
-// Hero card / muted surface tint (#E7E5DE), kept separate from DuagenAIGreenSoft
+// Hero card / muted surface tint (#F1EBE3), kept separate from DuagenAIGreenSoft (#F6EFE7)
 // so nav bar pill and hero card diverge.
-val DuagenAIHeroCard      = Color(0xFFE7E5DE)
+val DuagenAIHeroCard       = Color(0xFFF1EBE3)
 
-// Hero card fill in the DARK theme (muted #323B36).
-val DuagenAIHeroFill      = Color(0xFF323B36)
+// Hero card fill in the DARK theme (muted smoked espresso #2A241E).
+val DuagenAIHeroFill       = Color(0xFF2A241E)
 
-// Orb / mint highlight accent (#5BD190)
-val DuagenAIMint           = Color(0xFF5BD190)
+// Warm champagne / bronze highlight accent (#B38252)
+val DuagenAIMint           = Color(0xFFB38252)
 
-// Canvas / surfaces (warm off-white Light #F2F1EC + crisp #FFFFFF floating chrome)
-val DuagenAICanvas         = Color(0xFFF2F1EC)
+// Canvas / surfaces (Warm Silk #FAF8F5 + crisp #FFFFFF floating chrome)
+val DuagenAICanvas         = Color(0xFFFAF8F5)
 val DuagenAISurface        = Color(0xFFFFFFFF)
-val DuagenAISurfaceLow     = Color(0xFFE7E5DE)
-val DuagenAILayerBase      = Color(0xFFE7E5DE)
-/** Frosted floating composer/dock: white at 74% (rgba(255,255,255,0.74)). */
-val DuagenAIGlass          = Color(0xBDFFFFFF)
+val DuagenAISurfaceLow     = Color(0xFFF1EBE3)
+val DuagenAILayerBase      = Color(0xFFF1EBE3)
+/** Frosted floating composer/dock: white at 85% (rgba(255,255,255,0.85)). */
+val DuagenAIGlass          = Color(0xD9FFFFFF)
 /** Reduced-blur fallback glass: white at 92% (rgba(255,255,255,0.92)). */
 val DuagenAIGlassSafe      = Color(0xEBFFFFFF)
 /** High-contrast / reduced-transparency glass: white at 96% (rgba(255,255,255,0.96)). */
 val DuagenAIGlassA11y      = Color(0xF5FFFFFF)
-/** Selected chrome pill overlay on light glass (rgba(227,234,230,0.80)). */
-val DuagenAIChromeActive   = Color(0xCCE3EAE6)
-/** Diagonal 145deg warm-neutral glass rim (light): start/end, a crisp edge on the off-white canvas. */
-val DuagenAIGlassRimStart  = Color(0xE6D8D6CE)
-val DuagenAIGlassRimEnd    = Color(0xF2CCCAC0)
-/** Soft floating chrome shadow (light): rgba(24,43,35,0.14). */
-val DuagenAIChromeShadowLight = Color(0x24182B23)
+/** Selected chrome pill overlay on light glass (rgba(246,239,231,0.80)). */
+val DuagenAIChromeActive   = Color(0xCCF6EFE7)
+/** Frosted glass rim (light): subtle top inner highlight -> minimal espresso hairline (rgba(28,25,23,0.06)). */
+val DuagenAIGlassRimStart  = Color(0xE6FFFFFF)
+val DuagenAIGlassRimEnd    = Color(0x101C1917)
+/** Soft diffused floating chrome shadow (light): rgba(28,25,23,0.08). */
+val DuagenAIChromeShadowLight = Color(0x141C1917)
 
-// Light orb tokens (dua-interactive-prototype-v2.html)
-val DuagenAIOrbBright      = Color(0xFF34A86B)
-val DuagenAIOrbMid         = Color(0xFF087C45)
-val DuagenAIOrbDeep        = Color(0xFF055931)
-val DuagenAIOrbDotSoft     = Color(0xFFA2E4B6)
-val DuagenAIOrbDotLight    = Color(0xFFF7F9F7)
+// Light orb tokens (Quiet Luxury brushed bronze)
+val DuagenAIOrbBright      = Color(0xFFC4935E)
+val DuagenAIOrbMid         = Color(0xFF9C6B3B)
+val DuagenAIOrbDeep        = Color(0xFF5A3B1E)
+val DuagenAIOrbDotSoft     = Color(0xFFE5C9A8)
+val DuagenAIOrbDotLight    = Color(0xFFFAF8F5)
 
 // Ink & actions
-/** Deep forest action ink: voice and send circles (#17201B). */
-val DuagenAIActionBlack     = Color(0xFF17201B)
-val DuagenAIActionBlackDark = Color(0xFFCBE7D2)
-val DuagenAIOnActionLight   = Color(0xFFFFFFFF)
-val DuagenAIInk            = Color(0xFF182B23)
-val DuagenAIInk2           = Color(0xFF59625D)
+/** Deep Espresso Black action ink: primary CTA, voice and send circles (#1C1917). */
+val DuagenAIActionBlack     = Color(0xFF1C1917)
+val DuagenAIActionBlackDark = Color(0xFFF5F2EB)
+val DuagenAIOnActionLight   = Color(0xFFFAF8F5)
+val DuagenAIInk            = Color(0xFF1C1917)
+val DuagenAIInk2           = Color(0xFF6B655E)
 
-// Lines (warm hairline #DCDAD2 + borderStrong #7A867E)
-val DuagenAILine           = Color(0xFFDCDAD2)
-val DuagenAILineStrong     = Color(0xFF7A867E)
+// Lines (minimal warm hairline #ECE8E1 + borderStrong #857D73 meeting WCAG 1.4.11 3:1)
+val DuagenAILine           = Color(0xFFECE8E1)
+val DuagenAILineStrong     = Color(0xFF857D73)
 
-// Warning (dua_warm_5_design_system.md)
+// Warning (semantic status preserved)
 val DuagenAIWarning        = Color(0xFF8A5F00)
 val DuagenAIWarningSoft    = Color(0xFFFBF3DE)
 
@@ -79,68 +79,68 @@ val DuagenAIWarningSoft    = Color(0xFFFBF3DE)
 val DuagenAIViolet         = Color(0xFF7A4A87)
 val DuagenAIVioletDark     = Color(0xFFC9A0D6)
 
-// Fill of the selected tab in the floating dock.
-val DuagenAIDockActive     = Color(0xFFCDEBD9)
+// Fill of the selected tab in the floating dock (Warm Champagne tint #F6EFE7).
+val DuagenAIDockActive     = Color(0xFFF6EFE7)
 
-// Success and info status (dua_warm_5_design_system.md)
+// Success and info status (semantic status preserved)
 val DuagenAISuccess        = Color(0xFF066A3B)
 val DuagenAIInfo           = Color(0xFF0A6B6B)
 val DuagenAIInfoSoft       = Color(0xFFD3EDEC)
 
-// Error (dua_warm_5_design_system.md)
+// Error (semantic status preserved)
 val DuagenAIError          = Color(0xFFB3261E)
 val DuagenAIErrorOn        = Color(0xFFFFFFFF)
 val DuagenAIErrorSoft      = Color(0xFFF9DEDC)
 val DuagenAIErrorInk       = Color(0xFFB3261E)
 
-// Profile initial fill in the home top bar.
-val DuagenAITileMint       = Color(0xFF9BE3B8)
+// Profile initial fill in the home top bar (warm champagne-bronze pastel).
+val DuagenAITileMint       = Color(0xFFEBD9C5)
 
 // ---------------------------------------------------------------------------
-//  Warm Dark palette — raw tokens (Dua Warm 5 Dark)
+//  Warm Espresso / Obsidian Dark palette — raw tokens (Quiet Luxury Dark)
 // ---------------------------------------------------------------------------
 
-// Dark primary — Emerald accent (#087C45) with white on-primary, mint accentText (#A2E4B6).
-val DuagenAIGreenDark      = Color(0xFF087C45)
-val DuagenAIGreenDarkOn    = Color(0xFFFFFFFF)
-val DuagenAIGreenDarkSoft  = Color(0xFF235039)
-val DuagenAIGreenDarkInk   = Color(0xFFA2E4B6)
+// Dark primary — Warm Brushed Bronze (#C4935E), on-primary (#141210), accentText (#D4A874).
+val DuagenAIGreenDark      = Color(0xFFC4935E)
+val DuagenAIGreenDarkOn    = Color(0xFF141210)
+val DuagenAIGreenDarkSoft  = Color(0xFF33281D)
+val DuagenAIGreenDarkInk   = Color(0xFFD4A874)
 
-val DuagenAIBrandSoftDark  = Color(0xFF235039)
+val DuagenAIBrandSoftDark  = Color(0xFF33281D)
 
-// Dark surfaces (canvas #1D2120, surface #282E2C, muted #323B36, hairline #465048)
-val DuagenAISurfaceDarkCard = Color(0xFF282E2C)
-val DuagenAILayerBaseDark  = Color(0xFF1D2120)
-/** Frosted dark floating chrome: #282E2C at 72% (rgba(40,46,44,0.72)). */
-val DuagenAIGlassDark      = Color(0xB8282E2C)
-/** Reduced-blur fallback dark glass: #282E2C at 92% (rgba(40,46,44,0.92)). */
-val DuagenAIGlassSafeDark  = Color(0xEB282E2C)
-/** High-contrast / reduced-transparency dark glass: #282E2C at 96% (rgba(40,46,44,0.96)). */
-val DuagenAIGlassA11yDark  = Color(0xF5282E2C)
-val DuagenAISurfaceDarkHigh = Color(0xFF323B36)
-val DuagenAISurfaceDarkHighest = Color(0xFF465048)
-val DuagenAISurfaceDarkMuted = Color(0xFF323B36)
-val DuagenAIChromeActiveDark = Color(0xFF323B36)
-/** Selected chrome pill overlay on dark glass (rgba(50,59,54,0.88)). */
-val DuagenAIChromeActiveDarkGlass = Color(0xE0323B36)
-/** Diagonal 145deg specular glass rim (dark): start/end. */
-val DuagenAIGlassRimStartDark = Color(0x38F7F9F7)
-val DuagenAIGlassRimEndDark   = Color(0xBF465048)
-/** Soft floating chrome shadow (dark): rgba(0,0,0,0.42). */
-val DuagenAIChromeShadowDark  = Color(0x6B000000)
-val DuagenAILineStrongDark = Color(0xFF7A867E)
+// Dark surfaces (canvas #141210, surface #1E1B18, muted #2A241E, hairline #332D27)
+val DuagenAISurfaceDarkCard = Color(0xFF1E1B18)
+val DuagenAILayerBaseDark  = Color(0xFF141210)
+/** Frosted dark floating chrome: #1E1B18 at 78% (rgba(30,27,24,0.78)). */
+val DuagenAIGlassDark      = Color(0xC71E1B18)
+/** Reduced-blur fallback dark glass: #1E1B18 at 92% (rgba(30,27,24,0.92)). */
+val DuagenAIGlassSafeDark  = Color(0xEB1E1B18)
+/** High-contrast / reduced-transparency dark glass: #1E1B18 at 96% (rgba(30,27,24,0.96)). */
+val DuagenAIGlassA11yDark  = Color(0xF51E1B18)
+val DuagenAISurfaceDarkHigh = Color(0xFF2A241E)
+val DuagenAISurfaceDarkHighest = Color(0xFF332D27)
+val DuagenAISurfaceDarkMuted = Color(0xFF2A241E)
+val DuagenAIChromeActiveDark = Color(0xFF2A241E)
+/** Selected chrome pill overlay on dark glass (rgba(42,36,30,0.88)). */
+val DuagenAIChromeActiveDarkGlass = Color(0xE02A241E)
+/** Subtle top-lit hairline glass rim (dark): rgba(255,255,255,0.08) -> rgba(255,255,255,0.04). */
+val DuagenAIGlassRimStartDark = Color(0x14FFFFFF)
+val DuagenAIGlassRimEndDark   = Color(0x0AFFFFFF)
+/** Soft floating chrome shadow (dark): rgba(0,0,0,0.45). */
+val DuagenAIChromeShadowDark  = Color(0x73000000)
+val DuagenAILineStrongDark = Color(0xFF8E857A)
 
-val DuagenAIInkDark        = Color(0xFFF7F9F7)
-val DuagenAIInk2Dark       = Color(0xFFB4BFB8)
+val DuagenAIInkDark        = Color(0xFFF5F2EB)
+val DuagenAIInk2Dark       = Color(0xFFA8A096)
 
-// Dark orb tokens (Dua Warm 5)
-val DuagenAIOrbBrightDark  = Color(0xFF5BD190)
-val DuagenAIOrbMidDark     = Color(0xFF087C45)
-val DuagenAIOrbDeepDark    = Color(0xFF044726)
-val DuagenAIOrbDotSoftDark = Color(0xFF8EE0AC)
-val DuagenAIOrbDotLightDark = Color(0xFFF7F9F7)
+// Dark orb tokens (Quiet Luxury Dark)
+val DuagenAIOrbBrightDark  = Color(0xFFD4A874)
+val DuagenAIOrbMidDark     = Color(0xFFC4935E)
+val DuagenAIOrbDeepDark    = Color(0xFF6B4824)
+val DuagenAIOrbDotSoftDark = Color(0xFFE8CFAF)
+val DuagenAIOrbDotLightDark = Color(0xFFF5F2EB)
 
-// Dark status (dua_warm_5_design_system.md)
+// Dark status (semantic status preserved)
 val DuagenAIInfoDark       = Color(0xFF7FD3D8)
 val DuagenAIInfoDarkSoft   = Color(0xFF12302F)
 val DuagenAIWarningDark    = Color(0xFFFFD100)
@@ -151,3 +151,9 @@ val DuagenAIErrorDarkSoft  = Color(0xFF3B2220)
 val DuagenAIErrorDarkInk   = Color(0xFFF2B8B5)
 /** Text on the dark error fill (`--on-error`). */
 val DuagenAIErrorDarkOn    = Color(0xFF601410)
+
+/** Subtle warm champagne radial ambient glow (light): rgba(246,239,231,0.95). */
+val DuagenAIGlowLight = Color(0xF2F6EFE7)
+
+/** Subtle warm bronze radial ambient glow (dark): rgba(196,147,94,0.15). */
+val DuagenAIGlowDark = Color(0x26C4935E)
