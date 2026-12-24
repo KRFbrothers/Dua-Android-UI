@@ -268,7 +268,7 @@ fun DuaGenAINavHost(
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
-    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 
     LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
         container?.notificationManager?.updatePreferences(
@@ -502,13 +502,15 @@ fun DuaGenAINavHost(
                                     tabDock = tabDock,
                                     memoryViewModel = memoryViewModel,
                                     artifactsViewModel = artifactsViewModel,
-                                    openDrawer = { scope.launch { drawerState.open() } }
+                                    openDrawer = { scope.launch { drawerState.open() } },
+                                    openSignIn = openSignIn
                                 )
                                 memoryEntries(
                                     navigator = navigator,
                                     tabDock = tabDock,
                                     openDrawer = { scope.launch { drawerState.open() } },
-                                    memoryViewModel = memoryViewModel
+                                    memoryViewModel = memoryViewModel,
+                                    openSignIn = openSignIn
                                 )
                                 meEntries(
                                     navigator = navigator,
@@ -517,7 +519,8 @@ fun DuaGenAINavHost(
                                 )
                                 createEntries(
                                     navigator = navigator,
-                                    artifactsRepository = artifactsRepository
+                                    artifactsRepository = artifactsRepository,
+                                    openSignIn = openSignIn
                                 )
                                 searchEntries(
                                     navigator = navigator,
@@ -536,11 +539,13 @@ fun DuaGenAINavHost(
                                 tasksEntries(
                                     navigator = navigator,
                                     tabDock = tabDock,
-                                    userName = settingsState.profileName
+                                    userName = settingsState.profileName,
+                                    openSignIn = openSignIn
                                 )
                                 computersEntries(
                                     viewModel = computersViewModel,
-                                    navigator = navigator
+                                    navigator = navigator,
+                                    openSignIn = openSignIn
                                 )
                                 agentEntries(
                                     navigator = navigator
