@@ -530,6 +530,46 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
 claim("1", "app/lint-baseline.xml exists for the lintDebug step", () =>
   present("app/lint-baseline.xml"),
 );
+claim("1", ".editorconfig exists with Kotlin and Compose ktlint rules", () => {
+  if (!exists(".editorconfig")) {
+    return { ok: false, expected: ".editorconfig present", actual: "missing" };
+  }
+  const src = read(".editorconfig");
+  const required = [
+    "ktlint_code_style = android_studio",
+    "max_line_length = 120",
+    "ktlint_function_naming_ignore_when_annotated_with = Composable",
+  ];
+  const missing = required.filter((entry) => !src.includes(entry));
+  return {
+    ok: missing.length === 0,
+    expected: required.join(", "),
+    actual: missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`,
+  };
+});
+claim("1", "ktlint-baseline.xml exists for the kotlin-style step", () =>
+  present("ktlint-baseline.xml"),
+);
+claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-style job", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const start = src.search(/^  kotlin-style:\s*$/m);
+  if (start < 0) {
+    return { ok: false, expected: "kotlin-style job in pr-checks.yml", actual: "missing" };
+  }
+  const rest = src.slice(start + 1);
+  const nextJob = rest.search(/\n  [a-zA-Z0-9_-]+:\s*\n/);
+  const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
+  const hasGuard = job.includes("github.event.changes.base != null");
+  const hasChecksum = /sha256sum\s+-c/.test(job);
+  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
+  const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
+  return {
+    ok,
+    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
+  };
+});
 claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
   // Only the step bodies count, not the header comments. A `run: |` block
   // spans several lines, so everything after the first `run:` is read.
@@ -1680,7 +1720,6 @@ const skipped = [
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],
   ["3", "a build may be impossible where you run", "depends on the machine, not the repo"],
   ["5", "observed branches are feat/<topic> and fix/<topic>", "git history changes with every merge"],
-  ["6.6", "no linter or formatter is configured beyond kotlin.code.style=official", "absence of config is not enumerable"],
   ["6.11", "themes.xml exists only for the launch window theme", "intent, not a checkable fact"],
   ["6.15", "UI design freeze", "a rule for humans, not a repo fact"],
   ["8", "Done checklist", "a process, not a repo fact"],
