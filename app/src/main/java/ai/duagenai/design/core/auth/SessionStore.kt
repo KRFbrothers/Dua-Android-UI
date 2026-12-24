@@ -216,7 +216,7 @@ object EncryptedTokenStore {
      * True when the token is really encrypted with an AndroidKeyStore key,
      * false when the keystore is unusable and the plain-text fallback is used.
      */
-    fun isEncrypted(context: Context): Boolean =
+    fun isEncrypted(): Boolean =
         keystoreUsable ?: (secretKey() != null).also { keystoreUsable = it }
 
     /**
@@ -846,7 +846,7 @@ object TokenStore {
                 val direct = persistedByDirectApi
                 if (direct !== UNSET_PERSISTED && direct == normalized) {
                     if (lastSynced != normalized) {
-                        if (!EncryptedTokenStore.isEncrypted(appCtx)) {
+                        if (!EncryptedTokenStore.isEncrypted()) {
                             persistence.syncFallbackOnly(normalized)
                         }
                         lastSynced = normalized
@@ -916,7 +916,7 @@ internal class SessionPersistence private constructor(
         if (encrypted == null && fallback != null) {
             EncryptedTokenStore.saveToken(appContext, fallback)
         }
-        if (fallback != null && EncryptedTokenStore.isEncrypted(appContext)) {
+        if (fallback != null && EncryptedTokenStore.isEncrypted()) {
             store.edit { prefs -> prefs.remove(tokenKey) }
         }
         token
@@ -933,7 +933,7 @@ internal class SessionPersistence private constructor(
     suspend fun write(token: String?) = ioMutex.withLock {
         val normalized = TokenStore.normalizeToken(token)
         EncryptedTokenStore.saveToken(appContext, normalized)
-        if (normalized == null || EncryptedTokenStore.isEncrypted(appContext)) {
+        if (normalized == null || EncryptedTokenStore.isEncrypted()) {
             store.edit { prefs -> prefs.remove(tokenKey) }
         } else {
             store.edit { prefs -> prefs[tokenKey] = normalized }
@@ -947,7 +947,7 @@ internal class SessionPersistence private constructor(
      */
     suspend fun syncFallbackOnly(token: String?) = ioMutex.withLock {
         val normalized = TokenStore.normalizeToken(token)
-        if (normalized == null || EncryptedTokenStore.isEncrypted(appContext)) {
+        if (normalized == null || EncryptedTokenStore.isEncrypted()) {
             store.edit { prefs -> prefs.remove(tokenKey) }
         } else {
             store.edit { prefs -> prefs[tokenKey] = normalized }

@@ -496,16 +496,6 @@ fun DuaGenAINavHost(
                             )
                             agentEntries(
                                 navigator = navigator,
-                                scope = scope,
-                                enabledSkillsState = enabledSkillsState,
-                                transcriptStore = transcriptStore,
-                                homeViewModel = homeViewModel,
-                                agentsViewModel = agentsViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                settingsViewModel = settingsViewModel,
-                                agentsRepository = agentsRepository,
-                                conversationsRepository = conversationsRepository,
-                                skillsRepository = skillsRepository,
                             )
                             chatEntries(
                                 navigator = navigator,
