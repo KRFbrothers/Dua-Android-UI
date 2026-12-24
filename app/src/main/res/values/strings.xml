@@ -1228,11 +1228,15 @@
     <string name="home_chat_share">Share</string>
     <string name="home_chat_share_chooser">Share chat</string>
     <string name="home_chat_rename">Rename</string>
+    <string name="home_chat_rename_title">Rename conversation</string>
+    <string name="home_chat_rename_label">Conversation title</string>
+    <string name="home_chat_rename_save">Save</string>
     <string name="home_chat_delete">Delete chat</string>
     <string name="home_chat_delete_title">Delete conversation?</string>
     <string name="home_chat_delete_body">\u201c%1$s\u201d and its messages will be deleted permanently.</string>
     <string name="home_chat_pin_failed">Could not update pin. Try again.</string>
     <string name="home_chat_delete_failed">Could not delete conversation. Try again.</string>
+    <string name="home_chat_rename_failed">Could not rename conversation. Try again.</string>
     <string name="chat_search_cd">Search messages</string>
     <string name="chat_search_hint">Search in this chat\u2026</string>
     <string name="chat_search_no_match">No matching messages</string>

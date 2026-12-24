@@ -2,6 +2,8 @@ package ai.duagenai.design.feature.search.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
+import ai.duagenai.design.core.designsystem.TeamilyLightPalette
 import ai.duagenai.design.core.common.DuaFeatures
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import ai.duagenai.design.core.model.ArtifactItem
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -165,6 +168,59 @@ class SearchScreenTest {
         assertEquals("MCP setup for mcp", text.text)
         assertEquals(listOf(0 to 3, 14 to 17), text.spanStyles.map { it.start to it.end })
         assertTrue(highlightMatches("abc", " ", mark).spanStyles.isEmpty())
+    }
+
+    @Test
+    fun highlightHandlesSpecialRegexCharsEmptyQueriesAndNoMatchesSafely() {
+        val mark = searchHighlightSpanStyle(TeamilyLightPalette)
+
+        // Special regex metacharacters are matched literally without throwing or over-matching.
+        val regexText = "Price is $100.00 (USD) for [a-z]+ and c++? Yes!"
+        val literal = highlightMatches(regexText, "[a-z]+", mark)
+        assertEquals(regexText, literal.text)
+        assertEquals(listOf(27 to 33), literal.spanStyles.map { it.start to it.end })
+
+        val parens = highlightMatches(regexText, "(usd)", mark)
+        assertEquals(listOf(17 to 22), parens.spanStyles.map { it.start to it.end })
+
+        val pluses = highlightMatches(regexText, "C++?", mark)
+        assertEquals(listOf(38 to 42), pluses.spanStyles.map { it.start to it.end })
+
+        // Empty, blank, and non-matching queries return untouched text with no spans.
+        assertTrue(highlightMatches(regexText, "", mark).spanStyles.isEmpty())
+        assertTrue(highlightMatches(regexText, "   \t  ", mark).spanStyles.isEmpty())
+        assertTrue(highlightMatches(regexText, "not-present", mark).spanStyles.isEmpty())
+    }
+
+    @Test
+    fun snippetWindowCentersLateMatchesAndHighlightsThem() {
+        val mark = searchHighlightSpanStyle(TeamilyDarkPalette)
+        val longSnippet =
+            "We discussed deployment architecture and timeline milestones before agreeing on the Quiet Luxury launch checklist."
+
+        // Early match keeps the original start without a leading ellipsis.
+        val early = highlightSnippet(longSnippet, "deployment", mark)
+        assertEquals(longSnippet, early.text)
+        assertEquals(listOf(13 to 23), early.spanStyles.map { it.start to it.end })
+
+        // Late match windows around the match with a leading ellipsis and accurate span bounds.
+        val late = highlightSnippet(longSnippet, "LAUNCH", mark)
+        assertTrue(late.text.startsWith("\u2026"))
+        assertEquals(1, late.spanStyles.size)
+        val span = late.spanStyles.single()
+        assertEquals("launch", late.text.substring(span.start, span.end))
+        assertEquals(mark, span.item)
+
+        // Quiet Luxury highlight tokens use theme accentText + accentSoft + SemiBold in both themes.
+        val lightStyle = searchHighlightSpanStyle(TeamilyLightPalette)
+        assertEquals(TeamilyLightPalette.accentText, lightStyle.color)
+        assertEquals(TeamilyLightPalette.accentSoft, lightStyle.background)
+        assertEquals(FontWeight.SemiBold, lightStyle.fontWeight)
+
+        val darkStyle = searchHighlightSpanStyle(TeamilyDarkPalette)
+        assertEquals(TeamilyDarkPalette.accentText, darkStyle.color)
+        assertEquals(TeamilyDarkPalette.accentSoft, darkStyle.background)
+        assertEquals(FontWeight.SemiBold, darkStyle.fontWeight)
     }
 
     @Test

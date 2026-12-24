@@ -79,6 +79,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -789,6 +790,14 @@ private fun ListedConversationRow(
             onDismissRequest = { menuOpen = false },
         ) {
             DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = DuaIcons.Pin,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase)
+                    )
+                },
                 text = {
                     Text(
                         stringResource(
@@ -802,6 +811,14 @@ private fun ListedConversationRow(
                 },
             )
             DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = DuaIcons.Share2,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase)
+                    )
+                },
                 text = { Text(stringResource(R.string.home_chat_share)) },
                 onClick = {
                     menuOpen = false
@@ -815,20 +832,29 @@ private fun ListedConversationRow(
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.home_chat_rename)) },
-                trailingIcon = {
-                    Text(
-                        stringResource(R.string.drawer_soon_tag),
-                        style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                leadingIcon = {
+                    Icon(
+                        imageVector = DuaIcons.Pencil,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase)
                     )
                 },
+                text = { Text(stringResource(R.string.home_chat_rename)) },
                 onClick = {
                     menuOpen = false
                     onRequestRename()
                 },
             )
             DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = DuaIcons.Trash2,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(sizes.iconBase)
+                    )
+                },
                 text = {
                     Text(
                         stringResource(R.string.home_chat_delete),

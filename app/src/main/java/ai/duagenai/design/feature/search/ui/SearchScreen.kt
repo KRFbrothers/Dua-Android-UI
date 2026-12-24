@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
@@ -645,7 +646,7 @@ private fun SearchRow(
 ) {
     SearchRowShell(
         title = highlight(result.title, query),
-        subtitle = if (result.meta.isBlank()) null else highlight(result.meta, query),
+        subtitle = if (result.meta.isBlank()) null else highlightSnippet(result.meta, query),
         badge = result.badge.takeIf { it.isNotBlank() },
         onClick = onClick,
         modifier = Modifier.testTag("search_result_${result.kind.name}_${result.id}"),
@@ -812,15 +813,68 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
     }
 }
 
+/** Characters of leading context kept before a late match in a single-line result snippet. */
+internal const val SEARCH_SNIPPET_LEADING_CONTEXT = 24
+
 /**
- * [text] with every case-insensitive match of [query] on the user-bubble green
- * (canvas `mark`). A blank query returns the text unchanged.
+ * Quiet Luxury highlight style for matched search terms: WCAG AA bronze/champagne ink
+ * on the soft accent surface with semi-bold emphasis, using theme tokens only.
+ */
+internal fun searchHighlightSpanStyle(palette: TeamilyPalette): SpanStyle = SpanStyle(
+    color = palette.accentText,
+    background = palette.accentSoft,
+    fontWeight = FontWeight.SemiBold
+)
+
+/**
+ * [text] with every case-insensitive match of [query] highlighted using Quiet Luxury tokens.
+ * A blank query returns the text unchanged.
  */
 @Composable
 private fun highlight(text: String, query: String): AnnotatedString {
-    val mark = SpanStyle(background = MaterialTheme.colorScheme.primaryContainer)
+    val mark = searchHighlightSpanStyle(teamilyPalette())
     return highlightMatches(text, query, mark)
 }
+
+/**
+ * Result snippet with a match-centered window (when the first match appears late in [text])
+ * and every case-insensitive occurrence of [query] highlighted using Quiet Luxury tokens.
+ */
+@Composable
+private fun highlightSnippet(text: String, query: String): AnnotatedString {
+    val mark = searchHighlightSpanStyle(teamilyPalette())
+    return highlightSnippet(text, query, mark)
+}
+
+/**
+ * Returns a window of [text] starting near the first case-insensitive match of [query]
+ * when the match starts far enough in that single-line ellipsis would otherwise clip it.
+ */
+internal fun snippetAroundMatch(
+    text: String,
+    query: String,
+    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT
+): String {
+    val q = query.trim()
+    if (q.isEmpty()) return text
+    val at = text.indexOf(q, ignoreCase = true)
+    if (at <= leadingContext) return text
+    var start = (at - leadingContext).coerceAtLeast(0)
+    val nextSpace = text.indexOf(' ', startIndex = start)
+    if (nextSpace in start until at && nextSpace - start <= 10) {
+        start = nextSpace + 1
+    }
+    val slice = text.substring(start).trimStart()
+    return if (slice.isEmpty()) text else "\u2026$slice"
+}
+
+/** Pure snippet windowing + highlighting helper, kept separate so it can be unit tested. */
+internal fun highlightSnippet(
+    text: String,
+    query: String,
+    style: SpanStyle,
+    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT
+): AnnotatedString = highlightMatches(snippetAroundMatch(text, query, leadingContext), query, style)
 
 /** Pure part of [highlight], kept separate so it can be unit tested. */
 internal fun highlightMatches(text: String, query: String, style: SpanStyle): AnnotatedString {

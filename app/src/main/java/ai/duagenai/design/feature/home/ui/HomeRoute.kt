@@ -44,6 +44,7 @@ fun HomeRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val pinFailedMsg = stringResource(R.string.home_chat_pin_failed)
     val deleteFailedMsg = stringResource(R.string.home_chat_delete_failed)
+    val renameFailedMsg = stringResource(R.string.home_chat_rename_failed)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { message -> snackbarHostState.showSnackbar(message) }
     }
@@ -79,6 +80,7 @@ fun HomeRoute(
         onRefresh = viewModel::refresh,
         onTogglePinConversation = { item -> viewModel.togglePin(item, pinFailedMsg) },
         onDeleteConversation = { item -> viewModel.deleteConversation(item, deleteFailedMsg) },
+        onRenameConversation = { item, newTitle -> viewModel.renameConversation(item, newTitle, renameFailedMsg) },
         snackbarHostState = snackbarHostState,
     )
 }

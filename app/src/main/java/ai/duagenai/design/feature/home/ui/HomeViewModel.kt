@@ -5,6 +5,7 @@ import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.network.ApiError
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -218,6 +219,30 @@ class HomeViewModel(
         viewModelScope.launch {
             if (repo.delete(item.id) is WriteResult.Failure) {
                 _events.trySend(failureMessage)
+            }
+        }
+    }
+
+    fun renameConversation(item: ConversationItem, newTitle: String, failureMessage: String) {
+        val clean = conversationRenameTitle(newTitle, item.title) ?: return
+        val repo = bound ?: return
+        viewModelScope.launch {
+            try {
+                val updated = repo.rename(item.id, clean)
+                if (remoteSearchResults.isNotEmpty()) {
+                    remoteSearchResults = remoteSearchResults.map {
+                        if (it.id == item.id) it.copy(title = updated.title) else it
+                    }
+                    _uiState.update {
+                        val pool = mergedConversations(it.conversations, it.searchQuery)
+                        it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: failureMessage
+                _events.trySend(message)
             }
         }
     }
