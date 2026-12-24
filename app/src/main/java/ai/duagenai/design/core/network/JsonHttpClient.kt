@@ -868,6 +868,37 @@ fun unwrapList(body: String, key: String, label: String): JSONArray {
 }
 
 /**
+ * Returns the string at [key] if present, not JSON `null`, not the literal
+ * `"null"`, and not blank; otherwise `null`.
+ */
+internal fun JSONObject.optNonBlankString(key: String): String? =
+    if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() && it != "null" }
+
+/** Returns [optNonBlankString] or `""` when missing, null, or blank. */
+internal fun JSONObject.optNonBlankOrEmpty(key: String): String =
+    optNonBlankString(key).orEmpty()
+
+/**
+ * Returns the trimmed string at [key] if present, not JSON `null`, not the
+ * literal `"null"`, and not empty after trimming; otherwise `null`.
+ */
+internal fun JSONObject.optTrimmedString(key: String): String? =
+    if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() && it != "null" }
+
+/**
+ * Collects non-blank, non-null string elements from this [JSONArray],
+ * optionally trimming each element.
+ */
+internal fun JSONArray.optStringList(trim: Boolean = false): List<String> = buildList(length()) {
+    for (i in 0 until length()) {
+        if (isNull(i)) continue
+        val raw = optString(i)
+        val value = if (trim) raw.trim() else raw
+        if (value.isNotBlank() && value != "null") add(value)
+    }
+}
+
+/**
  * The ONE [JsonHttpClient] the whole app shares.
  *
  * WHY A SINGLETON

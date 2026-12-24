@@ -4,6 +4,7 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.unwrapList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -121,8 +122,8 @@ internal fun parseChannelRules(body: String): List<ChannelRule> {
     val array = unwrapList(body, "rules", "Channel rules")
     return (0 until array.length()).mapNotNull { index ->
         val row = array.optJSONObject(index) ?: return@mapNotNull null
-        val id = row.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
-        val rule = row.optString("rule").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return@mapNotNull null
+        val id = row.optTrimmedString("id") ?: return@mapNotNull null
+        val rule = row.optTrimmedString("rule") ?: return@mapNotNull null
         ChannelRule(id = id, rule = rule)
     }
 }
@@ -148,15 +149,14 @@ internal fun parseChatChannels(body: String): List<ChatChannel> {
 }
 
 private fun JSONObject.toChatChannel(): ChatChannel? {
-    val id = optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
-    fun text(key: String) = optString(key).trim().takeIf { it.isNotEmpty() && it != "null" }
+    val id = optTrimmedString("id") ?: return null
     return ChatChannel(
         id = id,
-        title = text("title") ?: "",
-        group = text("group"),
-        icon = text("icon") ?: "chat",
-        color = text("color") ?: "clay",
-        subtitle = text("subtitle") ?: "",
+        title = optTrimmedString("title") ?: "",
+        group = optTrimmedString("group"),
+        icon = optTrimmedString("icon") ?: "chat",
+        color = optTrimmedString("color") ?: "clay",
+        subtitle = optTrimmedString("subtitle") ?: "",
         everything = optBoolean("everything", false),
     )
 }

@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -70,7 +68,6 @@ internal data class CreateTile(
     val stepResIds: List<Int>,
     /** Product colour from the HTML tile. Null uses the theme's onSurface. */
     val color: Color?,
-    val pro: Boolean = false,
 )
 
 internal val CREATE_TILES = listOf(
@@ -151,7 +148,6 @@ internal val CREATE_TILES = listOf(
             R.string.create_video_step_clip,
         ),
         color = TeamilyMarks.tileVideo,
-        pro = true,
     ),
 )
 

@@ -98,8 +98,6 @@ data class TeamilyPalette(
     val plusIcon: Color,
     val navSelected: Color,
     val navSelectedContent: Color,
-    /** Neutral muted fill for selected surfaces outside the floating dock. */
-    val navTabFill: Color,
     /** Brand-tinted active pill for the floating dock. */
     val chromeActive: Color,
     /** Fill of the selected tab inside the floating dock. */
@@ -118,7 +116,6 @@ data class TeamilyPalette(
     val accentContrast: Color,
     /** Contrast-safe Dua Warm 5 Emerald text in light mode (`#066A3B`) and mint text in dark mode (`#A2E4B6`). */
     val accentText: Color,
-    val logoMint: Color,
     val danger: Color,
     val dangerSoft: Color,
     val dangerInk: Color,
@@ -198,7 +195,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Selected state uses Dua Warm 5 dark soft green fill and mint ink text.
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
-    navTabFill = DuagenAISurfaceDarkHighest,
     chromeActive = DuagenAIChromeActiveDarkGlass,
     dockActive = DuagenAIGreenDarkSoft,
     warning = DuagenAIWarningDark,
@@ -213,8 +209,6 @@ val TeamilyDarkPalette = TeamilyPalette(
     // Dark --action-primary-text.
     accentContrast = DuagenAIGreenDarkOn,
     accentText = DuagenAIGreenDarkInk,
-    // --nv-brand-product / --nv-signal
-    logoMint = DuagenAIMint,
     // Dark --nv-error-600 / -50 / -700.
     danger = DuagenAIErrorDark,
     dangerSoft = DuagenAIErrorDarkSoft,
@@ -286,7 +280,6 @@ val TeamilyLightPalette = TeamilyPalette(
     plusIcon = DuagenAIGreenOn,
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
-    navTabFill = DuagenAISurfaceLow,
     chromeActive = DuagenAIChromeActive,
     dockActive = DuagenAIDockActive,
     warning = DuagenAIWarning,
@@ -299,7 +292,6 @@ val TeamilyLightPalette = TeamilyPalette(
     accentSoft = DuagenAIGreenSoft,
     accentContrast = DuagenAIGreenOn,
     accentText = DuagenAIGreenInk,
-    logoMint = DuagenAIMint,
     // --nv-error-600 / -50 / -700.
     danger = DuagenAIError,
     dangerSoft = DuagenAIErrorSoft,
@@ -404,9 +396,6 @@ object TeamilyMarks {
 
     val dimDark = Color(0xFF8A958E)
     val hairlineDark = Color(0xFF343A36)
-    val scrimDark = Color(0xA8000000)
-    val scrimLight = Color(0x99000000)
-    val dashedLight = Color(0xFFC9D5CD)
 
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)

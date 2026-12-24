@@ -16,6 +16,8 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.unwrapList
 
 /**
@@ -44,11 +46,11 @@ internal fun parseSingleDuaTask(body: String): DuaTask? = runCatching {
 }.getOrNull()
 
 private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
-    val id = o.optString("id", "").takeIf { it.isNotBlank() && it != "null" } ?: return null
-    val title = o.optString("title", "").takeIf { it.isNotBlank() && it != "null" }
-        ?: o.optString("prompt", "").takeIf { it.isNotBlank() && it != "null" }
+    val id = o.optNonBlankString("id") ?: return null
+    val title = o.optNonBlankString("title")
+        ?: o.optNonBlankString("prompt")
         ?: return null
-    val lifecycle = o.optString("lifecycleStatus", "").takeIf { it.isNotBlank() && it != "null" }
+    val lifecycle = o.optNonBlankString("lifecycleStatus")
     val statusStr = lifecycle ?: o.optString("status", "")
     val state = when (statusStr) {
         "queued", "waiting" -> DuaTaskState.Queued
@@ -59,8 +61,8 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         else -> DuaTaskState.Failed
     }
     val artifactObj = o.optJSONObject("artifact")
-    val artifactId = artifactObj?.optString("id", "")?.takeIf { it.isNotBlank() && it != "null" }
-    val artifactUrl = artifactObj?.optString("url", "")?.takeIf { it.isNotBlank() && it != "null" }
+    val artifactId = artifactObj?.optNonBlankString("id")
+    val artifactUrl = artifactObj?.optNonBlankString("url")
     val stepsArr = o.optJSONArray("steps")
     val stepTitles = ArrayList<String>()
     val thoughts = if (stepsArr != null && stepsArr.length() > 0) {
@@ -78,13 +80,13 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         title = chatPreviewText(title).ifBlank { title },
         state = state,
         createdAtMs = o.optLong("createdAtMs", 0L),
-        error = o.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
+        error = o.optNonBlankString("error"),
         prompt = o.optString("prompt", title).ifBlank { title },
         artifactId = artifactId,
         artifactUrl = artifactUrl,
         thoughtsSummary = thoughts,
         steps = stepTitles,
-        result = artifactObj?.optString("text", "")?.trim()?.takeIf { it != "null" }.orEmpty(),
+        result = artifactObj?.optTrimmedString("text").orEmpty(),
     )
 }
 
@@ -219,9 +221,8 @@ internal fun parseWorkflowExecutionObject(obj: JSONObject): WorkflowExecutionIte
         cancelRequested = obj.optBoolean("cancelRequested", obj.optBoolean("cancel_requested", false)),
         createdAt = obj.optString("createdAt", obj.optString("created_at", "")).trim(),
         updatedAt = obj.optString("updatedAt", obj.optString("updated_at", "")).trim(),
-        finishedAt = obj.optString("finishedAt", obj.optString("finished_at", ""))
-            .takeIf { it.isNotBlank() && it != "null" },
-        error = obj.optString("error", "").takeIf { it.isNotBlank() && it != "null" },
+        finishedAt = obj.optNonBlankString("finishedAt") ?: obj.optNonBlankString("finished_at"),
+        error = obj.optNonBlankString("error"),
     )
 }
 

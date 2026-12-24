@@ -16,6 +16,7 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.unwrapList
 
 fun parseAccountProfile(obj: JSONObject): AccountProfile {
@@ -287,8 +288,8 @@ class RemoteAccountDataSource(
                 body = o.optString("body", o.optString("message", "")),
                 status = o.optString("status", "unread"),
                 createdAt = o.optString("createdAt", o.optString("created_at", "")),
-                conversationId = o.optString("conversationId").trim().takeIf { it.isNotEmpty() && it != "null" },
-                agentId = o.optString("agentId").trim().takeIf { it.isNotEmpty() && it != "null" },
+                conversationId = o.optTrimmedString("conversationId"),
+                agentId = o.optTrimmedString("agentId"),
             )
         }
         out
