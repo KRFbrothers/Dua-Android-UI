@@ -530,6 +530,46 @@ claim("1", "pr-checks.yml has a pull_request trigger on main", () => {
 claim("1", "app/lint-baseline.xml exists for the lintDebug step", () =>
   present("app/lint-baseline.xml"),
 );
+claim("1", ".editorconfig exists with Kotlin and Compose ktlint rules", () => {
+  if (!exists(".editorconfig")) {
+    return { ok: false, expected: ".editorconfig present", actual: "missing" };
+  }
+  const src = read(".editorconfig");
+  const required = [
+    "ktlint_code_style = android_studio",
+    "max_line_length = 120",
+    "ktlint_function_naming_ignore_when_annotated_with = Composable",
+  ];
+  const missing = required.filter((entry) => !src.includes(entry));
+  return {
+    ok: missing.length === 0,
+    expected: required.join(", "),
+    actual: missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`,
+  };
+});
+claim("1", "ktlint-baseline.xml exists for the kotlin-style step", () =>
+  present("ktlint-baseline.xml"),
+);
+claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-style job", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const start = src.search(/^  kotlin-style:\s*$/m);
+  if (start < 0) {
+    return { ok: false, expected: "kotlin-style job in pr-checks.yml", actual: "missing" };
+  }
+  const rest = src.slice(start + 1);
+  const nextJob = rest.search(/\n  [a-zA-Z0-9_-]+:\s*\n/);
+  const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
+  const hasGuard = job.includes("github.event.changes.base != null");
+  const hasChecksum = /sha256sum\s+-c/.test(job);
+  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
+  const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
+  return {
+    ok,
+    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
+  };
+});
 claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebug", () => {
   // Only the step bodies count, not the header comments. A `run: |` block
   // spans several lines, so everything after the first `run:` is read.
@@ -568,7 +608,7 @@ claim("2", "Kotlin Compose plugin 2.2.21", () =>
 claim("2", "Gradle wrapper 9.9.3", () =>
   has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.9.3-bin.zip"),
 );
-claim("2", "compileSdk 36", () => has("app/build.gradle.kts", "compileSdk = 36"));
+claim("2", "compileSdk 37", () => has("app/build.gradle.kts", "compileSdk = 37"));
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
 claim("2", "minSdk 24", () => has("app/build.gradle.kts", "minSdk = 24"));
 claim("2", "versionCode 2", () => has("app/build.gradle.kts", "versionCode = 2"));
@@ -603,10 +643,22 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
-claim("2", "CI installs platforms;android-36, not 37.x", () => {
+claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  const noPathsIgnore = !/^\s*paths-ignore:/m.test(code);
+  const hasFilter = /^\s*changes:\s*$/m.test(code) && code.includes("run_gradle");
+  const hasGate = /^\s*name:\s*PR checks gate\s*$/m.test(code);
+  return {
+    ok: noPathsIgnore && hasFilter && hasGate,
+    expected: "no paths-ignore, changes path-filter job, and PR checks gate job",
+    actual: `noPathsIgnore=${noPathsIgnore} hasFilter=${hasFilter} hasGate=${hasGate}`,
+  };
+});
+claim("2", "CI installs platforms;android-37.0", () => {
   const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => !read(f).includes('"platforms;android-36"') || read(f).includes("android-37"));
-  return { ok: bad.length === 0, expected: "android-36 in both, no android-37", actual: bad.length ? bad.join(", ") : "ok" };
+  const bad = files.filter((f) => !read(f).includes('"platforms;android-37.0"'));
+  return { ok: bad.length === 0, expected: "android-37.0 in both", actual: bad.length ? bad.join(", ") : "ok" };
 });
 claim("2", "a release signingConfig is declared", () => {
   const src = read("app/build.gradle.kts");
@@ -641,6 +693,65 @@ claim("2", "build cache is on", () => has("gradle.properties", "org.gradle.cachi
 claim("3", 'debug-apk-release.yml is named "Debug APK Release"', () =>
   has(".github/workflows/debug-apk-release.yml", "name: Debug APK Release"),
 );
+claim("3", "debug-apk-release.yml sets workflow-level permissions to contents: read only", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const match = src.match(/^permissions:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
+  const perms = match
+    ? match[1]
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#"))
+    : [];
+  const ok = perms.length === 1 && perms[0] === "contents: read";
+  return {
+    ok,
+    expected: "workflow-level permissions: contents: read only",
+    actual: perms.length ? perms.join(", ") : "missing",
+  };
+});
+claim("3", "debug-apk-release.yml splits read-only test job from build-and-publish job", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const publishJob = publishMatch ? publishMatch[1] : "";
+  const testOk =
+    testJob.includes("contents: read") &&
+    testJob.includes("pull-requests: read") &&
+    testJob.includes("merge_commit_sha") &&
+    testJob.includes(":app:testDebugUnitTest") &&
+    !testJob.includes("DUA_DEBUG_KEYSTORE_B64") &&
+    !testJob.includes("contents: write");
+  const publishOk =
+    /^\s+needs:\s*test\b/m.test(publishJob) &&
+    publishJob.includes("contents: write") &&
+    publishJob.includes("secrets.DUA_DEBUG_KEYSTORE_B64") &&
+    publishJob.includes(":app:assembleDebug") &&
+    publishJob.includes(":app:assemblePerf") &&
+    publishJob.includes("gh release create");
+  const noArtifacts = !/^\s*-?\s*uses:\s*actions\/(?:upload|download)-artifact/m.test(src);
+  const ok = testOk && publishOk && noArtifacts;
+  return {
+    ok,
+    expected: "read-only test job gating build-and-publish job with zero upload/download-artifact",
+    actual: ok
+      ? "present"
+      : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
+  };
+});
+claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const usesLines = src
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^-?\s*uses:\s*/.test(l));
+  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+  return {
+    ok: usesLines.length > 0 && unpinned.length === 0,
+    expected: "all uses: lines pinned to a 40-char commit SHA",
+    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+  };
+});
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = /testDebugUnitTest/.test(src) && /assembleDebug/.test(src);
@@ -662,9 +773,29 @@ claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR",
   const ok = src.includes("merge_commit_sha") && src.includes("pull-requests: read");
   return { ok, expected: "release guard step and pull-requests: read", actual: ok ? "present" : "missing" };
 });
-claim("3", "debug-apk-release.yml has contents: write", () =>
-  has(".github/workflows/debug-apk-release.yml", "contents: write"),
-);
+claim("3", "debug-apk-release.yml scopes contents: write to build-and-publish", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const ok = Boolean(publishMatch && publishMatch[1].includes("contents: write"));
+  return { ok, expected: "contents: write in build-and-publish job", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml has id-token: write and attestations: write", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("id-token: write") && src.includes("attestations: write");
+  return { ok, expected: "id-token: write and attestations: write", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml publishes SHA256SUMS.txt and attests build provenance", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok =
+    src.includes("SHA256SUMS.txt") &&
+    src.includes("actions/attest-build-provenance") &&
+    src.includes("subject-checksums: SHA256SUMS.txt");
+  return {
+    ok,
+    expected: "SHA256SUMS.txt and actions/attest-build-provenance with subject-checksums",
+    actual: ok ? "present" : "missing",
+  };
+});
 claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or connectedDebugAndroidTest", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const bad = ["lintDebug", "assembleRelease", "connectedDebugAndroidTest"].filter((t) => src.includes(t));
@@ -713,6 +844,45 @@ claim("4", "no keystore, .env or signing file anywhere in git history", () => {
   const secret = /keystore|\.jks|\.keystore|\.env$|\.env\.|signing|\.p12|\.pem/i;
   const count = unique.filter((p) => secret.test(p)).length;
   return { ok: count === 0, expected: "0", actual: String(count) };
+});
+
+claim("4", "agents-md-check.yml runs a SHA-pinned secret-scan job with contents: read and fetch-depth: 0", () => {
+  const src = read(".github/workflows/agents-md-check.yml");
+  const hasJob = /^\s{2}secret-scan:/m.test(src);
+  const hasReadPerms = /permissions:\s*\n\s+contents:\s*read/.test(src);
+  const hasCheckoutSha = /uses:\s*actions\/checkout@[0-9a-f]{40}\b/.test(src);
+  const hasFetchDepthZero = /fetch-depth:\s*0\b/.test(src);
+  const hasGitleaksSha = /uses:\s*gitleaks\/gitleaks-action@[0-9a-f]{40}\b/.test(src);
+  const noPathsIgnore = !/paths-ignore:/.test(src);
+  const ok = hasJob && hasReadPerms && hasCheckoutSha && hasFetchDepthZero && hasGitleaksSha && noPathsIgnore;
+  return {
+    ok,
+    expected: "secret-scan job with contents: read, SHA-pinned checkout (fetch-depth: 0) and gitleaks-action, no paths-ignore",
+    actual: ok
+      ? "present"
+      : `job=${hasJob} readPerms=${hasReadPerms} checkoutSha=${hasCheckoutSha} fetchDepth0=${hasFetchDepthZero} gitleaksSha=${hasGitleaksSha} noPathsIgnore=${noPathsIgnore}`,
+  };
+});
+
+claim("4", ".gitleaks.toml exists and extends the default ruleset", () => {
+  if (!exists(".gitleaks.toml")) return { ok: false, expected: ".gitleaks.toml present", actual: "missing" };
+  const src = read(".gitleaks.toml");
+  const ok = /\[extend\]/.test(src) && /useDefault\s*=\s*true/.test(src);
+  return { ok, expected: "[extend] with useDefault = true", actual: ok ? "present" : "missing extend/useDefault" };
+});
+
+claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
+  if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
+  const src = read(".githooks/pre-commit");
+  const runsCheck = src.includes("node scripts/check-agents-md.mjs");
+  const runsGitleaks = src.includes("gitleaks protect --staged --redact");
+  const noGradlew = !src.includes("./gradlew");
+  const ok = runsCheck && runsGitleaks && noGradlew;
+  return {
+    ok,
+    expected: "runs check-agents-md.mjs and gitleaks protect --staged --redact, without ./gradlew",
+    actual: ok ? "holds" : `check=${runsCheck} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+  };
 });
 
 // ---------------------------------------------------------------------------
@@ -1685,7 +1855,6 @@ const skipped = [
   ["2", "AGP 9 built-in Kotlin support", "a Gradle behaviour, not a file content"],
   ["3", "a build may be impossible where you run", "depends on the machine, not the repo"],
   ["5", "observed branches are feat/<topic> and fix/<topic>", "git history changes with every merge"],
-  ["6.6", "no linter or formatter is configured beyond kotlin.code.style=official", "absence of config is not enumerable"],
   ["6.11", "themes.xml exists only for the launch window theme", "intent, not a checkable fact"],
   ["6.15", "UI design freeze", "a rule for humans, not a repo fact"],
   ["8", "Done checklist", "a process, not a repo fact"],

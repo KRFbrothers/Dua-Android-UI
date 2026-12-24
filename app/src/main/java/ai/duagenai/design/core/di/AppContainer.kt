@@ -41,6 +41,7 @@ import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModelProvider
@@ -118,14 +119,14 @@ class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
     realtimeClientOverride: SupabaseRealtimeClient?,
-    networkMonitorOverride: NetworkMonitor? = null,
+    networkMonitorOverride: NetworkMonitor? = null
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
         realtimeClientOverride = null,
-        networkMonitorOverride = null,
+        networkMonitorOverride = null
     )
 
     private val appContext: Context = context.applicationContext ?: context
@@ -169,6 +170,7 @@ class DefaultAppContainer internal constructor(
                 runCatching {
                     when (event.target) {
                         SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+
                         SpaceSavedEvent.Target.Memory -> {
                             memoryRepository.refresh()
                             memoryRepository.loadTopics()
@@ -209,6 +211,7 @@ class DefaultAppContainer internal constructor(
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
                         realtimeScope.launch { runCatching { artifactsRepository.load() } }
                     }
+
                     "dua_conversations" -> realtimeScope.launch {
                         runCatching { conversationsRepository.load() }
                     }
@@ -291,6 +294,7 @@ class DefaultAppContainer internal constructor(
             initializer { ArtifactsViewModel.create(this) }
             initializer { SettingsViewModel.create(this) }
             initializer { ComputersViewModel.create(this) }
+            initializer { CreateStudioViewModel.create(this) }
         }
     }
 }

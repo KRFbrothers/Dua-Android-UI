@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,10 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +76,18 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.UrlOpener
 import ai.duagenai.design.core.ui.rememberUrlOpener
 
+/**
+ * Maximum character length persisted in [rememberSaveable] for sheet text fields
+ * (~128 KB in UTF-16) so large HTML/document artifacts never trigger Android's
+ * Binder TransactionTooLargeException on configuration change.
+ */
+internal const val MAX_SAVEABLE_TEXT_CHARS = 64 * 1024
+
+internal val BoundedStringSaver: Saver<String, String> = Saver(
+    save = { value -> if (value.length <= MAX_SAVEABLE_TEXT_CHARS) value else "" },
+    restore = { it }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ArtifactRevisionSheet(
@@ -92,21 +108,21 @@ internal fun ArtifactRevisionSheet(
     /** Asks for the delete confirmation; null hides Delete. */
     onDelete: (() -> Unit)? = null,
     /** Opens explicit user-gesture https:// links tapped inside the HTML preview. */
-    urlOpener: UrlOpener = rememberUrlOpener(),
+    urlOpener: UrlOpener = rememberUrlOpener()
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
     val currentUrlOpener by rememberUpdatedState(urlOpener)
     var versions by remember { mutableStateOf<List<ArtifactVersionItem>>(emptyList()) }
     // Which version's content the viewer shows; null shows the newest.
-    var shownVersionId by remember { mutableStateOf<String?>(null) }
+    var shownVersionId by rememberSaveable(artifact.id) { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
-    var instructionText by remember { mutableStateOf("") }
+    var instructionText by rememberSaveable(artifact.id, stateSaver = BoundedStringSaver) { mutableStateOf("") }
     var isSubmitting by remember { mutableStateOf(false) }
-    var isEditing by remember { mutableStateOf(false) }
-    var draftContent by remember { mutableStateOf("") }
+    var isEditing by rememberSaveable(artifact.id) { mutableStateOf(false) }
+    var draftContent by rememberSaveable(artifact.id, stateSaver = BoundedStringSaver) { mutableStateOf("") }
     // 0 = Code, 1 = Mobile preview, 2 = Desktop preview
-    var previewMode by remember { mutableStateOf(0) }
+    var previewMode by rememberSaveable(artifact.id) { mutableIntStateOf(0) }
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -126,8 +142,8 @@ internal fun ArtifactRevisionSheet(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            errorText = e.message?.takeIf { it.isNotBlank() }
-                ?: revisionsFailedText
+            Log.d("ArtifactRevisionSheet", "Failed to load artifact versions", e)
+            errorText = e.safeUserMessage(revisionsFailedText)
             emptyList()
         }
         isLoading = false
@@ -135,7 +151,7 @@ internal fun ArtifactRevisionSheet(
 
     DuaSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -143,22 +159,22 @@ internal fun ArtifactRevisionSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .padding(horizontal = spacing.gutter)
-                .padding(bottom = spacing.xxl),
+                .padding(bottom = spacing.xxl)
         ) {
             Text(
                 text = stringResource(R.string.artifacts_revisions_title, artifact.title),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(spacing.sm))
             Text(
                 text = stringResource(
                     R.string.artifacts_current_type,
                     artifact.type,
-                    artifactSizeLabel(artifact.sizeBytes),
+                    artifactSizeLabel(artifact.sizeBytes)
                 ),
                 style = DuaGenAITextStyles.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(spacing.lg))
 
@@ -168,16 +184,19 @@ internal fun ArtifactRevisionSheet(
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = openChat,
-                            modifier = Modifier.minTouchTarget().testTag("artifact_open_source_chat"),
+                            modifier = Modifier.minTouchTarget().testTag("artifact_open_source_chat")
                         ) {
-                            Text(text = stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
+                            Text(
+                                text = stringResource(R.string.space_open_source_chat),
+                                style = DuaGenAITextStyles.button
+                            )
                         }
                     }
                     onDelete?.let { delete ->
                         DuaButton(
                             variant = DuaButtonVariant.Destructive,
                             onClick = delete,
-                            modifier = Modifier.minTouchTarget().testTag("artifact_sheet_delete"),
+                            modifier = Modifier.minTouchTarget().testTag("artifact_sheet_delete")
                         ) {
                             Text(text = stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
                         }
@@ -189,7 +208,7 @@ internal fun ArtifactRevisionSheet(
             onOpenFile?.let { open ->
                 val fileFailedText = stringResource(R.string.artifacts_open_file_failed)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                 ) {
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
@@ -198,7 +217,7 @@ internal fun ArtifactRevisionSheet(
                                 if (!open()) errorText = fileFailedText
                             }
                         },
-                        modifier = Modifier.minTouchTarget().testTag("artifact_open_file"),
+                        modifier = Modifier.minTouchTarget().testTag("artifact_open_file")
                     ) {
                         Text(text = stringResource(R.string.artifacts_open_file), style = DuaGenAITextStyles.button)
                     }
@@ -206,9 +225,12 @@ internal fun ArtifactRevisionSheet(
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = download,
-                            modifier = Modifier.minTouchTarget().testTag("artifact_download_file"),
+                            modifier = Modifier.minTouchTarget().testTag("artifact_download_file")
                         ) {
-                            Text(text = stringResource(R.string.artifacts_action_download), style = DuaGenAITextStyles.button)
+                            Text(
+                                text = stringResource(R.string.artifacts_action_download),
+                                style = DuaGenAITextStyles.button
+                            )
                         }
                     }
                 }
@@ -218,7 +240,7 @@ internal fun ArtifactRevisionSheet(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = onDownload,
-                    modifier = Modifier.minTouchTarget().testTag("artifact_download_file"),
+                    modifier = Modifier.minTouchTarget().testTag("artifact_download_file")
                 ) {
                     Text(text = stringResource(R.string.artifacts_action_download), style = DuaGenAITextStyles.button)
                 }
@@ -230,12 +252,12 @@ internal fun ArtifactRevisionSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(80.dp),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     DuaLoadingIndicator(
                         contentDescription = stringResource(R.string.artifacts_revisions_loading_cd),
                         color = teamilyPalette().accentText,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             } else {
@@ -244,21 +266,21 @@ internal fun ArtifactRevisionSheet(
                         text = message,
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.error,
-                        liveRegionMode = LiveRegionMode.Assertive,
+                        liveRegionMode = LiveRegionMode.Assertive
                     )
                     Spacer(modifier = Modifier.height(spacing.sm))
                 }
                 Text(
                     text = stringResource(R.string.artifacts_version_history, versions.size),
                     style = DuaGenAITextStyles.rowTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(spacing.sm))
                 if (versions.isEmpty()) {
                     Text(
                         text = stringResource(R.string.artifacts_no_revisions),
                         style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     // The viewer: the chosen version's content (newest by default),
@@ -268,12 +290,12 @@ internal fun ArtifactRevisionSheet(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = stringResource(R.string.artifacts_content_title, shown.versionNum),
                             style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         DuaTextButton(
                             onClick = {
@@ -284,11 +306,13 @@ internal fun ArtifactRevisionSheet(
                                     isEditing = false
                                 }
                             },
-                            modifier = Modifier.minTouchTarget().testTag("artifact_edit_toggle"),
+                            modifier = Modifier.minTouchTarget().testTag("artifact_edit_toggle")
                         ) {
                             Text(
-                                text = stringResource(if (isEditing) R.string.action_cancel else R.string.artifacts_edit_action),
-                                style = DuaGenAITextStyles.button,
+                                text = stringResource(
+                                    if (isEditing) R.string.action_cancel else R.string.artifacts_edit_action
+                                ),
+                                style = DuaGenAITextStyles.button
                             )
                         }
                     }
@@ -304,14 +328,14 @@ internal fun ArtifactRevisionSheet(
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.artifacts_edit_hint),
-                                    style = DuaGenAITextStyles.snippet,
+                                    style = DuaGenAITextStyles.snippet
                                 )
-                            },
+                            }
                         )
                         Spacer(modifier = Modifier.height(spacing.xs))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
+                            horizontalArrangement = Arrangement.End
                         ) {
                             DuaButton(
                                 onClick = {
@@ -331,18 +355,19 @@ internal fun ArtifactRevisionSheet(
                                         } catch (e: CancellationException) {
                                             throw e
                                         } catch (e: Exception) {
-                                            errorText = e.message?.takeIf { it.isNotBlank() } ?: editFailedText
+                                            Log.d("ArtifactRevisionSheet", "Failed to save artifact edit", e)
+                                            errorText = e.safeUserMessage(editFailedText)
                                         } finally {
                                             isSubmitting = false
                                         }
                                     }
                                 },
                                 enabled = draftContent.isNotBlank() && !isSubmitting,
-                                modifier = Modifier.minTouchTarget().testTag("artifact_edit_save"),
+                                modifier = Modifier.minTouchTarget().testTag("artifact_edit_save")
                             ) {
                                 Text(
                                     text = stringResource(R.string.artifacts_edit_save),
-                                    style = DuaGenAITextStyles.button,
+                                    style = DuaGenAITextStyles.button
                                 )
                             }
                         }
@@ -352,12 +377,12 @@ internal fun ArtifactRevisionSheet(
                                 segments = listOf(
                                     DuaSegment(label = stringResource(R.string.artifacts_preview_code)),
                                     DuaSegment(label = stringResource(R.string.artifacts_preview_mobile)),
-                                    DuaSegment(label = stringResource(R.string.artifacts_preview_desktop)),
+                                    DuaSegment(label = stringResource(R.string.artifacts_preview_desktop))
                                 ),
                                 selectedIndex = previewMode,
                                 onSelect = { previewMode = it },
                                 role = Role.Tab,
-                                modifier = Modifier.fillMaxWidth().testTag("artifact_preview_toggle"),
+                                modifier = Modifier.fillMaxWidth().testTag("artifact_preview_toggle")
                             )
                             Spacer(modifier = Modifier.height(spacing.xs))
                         }
@@ -370,7 +395,7 @@ internal fun ArtifactRevisionSheet(
                                     .height(260.dp)
                                     .clip(DuaGenAITheme.shapes.card)
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
-                                contentAlignment = Alignment.TopCenter,
+                                contentAlignment = Alignment.TopCenter
                             ) {
                                 AndroidView(
                                     factory = { context ->
@@ -388,9 +413,15 @@ internal fun ArtifactRevisionSheet(
                                         webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
                                     },
                                     modifier = Modifier
-                                        .then(if (desktop) Modifier.fillMaxWidth() else Modifier.widthIn(max = 360.dp).fillMaxWidth())
+                                        .then(
+                                            if (desktop) {
+                                                Modifier.fillMaxWidth()
+                                            } else {
+                                                Modifier.widthIn(max = 360.dp).fillMaxWidth()
+                                            }
+                                        )
                                         .height(260.dp)
-                                        .testTag("artifact_webview"),
+                                        .testTag("artifact_webview")
                                 )
                             }
                         } else {
@@ -402,17 +433,19 @@ internal fun ArtifactRevisionSheet(
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .verticalScroll(rememberScrollState())
                                     .padding(spacing.sm)
-                                    .testTag("artifact_content"),
+                                    .testTag("artifact_content")
                             ) {
                                 SelectionContainer {
                                     Text(
-                                        text = shown.content.ifBlank { stringResource(R.string.artifacts_content_empty) },
+                                        text = shown.content.ifBlank {
+                                            stringResource(R.string.artifacts_content_empty)
+                                        },
                                         style = if (isHtmlContent) {
                                             DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle)
                                         } else {
                                             DuaGenAITextStyles.snippet
                                         },
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -420,81 +453,87 @@ internal fun ArtifactRevisionSheet(
                     }
                     Spacer(modifier = Modifier.height(spacing.sm))
                     Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
-                    versions.forEachIndexed { idx, version ->
-                        val isShown = version.id == shown.id
-                        val showCd = stringResource(R.string.artifacts_show_version_cd, version.versionNum)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minTouchTarget()
-                                .selectable(
-                                    selected = isShown,
-                                    role = Role.RadioButton,
-                                    onClick = { shownVersionId = version.id },
-                                )
-                                .semantics { contentDescription = showCd }
-                                .padding(vertical = spacing.xs),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.artifacts_version_label, version.versionNum),
-                                    style = DuaGenAITextStyles.rowTitle,
-                                    color = if (version.id == shown.id) {
-                                        teamilyPalette().accentText
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                )
-                                version.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
-                                    Text(
-                                        text = stringResource(R.string.artifacts_instruction, note),
-                                        style = DuaGenAITextStyles.meta,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        versions.forEachIndexed { idx, version ->
+                            val isShown = version.id == shown.id
+                            val showCd = stringResource(R.string.artifacts_show_version_cd, version.versionNum)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minTouchTarget()
+                                    .selectable(
+                                        selected = isShown,
+                                        role = Role.RadioButton,
+                                    onClick = { shownVersionId = version.id }
                                     )
-                                }
-                            }
-                            if (idx > 0) {
-                                DuaTextButton(
-                                    onClick = {
-                                        if (isSubmitting) return@DuaTextButton
-                                        isSubmitting = true
-                                        errorText = null
-                                        scope.launch {
-                                            try {
-                                                val restored = onRestoreVersion(version.id)
-                                                if (restored == null) {
-                                                    errorText = restoreFailedText
-                                                } else {
-                                                    shownVersionId = null
-                                                    isEditing = false
-                                                    versions = onFetchVersions()
-                                                }
-                                            } catch (e: CancellationException) {
-                                                throw e
-                                            } catch (e: Exception) {
-                                                errorText = e.message?.takeIf { it.isNotBlank() } ?: restoreFailedText
-                                            } finally {
-                                                isSubmitting = false
-                                            }
+                                    .semantics { contentDescription = showCd }
+                                    .padding(vertical = spacing.xs),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.artifacts_version_label, version.versionNum),
+                                        style = DuaGenAITextStyles.rowTitle,
+                                        color = if (version.id == shown.id) {
+                                            teamilyPalette().accentText
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
                                         }
-                                    },
-                                    enabled = !isSubmitting,
-                                    modifier = Modifier.minTouchTarget().testTag("artifact_restore_${version.versionNum}"),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.artifacts_restore_version),
-                                        style = DuaGenAITextStyles.button,
                                     )
+                                    version.promptNote?.takeIf { it.isNotBlank() }?.let { note ->
+                                    Text(
+                                            text = stringResource(R.string.artifacts_instruction, note),
+                                            style = DuaGenAITextStyles.meta,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                if (idx > 0) {
+                                    DuaTextButton(
+                                        onClick = {
+                                            if (isSubmitting) return@DuaTextButton
+                                            isSubmitting = true
+                                            errorText = null
+                                            scope.launch {
+                                                try {
+                                                    val restored = onRestoreVersion(version.id)
+                                                    if (restored == null) {
+                                                        errorText = restoreFailedText
+                                                    } else {
+                                                        shownVersionId = null
+                                                        isEditing = false
+                                                        versions = onFetchVersions()
+                                                    }
+                                                } catch (e: CancellationException) {
+                                                    throw e
+                                                } catch (e: Exception) {
+                                                    Log.d(
+                                                        "ArtifactRevisionSheet",
+                                                        "Failed to restore artifact version",
+                                                        e
+                                                    )
+                                                    errorText = e.safeUserMessage(restoreFailedText)
+                                                } finally {
+                                                    isSubmitting = false
+                                                }
+                                            }
+                                        },
+                                        enabled = !isSubmitting,
+                                        modifier = Modifier.minTouchTarget().testTag(
+                                            "artifact_restore_${version.versionNum}"
+                                        )
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.artifacts_restore_version),
+                                            style = DuaGenAITextStyles.button
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                    }
                 }
             }
-
 
             Spacer(modifier = Modifier.height(spacing.lg))
             DuaTextField(
@@ -507,19 +546,19 @@ internal fun ArtifactRevisionSheet(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.artifacts_revise_hint),
-                        style = DuaGenAITextStyles.snippet,
+                        style = DuaGenAITextStyles.snippet
                     )
-                },
+                }
             )
             Spacer(modifier = Modifier.height(spacing.sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.End
             ) {
                 DuaTextButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
                     Text(
                         text = stringResource(R.string.action_cancel),
-                        style = DuaGenAITextStyles.button,
+                        style = DuaGenAITextStyles.button
                     )
                 }
                 Spacer(Modifier.width(spacing.xs))
@@ -541,19 +580,19 @@ internal fun ArtifactRevisionSheet(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                errorText = e.message?.takeIf { it.isNotBlank() }
-                                    ?: reviseFailedText
+                                Log.d("ArtifactRevisionSheet", "Failed to revise artifact", e)
+                                errorText = e.safeUserMessage(reviseFailedText)
                             } finally {
                                 isSubmitting = false
                             }
                         }
                     },
                     enabled = instructionText.isNotBlank() && !isSubmitting,
-                    modifier = Modifier.minTouchTarget(),
+                    modifier = Modifier.minTouchTarget()
                 ) {
                     Text(
                         text = stringResource(R.string.artifacts_revise_action),
-                        style = DuaGenAITextStyles.button,
+                        style = DuaGenAITextStyles.button
                     )
                 }
             }
@@ -575,11 +614,7 @@ internal fun artifactRenameTitle(input: String, current: String): String? {
  * the current title; the server trims and stores it (`PUT /api/artifacts/:id`).
  */
 @Composable
-internal fun ArtifactRenameDialog(
-    artifact: ArtifactItem,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
+internal fun ArtifactRenameDialog(artifact: ArtifactItem, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var title by rememberSaveable(artifact.id) { mutableStateOf(artifact.title) }
     val next = artifactRenameTitle(title, artifact.title)
     DuaAlertDialog(
@@ -594,7 +629,7 @@ internal fun ArtifactRenameDialog(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("artifact_rename_field"),
+                    .testTag("artifact_rename_field")
             )
         },
         confirmButton = {
@@ -603,7 +638,7 @@ internal fun ArtifactRenameDialog(
                 enabled = next != null,
                 modifier = Modifier
                     .minTouchTarget()
-                    .testTag("artifact_rename_save"),
+                    .testTag("artifact_rename_save")
             ) {
                 Text(stringResource(R.string.artifacts_rename_save))
             }
@@ -612,6 +647,6 @@ internal fun ArtifactRenameDialog(
             DuaButton(variant = DuaButtonVariant.Outline, onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
                 Text(stringResource(R.string.action_cancel))
             }
-        },
+        }
     )
 }
