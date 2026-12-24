@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.schedule.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.network.ApiError
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -106,7 +107,13 @@ class ScheduleTriggersTest {
                     onBack = {},
                     load = { listOf(brief) },
                     setEnabled = { t, on ->
-                        if (fail) error("Only the Dua AI owner can use agent triggers.")
+                        if (fail) {
+                            throw ApiError(
+                                status = 403,
+                                retryable = false,
+                                userMessage = "Only the Dua AI owner can use agent triggers.",
+                            )
+                        }
                         saved = t.id to on
                         t.copy(enabled = on)
                     },
@@ -140,7 +147,8 @@ class ScheduleTriggersTest {
                 })
             }
         }
-        waitForText("Network down")
+        waitForText("Schedules could not load.")
+        compose.onNodeWithText("Network down").assertDoesNotExist()
         compose.onNodeWithText("Try again").performClick()
         waitForText("Morning brief")
     }
