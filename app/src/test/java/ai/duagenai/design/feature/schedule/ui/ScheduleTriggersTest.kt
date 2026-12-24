@@ -163,7 +163,7 @@ class ScheduleTriggersTest {
                     onNewSchedule = {},
                     load = ScheduleLoad.Loaded(listOf(brief)),
                     onSave = { _, _, _, _ -> },
-                    onDelete = { deleted += it.id },
+                    onDelete = { deleted += it.id }
                 )
             }
         }

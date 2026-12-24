@@ -273,7 +273,7 @@ fun DuaScheduleScreen(
                                                 cron = trigger.cronExpr.orEmpty()
                                                 editing = trigger.id
                                             },
-                                            onDelete = onDelete?.let { { pendingDeleteId = trigger.id } },
+                                            onDelete = onDelete?.let { { pendingDeleteId = trigger.id } }
                                         )
                                     } else {
                                         DuaSwitchRow(
@@ -313,7 +313,7 @@ fun DuaScheduleScreen(
                         pendingDeleteId = null
                         onDelete?.invoke(trigger)
                     },
-                    modifier = Modifier.testTag("schedule_delete_confirm"),
+                    modifier = Modifier.testTag("schedule_delete_confirm")
                 ) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -322,11 +322,11 @@ fun DuaScheduleScreen(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = { pendingDeleteId = null },
-                    modifier = Modifier.testTag("schedule_delete_cancel"),
+                    modifier = Modifier.testTag("schedule_delete_cancel")
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            },
+            }
         )
     }
 }
@@ -460,7 +460,7 @@ private fun ScheduleTriggerCard(
                     Text(
                         stringResource(R.string.automation_delete),
                         style = action,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }

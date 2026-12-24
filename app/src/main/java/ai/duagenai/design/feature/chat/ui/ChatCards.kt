@@ -948,7 +948,7 @@ internal fun ChatThreadSheetsHost(
                         pendingDeleteMessage = null
                         onDeleteMessage(msg, deleteFailedMsg)
                     },
-                    modifier = Modifier.testTag("chat_delete_msg_confirm"),
+                    modifier = Modifier.testTag("chat_delete_msg_confirm")
                 ) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -957,11 +957,11 @@ internal fun ChatThreadSheetsHost(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = { pendingDeleteMessage = null },
-                    modifier = Modifier.testTag("chat_delete_msg_cancel"),
+                    modifier = Modifier.testTag("chat_delete_msg_cancel")
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            },
+            }
         )
     }
 }

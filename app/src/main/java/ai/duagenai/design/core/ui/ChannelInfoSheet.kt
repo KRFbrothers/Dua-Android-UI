@@ -644,7 +644,7 @@ fun ChannelInfoContent(
                         pendingDeleteRule = null
                         onDeleteRule(rule)
                     },
-                    modifier = Modifier.testTag("channel_rule_delete_confirm"),
+                    modifier = Modifier.testTag("channel_rule_delete_confirm")
                 ) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -653,11 +653,11 @@ fun ChannelInfoContent(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = { pendingDeleteRule = null },
-                    modifier = Modifier.testTag("channel_rule_delete_cancel"),
+                    modifier = Modifier.testTag("channel_rule_delete_cancel")
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            },
+            }
         )
     }
 }

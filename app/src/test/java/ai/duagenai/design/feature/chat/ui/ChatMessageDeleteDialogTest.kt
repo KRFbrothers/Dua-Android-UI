@@ -32,7 +32,7 @@ class ChatMessageDeleteDialogTest {
             who = SavedMessage.USER,
             text = "Draft the Q3 roadmap summary",
             time = "10:00",
-            serverId = "msg-1",
+            serverId = "msg-1"
         )
         var activeActionMessage by mutableStateOf<SavedMessage?>(message)
         val deleted = mutableListOf<SavedMessage>()
@@ -43,7 +43,7 @@ class ChatMessageDeleteDialogTest {
                     uiState = ChatUiState(
                         chatId = "c1",
                         chatTitle = "Dua AI",
-                        messages = listOf(message),
+                        messages = listOf(message)
                     ),
                     taskHistoryOpen = false,
                     onDismissTaskHistory = {},
@@ -68,7 +68,7 @@ class ChatMessageDeleteDialogTest {
                     onJumpToMessageIndex = {},
                     onForwardMessages = { _, _, _, _, _ -> },
                     onAttachMemory = {},
-                    onDetachMemory = {},
+                    onDetachMemory = {}
                 )
             }
         }
@@ -104,7 +104,7 @@ class ChatMessageDeleteDialogTest {
             who = SavedMessage.USER,
             text = "   ",
             time = "10:02",
-            serverId = "msg-2",
+            serverId = "msg-2"
         )
         var activeActionMessage by mutableStateOf<SavedMessage?>(blankMessage)
 
@@ -114,7 +114,7 @@ class ChatMessageDeleteDialogTest {
                     uiState = ChatUiState(
                         chatId = "c1",
                         chatTitle = "Dua AI",
-                        messages = listOf(blankMessage),
+                        messages = listOf(blankMessage)
                     ),
                     taskHistoryOpen = false,
                     onDismissTaskHistory = {},
@@ -139,7 +139,7 @@ class ChatMessageDeleteDialogTest {
                     onJumpToMessageIndex = {},
                     onForwardMessages = { _, _, _, _, _ -> },
                     onAttachMemory = {},
-                    onDetachMemory = {},
+                    onDetachMemory = {}
                 )
             }
         }
