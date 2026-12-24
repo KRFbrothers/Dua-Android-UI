@@ -87,10 +87,7 @@ internal const val ONBOARDING_STEPS = 3
  * Shown once, by `MainActivity`, until [onDone] stores that it was seen.
  */
 @Composable
-fun OnboardingScreen(
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = LocalDuaGenAISpacing.current
     val reduceMotion = rememberReduceMotion()
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -105,31 +102,31 @@ fun OnboardingScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .testTag("onboarding"),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxSize()
-                .padding(horizontal = spacing.lg, vertical = spacing.lg),
+                .padding(horizontal = spacing.lg, vertical = spacing.lg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 StepDots(
                     step = step,
                     reduceMotion = reduceMotion,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 DuaTextButton(
                     onClick = onDone,
-                    modifier = Modifier.minTouchTarget().testTag("onboarding_skip"),
+                    modifier = Modifier.minTouchTarget().testTag("onboarding_skip")
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_skip),
                         style = DuaGenAITextStyles.pillLabel,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -140,22 +137,24 @@ fun OnboardingScreen(
                     if (reduceMotion) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-                            scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90)))
+                        (
+                            fadeIn(animationSpec = tween(220, delayMillis = 90)) +
+                                scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90))
+                            )
                             .togetherWith(fadeOut(animationSpec = tween(90)))
                     }
                 },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                label = "onboardingStep",
+                label = "onboardingStep"
             ) { current ->
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
                 ) {
                     when (current) {
                         0 -> AgentsIllustration()
@@ -171,17 +170,17 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
-                    .testTag("onboarding_next"),
+                    .testTag("onboarding_next")
             ) {
                 Text(
                     text = stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
-                    style = DuaGenAITextStyles.pillLabel,
+                    style = DuaGenAITextStyles.pillLabel
                 )
                 Spacer(Modifier.width(spacing.xs))
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -190,31 +189,27 @@ fun OnboardingScreen(
 
 /** Three dots; the current step is a 32dp primary capsule, the others 12dp. */
 @Composable
-private fun StepDots(
-    step: Int,
-    modifier: Modifier = Modifier,
-    reduceMotion: Boolean = rememberReduceMotion(),
-) {
+private fun StepDots(step: Int, modifier: Modifier = Modifier, reduceMotion: Boolean = rememberReduceMotion()) {
     val progress = stringResource(R.string.onboarding_progress_cd, step + 1, ONBOARDING_STEPS)
     Row(
         modifier = modifier.semantics { contentDescription = progress },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(ONBOARDING_STEPS) { index ->
             val active = index == step
             val width by animateDpAsState(
                 targetValue = if (active) 32.dp else 12.dp,
                 animationSpec = if (reduceMotion) snap() else spring(visibilityThreshold = Dp.VisibilityThreshold),
-                label = "onboardingDot",
+                label = "onboardingDot"
             )
             Box(
                 Modifier
                     .size(width = width, height = 8.dp)
                     .clip(CircleShape)
                     .background(
-                        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                    ),
+                        if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                    )
             )
         }
     }
@@ -232,7 +227,7 @@ private fun StepCopy(step: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = stringResource(title),
@@ -241,14 +236,14 @@ private fun StepCopy(step: Int) {
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { heading() },
+                .semantics { heading() }
         )
         Text(
             text = stringResource(body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -259,7 +254,7 @@ private fun AgentsIllustration() {
     DuaCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AgentPreviewRow(
                 icon = Icons.Outlined.SmartToy,
@@ -268,7 +263,7 @@ private fun AgentsIllustration() {
                 container = MaterialTheme.colorScheme.primaryContainer,
                 bubble = MaterialTheme.colorScheme.primary,
                 bubbleInk = MaterialTheme.colorScheme.onPrimary,
-                outlined = false,
+                outlined = false
             )
             AgentPreviewRow(
                 icon = Icons.Outlined.Edit,
@@ -277,7 +272,7 @@ private fun AgentsIllustration() {
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 bubble = MaterialTheme.colorScheme.secondaryContainer,
                 bubbleInk = MaterialTheme.colorScheme.onSecondaryContainer,
-                outlined = true,
+                outlined = true
             )
         }
     }
@@ -291,7 +286,7 @@ private fun AgentPreviewRow(
     container: Color,
     bubble: Color,
     bubbleInk: Color,
-    outlined: Boolean,
+    outlined: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -299,18 +294,22 @@ private fun AgentPreviewRow(
             .clip(DuagenAIShapeTokens.field)
             .background(container)
             .then(
-                if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, DuagenAIShapeTokens.field) else Modifier,
+                if (outlined) {
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, DuagenAIShapeTokens.field)
+                } else {
+                    Modifier
+                }
             )
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(44.dp)
                 .clip(DuagenAIShapeTokens.field)
                 .background(bubble),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = bubbleInk, modifier = Modifier.size(20.dp))
         }
@@ -318,14 +317,14 @@ private fun AgentPreviewRow(
             Text(
                 text = title,
                 style = DuaGenAITextStyles.cardTitle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
                 style = DuaGenAITextStyles.filterChip,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -340,32 +339,32 @@ private fun VoiceIllustration() {
                 .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(96.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Rounded.GraphicEq,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(40.dp)
                 )
             }
             Text(
                 text = stringResource(R.string.onboarding_voice_caption_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = teamilyPalette().accentText,
+                color = teamilyPalette().accentText
             )
             Text(
                 text = stringResource(R.string.onboarding_voice_caption),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -377,14 +376,14 @@ private fun MemoryIllustration() {
     DuaCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.onboarding_memory_card_title),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = stringResource(R.string.onboarding_memory_card_pill),
@@ -393,13 +392,13 @@ private fun MemoryIllustration() {
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
             Text(
                 text = stringResource(R.string.onboarding_memory_card_body),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

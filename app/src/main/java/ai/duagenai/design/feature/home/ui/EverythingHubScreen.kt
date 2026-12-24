@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
 import ai.duagenai.design.core.ui.HubMorphHeader
 import ai.duagenai.design.core.ui.HubResolvedSection
@@ -22,6 +23,7 @@ import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.hubOpenTasks
 import ai.duagenai.design.core.ui.hubResolvedTasks
 import ai.duagenai.design.core.ui.hubTaskStatus
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberEverythingHubHeaderSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -94,7 +96,7 @@ private fun ArtifactItem.toEverythingHubArtifact(metaSeparator: String): Everyth
     tag = kind.ifBlank { type }.uppercase().take(12),
     caption = preview.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty(),
     title = title,
-    meta = listOf(type, artifactTime(this)).filter { it.isNotBlank() }.joinToString(metaSeparator),
+    meta = listOf(type, artifactTime(this)).filter { it.isNotBlank() }.joinToString(metaSeparator)
 )
 
 private data class EverythingHubArtifact(
@@ -102,7 +104,7 @@ private data class EverythingHubArtifact(
     val tag: String,
     val caption: String,
     val title: String,
-    val meta: String,
+    val meta: String
 )
 
 /**
@@ -149,6 +151,7 @@ internal fun EverythingHubScreen(
     /** Whether [tasks] has been read, so the hub never says "Nothing urgent" about a list it could not load. */
     tasksLoad: HubTasksLoad = HubTasksLoad.Loaded,
     onRetryTasks: () -> Unit = {},
+    onSignIn: () -> Unit = {}
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
@@ -192,7 +195,7 @@ internal fun EverythingHubScreen(
             .wrapContentWidth(Alignment.CenterHorizontally)
             .widthIn(max = MaxContentWidth)
             .fillMaxSize()
-            .testTag("everything_hub_screen"),
+            .testTag("everything_hub_screen")
     ) {
         Column(
             modifier = Modifier
@@ -203,86 +206,130 @@ internal fun EverythingHubScreen(
                 .padding(horizontal = spacing.homeGutter)
                 // The bottom clears the composer and the dock.
                 .padding(top = 184.dp, bottom = 176.dp),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.lg)
         ) {
-            // Important · N accordion
-            val importantState = stringResource(
-                if (importantExpanded) R.string.home_section_expanded else R.string.home_section_collapsed,
-            )
-            val importantToggleLabel = stringResource(
-                if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
-            )
-            Column {
-                Row(
+            if (tasksLoad == HubTasksLoad.SignedOut) {
+                Surface(
+                    shape = TeamilyShapes.card,
+                    color = palette.bgSurface,
+                    border = BorderStroke(sizes.strokeThin, palette.border),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = sizes.touchTarget)
-                        .clickable(role = Role.Button, onClickLabel = importantToggleLabel) {
-                            importantExpanded = !importantExpanded
-                        }
-                        .semantics {
-                            heading()
-                            stateDescription = importantState
-                        }
-                        .testTag("everything_hub_important_header"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                        .testTag("everything_hub_signed_out_card")
                 ) {
-                    Text(
-                        text = stringResource(R.string.channel_hub_important),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = palette.textPrimary,
-                    )
-                    // No count for a list that is not read yet: "0" would be a guess.
-                    if (tasksLoad == HubTasksLoad.Loaded || importantTasks.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier.padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.smd)
+                    ) {
                         Text(
-                            text = "· ${importantTasks.size}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.textSecondary,
+                            text = stringResource(R.string.everything_hub_signed_out_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.everything_hub_signed_out_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary
+                        )
+                        DuaButton(
+                            onClick = onSignIn,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .testTag("everything_hub_sign_in_button")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_sign_in),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Important · N accordion
+                val importantState = stringResource(
+                    if (importantExpanded) R.string.home_section_expanded else R.string.home_section_collapsed
+                )
+                val importantToggleLabel = stringResource(
+                    if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd
+                )
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = sizes.touchTarget)
+                            .clickable(role = Role.Button, onClickLabel = importantToggleLabel) {
+                                importantExpanded = !importantExpanded
+                            }
+                            .semantics {
+                                heading()
+                                stateDescription = importantState
+                            }
+                            .testTag("everything_hub_important_header"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.channel_hub_important),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.textPrimary
+                        )
+                        // No count for a list that is not read yet: "0" would be a guess.
+                        if (tasksLoad == HubTasksLoad.Loaded || importantTasks.isNotEmpty()) {
+                            Text(
+                                text = "· ${importantTasks.size}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.textSecondary
+                            )
+                        }
+                        Icon(
+                            imageVector = if (importantExpanded) {
+                                Icons.Outlined.KeyboardArrowDown
+                            } else {
+                                Icons.AutoMirrored.Outlined.KeyboardArrowRight
+                            },
+                            contentDescription = null,
+                            tint = palette.textSecondary,
+                            modifier = Modifier.size(sizes.iconBase)
                         )
                     }
-                    Icon(
-                        imageVector = if (importantExpanded) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(sizes.iconBase),
-                    )
-                }
-                DuaAnimatedVisibility(visible = importantExpanded, reduceMotion = reduceMotion) {
-                    if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
-                        ListLoadingState(
-                            contentDescription = stringResource(R.string.everything_hub_tasks_loading),
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "everything_hub_tasks_loading",
-                        )
-                    } else if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loaded) {
-                        Text(
-                            text = stringResource(R.string.everything_hub_important_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                            modifier = Modifier.padding(top = spacing.xs),
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier.padding(top = spacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(spacing.s12),
-                        ) {
-                            // Tasks from an earlier load stay below the error.
-                            if (tasksLoad == HubTasksLoad.Failed) {
-                                ListErrorState(
-                                    message = stringResource(R.string.tasks_load_error),
-                                    onRetry = onRetryTasks,
-                                    retryContentDescription = stringResource(R.string.everything_hub_tasks_retry_cd),
-                                    signInContentDescription = stringResource(R.string.action_sign_in),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    testTag = "everything_hub_tasks_error",
-                                )
-                            }
-                            importantTasks.take(HUB_IMPORTANT_LIMIT).forEach { task ->
-                                EverythingHubTaskRow(
-                                    task = task,
-                                    onClick = { onOpenTask(task) },
-                                )
+                    DuaAnimatedVisibility(visible = importantExpanded, reduceMotion = reduceMotion) {
+                        if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.everything_hub_tasks_loading),
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "everything_hub_tasks_loading"
+                            )
+                        } else if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loaded) {
+                            Text(
+                                text = stringResource(R.string.everything_hub_important_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                                modifier = Modifier.padding(top = spacing.xs)
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(top = spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(spacing.s12)
+                            ) {
+                                // Tasks from an earlier load stay below the error.
+                                if (tasksLoad == HubTasksLoad.Failed) {
+                                    ListErrorState(
+                                        message = stringResource(R.string.tasks_load_error),
+                                        onRetry = onRetryTasks,
+                                        retryContentDescription =
+                                            stringResource(R.string.everything_hub_tasks_retry_cd),
+                                        signInContentDescription = stringResource(R.string.action_sign_in),
+                                        onSignIn = onSignIn,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        testTag = "everything_hub_tasks_error"
+                                    )
+                                }
+                                importantTasks.take(HUB_IMPORTANT_LIMIT).forEach { task ->
+                                    EverythingHubTaskRow(
+                                        task = task,
+                                        onClick = { onOpenTask(task) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -297,12 +344,12 @@ internal fun EverythingHubScreen(
                     .clickable(role = Role.Button, onClick = onOpenTasks)
                     .semantics { heading() },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = stringResource(R.string.channel_hub_all_tasks),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.textPrimary,
+                    color = palette.textPrimary
                 )
                 Text(
                     // No number until the list is read, as in the Important header.
@@ -312,50 +359,52 @@ internal fun EverythingHubScreen(
                         stringResource(R.string.everything_hub_open_tasks)
                     },
                     style = MaterialTheme.typography.bodyMedium.withTabularNumbers(),
-                    color = palette.textSecondary,
+                    color = palette.textSecondary
                 )
             }
 
-            // Collapsible Resolved · N section, the same shared section as the Channel Hub
-            HubResolvedSection(
-                tasks = resolvedTasks,
-                onTaskClick = onOpenTask,
-                headerTag = "everything_hub_resolved_section",
-                itemTagPrefix = "everything_hub_resolved_",
-            )
+            if (tasksLoad != HubTasksLoad.SignedOut) {
+                // Collapsible Resolved · N section, the same shared section as the Channel Hub
+                HubResolvedSection(
+                    tasks = resolvedTasks,
+                    onTaskClick = onOpenTask,
+                    headerTag = "everything_hub_resolved_section",
+                    itemTagPrefix = "everything_hub_resolved_"
+                )
 
-            // Canvases header + horizontal card row (.artifacts-row)
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = sizes.touchTarget)
-                        .clickable(role = Role.Button, onClick = onOpenSpace)
-                        .semantics { heading() },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.channel_hub_artifacts),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = palette.textPrimary,
-                    )
-                    Text(
-                        text = stringResource(R.string.everything_hub_see_all),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary,
-                    )
-                }
-                if (artifactCards.isNotEmpty()) {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-                        contentPadding = PaddingValues(end = spacing.xs),
+                // Canvases header + horizontal card row (.artifacts-row)
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = sizes.touchTarget)
+                            .clickable(role = Role.Button, onClick = onOpenSpace)
+                            .semantics { heading() },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        items(artifactCards, key = { it.id }) { item ->
-                            EverythingHubArtifactCard(
-                                artifact = item,
-                                onClick = { onOpenArtifact(item.id) },
-                            )
+                        Text(
+                            text = stringResource(R.string.channel_hub_artifacts),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.textPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.everything_hub_see_all),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary
+                        )
+                    }
+                    if (artifactCards.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                            contentPadding = PaddingValues(end = spacing.xs)
+                        ) {
+                            items(artifactCards, key = { it.id }) { item ->
+                                EverythingHubArtifactCard(
+                                    artifact = item,
+                                    onClick = { onOpenArtifact(item.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -366,7 +415,7 @@ internal fun EverythingHubScreen(
                 shape = TeamilyShapes.card,
                 color = palette.bgSurface,
                 border = BorderStroke(sizes.strokeThin, palette.border),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -375,29 +424,29 @@ internal fun EverythingHubScreen(
                         .clickable(role = Role.Button, onClick = onOpenAgents)
                         .padding(horizontal = spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.s12)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.SmartToy,
                             contentDescription = null,
                             tint = palette.textPrimary,
-                            modifier = Modifier.size(sizes.iconBase),
+                            modifier = Modifier.size(sizes.iconBase)
                         )
                         Text(
                             text = stringResource(R.string.home_tab_agents),
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                            color = palette.textPrimary,
+                            color = palette.textPrimary
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,
                         tint = palette.textSecondary,
-                        modifier = Modifier.size(sizes.iconBase),
+                        modifier = Modifier.size(sizes.iconBase)
                     )
                 }
             }
@@ -416,7 +465,7 @@ internal fun EverythingHubScreen(
             searchContentDescription = stringResource(R.string.everything_hub_search_cd),
             onCollapsedPillClick = { hubScope.launch { scrollState.animateScrollTo(0) } },
             pillTestTag = "everything_hub_collapsed_pill",
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.TopCenter)
         )
 
         // Bottom frosted "Ask about Everything" composer, then the dock, laid out as on Dua home
@@ -424,7 +473,7 @@ internal fun EverythingHubScreen(
             Brush.verticalGradient(
                 0f to Color.Transparent,
                 0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                1f to palette.bgCanvas.copy(alpha = 0.82f),
+                1f to palette.bgCanvas.copy(alpha = 0.82f)
             )
         }
         Column(
@@ -432,7 +481,7 @@ internal fun EverythingHubScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(bottomScrim)
-                .padding(top = spacing.s12),
+                .padding(top = spacing.s12)
         ) {
             DuaHomeComposer(
                 onSend = onAsk,
@@ -440,7 +489,7 @@ internal fun EverythingHubScreen(
                 onOpenVoiceLive = onOpenVoiceLive,
                 snackbarHostState = snackbarHostState,
                 modifier = Modifier.testTag("everything_hub_composer"),
-                placeholder = stringResource(R.string.everything_hub_ask_hint),
+                placeholder = stringResource(R.string.everything_hub_ask_hint)
             )
             Spacer(Modifier.height(4.dp))
             bottomBar()
@@ -450,22 +499,19 @@ internal fun EverythingHubScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = spacing.s146),
+                .padding(bottom = spacing.s146)
         )
     }
 }
 
 /** How far the read of the Everything Hub's tasks got. */
-enum class HubTasksLoad { Loading, Loaded, Failed }
+enum class HubTasksLoad { Loading, Loaded, Failed, SignedOut }
 
 /** How many tasks that need the owner the Everything Hub lists; All tasks has the rest. */
 private const val HUB_IMPORTANT_LIMIT = 3
 
 @Composable
-private fun EverythingHubTaskRow(
-    task: DuaTask,
-    onClick: () -> Unit,
-) {
+private fun EverythingHubTaskRow(task: DuaTask, onClick: () -> Unit) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val status = hubTaskStatus(task.state, palette)
@@ -484,25 +530,25 @@ private fun EverythingHubTaskRow(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.Top
     ) {
         // The state's icon and colour, so a failed task never looks like a healthy one.
         HubTaskStateIcon(task.state)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             Text(
                 text = task.title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.textPrimary,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             // Inline status pill (.status-pill-inline)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd)
             ) {
                 Row(
                     modifier = Modifier
@@ -510,18 +556,18 @@ private fun EverythingHubTaskRow(
                         .background(status.fill)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(status.ink),
+                            .background(status.ink)
                     )
                     Text(
                         text = stateLabel,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = status.ink,
+                        color = status.ink
                     )
                 }
             }
@@ -534,7 +580,7 @@ private fun EverythingHubTaskRow(
                     border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
                     modifier = Modifier
                         .padding(top = spacing.xs)
-                        .widthIn(max = 264.dp),
+                        .widthIn(max = 264.dp)
                 ) {
                     Text(
                         text = detail,
@@ -542,7 +588,7 @@ private fun EverythingHubTaskRow(
                         color = palette.textSecondary,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
             }
@@ -551,15 +597,12 @@ private fun EverythingHubTaskRow(
 }
 
 @Composable
-private fun EverythingHubArtifactCard(
-    artifact: EverythingHubArtifact,
-    onClick: () -> Unit,
-) {
+private fun EverythingHubArtifactCard(artifact: EverythingHubArtifact, onClick: () -> Unit) {
     val palette = teamilyPalette()
     Column(
         modifier = Modifier
             .width(156.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Surface(
             shape = TeamilyShapes.md,
@@ -567,25 +610,25 @@ private fun EverythingHubArtifactCard(
             border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.borderStrong),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp),
+                .height(96.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(palette.accentSoft)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = artifact.tag,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = palette.accentText,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
                 Text(
@@ -593,7 +636,7 @@ private fun EverythingHubArtifactCard(
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = palette.textPrimary,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -603,14 +646,14 @@ private fun EverythingHubArtifactCard(
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = palette.textPrimary,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = artifact.meta,
             style = MaterialTheme.typography.labelSmall,
             color = palette.textSecondary,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

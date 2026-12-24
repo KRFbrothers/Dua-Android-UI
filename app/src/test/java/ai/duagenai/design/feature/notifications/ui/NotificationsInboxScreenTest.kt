@@ -8,7 +8,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.NotificationItem
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -80,7 +80,8 @@ class NotificationsInboxScreenTest {
     @Test
     fun aFailedLoadShowsRetry() {
         screen(load = { error("Server down") })
-        compose.onNodeWithText("Server down").assertIsDisplayed()
+        compose.onNodeWithText("Could not load notifications.").assertIsDisplayed()
+        compose.onNodeWithText("Server down").assertDoesNotExist()
         compose.onNodeWithText("Retry").assertIsDisplayed()
     }
 

@@ -65,7 +65,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun Modifier.teamilyPressScale(
     interactionSource: InteractionSource,
     reduceMotion: Boolean = rememberReduceMotion(),
-    targetScale: Float = 0.98f,
+    targetScale: Float = 0.98f
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val target = if (pressed && !reduceMotion) targetScale else 1f
@@ -73,7 +73,7 @@ fun Modifier.teamilyPressScale(
     val scale by animateFloatAsState(
         targetValue = target,
         animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
-        label = "teamilyPressScale",
+        label = "teamilyPressScale"
     )
     return this.graphicsLayer {
         scaleX = scale
@@ -100,22 +100,21 @@ fun DemoBadge(modifier: Modifier = Modifier) {
             .border(
                 width = 1.dp,
                 color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant,
-                shape = TeamilyShapes.capsule,
+                shape = TeamilyShapes.capsule
             )
-            .padding(horizontal = 6.dp, vertical = 1.dp),
+            .padding(horizontal = 6.dp, vertical = 1.dp)
     )
 }
 
-private fun readReduceMotion(context: Context): Boolean =
-    try {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) == 0f
-    } catch (_: Throwable) {
-        false
-    }
+private fun readReduceMotion(context: Context): Boolean = try {
+    Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f
+    ) == 0f
+} catch (_: Throwable) {
+    false
+}
 
 /**
  * True when the user has asked the system to reduce motion.
@@ -170,7 +169,7 @@ fun DuaAnimatedVisibility(
     exit: ExitTransition = shrinkOut() + fadeOut(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit,
+    content: @Composable AnimatedVisibilityScope.() -> Unit
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -178,7 +177,7 @@ fun DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content,
+        content = content
     )
 }
 
@@ -194,7 +193,7 @@ fun ColumnScope.DuaAnimatedVisibility(
     exit: ExitTransition = fadeOut() + shrinkVertically(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit,
+    content: @Composable AnimatedVisibilityScope.() -> Unit
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -202,7 +201,7 @@ fun ColumnScope.DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content,
+        content = content
     )
 }
 
@@ -218,7 +217,7 @@ fun RowScope.DuaAnimatedVisibility(
     exit: ExitTransition = fadeOut() + shrinkHorizontally(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit,
+    content: @Composable AnimatedVisibilityScope.() -> Unit
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -226,7 +225,7 @@ fun RowScope.DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content,
+        content = content
     )
 }
 
@@ -236,7 +235,7 @@ fun RowScope.DuaAnimatedVisibility(
  */
 @Composable
 fun frostedGlassBorder(
-    width: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.strokeThin,
+    width: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.strokeThin
 ): androidx.compose.foundation.BorderStroke {
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val brush = androidx.compose.ui.graphics.Brush.linearGradient(
@@ -244,7 +243,7 @@ fun frostedGlassBorder(
             listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimEndDark)
         } else {
             listOf(DuagenAIGlassRimStart, DuagenAIGlassRimEnd)
-        },
+        }
     )
     return androidx.compose.foundation.BorderStroke(width, brush)
 }
@@ -256,7 +255,7 @@ fun frostedGlassBorder(
 @Composable
 fun Modifier.frostedChromeShadow(
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
-    elevation: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.chromeShadow,
+    elevation: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.chromeShadow
 ): Modifier {
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val tint = if (dark) DuagenAIChromeShadowDark else DuagenAIChromeShadowLight
@@ -264,7 +263,7 @@ fun Modifier.frostedChromeShadow(
         elevation = elevation,
         shape = shape,
         ambientColor = tint,
-        spotColor = tint,
+        spotColor = tint
     )
 }
 
@@ -291,7 +290,7 @@ private fun rememberPreferOpaqueGlass(): Boolean {
             android.provider.Settings.Secure.getInt(
                 context.contentResolver,
                 "high_text_contrast_enabled",
-                0,
+                0
             ) == 1
         }.getOrDefault(false)
     }
@@ -307,7 +306,7 @@ private fun rememberPreferOpaqueGlass(): Boolean {
  */
 @Composable
 fun Modifier.frostedGlass(
-    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape
 ): Modifier {
     val fill = frostedGlassFill(teamilyPalette(), rememberPreferOpaqueGlass())
     val source = LocalGlassSource.current ?: return this.background(fill, shape)
@@ -318,7 +317,7 @@ fun Modifier.frostedGlass(
             tint = HazeTint(fill),
             blurRadius = LocalDuaGenAISizes.current.glassBlur,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(fill),
-        ),
+            fallbackTint = HazeTint(fill)
+        )
     )
 }

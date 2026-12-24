@@ -348,7 +348,7 @@ internal fun SilhouetteAvatar(
         progress.snapTo(0f)
         progress.animateTo(
             1f,
-            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
+            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange)
         )
     }
     val drawnFrom = if (shouldAnimateMorph) from else silhouette
@@ -366,7 +366,7 @@ internal fun SilhouetteAvatar(
         animateColorAsState(
             fill,
             tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
-            label = "agentFill",
+            label = "agentFill"
         ).value
     } else {
         fill
@@ -382,7 +382,7 @@ internal fun SilhouetteAvatar(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .then(semanticsMod),
+            .then(semanticsMod)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cubics = morph?.asCubics(progress.value) ?: drawnTo.polygon.cubics
@@ -407,9 +407,9 @@ internal fun SilhouetteAvatar(
                             1f at BlinkCycleMs - 300
                             0.1f at BlinkCycleMs - 180
                             1f at BlinkCycleMs - 60
-                        },
+                        }
                     ),
-                    label = "agentBlinkScale",
+                    label = "agentBlinkScale"
                 )
             } else {
                 remember { mutableFloatStateOf(1f) }
@@ -441,13 +441,13 @@ private fun DrawScope.drawEyes(color: Color, blink: Float) {
             color = color,
             topLeft = Offset(cx - gap - eyeW / 2f, cy - eyeH / 2f),
             size = eyeSize,
-            cornerRadius = radius,
+            cornerRadius = radius
         )
         drawRoundRect(
             color = color,
             topLeft = Offset(cx + gap - eyeW / 2f, cy - eyeH / 2f),
             size = eyeSize,
-            cornerRadius = radius,
+            cornerRadius = radius
         )
     }
 }
@@ -463,9 +463,9 @@ private fun SilhouetteAvatarPreview() = DuaGenAITheme {
         contentDescription = stringResource(
             R.string.create_agent_preview_cd,
             AgentSilhouette.DEFAULT.label,
-            AgentSwatch.DEFAULT.label,
+            AgentSwatch.DEFAULT.label
         ),
         showEyes = true,
-        animateMorph = false,
+        animateMorph = false
     )
 }

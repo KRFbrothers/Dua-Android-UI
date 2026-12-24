@@ -579,7 +579,7 @@ private fun ChannelsTree(
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
-        label = "channels_chevron",
+        label = "channels_chevron"
     )
     val everything = channels.firstOrNull { it.everything }
     val others = channels.filter { it !== everything }
@@ -589,7 +589,7 @@ private fun ChannelsTree(
             val title = everything.title.ifBlank { stringResource(R.string.drawer_everything_title) }
             val foldCd = stringResource(
                 if (expanded) R.string.drawer_everything_expanded_cd else R.string.drawer_everything_collapsed_cd,
-                title,
+                title
             )
             Surface(
                 onClick = { expanded = !expanded },
@@ -599,21 +599,30 @@ private fun ChannelsTree(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("drawer_channel_everything")
-                    .semantics { contentDescription = foldCd },
+                    .semantics { contentDescription = foldCd }
             ) {
                 Row(
-                    modifier = Modifier.padding(start = spacing.s14, end = spacing.md, top = spacing.md, bottom = spacing.md),
+                    modifier = Modifier.padding(
+                        start = spacing.s14,
+                        end = spacing.md,
+                        top = spacing.md,
+                        bottom = spacing.md
+                    ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
                     Surface(
                         shape = TeamilyChannelTileShape,
                         color = scheme.primary,
                         contentColor = scheme.onPrimary,
-                        modifier = Modifier.size(EverythingTileSize),
+                        modifier = Modifier.size(EverythingTileSize)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.Layers, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
+                            Icon(
+                                Icons.Outlined.Layers,
+                                contentDescription = null,
+                                modifier = Modifier.size(ChannelTileIconSize)
+                            )
                         }
                     }
                     Column(Modifier.weight(1f)) {
@@ -622,7 +631,7 @@ private fun ChannelsTree(
                             style = MaterialTheme.typography.titleMedium,
                             color = scheme.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = if (expanded) {
@@ -633,25 +642,25 @@ private fun ChannelsTree(
                             style = MaterialTheme.typography.labelMedium,
                             color = scheme.onSurfaceVariant,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(
                         onClick = { onOpenChannel(everything) },
-                        modifier = Modifier.testTag("drawer_open_everything"),
+                        modifier = Modifier.testTag("drawer_open_everything")
                     ) {
                         Icon(
                             Icons.Outlined.ChatBubbleOutline,
                             contentDescription = stringResource(R.string.drawer_open_channel_cd, title),
                             tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(ChannelTileIconSize),
+                            modifier = Modifier.size(ChannelTileIconSize)
                         )
                     }
                     Icon(
                         Icons.Rounded.ExpandMore,
                         contentDescription = null,
                         tint = scheme.onSurface,
-                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation),
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation)
                     )
                 }
             }
@@ -693,7 +702,7 @@ private fun ChannelGroupLabel(group: String) {
             modifier = Modifier
                 .padding(start = spacing.md, top = spacing.smd, bottom = spacing.xs)
                 .semantics { heading() }
-                .testTag("drawer_channel_group_$group"),
+                .testTag("drawer_channel_group_$group")
         )
     }
 }
@@ -716,19 +725,19 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
                 .clickable(role = Role.Button, onClick = onOpen)
                 .padding(horizontal = spacing.md, vertical = spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12)
         ) {
             Surface(
                 shape = TeamilyChannelTileShape,
                 color = channelTint(channel.color).copy(alpha = CHANNEL_TILE_ALPHA),
-                modifier = Modifier.size(ChannelTileSize),
+                modifier = Modifier.size(ChannelTileSize)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(channelIconRes(channel.icon)),
                         contentDescription = null,
                         tint = channelTint(channel.color),
-                        modifier = Modifier.size(ChannelTileIconSize),
+                        modifier = Modifier.size(ChannelTileIconSize)
                     )
                 }
             }
@@ -738,7 +747,7 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (channel.subtitle.isNotBlank()) {
                     Text(
@@ -746,7 +755,7 @@ private fun ChannelRow(channel: ChatChannel, isLast: Boolean, onOpen: () -> Unit
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -770,13 +779,13 @@ private fun NewChannelRow(onClick: () -> Unit) {
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = spacing.md, vertical = spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12)
         ) {
             Surface(
                 shape = TeamilyChannelTileShape,
                 color = palette.accentSoft,
                 contentColor = palette.accentText,
-                modifier = Modifier.size(ChannelTileSize),
+                modifier = Modifier.size(ChannelTileSize)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
@@ -785,7 +794,7 @@ private fun NewChannelRow(onClick: () -> Unit) {
             Text(
                 text = stringResource(R.string.drawer_new_channel),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -793,7 +802,8 @@ private fun NewChannelRow(onClick: () -> Unit) {
 
 /** The icon keys the New channel picker offers, in its order (each has a [channelIconRes] and a label). */
 val CHANNEL_ICON_KEYS: List<String> = listOf(
-    "chat", "mail", "code", "design", "plan", "task", "work", "travel", "money", "learn", "health", "home", "music", "bolt",
+    "chat", "mail", "code", "design", "plan", "task", "work",
+    "travel", "money", "learn", "health", "home", "music", "bolt"
 )
 
 /** Dua-Backend `CHANNEL_COLORS`, in the picker's order. */
@@ -879,7 +889,13 @@ private fun ChannelBranchConnector(lineColor: Color, tick: Boolean, isLast: Bool
         if (!isLast) {
             drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokePx, cap = StrokeCap.Round)
             if (tick) {
-                drawLine(lineColor, Offset(x, midY), Offset(size.width, midY), strokeWidth = strokePx, cap = StrokeCap.Round)
+                drawLine(
+                    lineColor,
+                    Offset(x, midY),
+                    Offset(size.width, midY),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round
+                )
             }
         } else {
             val corner = 6.dp.toPx()
@@ -904,10 +920,16 @@ private fun DrawerLight() = DuaGenAITheme(darkTheme = false) {
         userName = "Dua",
         channels = listOf(
             ChatChannel(id = "e", title = "Everything", icon = "everything", everything = true),
-            ChatChannel(id = "m", title = "Email checker", icon = "mail", color = "blue", subtitle = "Important mails only"),
+            ChatChannel(
+                id = "m",
+                title = "Email checker",
+                icon = "mail",
+                color = "blue",
+                subtitle = "Important mails only"
+            ),
             ChatChannel(id = "d", title = "Design", icon = "design", group = "Work"),
-            ChatChannel(id = "c", title = "Coding", icon = "code", color = "violet", group = "Work"),
-        ),
+            ChatChannel(id = "c", title = "Coding", icon = "code", color = "violet", group = "Work")
+        )
     )
 }
 
