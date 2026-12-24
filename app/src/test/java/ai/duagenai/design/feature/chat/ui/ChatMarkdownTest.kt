@@ -1,16 +1,24 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
+import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +26,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.common.formatChatMarkdown
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -46,12 +53,12 @@ class ChatMarkdownTest {
             listOf(
                 ChatBlock.Heading(2, "Title"),
                 ChatBlock.Text("Intro"),
-                ChatBlock.Code("# not a heading\n| a | b |\n|---|---|"),
+                ChatBlock.Code("# not a heading\n| a | b |\n|---|---|", "kotlin"),
                 ChatBlock.Table(listOf("K", "V"), listOf(listOf("x | y", "`1`"), listOf("short", ""))),
                 ChatBlock.Rule,
-                ChatBlock.Text("End"),
+                ChatBlock.Text("End")
             ),
-            parseChatBlocks(raw),
+            parseChatBlocks(raw)
         )
     }
 
@@ -63,6 +70,11 @@ class ChatMarkdownTest {
         }
         assertEquals(listOf(ChatBlock.Text("| a | b |")), parseChatBlocks("| a | b |"))
         assertEquals(listOf(ChatBlock.Code("half")), parseChatBlocks("```\nhalf"))
+        assertEquals(listOf(ChatBlock.Code("val x = 1", "kotlin")), parseChatBlocks("```kotlin\nval x = 1"))
+        assertEquals(
+            listOf(ChatBlock.Code("print(1)", "python")),
+            parseChatBlocks("```  python linenums=1 title=\"demo.py\"\nprint(1)\n```")
+        )
     }
 
     @Test
@@ -77,12 +89,13 @@ class ChatMarkdownTest {
                 ChatTextPart(1, "•", "City"),
                 ChatTextPart(0, null, "Next\n\nstep"),
                 ChatTextPart(1, "1.", "Go"),
-                ChatTextPart(2, "◦", "By train"),
+                ChatTextPart(2, "◦", "By train")
             ),
             chatTextParts(
-                "Mumbai:\n* **Local & Dabbawale:**\n  * Trains\n    every day\n    - Fast\n  * Dabbawale\n\n* City\n\n" +
-                    "Next\n\nstep\n1. Go\n   - By train",
-            ),
+                "Mumbai:\n* **Local & Dabbawale:**\n  * Trains\n    every day\n    - Fast\n" +
+                    "  * Dabbawale\n\n* City\n\n" +
+                    "Next\n\nstep\n1. Go\n   - By train"
+            )
         )
     }
 
@@ -98,6 +111,7 @@ class ChatMarkdownTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { ChatMarkdown(raw = "* Parent\n  * Child\n    * Grandchild") }
         }
+
         fun left(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().left.value
         assertEquals(16f, left("Child") - left("Parent"), 0.6f)
         assertEquals(16f, left("Grandchild") - left("Child"), 0.6f)
@@ -121,7 +135,10 @@ class ChatMarkdownTest {
     fun `a canvas link opens the canvas by id`() {
         val opened = mutableListOf<String>()
         val web = mutableListOf<String>()
-        val styled = formatChatMarkdown("Saved **[Trip plan](dua://canvas/art_1)** for you.", onOpenCanvas = { opened += it }) { web += it }
+        val styled =
+            formatChatMarkdown("Saved **[Trip plan](dua://canvas/art_1)** for you.", onOpenCanvas = { opened += it }) {
+                web += it
+            }
         assertEquals("Saved Trip plan for you.", styled.text)
         val annotation = styled.getLinkAnnotations(0, styled.length).single()
         assertEquals("Trip plan", styled.text.substring(annotation.start, annotation.end))
@@ -143,7 +160,7 @@ class ChatMarkdownTest {
         val web = mutableListOf<String>()
         val styled = formatChatMarkdown(
             "Done. [Open in Email checker](dua://channel/$id)",
-            onOpenChannel = { opened += it },
+            onOpenChannel = { opened += it }
         ) { web += it }
         assertEquals("Done. Open in Email checker", styled.text)
         val annotation = styled.getLinkAnnotations(0, styled.length).single()
@@ -164,7 +181,7 @@ class ChatMarkdownTest {
             DuaGenAITheme(darkTheme = true) {
                 ChatMarkdown(
                     raw = "# Head\n| K | V |\n|---|---|\n| one | two |\n```\nval x = 1\n```\n[Open](https://a.b/c)",
-                    urlOpener = UrlOpener(UrlLauncher { opened += it }),
+                    urlOpener = UrlOpener(UrlLauncher { opened += it })
                 )
             }
         }
@@ -174,6 +191,50 @@ class ChatMarkdownTest {
         compose.onNodeWithText("val x = 1").assertIsDisplayed()
         compose.onNodeWithText("Open").performFirstLinkClick()
         compose.runOnIdle { assertEquals(listOf("https://a.b/c"), opened) }
+    }
+
+    @Test
+    fun `code block header shows fence language and copies snippet with timed confirmation`() {
+        val snippet = "fun greet() = println(\"hi\")"
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                SelectionContainer {
+                    ChatMarkdown(raw = "```kotlin title=\"Main.kt\"\n$snippet\n```")
+                }
+            }
+        }
+        compose.onNodeWithTag("chat_code").assertIsDisplayed()
+        compose.onNodeWithTag("chat_code_language").assertIsDisplayed().assertTextEquals("kotlin")
+        compose.onNodeWithText(snippet).assertIsDisplayed()
+
+        val copyButton = compose.onNodeWithTag("chat_code_copy")
+        copyButton.assertIsDisplayed().assertContentDescriptionEquals("Copy code")
+        val bounds = copyButton.getUnclippedBoundsInRoot()
+        assertTrue("expected copy target width >= 48dp, was ${bounds.width}", bounds.width.value >= 47.5f)
+        assertTrue("expected copy target height >= 48dp, was ${bounds.height}", bounds.height.value >= 47.5f)
+
+        copyButton.performClick()
+        compose.runOnIdle {
+            val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
+            assertTrue("expected clipboard to have primary clip", clipboard.hasPrimaryClip())
+            assertEquals(snippet, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        }
+        copyButton.assertContentDescriptionEquals("Copied")
+
+        compose.mainClock.advanceTimeBy(2_100L)
+        compose.waitForIdle()
+        copyButton.assertContentDescriptionEquals("Copy code")
+    }
+
+    @Test
+    fun `code block without fence language shows fallback label`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatMarkdown(raw = "```\necho ok\n```")
+            }
+        }
+        compose.onNodeWithTag("chat_code_language").assertIsDisplayed().assertTextEquals("Code")
+        compose.onNodeWithText("echo ok").assertIsDisplayed()
     }
 
     @Test
@@ -211,13 +272,29 @@ class ChatMarkdownTest {
         val openLink: (String) -> Unit = {}
         finalOnePass.zip(finalIncremental).forEach { (expected, actual) ->
             if (expected is ChatBlock.Text && actual is ChatBlock.Text) {
-                val expectedStyled = formatChatMarkdown(expected.raw, onOpenCanvas = openCanvas, onOpenChannel = openChannel, onOpenLink = openLink)
-                val actualStyled = formatChatMarkdown(actual.raw, onOpenCanvas = openCanvas, onOpenChannel = openChannel, onOpenLink = openLink)
+                val expectedStyled =
+                    formatChatMarkdown(
+                        expected.raw,
+                        onOpenCanvas = openCanvas,
+                        onOpenChannel = openChannel,
+                        onOpenLink = openLink
+                    )
+                val actualStyled =
+                    formatChatMarkdown(
+                        actual.raw,
+                        onOpenCanvas = openCanvas,
+                        onOpenChannel = openChannel,
+                        onOpenLink = openLink
+                    )
                 assertEquals(expectedStyled.text, actualStyled.text)
                 assertEquals(expectedStyled.spanStyles, actualStyled.spanStyles)
                 assertEquals(
-                    expectedStyled.getLinkAnnotations(0, expectedStyled.length).map { Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag) },
-                    actualStyled.getLinkAnnotations(0, actualStyled.length).map { Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag) },
+                    expectedStyled.getLinkAnnotations(0, expectedStyled.length).map {
+                        Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag)
+                    },
+                    actualStyled.getLinkAnnotations(0, actualStyled.length).map {
+                        Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag)
+                    }
                 )
             }
         }
@@ -228,7 +305,9 @@ class ChatMarkdownTest {
         val reply = buildString {
             repeat(14) { section ->
                 append("## Section $section\n")
-                append("Paragraph $section with **bold**, *italic*, `inlineCode()`, unclosed [bracket [notes, and [link](https://example.com/$section).\n")
+                append(
+                    "Paragraph $section with **bold**, *italic*, `inlineCode()`, unclosed [bracket [notes, and [link](https://example.com/$section).\n"
+                )
                 append("- Bullet item $section with [status] tag and details about streaming performance.\n")
                 append("- Second item $section with more text to keep realistic paragraph length.\n\n")
                 if (section % 3 == 0) {
@@ -253,8 +332,13 @@ class ChatMarkdownTest {
                 for (block in blocks) {
                     when (block) {
                         is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
+
                         is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
-                        is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach { formatChatMarkdown(it) {} }
+
+                        is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach {
+                            formatChatMarkdown(it) {}
+                        }
+
                         is ChatBlock.Code, ChatBlock.Rule -> Unit
                     }
                 }
@@ -273,8 +357,13 @@ class ChatMarkdownTest {
                     if (formattedBlocks.putIfAbsent(block, Unit) == null) {
                         when (block) {
                             is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
+
                             is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
-                            is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach { formatChatMarkdown(it) {} }
+
+                            is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach {
+                                formatChatMarkdown(it) {}
+                            }
+
                             is ChatBlock.Code, ChatBlock.Rule -> Unit
                         }
                     }
@@ -300,12 +389,12 @@ class ChatMarkdownTest {
         println(
             "BENCHMARK_MARKDOWN_4K: chars=${reply.length} chunks=${prefixes.size} " +
                 "uncachedMs=${"%.2f".format(uncachedNs / 1e6)} cachedMs=${"%.2f".format(incrementalNs / 1e6)} " +
-                "reduction=${"%.1f".format(reductionPct)}%",
+                "reduction=${"%.1f".format(reductionPct)}%"
         )
         assertTrue(
             "expected >= 75% parse time reduction, got ${"%.1f".format(reductionPct)}% " +
                 "(uncached=${uncachedNs / 1e6}ms, cached=${incrementalNs / 1e6}ms)",
-            reductionPct >= 75.0,
+            reductionPct >= 75.0
         )
     }
 }
