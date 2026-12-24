@@ -40,8 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Cameraswitch
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Videocam
@@ -53,10 +51,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
@@ -90,9 +84,9 @@ import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 import ai.duagenai.design.core.ui.DuaIcons
 
 /**
- * Full-screen Voice Live, on the Voice Live screen: a back button and
- * title over the plain background, the pulsing green orb, and the five
- * controls in one outlined capsule at the bottom.
+ * Full-screen Voice Live, on the Voice Live screen: a back button, title,
+ * and speaker toggle over the plain background, the pulsing green orb, and
+ * three controls (Video, Mute, and End) in one outlined capsule at the bottom.
  *
  * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
  * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
@@ -114,6 +108,7 @@ fun VoiceLiveScreen(
     onStart: () -> Unit = {},
     onReconnect: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     val micPermission = audioPermission ?: rememberAudioPermission().also {
         RequestAudioPermissionOnOpen(it)
@@ -122,7 +117,6 @@ fun VoiceLiveScreen(
     val isMicMuted = uiState.micMuted
     val isCameraOn = uiState.cameraOn
     val isSpeakerMuted = uiState.speakerMuted
-    var isCaptionsOn by remember { mutableStateOf(false) }
     val micActive = micPermission.granted && !isMicMuted
     val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
 
@@ -165,8 +159,8 @@ fun VoiceLiveScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars),
         ) {
-            // Top bar : the round back button and the title on the
-            // left, the speaker and captions toggles on the right.
+            // Top bar: the round back button and the title on the
+            // left, the speaker toggle on the right.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -195,21 +189,6 @@ fun VoiceLiveScreen(
                             Icons.AutoMirrored.Outlined.VolumeOff
                         } else {
                             Icons.AutoMirrored.Outlined.VolumeUp
-                        },
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                DuaIconButton(
-                    onClick = { isCaptionsOn = !isCaptionsOn },
-                    contentDescription = stringResource(R.string.voice_live_captions_cd),
-                    selected = isCaptionsOn,
-                ) {
-                    Icon(
-                        imageVector = if (isCaptionsOn) {
-                            Icons.Outlined.ClosedCaption
-                        } else {
-                            Icons.Outlined.ClosedCaptionDisabled
                         },
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
@@ -353,6 +332,18 @@ fun VoiceLiveScreen(
                     }
                 }
 
+                if (!signedIn) {
+                    Spacer(Modifier.height(16.dp))
+                    DuaButton(
+                        onClick = onSignIn,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("voice_live_sign_in_button"),
+                    ) {
+                        Text(stringResource(R.string.action_sign_in))
+                    }
+                }
+
                 // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
                 val canReconnect = micPermission.granted && signedIn && (
                     uiState.limitReached ||
@@ -458,17 +449,7 @@ fun VoiceLiveScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 1. Add context
-                    VoiceDockItem(label = stringResource(R.string.voice_live_add_label)) {
-                    DuaIconButton(
-                        onClick = { /* Add context action */ },
-                        contentDescription = stringResource(R.string.voice_live_add_cd),
-                    ) {
-                        Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                    }
-
-                    // 2. Camera toggle
+                    // 1. Camera toggle
                     VoiceDockItem(label = stringResource(R.string.voice_live_video_label), active = isCameraOn) {
                     DuaIconButton(
                         onClick = onCameraToggle,
@@ -483,7 +464,7 @@ fun VoiceLiveScreen(
                     }
                     }
 
-                    // 3. Mic mute / permission toggle
+                    // 2. Mic mute / permission toggle
                     VoiceDockItem(
                         label = stringResource(if (isMicMuted) R.string.voice_live_unmute_label else R.string.voice_live_mute_label),
                         active = true,
@@ -509,7 +490,7 @@ fun VoiceLiveScreen(
 
                     }
 
-                    // 4. End: the red circle
+                    // 3. End: the red circle
                     VoiceDockItem(
                         label = stringResource(R.string.voice_live_end_label),
                         labelColor = MaterialTheme.colorScheme.error,

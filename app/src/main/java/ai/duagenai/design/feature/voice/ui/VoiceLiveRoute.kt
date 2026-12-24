@@ -33,6 +33,7 @@ fun VoiceLiveRoute(
     modifier: Modifier = Modifier,
     userName: String = "",
     voiceViewModel: VoiceLiveViewModel? = null,
+    onSignIn: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val vm = voiceViewModel ?: viewModel { VoiceLiveViewModel.create(context) }
@@ -89,5 +90,9 @@ fun VoiceLiveRoute(
         onStart = { vm.start(VoiceLiveMode.Audio) },
         onReconnect = vm::reconnect,
         onOpenAppSettings = cameraPermission.openSettings,
+        onSignIn = {
+            vm.stop()
+            onSignIn()
+        },
     )
 }

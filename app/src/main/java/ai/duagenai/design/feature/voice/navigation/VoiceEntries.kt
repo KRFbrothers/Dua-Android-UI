@@ -23,6 +23,7 @@ internal fun EntryProviderScope<NavKey>.voiceEntries(
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             userName = settingsState.profileName,
+            onSignIn = { navigator.navigate(DuaNavKey.Login) },
         )
     }
 }

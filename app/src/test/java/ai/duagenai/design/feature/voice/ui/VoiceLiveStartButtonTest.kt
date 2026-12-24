@@ -94,10 +94,19 @@ class VoiceLiveStartButtonTest {
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
     }
 
-    private fun route(signedIn: Boolean = true, onBack: () -> Unit = {}) {
+    private fun route(
+        signedIn: Boolean = true,
+        onBack: () -> Unit = {},
+        onSignIn: () -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                VoiceLiveRoute(onBack = onBack, signedIn = signedIn, voiceViewModel = viewModel())
+                VoiceLiveRoute(
+                    onBack = onBack,
+                    signedIn = signedIn,
+                    voiceViewModel = viewModel(),
+                    onSignIn = onSignIn,
+                )
             }
         }
         compose.waitForIdle()
@@ -171,6 +180,64 @@ class VoiceLiveStartButtonTest {
         assertEquals(0, started)
     }
 
+    @Test
+    fun `signed out shows inline sign-in button that invokes onSignIn`() {
+        grantMic()
+        var signInClicks = 0
+        route(signedIn = false, onSignIn = { signInClicks++ })
+
+        compose.onNodeWithTag("voice_live_sign_in_button").assertIsDisplayed()
+        compose.onNodeWithText("Sign in").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_sign_in_button").performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, signInClicks)
+        assertEquals(0, sessions.started.get())
+    }
+
+    @Test
+    fun `signed in hides sign-in button and dead Add and Captions controls are absent`() {
+        grantMic()
+        route(signedIn = true)
+
+        assertEquals(0, signInButtons())
+        compose.onNodeWithContentDescription("Add context").assertDoesNotExist()
+        compose.onNodeWithText("Add").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Captions toggle").assertDoesNotExist()
+    }
+
+    @Test
+    fun `signed out without mic grant shows both sign-in button and mic permission card`() {
+        var signInClicks = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    signedIn = false,
+                    audioPermission = RuntimePermissionState(
+                        granted = false,
+                        denied = false,
+                        request = {},
+                        requestIfUnasked = {},
+                        openSettings = {},
+                    ),
+                    onSignIn = { signInClicks++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("voice_live_sign_in_button").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_mic_permission_card").assertIsDisplayed()
+        compose.onNodeWithTag("voice_live_sign_in_button").performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, signInClicks)
+    }
+
     private fun startButtons() =
         compose.onAllNodes(hasTestTag("voice_live_start_button")).fetchSemanticsNodes().size
+
+    private fun signInButtons() =
+        compose.onAllNodes(hasTestTag("voice_live_sign_in_button")).fetchSemanticsNodes().size
 }
