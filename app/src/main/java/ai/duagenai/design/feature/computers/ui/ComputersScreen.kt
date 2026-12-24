@@ -45,28 +45,31 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import android.content.ClipData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import ai.duagenai.design.core.ui.DuaIcons
@@ -99,6 +102,7 @@ fun ComputersScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
+    val scope = rememberCoroutineScope()
     var pendingRemoveId by rememberSaveable { mutableStateOf<String?>(null) }
     var showMissingHelp by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize().background(scheme.background).testTag("computers_screen")) {
@@ -198,11 +202,12 @@ fun ComputersScreen(
     }
 
     pairCode?.let { code ->
-        val clipboard = LocalClipboardManager.current
+        val clipboard = LocalClipboard.current
+        val pairLabel = stringResource(R.string.computers_pair_title)
         val command = pairCommand(code.code)
         DuaAlertDialog(
             onDismissRequest = onDismissPairCode,
-            title = { Text(stringResource(R.string.computers_pair_title)) },
+            title = { Text(pairLabel) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(space.s12)) {
                     Text(stringResource(R.string.computers_pair_step), style = MaterialTheme.typography.bodyMedium)
@@ -225,7 +230,11 @@ fun ComputersScreen(
             dismissButton = {
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
-                    onClick = { clipboard.setText(AnnotatedString(command)) },
+                    onClick = {
+                        scope.launch {
+                            clipboard.setClipEntry(ClipData.newPlainText(pairLabel, command).toClipEntry())
+                        }
+                    },
                 ) { Text(stringResource(R.string.computers_pair_copy)) }
             },
         )
