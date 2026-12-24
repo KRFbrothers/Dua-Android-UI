@@ -1090,13 +1090,18 @@ claim("9", "POST_NOTIFICATIONS is requested at runtime from Kotlin", () => {
   };
 });
 claim("9", "NotificationsScreen uses the notification permission hook", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const mainSrc = read("app/src/main/java/ai/duagenai/design/nav/MainActivity.kt");
+  const screenSrc = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/NotificationsScreen.kt");
+  const whenIdx = mainSrc.indexOf("when (onboardingDone)");
+  const postOnboarding = whenIdx >= 0 ? mainSrc.slice(whenIdx) : "";
   const ok =
-    src.includes("rememberNotificationPermission()") &&
-    src.includes("RequestNotificationPermissionOnOpen(");
+    postOnboarding.includes("rememberNotificationPermission()") &&
+    postOnboarding.includes("RequestNotificationPermissionOnOpen(") &&
+    screenSrc.includes("rememberNotificationPermission()") &&
+    screenSrc.includes("openSettings");
   return {
     ok,
-    expected: "MainActivity calls rememberNotificationPermission and RequestNotificationPermissionOnOpen",
+    expected: "MainActivity requests notifications after onboardingDone and NotificationsScreen wires rememberNotificationPermission + openSettings",
     actual: ok ? "present" : "missing",
   };
 });
