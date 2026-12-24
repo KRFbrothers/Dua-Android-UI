@@ -33,6 +33,7 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaMark
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaTextButton
@@ -75,8 +76,6 @@ import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -722,7 +721,7 @@ internal fun AgentHomeList(
                         title = stringResource(R.string.agent_no_conversations),
                         body = stringResource(R.string.home_empty_chats_body),
                         modifier = Modifier.testTag("home_empty_chats_state"),
-                        icon = { DuaEmptyIcon(Icons.Rounded.Home) },
+                        icon = { DuaEmptyIcon(DuaIcons.Home) },
                         actionLabel = stringResource(R.string.home_empty_chats_action),
                         onAction = onStartChat,
                     )

@@ -40,9 +40,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -85,6 +82,7 @@ import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.data.ArtifactsUiState
+import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Artifacts — the bottom nav's Artifacts tab, rebuilt to the reference.
@@ -598,9 +596,9 @@ fun ArtifactsScreen(
                     segments = listOf(
                         DuaSegment(
                             label = stringResource(R.string.artifacts_view_list),
-                            icon = Icons.AutoMirrored.Filled.ViewList
+                            icon = DuaIcons.List
                         ),
-                        DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = Icons.Filled.GridView)
+                        DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = DuaIcons.LayoutGrid)
                     ),
                     selectedIndex = viewMode.ordinal,
                     onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },

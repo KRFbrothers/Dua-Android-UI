@@ -16,6 +16,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextShimmer
 import ai.duagenai.design.core.ui.ThreadMark
@@ -54,21 +55,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.material.icons.rounded.Check
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import androidx.compose.material3.Button
@@ -226,7 +212,7 @@ private fun ThoughtCard(
                     modifier = Modifier.alpha(pulseAlpha),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
+                        imageVector = DuaIcons.Sparkles,
                         contentDescription = null,
                         tint = teamilyPalette().accentText,
                         modifier = Modifier.size(16.dp),
@@ -241,7 +227,7 @@ private fun ThoughtCard(
                     )
                 }
                 Icon(
-                    imageVector = Icons.Outlined.ExpandMore,
+                    imageVector = DuaIcons.ChevronDown,
                     contentDescription = stringResource(
                         if (expanded) R.string.chat_thoughts_collapse_cd else R.string.chat_thoughts_expand_cd,
                     ),
@@ -495,7 +481,7 @@ internal fun ChatErrorBubble(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
+                imageVector = DuaIcons.AlertCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(18.dp),
@@ -673,7 +659,7 @@ private fun MessageFeedbackBar(
     FlowRow {
         if (onCopy != null) {
             ChatActionPill(
-                icon = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
+                icon = if (copied) DuaIcons.Check else DuaIcons.Copy,
                 contentDescription = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy),
                 tag = "chat_feedback_copy",
                 tint = if (copied) teamilyPalette().accentText else scheme.onSurfaceVariant,
@@ -685,7 +671,7 @@ private fun MessageFeedbackBar(
         }
         if (onFeedback != null) {
             ChatActionPill(
-                icon = if (rating == "up") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                icon = if (rating == "up") DuaIcons.ThumbsUpFilled else DuaIcons.ThumbsUp,
                 contentDescription = stringResource(R.string.chat_feedback_up_cd),
                 tag = "chat_feedback_up",
                 enabled = !busy,
@@ -693,7 +679,7 @@ private fun MessageFeedbackBar(
                 onClick = { onFeedback("up") },
             )
             ChatActionPill(
-                icon = if (rating == "down") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                icon = if (rating == "down") DuaIcons.ThumbsDownFilled else DuaIcons.ThumbsDown,
                 contentDescription = stringResource(R.string.chat_feedback_down_cd),
                 tag = "chat_feedback_down",
                 enabled = !busy,
@@ -703,7 +689,7 @@ private fun MessageFeedbackBar(
         }
         if (onRegenerate != null) {
             ChatActionPill(
-                icon = Icons.Outlined.Refresh,
+                icon = DuaIcons.RefreshCw,
                 contentDescription = stringResource(R.string.chat_feedback_regen_cd),
                 tag = "chat_feedback_regenerate",
                 enabled = !busy,
@@ -718,7 +704,7 @@ private fun MessageFeedbackBar(
 @Composable
 private fun ChatMoreAction(pinned: Boolean, onClick: () -> Unit) {
     ChatActionPill(
-        icon = if (pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+        icon = if (pinned) DuaIcons.Pin else DuaIcons.MoreVertical,
         contentDescription = stringResource(R.string.chat_message_more_cd),
         tag = "chat_message_more",
         tint = if (pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -796,7 +782,7 @@ internal fun UserBubble(
                 modifier = Modifier.minTouchTarget().testTag("chat_user_message_more"),
             ) {
                 Icon(
-                    imageVector = if (msg.pinned) Icons.Outlined.PushPin else Icons.Outlined.MoreVert,
+                    imageVector = if (msg.pinned) DuaIcons.Pin else DuaIcons.MoreVertical,
                     contentDescription = stringResource(R.string.chat_message_more_cd),
                     tint = if (msg.pinned) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -836,7 +822,7 @@ internal fun UserBubble(
                             modifier = Modifier.minTouchTarget().testTag("voice_note_play_toggle"),
                         ) {
                             Icon(
-                                imageVector = if (isPlayingAudio) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                imageVector = if (isPlayingAudio) DuaIcons.Pause else DuaIcons.Play,
                                 contentDescription = stringResource(
                                     if (isPlayingAudio) R.string.voice_note_pause else R.string.voice_note_play,
                                 ),
@@ -881,7 +867,7 @@ internal fun UserBubble(
                     contentColor = MaterialTheme.colorScheme.error,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ErrorOutline,
+                        imageVector = DuaIcons.AlertCircle,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )

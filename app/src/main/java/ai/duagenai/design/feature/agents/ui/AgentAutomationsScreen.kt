@@ -19,16 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,7 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +65,7 @@ import java.util.TimeZone
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.common.threadLocal
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.UiText
@@ -218,22 +208,22 @@ internal data class AutomationTemplate(val icon: ImageVector, val titleRes: Int,
 
 internal val WORK_TEMPLATES: List<AutomationTemplate> = listOf(
     AutomationTemplate(
-        Icons.Outlined.NotificationsNone,
+        DuaIcons.Bell,
         R.string.automation_tpl_meeting_title,
         R.string.automation_tpl_meeting_prompt
     ),
     AutomationTemplate(
-        Icons.AutoMirrored.Outlined.Article,
+        DuaIcons.FileText,
         R.string.automation_tpl_brief_title,
         R.string.automation_tpl_brief_prompt
     ),
     AutomationTemplate(
-        Icons.Outlined.Visibility,
+        DuaIcons.Eye,
         R.string.automation_tpl_competitor_title,
         R.string.automation_tpl_competitor_prompt
     ),
     AutomationTemplate(
-        Icons.Outlined.Science,
+        DuaIcons.FlaskConical,
         R.string.automation_tpl_research_title,
         R.string.automation_tpl_research_prompt
     )
@@ -241,22 +231,22 @@ internal val WORK_TEMPLATES: List<AutomationTemplate> = listOf(
 
 internal val LIFE_TEMPLATES: List<AutomationTemplate> = listOf(
     AutomationTemplate(
-        Icons.Outlined.Newspaper,
+        DuaIcons.Newspaper,
         R.string.automation_tpl_news_title,
         R.string.automation_tpl_news_prompt
     ),
     AutomationTemplate(
-        Icons.Outlined.FitnessCenter,
+        DuaIcons.Dumbbell,
         R.string.automation_tpl_workout_title,
         R.string.automation_tpl_workout_prompt
     ),
     AutomationTemplate(
-        Icons.AutoMirrored.Outlined.ReceiptLong,
+        DuaIcons.ReceiptText,
         R.string.automation_tpl_bills_title,
         R.string.automation_tpl_bills_prompt
     ),
     AutomationTemplate(
-        Icons.Outlined.Event,
+        DuaIcons.Calendar,
         R.string.automation_tpl_weekend_title,
         R.string.automation_tpl_weekend_prompt
     )
@@ -463,7 +453,7 @@ private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Outlined.Bolt,
+                    DuaIcons.Zap,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.size(sizes.iconXl)
@@ -483,7 +473,7 @@ private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Outlined.Schedule,
+                        DuaIcons.Clock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.iconSection)

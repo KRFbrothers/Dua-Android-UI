@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.ui.AgentAvatar
@@ -115,7 +113,7 @@ fun DuaAgentWorkspaceScreen(
                                 .padding(end = 12.dp)
                                 .testTag("agent_artifacts_new"),
                         ) {
-                            Icon(DuaIcons.Add, contentDescription = null)
+                            Icon(DuaIcons.Plus, contentDescription = null)
                         }
                     }
                 }
@@ -204,7 +202,7 @@ fun DuaAgentWorkspaceScreen(
                     contentDescription = stringResource(R.string.agent_settings_title),
                     modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+                    Icon(DuaIcons.Pencil, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
                 }
             }
         }

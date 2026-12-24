@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
 import ai.duagenai.design.core.ui.HubMorphHeader
 import ai.duagenai.design.core.ui.HubResolvedSection
@@ -50,10 +51,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -282,9 +279,9 @@ internal fun EverythingHubScreen(
                         }
                         Icon(
                             imageVector = if (importantExpanded) {
-                                Icons.Outlined.KeyboardArrowDown
+                                DuaIcons.ChevronDown
                             } else {
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight
+                                DuaIcons.ChevronRight
                             },
                             contentDescription = null,
                             tint = palette.textSecondary,
@@ -430,7 +427,7 @@ internal fun EverythingHubScreen(
                         horizontalArrangement = Arrangement.spacedBy(spacing.s12)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.SmartToy,
+                            imageVector = DuaIcons.Bot,
                             contentDescription = null,
                             tint = palette.textPrimary,
                             modifier = Modifier.size(sizes.iconBase)
@@ -442,7 +439,7 @@ internal fun EverythingHubScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        imageVector = DuaIcons.ChevronRight,
                         contentDescription = null,
                         tint = palette.textSecondary,
                         modifier = Modifier.size(sizes.iconBase)
