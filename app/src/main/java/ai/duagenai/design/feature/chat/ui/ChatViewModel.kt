@@ -1,57 +1,57 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.common.nowLabel
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ArtifactsDataSource
+import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
+import ai.duagenai.design.core.data.ChannelRuleSink
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.core.data.fetchAgentConnectors
-import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.data.DuaTasksClient
+import ai.duagenai.design.core.data.MemoryPageRules
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
-import ai.duagenai.design.core.data.isGeneratedPage
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
-import ai.duagenai.design.core.data.MemoryPageRules
-import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteFilesDataSource
+import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
-import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.createTaskWithoutStarting
-import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.core.data.SpaceSaveSink
-import ai.duagenai.design.core.data.ChannelRuleSink
-import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSaveEvents
+import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.chatHistoryBefore
+import ai.duagenai.design.core.data.createTaskWithoutStarting
+import ai.duagenai.design.core.data.fetchAgentConnectors
+import ai.duagenai.design.core.data.isGeneratedPage
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
-import ai.duagenai.design.core.common.isOfficialAgentThread
-import ai.duagenai.design.core.common.shownChatTitle
-import ai.duagenai.design.core.common.nowLabel
+import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.network.ApiError
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -60,6 +60,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.util.ArrayList
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -81,9 +84,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.coroutineContext
-import java.util.ArrayList
 
 /**
  * Which thread a [ChatViewModel] serves. Fixed for the ViewModel's life except
@@ -102,7 +102,7 @@ data class ChatArgs(
     val conversationId: String? = null,
     val initialMessage: String? = null,
     val seed: List<SavedMessage> = emptyList(),
-    val isNewThread: Boolean = false,
+    val isNewThread: Boolean = false
 )
 
 /**
@@ -137,7 +137,7 @@ data class ChatStrings(
     val signInRequired: String = "",
     val teamStepDone: String = "",
     val teamStepFailed: String = "",
-    val teamStepSkipped: String = "",
+    val teamStepSkipped: String = ""
 )
 
 /**
@@ -146,6 +146,7 @@ data class ChatStrings(
  */
 interface AgentLiveUpdateHandler {
     fun isAppInBackground(): Boolean
+
     fun postLiveUpdate(
         runId: String,
         agentName: String,
@@ -153,7 +154,7 @@ interface AgentLiveUpdateHandler {
         progressPercent: Int,
         isComplete: Boolean,
         agentId: String?,
-        chatId: String?,
+        chatId: String?
     )
 }
 
@@ -186,7 +187,9 @@ class ChatViewModel(
     private val sessionToken: () -> String? = { TokenStore.token },
     private val remoteChat: () -> ChatDataSource = { RemoteChatDataSource() },
     private val remoteConversations: () -> ConversationsDataSource = { RemoteConversationsDataSource() },
-    private val fetchRemoteSkills: suspend (agentId: String?) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
+    private val fetchRemoteSkills: suspend (
+        agentId: String?
+    ) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
     /** Saves one confirmed memory fact (`POST /api/memories`); tests inject a fake. */
     private val saveMemory: suspend (fact: String) -> Unit = { RemoteMemoryDataSource().add(memoryItemFromFact(it)) },
     /** Reads the configured MCP server names (`GET /api/agent/connectors`); tests inject a fake. */
@@ -197,7 +200,7 @@ class ChatViewModel(
     private val artifactsDataSource: ArtifactsDataSource? = null,
     private val memoryRepository: MemoryRepository? = null,
     private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
-    private val conversationsRepository: ConversationsRepository? = null,
+    private val conversationsRepository: ConversationsRepository? = null
 ) : ViewModel() {
 
     private val chatId = args.chatId
@@ -223,7 +226,9 @@ class ChatViewModel(
     /** The server UUID of a thread the app made, once its conversation row exists. */
     private var savedConversationId: String?
         get() = saved[KEY_SAVED_CONVERSATION_ID]
-        set(value) { saved[KEY_SAVED_CONVERSATION_ID] = value }
+        set(value) {
+            saved[KEY_SAVED_CONVERSATION_ID] = value
+        }
 
     /** Nothing is saved yet. After process death the nav key still says new, but the saved row's id does not. */
     private val isNewThread: Boolean
@@ -241,8 +246,8 @@ class ChatViewModel(
             contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
-            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation,
-        ),
+            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation
+        )
     )
 
     /** The thread's state. The route collects it with `collectAsStateWithLifecycle`. */
@@ -339,7 +344,7 @@ class ChatViewModel(
                 try {
                     val fetched = withContext(ioDispatcher) {
                         fetchRemoteSkills(
-                            if (isOfficialAgentThread(chatId) || isNewDuaChatId(chatId)) OFFICIAL_AGENT_ID else null,
+                            if (isOfficialAgentThread(chatId) || isNewDuaChatId(chatId)) OFFICIAL_AGENT_ID else null
                         )
                     }
                     _uiState.update { it.copy(remoteSkills = fetched) }
@@ -371,7 +376,7 @@ class ChatViewModel(
             loadHistory(
                 serverIdOf = { serverConversationId(chatId) },
                 // The row exists, so the next send can carry its id.
-                onFetched = { serverId -> if (serverId != chatId) savedConversationId = serverId },
+                onFetched = { serverId -> if (serverId != chatId) savedConversationId = serverId }
             )
         }
     }
@@ -421,7 +426,7 @@ class ChatViewModel(
             skills = skills,
             files = activeAttachments.mapNotNull { it.file },
             contextActions = actions,
-            memory = memoryBlock,
+            memory = memoryBlock
         )
         return true
     }
@@ -433,7 +438,15 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(text, recordUser = false, skills = skills, files = lastTurnFiles, contextActions = lastTurnActions, memory = lastTurnMemory, replacing = lastTurnReplacing)
+        launchReply(
+            text,
+            recordUser = false,
+            skills = skills,
+            files = lastTurnFiles,
+            contextActions = lastTurnActions,
+            memory = lastTurnMemory,
+            replacing = lastTurnReplacing
+        )
     }
 
     /**
@@ -464,7 +477,7 @@ class ChatViewModel(
                         submitting = false,
                         resolutionStatus = result.status,
                         resolutionText = result.text,
-                        errorMessage = null,
+                        errorMessage = null
                     )
                 }
             } catch (e: CancellationException) {
@@ -481,7 +494,7 @@ class ChatViewModel(
                 updateApproval(approvalId) {
                     it.copy(
                         submitting = false,
-                        errorMessage = strings.actionFailed.ifEmpty { strings.replyFailed },
+                        errorMessage = strings.actionFailed.ifEmpty { strings.replyFailed }
                     )
                 }
             }
@@ -639,13 +652,28 @@ class ChatViewModel(
         setChips(_uiState.value.contextChips + chip)
     }
 
-    /** Adds or replaces a file/media attachment and its composer chip. */
+    /** Adds or replaces a file/media attachment and its composer chip. Rejects oversized attachments. */
     fun addAttachment(attachment: ChatAttachment) {
+        if (attachment.tooLarge) return
         val label = attachment.chipLabel.trim()
         if (label.isEmpty()) return
         pendingAttachments[label] = attachment
-        if (label !in _uiState.value.contextChips) {
-            setChips(_uiState.value.contextChips + label)
+        val nextChips = if (label in _uiState.value.contextChips) {
+            _uiState.value.contextChips
+        } else {
+            _uiState.value.contextChips + label
+        }
+        saved[KEY_CHIPS] = ArrayList(nextChips)
+        _uiState.update { state ->
+            val nextThumbnails = if (attachment.previewImage != null) {
+                state.attachmentThumbnails + (label to attachment.previewImage)
+            } else {
+                state.attachmentThumbnails - label
+            }
+            state.copy(
+                contextChips = nextChips,
+                attachmentThumbnails = nextThumbnails
+            )
         }
     }
 
@@ -757,7 +785,13 @@ class ChatViewModel(
 
     private fun setChips(chips: List<String>) {
         saved[KEY_CHIPS] = ArrayList(chips)
-        _uiState.update { it.copy(contextChips = chips) }
+        val chipSet = chips.toSet()
+        _uiState.update { state ->
+            state.copy(
+                contextChips = chips,
+                attachmentThumbnails = state.attachmentThumbnails.filterKeys { it in chipSet }
+            )
+        }
     }
 
     private fun setFailure(errorMessage: String?, failedPrompt: String?) {
