@@ -3449,35 +3449,33 @@
         <error line="617" column="61" source="standard:trailing-comma-on-call-site" />
         <error line="628" column="61" source="standard:trailing-comma-on-call-site" />
         <error line="633" column="78" source="standard:trailing-comma-on-call-site" />
-        <error line="639" column="74" source="standard:trailing-comma-on-call-site" />
-        <error line="646" column="108" source="standard:trailing-comma-on-call-site" />
-        <error line="688" column="56" source="standard:trailing-comma-on-call-site" />
-        <error line="711" column="70" source="standard:trailing-comma-on-call-site" />
-        <error line="716" column="58" source="standard:trailing-comma-on-call-site" />
-        <error line="723" column="70" source="standard:trailing-comma-on-call-site" />
-        <error line="733" column="53" source="standard:trailing-comma-on-call-site" />
-        <error line="741" column="57" source="standard:trailing-comma-on-call-site" />
-        <error line="765" column="70" source="standard:trailing-comma-on-call-site" />
-        <error line="771" column="58" source="standard:trailing-comma-on-call-site" />
-        <error line="780" column="60" source="standard:trailing-comma-on-call-site" />
-        <error line="788" column="121" source="standard:max-line-length" />
-        <error line="788" column="124" source="standard:trailing-comma-on-call-site" />
-        <error line="874" column="26" source="standard:argument-list-wrapping" />
-        <error line="874" column="37" source="standard:argument-list-wrapping" />
-        <error line="874" column="54" source="standard:argument-list-wrapping" />
-        <error line="874" column="80" source="standard:argument-list-wrapping" />
-        <error line="874" column="104" source="standard:argument-list-wrapping" />
-        <error line="874" column="125" source="standard:argument-list-wrapping" />
-        <error line="874" column="121" source="standard:max-line-length" />
-        <error line="899" column="25" source="standard:argument-list-wrapping" />
-        <error line="899" column="35" source="standard:argument-list-wrapping" />
-        <error line="899" column="60" source="standard:argument-list-wrapping" />
-        <error line="899" column="75" source="standard:argument-list-wrapping" />
-        <error line="899" column="91" source="standard:argument-list-wrapping" />
-        <error line="899" column="124" source="standard:argument-list-wrapping" />
-        <error line="899" column="121" source="standard:max-line-length" />
-        <error line="901" column="101" source="standard:trailing-comma-on-call-site" />
-        <error line="902" column="10" source="standard:trailing-comma-on-call-site" />
+        <error line="677" column="56" source="standard:trailing-comma-on-call-site" />
+        <error line="700" column="70" source="standard:trailing-comma-on-call-site" />
+        <error line="705" column="58" source="standard:trailing-comma-on-call-site" />
+        <error line="712" column="70" source="standard:trailing-comma-on-call-site" />
+        <error line="722" column="53" source="standard:trailing-comma-on-call-site" />
+        <error line="730" column="57" source="standard:trailing-comma-on-call-site" />
+        <error line="754" column="70" source="standard:trailing-comma-on-call-site" />
+        <error line="760" column="58" source="standard:trailing-comma-on-call-site" />
+        <error line="769" column="60" source="standard:trailing-comma-on-call-site" />
+        <error line="777" column="121" source="standard:max-line-length" />
+        <error line="777" column="124" source="standard:trailing-comma-on-call-site" />
+        <error line="863" column="26" source="standard:argument-list-wrapping" />
+        <error line="863" column="37" source="standard:argument-list-wrapping" />
+        <error line="863" column="54" source="standard:argument-list-wrapping" />
+        <error line="863" column="80" source="standard:argument-list-wrapping" />
+        <error line="863" column="104" source="standard:argument-list-wrapping" />
+        <error line="863" column="125" source="standard:argument-list-wrapping" />
+        <error line="863" column="121" source="standard:max-line-length" />
+        <error line="888" column="25" source="standard:argument-list-wrapping" />
+        <error line="888" column="35" source="standard:argument-list-wrapping" />
+        <error line="888" column="60" source="standard:argument-list-wrapping" />
+        <error line="888" column="75" source="standard:argument-list-wrapping" />
+        <error line="888" column="91" source="standard:argument-list-wrapping" />
+        <error line="888" column="124" source="standard:argument-list-wrapping" />
+        <error line="888" column="121" source="standard:max-line-length" />
+        <error line="890" column="101" source="standard:trailing-comma-on-call-site" />
+        <error line="891" column="10" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/ui/SpaceShared.kt">
         <error line="3" column="1" source="standard:import-ordering" />
@@ -12001,18 +11999,18 @@
         <error line="136" column="121" source="standard:argument-list-wrapping" />
         <error line="136" column="121" source="standard:max-line-length" />
         <error line="138" column="80" source="standard:trailing-comma-on-call-site" />
-        <error line="217" column="37" source="standard:trailing-comma-on-call-site" />
-        <error line="248" column="50" source="standard:trailing-comma-on-call-site" />
-        <error line="251" column="22" source="standard:trailing-comma-on-call-site" />
-        <error line="256" column="101" source="standard:trailing-comma-on-call-site" />
-        <error line="260" column="71" source="standard:trailing-comma-on-call-site" />
-        <error line="310" column="50" source="standard:trailing-comma-on-call-site" />
-        <error line="313" column="22" source="standard:trailing-comma-on-call-site" />
-        <error line="318" column="105" source="standard:trailing-comma-on-call-site" />
-        <error line="322" column="70" source="standard:trailing-comma-on-call-site" />
-        <error line="376" column="46" source="standard:trailing-comma-on-call-site" />
-        <error line="378" column="22" source="standard:trailing-comma-on-call-site" />
-        <error line="383" column="105" source="standard:trailing-comma-on-call-site" />
+        <error line="218" column="37" source="standard:trailing-comma-on-call-site" />
+        <error line="249" column="50" source="standard:trailing-comma-on-call-site" />
+        <error line="252" column="22" source="standard:trailing-comma-on-call-site" />
+        <error line="257" column="101" source="standard:trailing-comma-on-call-site" />
+        <error line="261" column="71" source="standard:trailing-comma-on-call-site" />
+        <error line="311" column="50" source="standard:trailing-comma-on-call-site" />
+        <error line="314" column="22" source="standard:trailing-comma-on-call-site" />
+        <error line="319" column="105" source="standard:trailing-comma-on-call-site" />
+        <error line="323" column="70" source="standard:trailing-comma-on-call-site" />
+        <error line="377" column="46" source="standard:trailing-comma-on-call-site" />
+        <error line="379" column="22" source="standard:trailing-comma-on-call-site" />
+        <error line="384" column="105" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/test/java/ai/duagenai/design/core/ui/SilhouetteAvatarTest.kt">
         <error line="45" column="81" source="standard:trailing-comma-on-call-site" />

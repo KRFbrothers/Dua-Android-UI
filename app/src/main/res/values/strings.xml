@@ -662,7 +662,6 @@
     <string name="drawer_everything_subtitle">Your main channel</string>
     <string name="drawer_everything_expanded_cd">%1$s, channels shown. Tap to hide them</string>
     <string name="drawer_everything_collapsed_cd">%1$s, channels hidden. Tap to show them</string>
-    <string name="drawer_open_channel_cd">Open %1$s chat</string>
     <string name="drawer_channel_untitled">Untitled channel</string>
     <string name="drawer_new_channel">New channel</string>
     <string name="channel_info_rules">Saved rules</string>
