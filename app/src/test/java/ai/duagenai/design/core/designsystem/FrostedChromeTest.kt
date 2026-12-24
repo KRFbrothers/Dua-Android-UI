@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.designsystem
 
 import ai.duagenai.design.core.ui.SHIMMER_REDUCE_MOTION_MIN_ALPHA
+import ai.duagenai.design.feature.agentprofile.ui.agentColors
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -74,7 +75,7 @@ class FrostedChromeTest {
         val p = TeamilyLightPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.9)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 
@@ -83,7 +84,7 @@ class FrostedChromeTest {
         val p = TeamilyDarkPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.3)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 
@@ -122,5 +123,13 @@ class FrostedChromeTest {
         val dark = TeamilyDarkPalette
         val darkShimmer = dark.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(dark.bgSurface)
         assertTrue(contrast(darkShimmer, dark.bgSurface) >= 6.60)
+    }
+
+    @Test
+    fun agentEditButtonLabel_meetsAA_inBothThemes() {
+        for ((palette, dark) in listOf(TeamilyLightPalette to false, TeamilyDarkPalette to true)) {
+            val colors = agentColors(palette, dark)
+            assertTrue(contrast(colors.buttonInk, colors.button) >= 4.5)
+        }
     }
 }
