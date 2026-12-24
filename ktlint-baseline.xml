@@ -1405,7 +1405,6 @@
         <error line="23" column="23" source="standard:no-multi-spaces" />
         <error line="24" column="22" source="standard:no-multi-spaces" />
         <error line="28" column="22" source="standard:no-multi-spaces" />
-        <error line="31" column="22" source="standard:no-multi-spaces" />
         <error line="34" column="18" source="standard:no-multi-spaces" />
         <error line="37" column="20" source="standard:no-multi-spaces" />
         <error line="38" column="21" source="standard:no-multi-spaces" />
@@ -1419,65 +1418,42 @@
         <error line="46" column="23" source="standard:no-multi-spaces" />
         <error line="47" column="1" source="standard:spacing-between-declarations-with-comments" />
         <error line="48" column="26" source="standard:no-multi-spaces" />
-        <error line="49" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="50" column="27" source="standard:no-multi-spaces" />
-        <error line="51" column="25" source="standard:no-multi-spaces" />
-        <error line="52" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="56" column="23" source="standard:no-multi-spaces" />
-        <error line="57" column="20" source="standard:no-multi-spaces" />
-        <error line="58" column="21" source="standard:no-multi-spaces" />
-        <error line="59" column="24" source="standard:no-multi-spaces" />
-        <error line="60" column="25" source="standard:no-multi-spaces" />
-        <error line="63" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="64" column="25" source="standard:no-multi-spaces" />
-        <error line="66" column="27" source="standard:no-multi-spaces" />
-        <error line="67" column="17" source="standard:no-multi-spaces" />
-        <error line="68" column="18" source="standard:no-multi-spaces" />
-        <error line="71" column="18" source="standard:no-multi-spaces" />
-        <error line="72" column="24" source="standard:no-multi-spaces" />
-        <error line="75" column="21" source="standard:no-multi-spaces" />
-        <error line="76" column="25" source="standard:no-multi-spaces" />
-        <error line="79" column="20" source="standard:no-multi-spaces" />
-        <error line="80" column="24" source="standard:no-multi-spaces" />
-        <error line="83" column="24" source="standard:no-multi-spaces" />
-        <error line="86" column="21" source="standard:no-multi-spaces" />
-        <error line="87" column="18" source="standard:no-multi-spaces" />
-        <error line="88" column="22" source="standard:no-multi-spaces" />
-        <error line="91" column="19" source="standard:no-multi-spaces" />
-        <error line="92" column="21" source="standard:no-multi-spaces" />
-        <error line="93" column="23" source="standard:no-multi-spaces" />
-        <error line="94" column="22" source="standard:no-multi-spaces" />
-        <error line="97" column="22" source="standard:no-multi-spaces" />
-        <error line="104" column="23" source="standard:no-multi-spaces" />
-        <error line="105" column="25" source="standard:no-multi-spaces" />
-        <error line="106" column="27" source="standard:no-multi-spaces" />
-        <error line="107" column="26" source="standard:no-multi-spaces" />
-        <error line="109" column="27" source="standard:no-multi-spaces" />
-        <error line="113" column="27" source="standard:no-multi-spaces" />
-        <error line="114" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="115" column="23" source="standard:no-multi-spaces" />
-        <error line="116" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="117" column="27" source="standard:no-multi-spaces" />
-        <error line="118" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="119" column="27" source="standard:no-multi-spaces" />
-        <error line="124" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="126" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="128" column="29" source="standard:no-multi-spaces" />
-        <error line="129" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="130" column="30" source="standard:no-multi-spaces" />
-        <error line="133" column="21" source="standard:no-multi-spaces" />
-        <error line="134" column="22" source="standard:no-multi-spaces" />
-        <error line="137" column="27" source="standard:no-multi-spaces" />
-        <error line="138" column="24" source="standard:no-multi-spaces" />
-        <error line="139" column="25" source="standard:no-multi-spaces" />
-        <error line="144" column="22" source="standard:no-multi-spaces" />
-        <error line="145" column="26" source="standard:no-multi-spaces" />
-        <error line="146" column="25" source="standard:no-multi-spaces" />
-        <error line="149" column="23" source="standard:no-multi-spaces" />
-        <error line="150" column="27" source="standard:no-multi-spaces" />
-        <error line="151" column="26" source="standard:no-multi-spaces" />
-        <error line="152" column="1" source="standard:spacing-between-declarations-with-comments" />
-        <error line="153" column="25" source="standard:no-multi-spaces" />
+        <error line="54" column="1" source="standard:spacing-between-declarations-with-comments" />
+        <error line="58" column="23" source="standard:no-multi-spaces" />
+        <error line="59" column="20" source="standard:no-multi-spaces" />
+        <error line="60" column="21" source="standard:no-multi-spaces" />
+        <error line="61" column="24" source="standard:no-multi-spaces" />
+        <error line="62" column="25" source="standard:no-multi-spaces" />
+        <error line="65" column="1" source="standard:spacing-between-declarations-with-comments" />
+        <error line="66" column="25" source="standard:no-multi-spaces" />
+        <error line="68" column="27" source="standard:no-multi-spaces" />
+        <error line="69" column="17" source="standard:no-multi-spaces" />
+        <error line="70" column="18" source="standard:no-multi-spaces" />
+        <error line="73" column="18" source="standard:no-multi-spaces" />
+        <error line="74" column="24" source="standard:no-multi-spaces" />
+        <error line="77" column="21" source="standard:no-multi-spaces" />
+        <error line="78" column="25" source="standard:no-multi-spaces" />
+        <error line="81" column="20" source="standard:no-multi-spaces" />
+        <error line="82" column="24" source="standard:no-multi-spaces" />
+        <error line="85" column="21" source="standard:no-multi-spaces" />
+        <error line="86" column="18" source="standard:no-multi-spaces" />
+        <error line="87" column="22" source="standard:no-multi-spaces" />
+        <error line="90" column="19" source="standard:no-multi-spaces" />
+        <error line="91" column="21" source="standard:no-multi-spaces" />
+        <error line="92" column="23" source="standard:no-multi-spaces" />
+        <error line="93" column="22" source="standard:no-multi-spaces" />
+        <error line="96" column="22" source="standard:no-multi-spaces" />
+        <error line="134" column="1" source="standard:spacing-between-declarations-with-comments" />
+        <error line="135" column="30" source="standard:no-multi-spaces" />
+        <error line="144" column="25" source="standard:no-multi-spaces" />
+        <error line="149" column="22" source="standard:no-multi-spaces" />
+        <error line="150" column="26" source="standard:no-multi-spaces" />
+        <error line="151" column="25" source="standard:no-multi-spaces" />
+        <error line="154" column="23" source="standard:no-multi-spaces" />
+        <error line="155" column="27" source="standard:no-multi-spaces" />
+        <error line="156" column="26" source="standard:no-multi-spaces" />
+        <error line="157" column="1" source="standard:spacing-between-declarations-with-comments" />
+        <error line="158" column="25" source="standard:no-multi-spaces" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/designsystem/DuaGenAITheme.kt">
         <error line="3" column="1" source="standard:import-ordering" />
@@ -1567,48 +1543,47 @@
         <error line="180" column="25" source="standard:trailing-comma-on-call-site" />
         <error line="207" column="18" source="standard:trailing-comma-on-call-site" />
         <error line="223" column="94" source="standard:trailing-comma-on-declaration-site" />
-        <error line="234" column="42" source="standard:trailing-comma-on-call-site" />
         <error line="235" column="10" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/designsystem/TeamilyTokens.kt">
-        <error line="140" column="35" source="standard:trailing-comma-on-declaration-site" />
-        <error line="158" column="39" source="standard:trailing-comma-on-call-site" />
-        <error line="159" column="10" source="standard:trailing-comma-on-call-site" />
-        <error line="228" column="53" source="standard:trailing-comma-on-call-site" />
-        <error line="244" column="33" source="standard:trailing-comma-on-call-site" />
-        <error line="311" column="42" source="standard:trailing-comma-on-call-site" />
-        <error line="318" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="320" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="322" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="324" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="326" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="328" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="330" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="332" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="334" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="142" column="35" source="standard:trailing-comma-on-declaration-site" />
+        <error line="160" column="39" source="standard:trailing-comma-on-call-site" />
+        <error line="161" column="10" source="standard:trailing-comma-on-call-site" />
+        <error line="232" column="53" source="standard:trailing-comma-on-call-site" />
+        <error line="248" column="33" source="standard:trailing-comma-on-call-site" />
+        <error line="316" column="42" source="standard:trailing-comma-on-call-site" />
+        <error line="323" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="325" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="327" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="329" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="331" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="333" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="335" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="337" column="5" source="standard:spacing-between-declarations-with-comments" />
         <error line="339" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="341" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="343" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="345" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="360" column="15" source="standard:property-naming" />
-        <error line="361" column="15" source="standard:property-naming" />
+        <error line="344" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="346" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="348" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="350" column="5" source="standard:spacing-between-declarations-with-comments" />
         <error line="365" column="15" source="standard:property-naming" />
-        <error line="364" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="366" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="368" column="15" source="standard:property-naming" />
-        <error line="369" column="15" source="standard:property-naming" />
-        <error line="370" column="5" source="standard:blank-line-before-declaration" />
-        <error line="370" column="46" source="standard:function-signature" />
-        <error line="406" column="1" source="standard:no-blank-line-before-rbrace" />
-        <error line="429" column="32" source="standard:trailing-comma-on-declaration-site" />
-        <error line="444" column="29" source="standard:trailing-comma-on-call-site" />
-        <error line="459" column="29" source="standard:trailing-comma-on-call-site" />
-        <error line="465" column="37" source="standard:function-signature" />
-        <error line="466" column="66" source="standard:multiline-if-else" />
-        <error line="467" column="10" source="standard:multiline-if-else" />
-        <error line="485" column="39" source="standard:function-signature" />
-        <error line="486" column="66" source="standard:multiline-if-else" />
-        <error line="487" column="10" source="standard:multiline-if-else" />
+        <error line="366" column="15" source="standard:property-naming" />
+        <error line="370" column="15" source="standard:property-naming" />
+        <error line="369" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="371" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="373" column="15" source="standard:property-naming" />
+        <error line="374" column="15" source="standard:property-naming" />
+        <error line="375" column="5" source="standard:blank-line-before-declaration" />
+        <error line="375" column="46" source="standard:function-signature" />
+        <error line="411" column="1" source="standard:no-blank-line-before-rbrace" />
+        <error line="434" column="32" source="standard:trailing-comma-on-declaration-site" />
+        <error line="449" column="29" source="standard:trailing-comma-on-call-site" />
+        <error line="464" column="29" source="standard:trailing-comma-on-call-site" />
+        <error line="470" column="37" source="standard:function-signature" />
+        <error line="471" column="66" source="standard:multiline-if-else" />
+        <error line="472" column="10" source="standard:multiline-if-else" />
+        <error line="490" column="39" source="standard:function-signature" />
+        <error line="491" column="66" source="standard:multiline-if-else" />
+        <error line="492" column="10" source="standard:multiline-if-else" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/designsystem/TeamilyTypography.kt">
         <error line="27" column="46" source="standard:trailing-comma-on-call-site" />
@@ -7527,26 +7502,23 @@
         <error line="129" column="124" source="standard:argument-list-wrapping" />
         <error line="129" column="121" source="standard:max-line-length" />
         <error line="150" column="60" source="standard:trailing-comma-on-call-site" />
-        <error line="156" column="97" source="standard:trailing-comma-on-call-site" />
         <error line="170" column="77" source="standard:trailing-comma-on-call-site" />
-        <error line="191" column="32" source="standard:trailing-comma-on-call-site" />
-        <error line="203" column="48" source="standard:trailing-comma-on-call-site" />
-        <error line="208" column="87" source="standard:trailing-comma-on-call-site" />
-        <error line="240" column="65" source="standard:trailing-comma-on-call-site" />
-        <error line="247" column="27" source="standard:trailing-comma-on-call-site" />
-        <error line="254" column="63" source="standard:trailing-comma-on-call-site" />
-        <error line="288" column="73" source="standard:trailing-comma-on-call-site" />
-        <error line="289" column="18" source="standard:trailing-comma-on-call-site" />
-        <error line="304" column="65" source="standard:trailing-comma-on-call-site" />
-        <error line="317" column="40" source="standard:trailing-comma-on-call-site" />
-        <error line="323" column="20" source="standard:argument-list-wrapping" />
-        <error line="323" column="26" source="standard:argument-list-wrapping" />
-        <error line="323" column="44" source="standard:argument-list-wrapping" />
-        <error line="323" column="110" source="standard:argument-list-wrapping" />
-        <error line="323" column="124" source="standard:argument-list-wrapping" />
-        <error line="323" column="121" source="standard:max-line-length" />
-        <error line="336" column="65" source="standard:trailing-comma-on-call-site" />
-        <error line="370" column="65" source="standard:trailing-comma-on-call-site" />
+        <error line="200" column="48" source="standard:trailing-comma-on-call-site" />
+        <error line="237" column="65" source="standard:trailing-comma-on-call-site" />
+        <error line="244" column="27" source="standard:trailing-comma-on-call-site" />
+        <error line="251" column="63" source="standard:trailing-comma-on-call-site" />
+        <error line="285" column="73" source="standard:trailing-comma-on-call-site" />
+        <error line="286" column="18" source="standard:trailing-comma-on-call-site" />
+        <error line="301" column="65" source="standard:trailing-comma-on-call-site" />
+        <error line="314" column="40" source="standard:trailing-comma-on-call-site" />
+        <error line="320" column="20" source="standard:argument-list-wrapping" />
+        <error line="320" column="26" source="standard:argument-list-wrapping" />
+        <error line="320" column="44" source="standard:argument-list-wrapping" />
+        <error line="320" column="110" source="standard:argument-list-wrapping" />
+        <error line="320" column="124" source="standard:argument-list-wrapping" />
+        <error line="320" column="121" source="standard:max-line-length" />
+        <error line="333" column="65" source="standard:trailing-comma-on-call-site" />
+        <error line="367" column="65" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/home/ui/HomeRoute.kt">
         <error line="41" column="30" source="standard:trailing-comma-on-declaration-site" />

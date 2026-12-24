@@ -56,10 +56,10 @@ class FrostedChromeTest {
         assertEquals(Color(0xEBFFFFFF), TeamilyLightPalette.bgGlassSafe)
         assertEquals(Color(0xF5FFFFFF), TeamilyLightPalette.bgGlassA11y)
         assertEquals(Color(0xCCF6EFE7), TeamilyLightPalette.chromeActive)
-        assertEquals(Color(0xC71E1B18), TeamilyDarkPalette.bgGlass)
-        assertEquals(Color(0xEB1E1B18), TeamilyDarkPalette.bgGlassSafe)
-        assertEquals(Color(0xF51E1B18), TeamilyDarkPalette.bgGlassA11y)
-        assertEquals(Color(0xE02A241E), TeamilyDarkPalette.chromeActive)
+        assertEquals(Color(0xD1313236), TeamilyDarkPalette.bgGlass)
+        assertEquals(Color(0xFC2C2D31), TeamilyDarkPalette.bgGlassSafe)
+        assertEquals(Color(0xFF2C2D31), TeamilyDarkPalette.bgGlassA11y)
+        assertEquals(Color(0xE027282C), TeamilyDarkPalette.chromeActive)
     }
 
     @Test
@@ -123,6 +123,16 @@ class FrostedChromeTest {
         val dark = TeamilyDarkPalette
         val darkShimmer = dark.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(dark.bgSurface)
         assertTrue(contrast(darkShimmer, dark.bgSurface) >= 6.60)
+    }
+
+    @Test
+    fun selectedDockTab_standsOutFromTheDock_andItsGlyphIsReadable() {
+        for (p in listOf(TeamilyLightPalette, TeamilyDarkPalette)) {
+            val dock = p.bgGlass.compositeOver(p.bgCanvas)
+            assertTrue(contrast(p.dockActive, dock) >= 4.5)
+            assertTrue(contrast(p.dockActiveInk, p.dockActive) >= 4.5)
+            assertTrue(contrast(p.textSecondary, dock) >= 4.5)
+        }
     }
 
     @Test

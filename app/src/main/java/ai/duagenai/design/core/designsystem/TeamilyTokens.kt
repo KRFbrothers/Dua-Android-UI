@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
  * Light uses Warm Silk (#FAF8F5) with Deep Espresso ink and Brushed Bronze;
- * dark uses Deep Espresso Obsidian (#141210) with Warm Champagne-Bronze.
+ * dark uses a Neutral Charcoal (#17181A) with Warm Champagne-Bronze.
  * ==========================================================================*/
 
 data class TeamilyPalette(
@@ -102,6 +102,8 @@ data class TeamilyPalette(
     val chromeActive: Color,
     /** Fill of the selected tab inside the floating dock. */
     val dockActive: Color,
+    /** The selected tab's glyph, on [dockActive]. */
+    val dockActiveInk: Color,
     /** `status-amber`: needs input, due soon, a saved star. */
     val warning: Color,
     val warningSoft: Color,
@@ -114,7 +116,7 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
-    /** Contrast-safe Quiet Luxury bronze text in light mode (`#7A512A`) and champagne text in dark mode (`#D4A874`). */
+    /** Contrast-safe Quiet Luxury bronze text in light mode (`#7A512A`) and champagne text in dark mode (`#D9AE7C`). */
     val accentText: Color,
     val danger: Color,
     val dangerSoft: Color,
@@ -145,13 +147,13 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgGlass = DuagenAIGlassDark,
     bgGlassSafe = DuagenAIGlassSafeDark,
     bgGlassA11y = DuagenAIGlassA11yDark,
-    // Warm charcoal canvas.
+    // Neutral charcoal canvas.
     bgCanvas = DuagenAILayerBaseDark,
-    // Neutral-0 card surface, distinct from the warm charcoal canvas.
+    // Neutral-0 card surface, distinct from the charcoal canvas.
     bgSurface = DuagenAISurfaceDarkCard,
     // Elevated surface (dark).
     bgElevated = DuagenAISurfaceDarkHigh,
-    // Warm charcoal hairline gradient.
+    // Neutral charcoal hairline gradient.
     borderGradient = Brush.linearGradient(
         listOf(
             DuagenAISurfaceDarkHighest.copy(alpha = 0.36f),
@@ -196,7 +198,9 @@ val TeamilyDarkPalette = TeamilyPalette(
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
     chromeActive = DuagenAIChromeActiveDarkGlass,
-    dockActive = DuagenAIGreenDarkSoft,
+    // The selected tab is a solid ivory pill, like an on tile in a phone's Control Centre.
+    dockActive = DuagenAIActionBlackDark,
+    dockActiveInk = DuagenAIGreenInk,
     warning = DuagenAIWarningDark,
     warningSoft = DuagenAIWarningDarkSoft,
     violet = DuagenAIVioletDark,
@@ -281,7 +285,8 @@ val TeamilyLightPalette = TeamilyPalette(
     navSelected = DuagenAIGreenSoft,
     navSelectedContent = DuagenAIGreenInk,
     chromeActive = DuagenAIChromeActive,
-    dockActive = DuagenAIDockActive,
+    dockActive = DuagenAIActionBlack,
+    dockActiveInk = DuagenAIOnActionLight,
     warning = DuagenAIWarning,
     warningSoft = DuagenAIWarningSoft,
     violet = DuagenAIViolet,
@@ -394,8 +399,8 @@ object TeamilyMarks {
     /** Opaque black. Vector masks. */
     val ink = Color(0xFF000000)
 
-    val dimDark = Color(0xFF8E857A)
-    val hairlineDark = Color(0xFF332D27)
+    val dimDark = Color(0xFF808084)
+    val hairlineDark = Color(0xFF343539)
 
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)

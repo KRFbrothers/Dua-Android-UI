@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -79,6 +80,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -168,6 +170,56 @@ internal const val AGENT_REPLY =
 
 /** Larger than any thread, so a scroll by it always lands on the end. */
 private const val SCROLL_TO_END_PX = 1_000_000f
+
+/**
+ * Pixel distance (in dp) scrolled up from the bottom of the chat list before
+ * showing the scroll-to-bottom jump button.
+ */
+internal val SCROLL_TO_BOTTOM_THRESHOLD = 120.dp
+
+/**
+ * Returns true when the chat list is scrolled far enough above the bottom to
+ * warrant showing the scroll-to-bottom jump button.
+ *
+ * Uses pixel distance from the bottom of the last item to [visibleEndOffset]
+ * (the viewport end above `afterContentPadding`), so scrolling up inside a long
+ * single assistant turn reliably triggers the button while staying hidden when
+ * already at or near the bottom.
+ */
+internal fun shouldShowScrollToBottom(
+    totalItemsCount: Int,
+    lastVisibleItemIndex: Int?,
+    lastVisibleItemEndOffset: Int,
+    visibleEndOffset: Int,
+    canScrollForward: Boolean,
+    thresholdPx: Int
+): Boolean {
+    if (totalItemsCount <= 0 || lastVisibleItemIndex == null || !canScrollForward) {
+        return false
+    }
+    if (lastVisibleItemIndex < totalItemsCount - 1) {
+        return true
+    }
+    val distanceFromBottomPx = lastVisibleItemEndOffset - visibleEndOffset
+    return distanceFromBottomPx >= thresholdPx.coerceAtLeast(1)
+}
+
+/** Allocation-light [LazyListLayoutInfo] adapter for [shouldShowScrollToBottom]. */
+internal fun shouldShowScrollToBottom(
+    layoutInfo: LazyListLayoutInfo,
+    canScrollForward: Boolean,
+    thresholdPx: Int
+): Boolean {
+    val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
+    return shouldShowScrollToBottom(
+        totalItemsCount = layoutInfo.totalItemsCount,
+        lastVisibleItemIndex = lastVisible.index,
+        lastVisibleItemEndOffset = lastVisible.offset + lastVisible.size,
+        visibleEndOffset = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding,
+        canScrollForward = canScrollForward,
+        thresholdPx = thresholdPx
+    )
+}
 
 @Composable
 fun ChatScreen(
@@ -912,17 +964,22 @@ fun ChatScreen(
                         }
                     )
                 }
-                // Teamily's round "scroll to bottom" button. It shows once at least
-                // two rows sit below the screen, so it never covers a control on
-                // the row the person is reading at the bottom edge.
-                val showScrollDown by remember {
+                // Teamily's round "scroll to bottom" button. Shows once the reader
+                // has scrolled up past SCROLL_TO_BOTTOM_THRESHOLD from the bottom of
+                // the last item (including inside a single long assistant turn), and
+                // stays hidden when at or near the bottom so it never covers bottom
+                // controls.
+                val density = LocalDensity.current
+                val scrollToBottomThresholdPx = remember(density) {
+                    with(density) { SCROLL_TO_BOTTOM_THRESHOLD.roundToPx() }
+                }
+                val showScrollDown by remember(listState, scrollToBottomThresholdPx) {
                     derivedStateOf {
-                        val info = listState.layoutInfo
-                        // A row behind the composer counts as below the screen.
-                        val visibleEnd = info.viewportEndOffset - info.afterContentPadding
-                        val lastVisible = info.visibleItemsInfo.lastOrNull { it.offset < visibleEnd }?.index
-                            ?: return@derivedStateOf false
-                        info.totalItemsCount - 1 - lastVisible >= 2
+                        shouldShowScrollToBottom(
+                            layoutInfo = listState.layoutInfo,
+                            canScrollForward = listState.canScrollForward,
+                            thresholdPx = scrollToBottomThresholdPx
+                        )
                     }
                 }
                 if (showScrollDown && rows > 0) {
