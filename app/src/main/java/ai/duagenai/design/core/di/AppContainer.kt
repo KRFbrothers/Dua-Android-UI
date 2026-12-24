@@ -42,6 +42,7 @@ import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
 import android.content.Context
+import android.os.Build
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -130,7 +131,11 @@ class DefaultAppContainer internal constructor(
     private val appContext: Context = context.applicationContext ?: context
 
     override val networkMonitor: NetworkMonitor by lazy {
-        networkMonitorOverride ?: NetworkMonitor(appContext)
+        networkMonitorOverride ?: if (Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) {
+            NetworkMonitor(initialOnline = true)
+        } else {
+            NetworkMonitor(appContext)
+        }
     }
 
     override val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
