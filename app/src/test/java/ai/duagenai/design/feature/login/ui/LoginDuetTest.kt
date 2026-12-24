@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.login.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,7 +11,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,5 +48,39 @@ class LoginDuetTest {
             .assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
             .assertTextEquals("Continue with Email")
+    }
+
+    @Test
+    fun togglingTokenVisibilityPreservesEnteredTokenAndErrorState() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { LoginScreen() }
+        }
+        compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("login_token_input")
+            .performScrollTo()
+            .performTextInput("bad\ntoken")
+        compose.onNodeWithTag("login_submit_button").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("login_error_text").assertIsDisplayed()
+        val maskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertTrue(SemanticsProperties.Password in maskedConfig)
+        assertEquals("\u2022".repeat(9), maskedConfig[SemanticsProperties.EditableText].text)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("login_error_text").assertIsDisplayed()
+        val plainConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("bad\ntoken", plainConfig[SemanticsProperties.EditableText].text)
+
+        compose.onNodeWithTag("login_token_visibility_toggle").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("login_error_text").assertIsDisplayed()
+        val remaskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("\u2022".repeat(9), remaskedConfig[SemanticsProperties.EditableText].text)
     }
 }

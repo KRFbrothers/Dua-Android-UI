@@ -137,4 +137,30 @@ class TaskFiltersTest {
         compose.waitForIdle()
         compose.onNodeWithText("Draft reply").assertExists()
     }
+
+    @Test
+    fun quickAddClampsInputToTaskPromptMaxAndClearsOnSubmit() {
+        val added = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksScreen(
+                    load = TasksLoad.Loaded(emptyList()),
+                    filter = TasksFilter.All,
+                    onFilterChange = {},
+                    onRetry = {},
+                    onAdd = { added += it },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        val oversized = "a".repeat(TASK_PROMPT_MAX + 25)
+        compose.onNodeWithTag("tasks_add_field").performTextInput(oversized)
+        compose.onNodeWithTag("tasks_add_send").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+
+        assertEquals(1, added.size)
+        assertEquals(TASK_PROMPT_MAX, added.single().length)
+        assertEquals("a".repeat(TASK_PROMPT_MAX), added.single())
+    }
 }

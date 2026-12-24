@@ -1,10 +1,12 @@
 package ai.duagenai.design.feature.search.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -90,6 +92,19 @@ class SearchScreenTest {
         assertEquals(listOf("s1"), opened.map { it.id })
         compose.onNodeWithTag("search_field").performTextInput("zzz")
         compose.onNodeWithTag("search_empty").assertIsDisplayed()
+    }
+
+    @Test
+    fun clearButtonClearsSearchFieldAndRestoresQuickCommands() {
+        screen()
+        compose.onNodeWithTag("search_field").performTextInput("launch")
+        compose.onNodeWithTag("search_section_Commands").assertDoesNotExist()
+
+        val clearCd = compose.activity.getString(R.string.home_search_clear_cd)
+        compose.onNodeWithContentDescription(clearCd).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("QUICK ACTIONS (3)").assertIsDisplayed()
     }
 
     /** A document is in Artifacts, Files and Docs; the All tab still shows it once. */
