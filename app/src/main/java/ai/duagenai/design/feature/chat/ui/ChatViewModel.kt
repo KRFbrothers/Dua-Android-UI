@@ -52,6 +52,7 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -245,6 +246,8 @@ class ChatViewModel(
             replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
             contextChips = transcriptStore.draftFor(chatId).contextChips
                 .ifEmpty { saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty() },
+            attachmentThumbnails = transcriptStore.draftFor(chatId)
+                .let { thumbnailsOf(it.pendingAttachments, it.contextChips) },
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
             isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation
@@ -320,7 +323,7 @@ class ChatViewModel(
                     pendingAttachments.clear()
                     if (_uiState.value.contextChips.isNotEmpty()) {
                         saved[KEY_CHIPS] = ArrayList<String>()
-                        _uiState.update { it.copy(contextChips = emptyList()) }
+                        _uiState.update { it.copy(contextChips = emptyList(), attachmentThumbnails = emptyMap()) }
                     }
                 }
             }
@@ -667,8 +670,9 @@ class ChatViewModel(
         setChips(_uiState.value.contextChips + chip)
     }
 
-    /** Adds or replaces a file/media attachment and its composer chip. */
+    /** Adds or replaces a file/media attachment and its composer chip. Rejects oversized attachments. */
     fun addAttachment(attachment: ChatAttachment) {
+        if (attachment.tooLarge) return
         val label = attachment.chipLabel.trim()
         if (label.isEmpty()) return
         pendingAttachments[label] = attachment
@@ -786,10 +790,16 @@ class ChatViewModel(
         _uiState.update { if (it.messages === messages) it else it.copy(messages = messages) }
     }
 
+    /** The preview pictures of the staged photos among [chips], keyed by chip label. */
+    private fun thumbnailsOf(attachments: Map<String, ChatAttachment>, chips: List<String>): Map<String, ImageBitmap> =
+        chips.mapNotNull { chip -> attachments[chip]?.previewImage?.let { chip to it } }.toMap()
+
     private fun setChips(chips: List<String>) {
         saved[KEY_CHIPS] = ArrayList(chips)
         transcriptStore.setDraftAttachments(chatId, chips, pendingAttachments)
-        _uiState.update { it.copy(contextChips = chips) }
+        _uiState.update {
+            it.copy(contextChips = chips, attachmentThumbnails = thumbnailsOf(pendingAttachments, chips))
+        }
     }
 
     private fun setFailure(errorMessage: String?, failedPrompt: String?) {

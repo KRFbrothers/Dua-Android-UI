@@ -15,6 +15,7 @@ import ai.duagenai.design.core.network.optTrimmedString
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -920,13 +921,15 @@ data class ChatFilePayload(val name: String, val mimeType: String, val base64: S
  * @property file the photo, PDF or video bytes the AI reads, or null for a
  *   text file (already inside [promptBlock]) or a file too big to send.
  * @property tooLarge true when the file was too big to send; only its name goes.
+ * @property previewImage a photo's small picture for its composer chip, kept in memory only.
  */
 @Immutable
 data class ChatAttachment(
     val chipLabel: String,
     val promptBlock: String,
     val file: ChatFilePayload? = null,
-    val tooLarge: Boolean = false
+    val tooLarge: Boolean = false,
+    val previewImage: ImageBitmap? = null
 )
 
 /** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */

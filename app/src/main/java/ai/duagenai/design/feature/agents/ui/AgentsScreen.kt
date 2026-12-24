@@ -8,7 +8,6 @@ package ai.duagenai.design.feature.agents.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectableGroup
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.ui.DuaSearchField
@@ -79,9 +77,6 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.layout.widthIn
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.MinTouchTarget
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -387,7 +382,7 @@ fun AgentsScreen(
                                         body = stringResource(R.string.agents_teams_empty_body),
                                         actionLabel = stringResource(R.string.agents_teams_action),
                                         onAction = onCreateAgent,
-                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+                                        icon = { DuaEmptyIcon(DuaIcons.User) },
                                     )
                                 }
 
@@ -419,7 +414,7 @@ fun AgentsScreen(
                                             body = stringResource(R.string.agents_automations_empty_body),
                                             actionLabel = stringResource(R.string.agents_automations_action),
                                             onAction = onCreateAgent,
-                                            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
+                                            icon = { DuaEmptyIcon(DuaIcons.User) }
                                         )
                                     }
                                 }
@@ -458,7 +453,7 @@ private fun AgentsTopBar(title: String, onBack: () -> Unit, onOpenSearch: () -> 
             contentDescription = stringResource(R.string.back),
             modifier = Modifier.testTag("agents_back")
         ) {
-            Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
         Text(
             text = title,
@@ -478,14 +473,14 @@ private fun AgentsTopBar(title: String, onBack: () -> Unit, onOpenSearch: () -> 
                 contentDescription = stringResource(R.string.agents_search_cd),
                 modifier = Modifier.testTag("agents_open_search")
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                Icon(DuaIcons.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
             DuaIconButton(
                 onClick = onCreateAgent,
                 contentDescription = stringResource(R.string.agents_new_cd),
                 primary = true
             ) {
-                Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
+                Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
         }
     }
@@ -581,7 +576,7 @@ private fun AgentsInlineSearchRow(
                 muted = true,
                 modifier = Modifier.testTag("agents_inline_filter")
             ) {
-                Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                Icon(DuaIcons.SlidersHorizontal, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
     }
@@ -613,7 +608,7 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
             null
         },
         onAction = onCreateAgent,
-        icon = { DuaEmptyIcon(Icons.Rounded.Person) }
+        icon = { DuaEmptyIcon(DuaIcons.User) }
     )
 }
 
@@ -733,7 +728,7 @@ private fun AgentCard(agent: AgentItem, onChat: () -> Unit, onManage: () -> Unit
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
+                            imageVector = DuaIcons.Settings,
                             contentDescription = null,
                             tint = scheme.onSurface,
                             modifier = Modifier.size(sizes.searchIcon)
@@ -784,7 +779,7 @@ private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent
             body = stringResource(R.string.agents_teams_empty_body),
             actionLabel = stringResource(R.string.agents_teams_action),
             onAction = onCreateAgent,
-            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
+            icon = { DuaEmptyIcon(DuaIcons.User) }
         )
 
         AgentsTab.Automations -> DuaEmptyState(
@@ -793,7 +788,7 @@ private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent
             body = stringResource(R.string.agents_automations_empty_body),
             actionLabel = stringResource(R.string.agents_automations_action),
             onAction = onCreateAgent,
-            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
+            icon = { DuaEmptyIcon(DuaIcons.User) }
         )
     }
 }

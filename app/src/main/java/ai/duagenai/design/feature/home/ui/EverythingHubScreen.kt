@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.home.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.data.taskNeedsOwner
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -13,6 +14,7 @@ import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.HUB_ARTIFACT_LIMIT
 import ai.duagenai.design.core.ui.HubMorphHeader
 import ai.duagenai.design.core.ui.HubResolvedSection
@@ -50,10 +52,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -282,16 +280,16 @@ internal fun EverythingHubScreen(
                         }
                         Icon(
                             imageVector = if (importantExpanded) {
-                                Icons.Outlined.KeyboardArrowDown
+                                DuaIcons.ChevronDown
                             } else {
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight
+                                DuaIcons.ChevronRight
                             },
                             contentDescription = null,
                             tint = palette.textSecondary,
                             modifier = Modifier.size(sizes.iconBase)
                         )
                     }
-                    androidx.compose.animation.AnimatedVisibility(visible = importantExpanded) {
+                    DuaAnimatedVisibility(visible = importantExpanded, reduceMotion = reduceMotion) {
                         if (importantTasks.isEmpty() && tasksLoad == HubTasksLoad.Loading) {
                             ListLoadingState(
                                 contentDescription = stringResource(R.string.everything_hub_tasks_loading),
@@ -430,7 +428,7 @@ internal fun EverythingHubScreen(
                         horizontalArrangement = Arrangement.spacedBy(spacing.s12)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.SmartToy,
+                            imageVector = DuaIcons.Bot,
                             contentDescription = null,
                             tint = palette.textPrimary,
                             modifier = Modifier.size(sizes.iconBase)
@@ -442,7 +440,7 @@ internal fun EverythingHubScreen(
                         )
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        imageVector = DuaIcons.ChevronRight,
                         contentDescription = null,
                         tint = palette.textSecondary,
                         modifier = Modifier.size(sizes.iconBase)

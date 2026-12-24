@@ -62,16 +62,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Cameraswitch
-import androidx.compose.material.icons.outlined.ClosedCaption
-import androidx.compose.material.icons.outlined.ClosedCaptionDisabled
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.MicOff
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -127,7 +117,8 @@ fun VoiceLiveScreen(
     onSwitchCamera: () -> Unit = {},
     onStart: () -> Unit = {},
     onReconnect: () -> Unit = {},
-    onOpenAppSettings: () -> Unit = {}
+    onOpenAppSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {}
 ) {
     val micPermission = audioPermission ?: rememberAudioPermission().also {
         RequestAudioPermissionOnOpen(it)
@@ -179,8 +170,8 @@ fun VoiceLiveScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            // Top bar : the round back button and the title on the
-            // left, the speaker and captions toggles on the right.
+            // Top bar: the round back button and the title on the
+            // left, speaker and captions toggles on the right.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -189,7 +180,7 @@ fun VoiceLiveScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(20.dp))
                 }
                 Text(
                     text = stringResource(R.string.voice_live_title),
@@ -206,9 +197,9 @@ fun VoiceLiveScreen(
                 ) {
                     Icon(
                         imageVector = if (isSpeakerMuted) {
-                            Icons.AutoMirrored.Outlined.VolumeOff
+                            DuaIcons.VolumeX
                         } else {
-                            Icons.AutoMirrored.Outlined.VolumeUp
+                            DuaIcons.Volume2
                         },
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
@@ -224,9 +215,9 @@ fun VoiceLiveScreen(
                 ) {
                     Icon(
                         imageVector = if (isCaptionsOn) {
-                            Icons.Outlined.ClosedCaption
+                            DuaIcons.Captions
                         } else {
-                            Icons.Outlined.ClosedCaptionDisabled
+                            DuaIcons.CaptionsOff
                         },
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
@@ -379,6 +370,18 @@ fun VoiceLiveScreen(
                         }
                     }
 
+                    if (!signedIn) {
+                        Spacer(Modifier.height(16.dp))
+                        DuaButton(
+                            onClick = onSignIn,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .testTag("voice_live_sign_in_button")
+                        ) {
+                            Text(stringResource(R.string.action_sign_in))
+                        }
+                    }
+
                     // 1-tap reconnect after the time guard, a goAway, a drop or a failure.
                     val canReconnect = micPermission.granted && signedIn && (
                         uiState.limitReached ||
@@ -507,14 +510,14 @@ fun VoiceLiveScreen(
                             selected = isCameraOn
                         ) {
                             Icon(
-                                if (isCameraOn) Icons.Outlined.Videocam else Icons.Outlined.VideocamOff,
+                                if (isCameraOn) DuaIcons.Video else DuaIcons.VideoOff,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    // 3. Mic mute / permission toggle
+                    // 2. Mic mute / permission toggle
                     VoiceDockItem(
                         label = stringResource(
                             if (isMicMuted) R.string.voice_live_unmute_label else R.string.voice_live_mute_label
@@ -533,7 +536,7 @@ fun VoiceLiveScreen(
                             selected = true
                         ) {
                             Icon(
-                                if (!micActive) Icons.Outlined.MicOff else Icons.Outlined.Mic,
+                                if (!micActive) DuaIcons.MicOff else DuaIcons.Mic,
                                 contentDescription = null,
                                 tint = if (!micActive) MaterialTheme.colorScheme.error else LocalContentColor.current,
                                 modifier = Modifier.size(20.dp)
@@ -541,7 +544,7 @@ fun VoiceLiveScreen(
                         }
                     }
 
-                    // 4. End: the red circle
+                    // 3. End: the red circle
                     VoiceDockItem(
                         label = stringResource(R.string.voice_live_end_label),
                         labelColor = MaterialTheme.colorScheme.error
@@ -558,7 +561,7 @@ fun VoiceLiveScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                DuaIcons.Close,
+                                DuaIcons.X,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onError,
                                 modifier = Modifier.size(20.dp)
@@ -736,7 +739,7 @@ private fun VoiceLiveCameraIndicator(facing: VoiceLiveCameraFacing, secondsLeft:
                         .testTag("voice_live_switch_camera_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Cameraswitch,
+                        imageVector = DuaIcons.SwitchCamera,
                         contentDescription = stringResource(R.string.voice_live_switch_camera_cd),
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )

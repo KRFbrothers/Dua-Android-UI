@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -114,7 +115,8 @@ class ChatDraftPersistenceTest {
         val attachment = ChatAttachment(
             chipLabel = "photo.jpg",
             promptBlock = "[Attached photo: photo.jpg]",
-            file = photo
+            file = photo,
+            previewImage = ImageBitmap(4, 4)
         )
 
         val vm1 = ChatViewModel(
@@ -147,6 +149,7 @@ class ChatDraftPersistenceTest {
         )
         assertEquals(listOf("photo.jpg", "Memory"), vm2.uiState.value.contextChips)
         assertEquals(attachment, store.draftFor("thread-a").pendingAttachments["photo.jpg"])
+        assertEquals(mapOf("photo.jpg" to attachment.previewImage), vm2.uiState.value.attachmentThumbnails)
 
         // Thread B has its own empty attachment state.
         val vmB = ChatViewModel(

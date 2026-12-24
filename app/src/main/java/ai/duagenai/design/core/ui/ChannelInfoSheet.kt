@@ -40,9 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -205,6 +202,7 @@ fun ChannelInfoContent(
     val density = LocalDensity.current
 
     val scrollState = rememberScrollState()
+    var pendingDeleteRule by remember { mutableStateOf<ChannelRule?>(null) }
     val morphThresholdPx = with(density) { MorphThresholdDp.toPx() }
     val headerProgressProvider = remember(scrollState, morphThresholdPx) {
         {
@@ -337,7 +335,7 @@ fun ChannelInfoContent(
                             style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
                         )
                         Icon(
-                            imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                             contentDescription = stringResource(
                                 if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
                             ),
@@ -394,7 +392,7 @@ fun ChannelInfoContent(
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            imageVector = DuaIcons.ChevronRight,
                             contentDescription = null,
                             tint = palette.textSecondary,
                         )
@@ -502,7 +500,7 @@ fun ChannelInfoContent(
                         ChannelInfoCard {
                             rules.rules.forEachIndexed { index, rule ->
                                 if (index > 0) HorizontalDivider(color = palette.border)
-                                RuleRow(rule = rule, onDelete = { onDeleteRule(rule) })
+                                RuleRow(rule = rule, onDelete = { pendingDeleteRule = rule })
                             }
                         }
                     }
@@ -629,6 +627,35 @@ fun ChannelInfoContent(
                 }
             }
         }
+    }
+
+    pendingDeleteRule?.let { rule ->
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteRule = null },
+            title = { Text(stringResource(R.string.channel_info_delete_rule_title)) },
+            text = { Text(stringResource(R.string.channel_info_delete_rule_body, rule.rule)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteRule = null
+                        onDeleteRule(rule)
+                    },
+                    modifier = Modifier.testTag("channel_rule_delete_confirm")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteRule = null },
+                    modifier = Modifier.testTag("channel_rule_delete_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

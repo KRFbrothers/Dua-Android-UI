@@ -33,17 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -145,7 +134,7 @@ internal fun TaskDetailSheet(
                         .semantics { contentDescription = backCd },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                        Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
                     }
                 }
                 Surface(
@@ -177,7 +166,7 @@ internal fun TaskDetailSheet(
                             .semantics { contentDescription = moreCd },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                        Icon(DuaIcons.MoreVertical, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
                     }
                     DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                         DropdownMenuItem(
@@ -237,7 +226,7 @@ internal fun TaskDetailSheet(
                             when (task.state) {
                                 DuaTaskState.Queued -> TaskSheetPill(
                                     label = stringResource(R.string.tasks_action_start),
-                                    icon = Icons.Rounded.PlayArrow,
+                                    icon = DuaIcons.Play,
                                     primary = true,
                                     enabled = !busy,
                                     onClick = { onAction(DuaTaskAction.Start) },
@@ -245,7 +234,7 @@ internal fun TaskDetailSheet(
                                 )
                                 DuaTaskState.Running -> TaskSheetPill(
                                     label = stringResource(R.string.tasks_detail_stop),
-                                    icon = Icons.Rounded.Stop,
+                                    icon = DuaIcons.Square,
                                     muted = true,
                                     enabled = !busy,
                                     onClick = { onAction(DuaTaskAction.Cancel) },
@@ -254,7 +243,7 @@ internal fun TaskDetailSheet(
                                 DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut -> {
                                     TaskSheetPill(
                                         label = stringResource(R.string.tasks_detail_retry),
-                                        icon = Icons.Rounded.Refresh,
+                                        icon = DuaIcons.RotateCcw,
                                         primary = true,
                                         enabled = !busy,
                                         onClick = { onAction(DuaTaskAction.Retry) },
@@ -262,7 +251,7 @@ internal fun TaskDetailSheet(
                                     )
                                     TaskSheetPill(
                                         label = stringResource(R.string.tasks_action_continue),
-                                        icon = Icons.Rounded.FastForward,
+                                        icon = DuaIcons.FastForward,
                                         enabled = !busy,
                                         onClick = { onAction(DuaTaskAction.Continue) },
                                         tag = "task_view_continue_button",
@@ -274,7 +263,7 @@ internal fun TaskDetailSheet(
                         if (hasStudio) {
                             TaskSheetPill(
                                 label = stringResource(R.string.tasks_action_open_studio),
-                                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                icon = DuaIcons.ExternalLink,
                                 enabled = !busy,
                                 onClick = { onOpenStudio?.invoke() },
                                 tag = "task_view_open_studio_button",
@@ -342,7 +331,7 @@ internal fun TaskDetailSheet(
                     ) {
                         Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                                Icon(Icons.Outlined.Description, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(sizes.iconChevron))
+                                Icon(DuaIcons.FileText, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(sizes.iconChevron))
                                 Text(
                                     stringResource(R.string.tasks_detail_result),
                                     style = MaterialTheme.typography.bodyLarge,
@@ -350,7 +339,7 @@ internal fun TaskDetailSheet(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Icon(
-                                    if (resultOpen) Icons.Rounded.ExpandLess else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    if (resultOpen) DuaIcons.ChevronUp else DuaIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = palette.textSecondary,
                                     modifier = Modifier.size(sizes.iconChevron),
@@ -385,7 +374,7 @@ internal fun TaskDetailSheet(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         Icon(
-                            if (showSteps) Icons.Rounded.ExpandMore else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            if (showSteps) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                             contentDescription = null,
                             tint = palette.textSecondary,
                             modifier = Modifier.size(sizes.iconChevron),

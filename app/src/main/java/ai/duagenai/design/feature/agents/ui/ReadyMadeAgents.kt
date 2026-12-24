@@ -16,6 +16,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
@@ -34,8 +35,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
@@ -137,7 +136,7 @@ internal fun ReadyMadeAgentsPane(
                 body = stringResource(
                     if (none) R.string.agents_ready_made_empty_body else R.string.agents_no_results_body,
                 ),
-                icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+                icon = { DuaEmptyIcon(DuaIcons.User) },
             )
         }
         else -> LazyColumn(

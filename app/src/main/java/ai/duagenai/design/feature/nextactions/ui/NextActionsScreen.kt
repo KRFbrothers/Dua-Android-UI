@@ -10,8 +10,6 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,7 +36,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -108,7 +105,7 @@ fun NextActionsScreen(
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.testTag("next_actions_back"),
                 ) {
-                    Icon(DuaIcons.Back, contentDescription = null)
+                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
                 }
                 Text(
                     stringResource(R.string.next_actions_title),
@@ -127,7 +124,7 @@ fun NextActionsScreen(
                     primary = true,
                     modifier = Modifier.testTag("next_actions_add"),
                 ) {
-                    Icon(DuaIcons.Add, contentDescription = null)
+                    Icon(DuaIcons.Plus, contentDescription = null)
                 }
             }
             DuaDivider()
@@ -235,7 +232,7 @@ fun NextActionsScreen(
                             verticalArrangement = Arrangement.spacedBy(space.smd),
                         ) {
                             Icon(
-                                Icons.Outlined.CheckCircle,
+                                DuaIcons.CheckCircle2,
                                 contentDescription = null,
                                 tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(LocalDuaGenAISizes.current.iconXl),
@@ -280,7 +277,7 @@ private fun ActionRow(action: NextAction, checked: Boolean, onCheckedChange: (Bo
         horizontalArrangement = Arrangement.spacedBy(space.s12),
     ) {
         Icon(
-            if (checked) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            if (checked) DuaIcons.CheckCircle2 else DuaIcons.Circle,
             contentDescription = null,
             tint = if (checked) scheme.onSurfaceVariant else teamilyPalette().accentText,
             modifier = Modifier.padding(top = space.xxs).size(LocalDuaGenAISizes.current.iconBase),

@@ -1,18 +1,19 @@
 package ai.duagenai.design.feature.agentprofile.navigation
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.model.AgentInstructionItem
-import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.AgentInstructionItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentProfileScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
@@ -26,7 +27,6 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
 import ai.duagenai.design.nav.WorkspaceTabs
-import ai.duagenai.design.core.common.isOfficialAgentThread
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,7 +51,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
     agentsRepository: AgentsRepository,
-    conversationsRepository: ConversationsRepository,
+    conversationsRepository: ConversationsRepository
 ) {
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
@@ -67,6 +67,9 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
         val triggersLoadFailed = stringResource(R.string.agent_triggers_load_failed)
         val triggerRunSuccess = stringResource(R.string.agent_trigger_run_success)
         val triggerRunFailed = stringResource(R.string.agent_trigger_run_failed)
+        val historyCleared = stringResource(R.string.agent_history_cleared)
+        val clearHistoryFailed = stringResource(R.string.agent_clear_history_failed)
+        val deleteAgentFailed = stringResource(R.string.agent_delete_failed)
 
         var instructions by remember(resolvedAgentId) { mutableStateOf<List<AgentInstructionItem>>(emptyList()) }
         var instructionsLoading by remember(resolvedAgentId) { mutableStateOf(true) }
@@ -80,6 +83,8 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
 
         var runningTriggerId by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
         var triggerNotice by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
+        var clearingHistory by remember(resolvedAgentId) { mutableStateOf(false) }
+        var deletingAgent by remember(resolvedAgentId) { mutableStateOf(false) }
 
         LaunchedEffect(resolvedAgentId, agentsRepository, instructionsAttempt) {
             instructionsLoading = true
@@ -155,38 +160,75 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onClearHistory = {
-                transcriptStore.clear(id)
-                if (TokenStore.token != null) {
-                    scope.launch {
-                        runCatching {
-                            val list = conversationsRepository.filter(null)
-                            val matching = list.filter { conv ->
-                                if (isOfficialAgentId(id)) {
-                                    isOfficialAgentId(conv.agentId)
-                                } else {
-                                    conv.agentId == id
-                                }
-                            }
-                            matching.forEach { conv ->
-                                conversationsRepository.clearMessages(conv.id)
-                                transcriptStore.clear(conv.id)
-                                transcriptStore.clear("dua-${conv.id}")
+                if (!clearingHistory && !deletingAgent) {
+                    if (TokenStore.token == null) {
+                        transcriptStore.clear(id)
+                        triggerNotice = historyCleared
+                    } else {
+                        clearingHistory = true
+                        scope.launch {
+                            try {
+                                clearAgentHistory(
+                                    agentId = id,
+                                    resolvedAgentId = resolvedAgentId,
+                                    conversationsRepository = conversationsRepository,
+                                    transcriptStore = transcriptStore
+                                )
+                                triggerNotice = historyCleared
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                triggerNotice =
+                                    (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: clearHistoryFailed
+                            } finally {
+                                clearingHistory = false
                             }
                         }
                     }
                 }
             },
+            clearingHistory = clearingHistory,
             canDelete = !isOfficialAgentThread(id) &&
-                (matchedAgent?.let { !it.isOfficial && !isOfficialAgentId(it.id) && it.editable } ?: isUserMadeAgent(id)),
+                (
+                    matchedAgent?.let {
+                        !it.isOfficial && !isOfficialAgentId(it.id) && it.editable
+                    } ?: isUserMadeAgent(id)
+                    ),
             avatar = matchedAgent?.avatar,
             canEditLook = matchedAgent?.editable == true,
             onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
             onDelete = {
-                scope.launch { agentsRepository.delete(id) }
-                transcriptStore.clear(id)
-                settingsViewModel.forgetAgent(id)
-                navigator.popToHome()
+                if (!deletingAgent && !clearingHistory) {
+                    deletingAgent = true
+                    scope.launch {
+                        try {
+                            when (
+                                val result = deleteAgent(
+                                    agentId = id,
+                                    agentsRepository = agentsRepository,
+                                    transcriptStore = transcriptStore,
+                                    forgetAgent = settingsViewModel::forgetAgent,
+                                    popToHome = navigator::popToHome
+                                )
+                            ) {
+                                WriteResult.Success -> Unit
+
+                                is WriteResult.Failure -> {
+                                    triggerNotice = result.message.takeIf { it.isNotBlank() } ?: deleteAgentFailed
+                                }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            triggerNotice =
+                                (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: deleteAgentFailed
+                        } finally {
+                            deletingAgent = false
+                        }
+                    }
+                }
             },
+            deletingAgent = deletingAgent
         )
     }
     entry<DuaNavKey.AgentWorkspace> { key ->
@@ -234,12 +276,14 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                 when (dest) {
                     AgentWorkspaceDestination.Overview ->
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW))
+
                     AgentWorkspaceDestination.Artifacts ->
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.ARTIFACTS))
+
                     AgentWorkspaceDestination.NextActions ->
                         navigator.navigate(DuaNavKey.NextActions(id, name))
                 }
-            },
+            }
         )
     }
     entry<DuaNavKey.AgentSettings> { key ->
@@ -254,8 +298,59 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onBack = navigator::popBack,
             onSave = { name, description, avatar ->
                 agent != null &&
-                    agentsRepository.update(agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)) is WriteResult.Success
-            },
+                    agentsRepository.update(
+                        agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)
+                    ) is WriteResult.Success
+            }
         )
     }
+}
+
+/**
+ * Clears server messages for all conversations belonging to [agentId] before wiping
+ * any local transcripts so a network error never leaves local state wiped while server
+ * history still exists.
+ */
+internal suspend fun clearAgentHistory(
+    agentId: String,
+    resolvedAgentId: String,
+    conversationsRepository: ConversationsRepository,
+    transcriptStore: ChatTranscriptStore
+) {
+    val list = conversationsRepository.filter(null)
+    val matching = list.filter { conv ->
+        if (isOfficialAgentId(resolvedAgentId)) {
+            isOfficialAgentId(conv.agentId)
+        } else {
+            conv.agentId == agentId
+        }
+    }
+    matching.forEach { conv ->
+        conversationsRepository.clearMessages(conv.id)
+    }
+    transcriptStore.clear(agentId)
+    matching.forEach { conv ->
+        transcriptStore.clear(conv.id)
+        transcriptStore.clear("dua-${conv.id}")
+    }
+}
+
+/**
+ * Deletes [agentId] on the server and clears local state + navigates home only when
+ * the server confirms [WriteResult.Success].
+ */
+internal suspend fun deleteAgent(
+    agentId: String,
+    agentsRepository: AgentsRepository,
+    transcriptStore: ChatTranscriptStore,
+    forgetAgent: (String) -> Unit,
+    popToHome: () -> Unit
+): WriteResult {
+    val result = agentsRepository.delete(agentId)
+    if (result is WriteResult.Success) {
+        transcriptStore.clear(agentId)
+        forgetAgent(agentId)
+        popToHome()
+    }
+    return result
 }
