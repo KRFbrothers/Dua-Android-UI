@@ -4,7 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
@@ -19,7 +18,6 @@ data class ArtifactsUiState(
     val artifacts: List<ArtifactItem> = emptyList(),
     val visibleArtifacts: List<ArtifactItem> = emptyList(),
     val isRefreshing: Boolean = false,
-    val selectedPane: ArtifactPane = ArtifactPane.Artifact,
     val searchQuery: String = "",
     val filter: ArtifactFilter = ArtifactFilter.All,
     val viewMode: ArtifactViewMode = ArtifactViewMode.List,
