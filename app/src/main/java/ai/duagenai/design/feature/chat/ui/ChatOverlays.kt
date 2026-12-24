@@ -86,7 +86,7 @@ internal fun VoiceNoteRecorderBar(
     sendEnabled: Boolean,
     readyToSend: Boolean,
     onCancel: () -> Unit,
-    onSend: () -> Unit,
+    onSend: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -99,24 +99,24 @@ internal fun VoiceNoteRecorderBar(
         border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.md, vertical = spacing.xs),
+            .padding(horizontal = spacing.md, vertical = spacing.xs)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.sm, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(
                 onClick = onCancel,
                 enabled = !uploading,
-                modifier = Modifier.minTouchTarget(),
+                modifier = Modifier.minTouchTarget()
             ) {
                 Icon(
                     imageVector = DuaIcons.X,
                     contentDescription = stringResource(R.string.voice_note_cancel_cd),
-                    tint = scheme.onSurfaceVariant,
+                    tint = scheme.onSurfaceVariant
                 )
             }
             Text(
@@ -126,18 +126,18 @@ internal fun VoiceNoteRecorderBar(
                     else -> stringResource(R.string.voice_note_recording, formatted)
                 },
                 style = DuaGenAITextStyles.rowTitle.withTabularNumbers(),
-                color = scheme.onSurface,
+                color = scheme.onSurface
             )
             DuaIconButton(
                 onClick = onSend,
                 primary = true,
                 enabled = sendEnabled && !uploading,
-                contentDescription = stringResource(R.string.voice_note_send_cd),
+                contentDescription = stringResource(R.string.voice_note_send_cd)
             ) {
                 Icon(
                     imageVector = DuaIcons.ArrowUp,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -153,7 +153,7 @@ internal fun ScrollToBottomButton(onClick: () -> Unit, modifier: Modifier = Modi
     DuaIconButton(
         onClick = onClick,
         contentDescription = stringResource(R.string.chat_scroll_bottom_cd),
-        modifier = modifier,
+        modifier = modifier
     ) {
         Icon(DuaIcons.ChevronsDown, contentDescription = null, modifier = Modifier.size(24.dp))
     }
@@ -176,7 +176,7 @@ internal fun Modifier.chatBarScrim(
     fadeInside: Dp,
     fadeOutside: Dp,
     atBottom: Boolean = false,
-    solidTop: Dp = 0.dp,
+    solidTop: Dp = 0.dp
 ): Modifier = drawBehind {
     val solid = if (atBottom) fadeInside.toPx() else size.height - fadeInside.toPx()
     val clear = if (atBottom) -fadeOutside.toPx() else size.height + fadeOutside.toPx()
@@ -186,7 +186,7 @@ internal fun Modifier.chatBarScrim(
         // The stops run from the messages' side, so the gradient does too: upwards behind the top bar.
         brush = Brush.verticalGradient(*stops.toTypedArray(), startY = clear, endY = solid),
         topLeft = Offset(0f, if (atBottom) clear else 0f),
-        size = Size(size.width, size.height + fadeOutside.toPx()),
+        size = Size(size.width, size.height + fadeOutside.toPx())
     )
     if (solidTop > 0.dp) {
         val eased = (solidTop + fadeOutside).toPx()
@@ -196,9 +196,9 @@ internal fun Modifier.chatBarScrim(
                 solidTop.toPx() / eased to canvas,
                 1f to canvas.copy(alpha = 0f),
                 startY = 0f,
-                endY = eased,
+                endY = eased
             ),
-            size = Size(size.width, eased),
+            size = Size(size.width, eased)
         )
     }
 }
@@ -211,7 +211,7 @@ internal fun InChatSearchBar(
     onQueryChange: (String) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    onClose: () -> Unit,
+    onClose: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -220,14 +220,14 @@ internal fun InChatSearchBar(
             .fillMaxWidth()
             .padding(horizontal = spacing.gutter, vertical = spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
     ) {
         DuaSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.chat_search_hint),
             modifier = Modifier.weight(1f),
-            inputTestTag = "in_chat_search_field",
+            inputTestTag = "in_chat_search_field"
         )
         if (query.isNotBlank()) {
             Text(
@@ -238,7 +238,7 @@ internal fun InChatSearchBar(
                 },
                 style = DuaGenAITextStyles.meta.withTabularNumbers(),
                 color = scheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 1
             )
             DuaIconButton(onClick = onPrev, contentDescription = stringResource(R.string.chat_search_prev_cd)) {
                 Icon(DuaIcons.ChevronUp, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -271,12 +271,18 @@ internal fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldSt
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = spacing.gutter),
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
         tags.forEach { tag ->
             Surface(
                 onClick = {
-                    applyAgentMention(draftState.text.toString(), draftState.selection.start, tag)?.let { (next, cursor) ->
+                    val applied = applyAgentMention(
+                        draftState.text.toString(),
+                        draftState.selection.start,
+                        tag
+                    )
+                    if (applied != null) {
+                        val (next, cursor) = applied
                         draftState.edit {
                             replace(0, length, next)
                             selection = TextRange(cursor)
@@ -285,13 +291,13 @@ internal fun MentionSuggestions(agents: List<AgentItem>, draftState: TextFieldSt
                 },
                 shape = TeamilyShapes.card,
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.minTouchTarget(),
+                modifier = Modifier.minTouchTarget()
             ) {
                 Text(
                     text = stringResource(R.string.chat_mention_tag, tag),
                     style = DuaGenAITextStyles.rowTitle,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)
                 )
             }
         }
@@ -304,7 +310,7 @@ internal fun MultiSelectMessageBar(
     onCancel: () -> Unit,
     onCopy: () -> Unit,
     onSaveToSpace: () -> Unit,
-    onForward: () -> Unit,
+    onForward: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -313,45 +319,45 @@ internal fun MultiSelectMessageBar(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .testTag("chat_multiselect_bar"),
+            .testTag("chat_multiselect_bar")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.sm, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
                     Icon(
                         imageVector = DuaIcons.X,
-                        contentDescription = stringResource(R.string.chat_select_cancel_cd),
+                        contentDescription = stringResource(R.string.chat_select_cancel_cd)
                     )
                 }
                 Text(
                     text = androidx.compose.ui.res.pluralStringResource(R.plurals.chat_selected_count, count, count),
                     style = DuaGenAITextStyles.rowTitle.withTabularNumbers(),
-                    color = scheme.onSurface,
+                    color = scheme.onSurface
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCopy, modifier = Modifier.minTouchTarget()) {
                     Icon(
                         imageVector = DuaIcons.Copy,
-                        contentDescription = stringResource(R.string.chat_action_copy),
+                        contentDescription = stringResource(R.string.chat_action_copy)
                     )
                 }
                 IconButton(onClick = onSaveToSpace, modifier = Modifier.minTouchTarget()) {
                     Icon(
                         imageVector = DuaIcons.Bookmark,
-                        contentDescription = stringResource(R.string.chat_action_save_space),
+                        contentDescription = stringResource(R.string.chat_action_save_space)
                     )
                 }
                 IconButton(onClick = onForward, modifier = Modifier.minTouchTarget()) {
                     Icon(
                         imageVector = DuaIcons.ArrowUp,
-                        contentDescription = stringResource(R.string.chat_action_forward),
+                        contentDescription = stringResource(R.string.chat_action_forward)
                     )
                 }
             }
@@ -360,11 +366,7 @@ internal fun MultiSelectMessageBar(
 }
 
 @Composable
-internal fun PinnedMessagesBanner(
-    count: Int,
-    preview: String,
-    onClick: () -> Unit,
-) {
+internal fun PinnedMessagesBanner(count: Int, preview: String, onClick: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -376,32 +378,32 @@ internal fun PinnedMessagesBanner(
             .padding(horizontal = spacing.md, vertical = spacing.xs)
             .minTouchTarget()
             .testTag("chat_pinned_banner"),
-        shape = TeamilyShapes.card,
+        shape = TeamilyShapes.card
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.md, vertical = spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Icon(
                 imageVector = DuaIcons.Pin,
                 contentDescription = null,
                 tint = teamilyPalette().accentText,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(16.dp)
             )
             Text(
                 text = androidx.compose.ui.res.pluralStringResource(
                     R.plurals.chat_pinned_banner,
                     count,
                     count,
-                    preview.replace('\n', ' ').trim().take(60),
+                    preview.replace('\n', ' ').trim().take(60)
                 ),
                 style = DuaGenAITextStyles.meta,
                 color = scheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -424,7 +426,7 @@ internal fun MessageActionsSheet(
     onCreateTask: (() -> Unit)? = null,
     onForward: () -> Unit,
     onSelect: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -435,7 +437,7 @@ internal fun MessageActionsSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
                 .windowInsetsPadding(WindowInsets.navigationBars),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             Text(
                 text = remember(msg.text) { chatPreviewText(msg.text) },
@@ -443,12 +445,12 @@ internal fun MessageActionsSheet(
                 color = scheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = spacing.xs),
+                modifier = Modifier.padding(bottom = spacing.xs)
             )
             MessageActionRow(
                 icon = DuaIcons.Copy,
                 label = stringResource(R.string.chat_action_copy),
-                onClick = onCopy,
+                onClick = onCopy
             )
             if (onFeedback != null) {
                 MessageActionRow(
@@ -456,14 +458,14 @@ internal fun MessageActionsSheet(
                     label = stringResource(R.string.chat_feedback_up_cd),
                     tint = if (rating == "up") teamilyPalette().accentText else scheme.onSurface,
                     enabled = !feedbackBusy,
-                    onClick = { onFeedback("up") },
+                    onClick = { onFeedback("up") }
                 )
                 MessageActionRow(
                     icon = if (rating == "down") DuaIcons.ThumbsDownFilled else DuaIcons.ThumbsDown,
                     label = stringResource(R.string.chat_feedback_down_cd),
                     tint = if (rating == "down") scheme.error else scheme.onSurface,
                     enabled = !feedbackBusy,
-                    onClick = { onFeedback("down") },
+                    onClick = { onFeedback("down") }
                 )
             }
             if (onTogglePin != null) {
@@ -471,45 +473,45 @@ internal fun MessageActionsSheet(
                     icon = DuaIcons.Pin,
                     label = stringResource(if (isPinned) R.string.chat_action_unpin else R.string.chat_action_pin),
                     enabled = !pinBusy,
-                    onClick = onTogglePin,
+                    onClick = onTogglePin
                 )
             }
             MessageActionRow(
                 icon = DuaIcons.Bookmark,
                 label = stringResource(R.string.chat_action_save_space),
-                onClick = onSaveToSpace,
+                onClick = onSaveToSpace
             )
             if (onSaveToMemory != null) {
                 MessageActionRow(
                     icon = DuaIcons.Brain,
                     label = stringResource(R.string.chat_action_save_memory),
-                    onClick = onSaveToMemory,
+                    onClick = onSaveToMemory
                 )
             }
             if (onCreateTask != null) {
                 MessageActionRow(
                     icon = DuaIcons.ListPlus,
                     label = stringResource(R.string.chat_action_create_task),
-                    onClick = onCreateTask,
+                    onClick = onCreateTask
                 )
             }
             MessageActionRow(
                 icon = DuaIcons.ArrowUp,
                 label = stringResource(R.string.chat_action_forward),
-                onClick = onForward,
+                onClick = onForward
             )
             if (onSelect != null) {
                 MessageActionRow(
                     icon = DuaIcons.CheckCircle2,
                     label = stringResource(R.string.chat_action_select),
-                    onClick = onSelect,
+                    onClick = onSelect
                 )
             }
             MessageActionRow(
                 icon = DuaIcons.Trash2,
                 label = stringResource(R.string.chat_action_delete),
                 tint = scheme.error,
-                onClick = onDelete,
+                onClick = onDelete
             )
         }
     }
@@ -521,7 +523,7 @@ private fun MessageActionRow(
     label: String,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     enabled: Boolean = true,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Surface(
@@ -529,14 +531,14 @@ private fun MessageActionRow(
         enabled = enabled,
         shape = TeamilyShapes.card,
         color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().minTouchTarget(),
+        modifier = Modifier.fillMaxWidth().minTouchTarget()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.sm, vertical = spacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             Text(text = label, style = DuaGenAITextStyles.rowTitle, color = tint)
@@ -550,7 +552,7 @@ internal fun PinnedMessagesSheet(
     pinned: List<SavedMessage>,
     onDismiss: () -> Unit,
     onJump: (SavedMessage) -> Unit,
-    onUnpin: (SavedMessage) -> Unit,
+    onUnpin: (SavedMessage) -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -560,13 +562,13 @@ internal fun PinnedMessagesSheet(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
                 .windowInsetsPadding(WindowInsets.navigationBars),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Text(
                 text = stringResource(R.string.chat_pinned_sheet_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }
             )
             pinned.forEach { msg ->
                 Surface(
@@ -574,14 +576,14 @@ internal fun PinnedMessagesSheet(
                     shape = TeamilyShapes.card,
                     color = scheme.surfaceContainerLow,
                     border = BorderStroke(1.dp, scheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth().minTouchTarget(),
+                    modifier = Modifier.fillMaxWidth().minTouchTarget()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.md, vertical = spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
                             text = msg.text.replace('\n', ' ').trim(),
@@ -589,7 +591,7 @@ internal fun PinnedMessagesSheet(
                             color = scheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         DuaTextButton(onClick = { onUnpin(msg) }, modifier = Modifier.minTouchTarget()) {
                             Text(stringResource(R.string.chat_action_unpin))
@@ -607,7 +609,7 @@ internal fun ForwardTargetsSheet(
     targets: List<ai.duagenai.design.core.model.ConversationItem>,
     canChooseMode: Boolean = false,
     onDismiss: () -> Unit,
-    onPick: (ai.duagenai.design.core.model.ConversationItem, Boolean) -> Unit,
+    onPick: (ai.duagenai.design.core.model.ConversationItem, Boolean) -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
@@ -618,24 +620,24 @@ internal fun ForwardTargetsSheet(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
                 .windowInsetsPadding(WindowInsets.navigationBars),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Text(
                 text = stringResource(R.string.chat_forward_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }
             )
             if (canChooseMode) {
                 DuaSegmentedControl(
                     segments = listOf(
                         DuaSegment(label = stringResource(R.string.chat_forward_mode_combine)),
-                        DuaSegment(label = stringResource(R.string.chat_forward_mode_one_by_one)),
+                        DuaSegment(label = stringResource(R.string.chat_forward_mode_one_by_one))
                     ),
                     selectedIndex = if (combine) 0 else 1,
                     onSelect = { combine = it == 0 },
                     role = androidx.compose.ui.semantics.Role.RadioButton,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             if (targets.isEmpty()) {
@@ -643,7 +645,7 @@ internal fun ForwardTargetsSheet(
                     text = stringResource(R.string.chat_forward_empty),
                     style = DuaGenAITextStyles.meta,
                     color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = spacing.md),
+                    modifier = Modifier.padding(vertical = spacing.md)
                 )
             } else {
                 targets.take(20).forEach { target ->
@@ -652,7 +654,7 @@ internal fun ForwardTargetsSheet(
                         shape = TeamilyShapes.card,
                         color = scheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, scheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth().minTouchTarget(),
+                        modifier = Modifier.fillMaxWidth().minTouchTarget()
                     ) {
                         Text(
                             text = shownChatTitle(target),
@@ -660,7 +662,7 @@ internal fun ForwardTargetsSheet(
                             color = scheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md),
+                            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.md)
                         )
                     }
                 }
@@ -675,18 +677,21 @@ internal fun MemoryPickerSheet(
     memories: List<MemoryItem>,
     attachedIds: Set<String>,
     onToggleMemory: (MemoryItem, Boolean) -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     var query by remember { mutableStateOf("") }
     val filtered = remember(memories, query) {
         val needle = query.trim()
-        if (needle.isEmpty()) memories
-        else memories.filter {
-            it.title.contains(needle, ignoreCase = true) ||
-                it.summary.contains(needle, ignoreCase = true) ||
-                it.topic.contains(needle, ignoreCase = true)
+        if (needle.isEmpty()) {
+            memories
+        } else {
+            memories.filter {
+                it.title.contains(needle, ignoreCase = true) ||
+                    it.summary.contains(needle, ignoreCase = true) ||
+                    it.topic.contains(needle, ignoreCase = true)
+            }
         }
     }
     DuaSheet(onDismissRequest = onDismiss) {
@@ -695,31 +700,31 @@ internal fun MemoryPickerSheet(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.gutter, vertical = spacing.md)
                 .windowInsetsPadding(WindowInsets.navigationBars),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Text(
                 text = stringResource(R.string.chat_attach_memory_title),
                 style = DuaGenAITextStyles.cardTitle,
                 color = scheme.onSurface,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }
             )
             DuaSearchField(
                 query = query,
                 onQueryChange = { query = it },
                 placeholder = stringResource(R.string.chat_attach_memory_search),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
             if (filtered.isEmpty()) {
                 Text(
                     text = stringResource(R.string.chat_attach_memory_empty),
                     style = DuaGenAITextStyles.meta,
                     color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = spacing.md),
+                    modifier = Modifier.padding(vertical = spacing.md)
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     items(filtered, key = { it.id }) { memory ->
                         val attached = memory.id in attachedIds
@@ -728,12 +733,15 @@ internal fun MemoryPickerSheet(
                             shape = TeamilyShapes.card,
                             color = if (attached) scheme.primaryContainer else scheme.surfaceContainerLow,
                             border = BorderStroke(1.dp, if (attached) scheme.primary else scheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("attach_memory_${memory.id}"),
+                            modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("attach_memory_${memory.id}")
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.sm),
+                                modifier = Modifier.fillMaxWidth().padding(
+                                    horizontal = spacing.md,
+                                    vertical = spacing.sm
+                                ),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -741,7 +749,7 @@ internal fun MemoryPickerSheet(
                                         style = DuaGenAITextStyles.rowTitle,
                                         color = scheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     val preview = memory.summary.ifBlank { memory.body }
                                     if (preview.isNotBlank()) {
@@ -750,7 +758,7 @@ internal fun MemoryPickerSheet(
                                             style = DuaGenAITextStyles.meta,
                                             color = scheme.onSurfaceVariant,
                                             maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -758,7 +766,7 @@ internal fun MemoryPickerSheet(
                                     Icon(
                                         imageVector = DuaIcons.Check,
                                         contentDescription = null,
-                                        tint = teamilyPalette().accentText,
+                                        tint = teamilyPalette().accentText
                                     )
                                 }
                             }
@@ -775,18 +783,18 @@ internal fun chatAgentModeOptions(): List<AgentModeOption> = listOf(
     AgentModeOption(
         ChatModes.AUTO,
         stringResource(R.string.chat_agent_mode_auto),
-        stringResource(R.string.chat_agent_mode_auto_summary),
+        stringResource(R.string.chat_agent_mode_auto_summary)
     ),
     AgentModeOption(
         ChatModes.INSTANT,
         stringResource(R.string.chat_agent_mode_instant),
-        stringResource(R.string.chat_agent_mode_instant_summary),
+        stringResource(R.string.chat_agent_mode_instant_summary)
     ),
     AgentModeOption(
         ChatModes.AGENTIC,
         stringResource(R.string.chat_agent_mode_agentic),
-        stringResource(R.string.chat_agent_mode_agentic_summary),
-    ),
+        stringResource(R.string.chat_agent_mode_agentic_summary)
+    )
 )
 
 @Composable
@@ -794,23 +802,23 @@ internal fun chatThinkingLevelOptions(): List<AgentModeOption> = listOf(
     AgentModeOption(
         "",
         stringResource(R.string.chat_thinking_level_auto),
-        stringResource(R.string.chat_thinking_level_auto_summary),
+        stringResource(R.string.chat_thinking_level_auto_summary)
     ),
     AgentModeOption(
         ChatThinkingLevels.LOW,
         stringResource(R.string.chat_thinking_level_low),
-        stringResource(R.string.chat_thinking_level_low_summary),
+        stringResource(R.string.chat_thinking_level_low_summary)
     ),
     AgentModeOption(
         ChatThinkingLevels.MEDIUM,
         stringResource(R.string.chat_thinking_level_medium),
-        stringResource(R.string.chat_thinking_level_medium_summary),
+        stringResource(R.string.chat_thinking_level_medium_summary)
     ),
     AgentModeOption(
         ChatThinkingLevels.HIGH,
         stringResource(R.string.chat_thinking_level_high),
-        stringResource(R.string.chat_thinking_level_high_summary),
-    ),
+        stringResource(R.string.chat_thinking_level_high_summary)
+    )
 )
 
 @Composable
@@ -836,17 +844,17 @@ internal fun ChatComposerSheetsHost(
     onOpenAttachMemory: () -> Unit,
     onSelectMode: (String) -> Unit,
     onSelectThinkingLevel: (String?) -> Unit,
-    onShowComingSoon: () -> Unit,
+    onShowComingSoon: () -> Unit
 ) {
     val automatePrompts = mapOf(
         "meeting_reminder" to stringResource(R.string.quick_actions_prompt_meeting_reminder),
         "daily_brief" to stringResource(R.string.quick_actions_prompt_daily_brief),
         "expert_research" to stringResource(R.string.quick_actions_prompt_expert_research),
-        "drive_goal" to stringResource(R.string.quick_actions_prompt_drive_goal),
+        "drive_goal" to stringResource(R.string.quick_actions_prompt_drive_goal)
     )
     val contextLabels = mapOf(
         "memory" to stringResource(R.string.quick_actions_memory),
-        "recall" to stringResource(R.string.quick_actions_recall),
+        "recall" to stringResource(R.string.quick_actions_recall)
     )
     LaunchedEffect(sheet) { if (sheet == ComposerSheet.Mcp) onLoadConnectors() }
     when (sheet) {
@@ -882,8 +890,14 @@ internal fun ChatComposerSheetsHost(
                 onSheetChange(ComposerSheet.None)
                 onStartVoiceNote()
             },
-            onExploreMore = { onSheetChange(ComposerSheet.None); onOpenAgentCatalog() },
-            onAllAutomations = { onSheetChange(ComposerSheet.None); onOpenAutomations() },
+            onExploreMore = {
+                onSheetChange(ComposerSheet.None)
+                onOpenAgentCatalog()
+            },
+            onAllAutomations = {
+                onSheetChange(ComposerSheet.None)
+                onOpenAutomations()
+            },
             onAutomate = { key ->
                 onSheetChange(ComposerSheet.None)
                 val prompt = automatePrompts[key]
@@ -893,35 +907,44 @@ internal fun ChatComposerSheetsHost(
                     onShowComingSoon()
                 }
             },
-            onContext = { key ->
-                onSheetChange(ComposerSheet.None)
-                val chip = contextLabels[key]
-                // Memory / Recall reach Dua AI's engine only (`contextActions`); elsewhere they would do nothing.
-                if (chip != null && uiState.isOfficialAgent) {
-                    if (chip !in uiState.contextChips) onAddContextChip(chip)
-                } else {
-                    onShowComingSoon()
+            onContext = if (uiState.isOfficialAgent) {
+                { key ->
+                    onSheetChange(ComposerSheet.None)
+                    val chip = contextLabels[key]
+                    // Memory / Recall reach Dua AI's engine only (`contextActions`); elsewhere they would do nothing.
+                    if (chip != null) {
+                        if (chip !in uiState.contextChips) onAddContextChip(chip)
+                    } else {
+                        onShowComingSoon()
+                    }
                 }
+            } else {
+                null
             },
             onAttachMemory = if (uiState.isOfficialAgent) {
                 {
                     onSheetChange(ComposerSheet.None)
                     onOpenAttachMemory()
                 }
-            } else null,
+            } else {
+                null
+            }
         )
+
         ComposerSheet.Skills -> ComposerSkillsSheet(
             enabledSkillIds = enabledSkillIds,
             onToggleSkill = onToggleSkill,
             onDismiss = { onSheetChange(ComposerSheet.None) },
-            skills = dynamicSkills ?: uiState.remoteSkills,
+            skills = dynamicSkills ?: uiState.remoteSkills
         )
+
         ComposerSheet.QuickSkills -> if (skillsRepository != null) {
             QuickSkillsSheet(
                 repository = skillsRepository,
-                onDismiss = { onSheetChange(ComposerSheet.None) },
+                onDismiss = { onSheetChange(ComposerSheet.None) }
             )
         }
+
         ComposerSheet.Mcp -> ComposerMcpSheet(
             connectors = uiState.connectors.orEmpty(),
             emptyNote = stringResource(

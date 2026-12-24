@@ -3302,18 +3302,18 @@
         <error line="101" column="67" source="standard:trailing-comma-on-call-site" />
         <error line="115" column="50" source="standard:trailing-comma-on-call-site" />
         <error line="124" column="49" source="standard:trailing-comma-on-call-site" />
-        <error line="128" column="71" source="standard:trailing-comma-on-call-site" />
-        <error line="134" column="55" source="standard:trailing-comma-on-call-site" />
+        <error line="128" column="62" source="standard:trailing-comma-on-call-site" />
+        <error line="134" column="49" source="standard:trailing-comma-on-call-site" />
         <error line="140" column="55" source="standard:trailing-comma-on-call-site" />
         <error line="153" column="49" source="standard:trailing-comma-on-call-site" />
-        <error line="157" column="71" source="standard:trailing-comma-on-call-site" />
+        <error line="157" column="64" source="standard:trailing-comma-on-call-site" />
         <error line="163" column="55" source="standard:trailing-comma-on-call-site" />
         <error line="169" column="55" source="standard:trailing-comma-on-call-site" />
-        <error line="175" column="71" source="standard:trailing-comma-on-call-site" />
-        <error line="181" column="55" source="standard:trailing-comma-on-call-site" />
+        <error line="175" column="60" source="standard:trailing-comma-on-call-site" />
+        <error line="181" column="48" source="standard:trailing-comma-on-call-site" />
         <error line="187" column="55" source="standard:trailing-comma-on-call-site" />
-        <error line="193" column="71" source="standard:trailing-comma-on-call-site" />
-        <error line="199" column="55" source="standard:trailing-comma-on-call-site" />
+        <error line="193" column="65" source="standard:trailing-comma-on-call-site" />
+        <error line="199" column="49" source="standard:trailing-comma-on-call-site" />
         <error line="205" column="55" source="standard:trailing-comma-on-call-site" />
         <error line="217" column="67" source="standard:trailing-comma-on-call-site" />
         <error line="223" column="68" source="standard:trailing-comma-on-call-site" />
@@ -3321,37 +3321,37 @@
         <error line="235" column="79" source="standard:trailing-comma-on-call-site" />
         <error line="242" column="60" source="standard:trailing-comma-on-call-site" />
         <error line="254" column="36" source="standard:argument-list-wrapping" />
-        <error line="254" column="52" source="standard:argument-list-wrapping" />
-        <error line="254" column="84" source="standard:argument-list-wrapping" />
-        <error line="254" column="110" source="standard:argument-list-wrapping" />
-        <error line="254" column="119" source="standard:argument-list-wrapping" />
-        <error line="254" column="128" source="standard:function-literal" />
-        <error line="254" column="138" source="standard:function-literal" />
-        <error line="254" column="129" source="standard:wrapping" />
+        <error line="254" column="59" source="standard:argument-list-wrapping" />
+        <error line="254" column="91" source="standard:argument-list-wrapping" />
+        <error line="254" column="117" source="standard:argument-list-wrapping" />
+        <error line="254" column="126" source="standard:argument-list-wrapping" />
+        <error line="254" column="135" source="standard:function-literal" />
+        <error line="254" column="145" source="standard:function-literal" />
+        <error line="254" column="136" source="standard:wrapping" />
         <error line="254" column="121" source="standard:max-line-length" />
         <error line="255" column="36" source="standard:argument-list-wrapping" />
-        <error line="255" column="55" source="standard:argument-list-wrapping" />
-        <error line="255" column="88" source="standard:argument-list-wrapping" />
-        <error line="255" column="132" source="standard:argument-list-wrapping" />
-        <error line="255" column="142" source="standard:argument-list-wrapping" />
+        <error line="255" column="64" source="standard:argument-list-wrapping" />
+        <error line="255" column="97" source="standard:argument-list-wrapping" />
+        <error line="255" column="141" source="standard:argument-list-wrapping" />
+        <error line="255" column="151" source="standard:argument-list-wrapping" />
         <error line="255" column="121" source="standard:max-line-length" />
         <error line="256" column="36" source="standard:argument-list-wrapping" />
-        <error line="256" column="59" source="standard:argument-list-wrapping" />
-        <error line="256" column="90" source="standard:argument-list-wrapping" />
-        <error line="256" column="115" source="standard:argument-list-wrapping" />
-        <error line="256" column="123" source="standard:argument-list-wrapping" />
-        <error line="256" column="132" source="standard:function-literal" />
-        <error line="256" column="141" source="standard:function-literal" />
-        <error line="256" column="133" source="standard:wrapping" />
+        <error line="256" column="62" source="standard:argument-list-wrapping" />
+        <error line="256" column="93" source="standard:argument-list-wrapping" />
+        <error line="256" column="118" source="standard:argument-list-wrapping" />
+        <error line="256" column="126" source="standard:argument-list-wrapping" />
+        <error line="256" column="135" source="standard:function-literal" />
+        <error line="256" column="144" source="standard:function-literal" />
+        <error line="256" column="136" source="standard:wrapping" />
         <error line="256" column="121" source="standard:max-line-length" />
         <error line="258" column="36" source="standard:argument-list-wrapping" />
-        <error line="258" column="53" source="standard:argument-list-wrapping" />
-        <error line="258" column="83" source="standard:argument-list-wrapping" />
-        <error line="258" column="107" source="standard:argument-list-wrapping" />
-        <error line="258" column="116" source="standard:argument-list-wrapping" />
-        <error line="258" column="128" source="standard:argument-list-wrapping" />
+        <error line="258" column="55" source="standard:argument-list-wrapping" />
+        <error line="258" column="85" source="standard:argument-list-wrapping" />
+        <error line="258" column="109" source="standard:argument-list-wrapping" />
+        <error line="258" column="118" source="standard:argument-list-wrapping" />
+        <error line="258" column="130" source="standard:argument-list-wrapping" />
         <error line="258" column="121" source="standard:max-line-length" />
-        <error line="259" column="114" source="standard:trailing-comma-on-call-site" />
+        <error line="259" column="119" source="standard:trailing-comma-on-call-site" />
         <error line="265" column="75" source="standard:trailing-comma-on-call-site" />
         <error line="277" column="63" source="standard:trailing-comma-on-call-site" />
         <error line="292" column="67" source="standard:trailing-comma-on-call-site" />
