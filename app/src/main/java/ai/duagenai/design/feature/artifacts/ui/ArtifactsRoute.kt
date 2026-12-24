@@ -125,7 +125,6 @@ fun ArtifactsRoute(
         onUploadFile = if (sessionToken != null) viewModel::uploadFile else null,
         onRename = viewModel::rename,
         onSelectPane = { pane ->
-            viewModel.selectPane(pane)
             if (pane == ArtifactPane.Memory) onOpenMemory()
         },
         onOpenInNewTab = onOpenInNewTab,

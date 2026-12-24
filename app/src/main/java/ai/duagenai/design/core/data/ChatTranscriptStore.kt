@@ -110,22 +110,6 @@ class ChatTranscriptStore : ViewModel() {
     }
 
     /**
-     * The messages of [chatId], seeded with [seed] the first time the thread is
-     * opened.
-     *
-     * Seeding happens on FIRST READ, not in the constructor: a thread the user
-     * never opened costs nothing, and re-entering an open thread keeps whatever
-     * was said in it rather than resetting to the sample history.
-     */
-    fun transcript(chatId: String, seed: List<SavedMessage>): List<SavedMessage> {
-        _threads.value[chatId]?.let { return it }
-        // `update` rather than a plain write: two composables can ask for the
-        // same thread in the same frame, and only one seed may win.
-        _threads.update { current -> if (current.containsKey(chatId)) current else current + (chatId to seed) }
-        return _threads.value[chatId].orEmpty()
-    }
-
-    /**
      * Seeds [chatId] with [seed] if it has no transcript yet.
      *
      * Called from a `LaunchedEffect`, so the screen can render the seed on its
