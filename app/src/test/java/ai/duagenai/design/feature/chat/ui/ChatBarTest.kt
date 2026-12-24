@@ -4,6 +4,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.Message
+import ai.duagenai.design.core.ui.ChatBar
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.placeCursorAtEnd
@@ -20,7 +22,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +36,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -43,9 +46,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import kotlin.math.sqrt
-import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.core.model.Message
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -62,7 +62,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    onSend = { sentText = state.text.toString() },
+                    onSend = { sentText = state.text.toString() }
                 )
             }
         }
@@ -88,7 +88,7 @@ class ChatBarTest {
                     onSend = {
                         lastSent = text
                         text = ""
-                    },
+                    }
                 )
             }
         }
@@ -124,7 +124,7 @@ class ChatBarTest {
                     placeholder = "Message David Park\u2026",
                     onAttachClick = { attachCount++ },
                     onDictateClick = { dictateCount++ },
-                    onVoiceMessageClick = { voiceCount++ },
+                    onVoiceMessageClick = { voiceCount++ }
                 )
             }
         }
@@ -150,7 +150,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    placeholder = "Message David Park\u2026",
+                    placeholder = "Message David Park\u2026"
                 )
             }
         }
@@ -169,7 +169,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    onSend = { sentText = state.text.toString() },
+                    onSend = { sentText = state.text.toString() }
                 )
             }
         }
@@ -193,7 +193,7 @@ class ChatBarTest {
                 ChatBar(
                     state = state,
                     contextChips = listOf("Memory"),
-                    onDismissChip = { dismissed = it },
+                    onDismissChip = { dismissed = it }
                 )
             }
         }
@@ -218,7 +218,7 @@ class ChatBarTest {
                 ChatBar(
                     state = state,
                     contextChips = listOf("report.md"),
-                    onSend = { sentCount++ },
+                    onSend = { sentCount++ }
                 )
             }
         }
@@ -234,7 +234,7 @@ class ChatBarTest {
         val vm = ai.duagenai.design.feature.chat.ui.ChatViewModel(
             args = ai.duagenai.design.feature.chat.ui.ChatArgs(
                 chatId = "chat_attachment_test",
-                chatTitle = "Attachment Test",
+                chatTitle = "Attachment Test"
             ),
             transcriptStore = store,
             strings = ai.duagenai.design.feature.chat.ui.ChatStrings(
@@ -242,16 +242,16 @@ class ChatBarTest {
                 emptyReply = "empty",
                 interrupted = "interrupted",
                 replyFailed = "failed",
-                defaultConversationTitle = "Chat",
+                defaultConversationTitle = "Chat"
             ),
-            sessionToken = { null },
+            sessionToken = { null }
         )
 
         vm.addAttachment(
             ai.duagenai.design.feature.chat.ui.ChatAttachment(
                 chipLabel = "notes.md",
-                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```",
-            ),
+                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```"
+            )
         )
         assertEquals(listOf("notes.md"), vm.uiState.value.contextChips)
 
@@ -298,10 +298,11 @@ class ChatBarTest {
                     state = state,
                     onSend = { state.edit { replace(0, length, "") } },
                     onSkillsClick = {},
-                    onAgentModeClick = {},
+                    onAgentModeClick = {}
                 )
             }
         }
+
         fun chips() = listOf("Agent mode", "Open skills")
             .sumOf { compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size }
         val field = compose.onNode(hasSetTextAction())
@@ -342,6 +343,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = dark) { ChatBar(state = rememberTextFieldState(draft), sending = true) }
         }
         compose.mainClock.advanceTimeBy(1_000)
+
         fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val capsule = bounds("chat_bar_capsule")
         val line = bounds("chat_bar_streaming_line")
@@ -359,7 +361,7 @@ class ChatBarTest {
         android.provider.Settings.Global.putFloat(
             compose.activity.contentResolver,
             android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            0f,
+            0f
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -384,7 +386,7 @@ class ChatBarTest {
             val attachment = readChatAttachmentFromUri(
                 context = compose.activity,
                 uri = uri,
-                fallbackName = "fallback.md",
+                fallbackName = "fallback.md"
             )
             requireNotNull(attachment)
             assertEquals(tempFile.name, attachment.chipLabel)
@@ -401,7 +403,9 @@ class ChatBarTest {
         var chipReads = 0
         val countingChips = object : AbstractList<String>() {
             override val size: Int = 0
+
             override fun get(index: Int): String = throw IndexOutOfBoundsException()
+
             override fun isEmpty(): Boolean {
                 chipReads++
                 return true
@@ -412,13 +416,14 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    contextChips = countingChips,
+                    contextChips = countingChips
                 )
             }
         }
         compose.waitForIdle()
 
         val field = compose.onNode(hasSetTextAction())
+
         fun currentImeAction(): ImeAction = field.fetchSemanticsNode().config[SemanticsProperties.ImeAction]
 
         val readsAfterInitial = chipReads
@@ -432,7 +437,7 @@ class ChatBarTest {
         assertEquals(
             "Routine single-line typing must not recompose ChatBar",
             readsAfterInitial,
-            chipReads,
+            chipReads
         )
         assertEquals(ImeAction.Send, currentImeAction())
 
@@ -440,7 +445,10 @@ class ChatBarTest {
         state.edit { append("\nline 2") }
         compose.waitForIdle()
         val readsAfterNewline = chipReads
-        assertTrue("Inserting a newline should recompose ChatBar for multiline layout", readsAfterNewline > readsAfterInitial)
+        assertTrue(
+            "Inserting a newline should recompose ChatBar for multiline layout",
+            readsAfterNewline > readsAfterInitial
+        )
         assertEquals(ImeAction.Default, currentImeAction())
 
         for (ch in listOf('!', '?')) {
@@ -450,7 +458,7 @@ class ChatBarTest {
         assertEquals(
             "Typing within an already multiline draft must not recompose ChatBar",
             readsAfterNewline,
-            chipReads,
+            chipReads
         )
 
         // Deleting the newline restores single-line Send IME action.
@@ -466,7 +474,9 @@ class ChatBarTest {
         var bottomBarReads = 0
         val countingMemories = object : AbstractList<MemoryItem>() {
             override val size: Int = 0
+
             override fun get(index: Int): MemoryItem = throw IndexOutOfBoundsException()
+
             override fun isEmpty(): Boolean {
                 bottomBarReads++
                 return true
@@ -476,7 +486,7 @@ class ChatBarTest {
             chatId = "dua-recomp-test",
             chatTitle = "Dua AI",
             isOfficialAgent = true,
-            attachedMemories = countingMemories,
+            attachedMemories = countingMemories
         )
         val plainGlass = HazeState(initialBlurEnabled = false)
 
@@ -487,7 +497,7 @@ class ChatBarTest {
                         uiState = uiState,
                         draftState = draft,
                         snackbarHostState = SnackbarHostState(),
-                        mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
+                        mentionAgents = listOf(AgentItem(id = "writer", name = "Writer"))
                     )
                 }
             }
@@ -507,7 +517,7 @@ class ChatBarTest {
         assertEquals(
             "Routine typing under the mention cap must not recompose ChatScreen bottomBar",
             readsAfterInitial,
-            bottomBarReads,
+            bottomBarReads
         )
 
         draft.edit {
@@ -541,7 +551,8 @@ class ChatBarTest {
     @Test
     fun imageThumbnailChip_rendersRoundedThumbnailWith48dpRemoveTarget_whileTextChipsStayText() {
         var dismissed: String? = null
-        val thumb = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+        val thumb =
+            android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
         compose.setContent {
             val state = rememberTextFieldState("")
             DuaGenAITheme(darkTheme = false) {
@@ -549,7 +560,7 @@ class ChatBarTest {
                     state = state,
                     contextChips = listOf("photo.jpg", "report.pdf", "Memory"),
                     attachmentThumbnails = mapOf("photo.jpg" to thumb),
-                    onDismissChip = { dismissed = it },
+                    onDismissChip = { dismissed = it }
                 )
             }
         }
@@ -580,12 +591,12 @@ class ChatBarTest {
                 chipLabel = "deck.pdf",
                 promptBlock = "[Attached file: deck.pdf]",
                 file = null,
-                tooLarge = true,
+                tooLarge = true
             ),
             onAddAttachment = { added += it },
             onShowSnackbar = { snackbars += it },
             attachmentTooLargeMsg = "Files over 3 MB can't be attached",
-            attachmentReadFailedMsg = "Couldn't attach that file",
+            attachmentReadFailedMsg = "Couldn't attach that file"
         )
         assertTrue("oversized attachment must not be queued", added.isEmpty())
         assertEquals(listOf("Files over 3 MB can't be attached"), snackbars)
@@ -595,7 +606,7 @@ class ChatBarTest {
             onAddAttachment = { added += it },
             onShowSnackbar = { snackbars += it },
             attachmentTooLargeMsg = "Files over 3 MB can't be attached",
-            attachmentReadFailedMsg = "Couldn't attach that file",
+            attachmentReadFailedMsg = "Couldn't attach that file"
         )
         assertTrue(added.isEmpty())
         assertEquals(listOf("Files over 3 MB can't be attached", "Couldn't attach that file"), snackbars)
@@ -616,7 +627,7 @@ class ChatBarTest {
             val attachment = readChatAttachmentFromUri(
                 context = compose.activity,
                 uri = android.net.Uri.fromFile(tempPdf),
-                fallbackName = "fallback.pdf",
+                fallbackName = "fallback.pdf"
             )
             requireNotNull(attachment)
             assertTrue("PDF over 3 MB must be flagged tooLarge", attachment.tooLarge)
@@ -629,7 +640,10 @@ class ChatBarTest {
     @Test
     fun cameraCapture_readsFullResPhotoWithThumbnailAndDeletesTempFile() {
         val captureFile = createCameraCaptureFile(compose.activity.cacheDir, prefix = "camera_photo")
-        assertTrue("capture file should be created in camera cache subdir", captureFile.parentFile?.name == CAMERA_CAPTURE_DIR)
+        assertTrue(
+            "capture file should be created in camera cache subdir",
+            captureFile.parentFile?.name == CAMERA_CAPTURE_DIR
+        )
         val bitmap = android.graphics.Bitmap.createBitmap(120, 80, android.graphics.Bitmap.Config.ARGB_8888)
         java.io.FileOutputStream(captureFile).use { out ->
             assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out))
@@ -639,7 +653,7 @@ class ChatBarTest {
             context = compose.activity,
             file = captureFile,
             fallbackName = "camera_photo.jpg",
-            uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+            uriProvider = { _, f -> android.net.Uri.fromFile(f) }
         )
         assertNotNull("captured photo should resolve to attachment", attachment)
         assertEquals("image/jpeg", attachment?.file?.mimeType)
@@ -653,10 +667,9 @@ class ChatBarTest {
             context = compose.activity,
             file = canceledFile,
             fallbackName = "camera_photo.jpg",
-            uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+            uriProvider = { _, f -> android.net.Uri.fromFile(f) }
         )
         assertNull(canceledResult)
         assertFalse("empty temporary camera file must be deleted", canceledFile.exists())
     }
 }
-

@@ -51,7 +51,7 @@ private const val MAX_ATTACHMENT_READ_BYTES = 32 * 1024
 private val TEXT_ATTACHMENT_EXTENSIONS = setOf(
     "txt", "md", "markdown", "json", "csv", "tsv", "xml", "yaml", "yml",
     "html", "htm", "css", "js", "mjs", "ts", "tsx", "jsx", "kt", "kts",
-    "java", "py", "sh", "sql", "toml", "ini", "cfg", "log",
+    "java", "py", "sh", "sql", "toml", "ini", "cfg", "log"
 )
 
 /**
@@ -63,13 +63,19 @@ internal fun readChatAttachmentFromUri(
     context: Context,
     uri: Uri,
     fallbackName: String,
-    forcedMimePrefix: String? = null,
+    forcedMimePrefix: String? = null
 ): ChatAttachment? {
     val resolver = context.contentResolver
     var displayName: String? = null
     var sizeBytes: Long? = null
     runCatching {
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+        resolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null
+        )?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
@@ -154,15 +160,17 @@ internal fun readChatAttachmentFromUri(
     var previewImage: ImageBitmap? = null
     val file: ChatFilePayload? = when {
         textSnippet != null -> null
+
         isImage -> readScaledJpeg(resolver, uri)?.let { bytes ->
             previewImage = decodeAttachmentThumbnail(bytes)
             ChatFilePayload(
                 name = safeName.substringBeforeLast('.', safeName) + ".jpg",
                 mimeType = "image/jpeg",
                 base64 = Base64.encodeToString(bytes, Base64.NO_WRAP),
-                byteCount = bytes.size,
+                byteCount = bytes.size
             )
         }
+
         isPdf || isVideo -> {
             if (exceededByteLimit) {
                 null
@@ -172,16 +180,19 @@ internal fun readChatAttachmentFromUri(
                         name = safeName,
                         mimeType = if (isPdf) "application/pdf" else resolvedMime ?: "video/mp4",
                         base64 = Base64.encodeToString(readResult.bytes, Base64.NO_WRAP),
-                        byteCount = readResult.bytes.size,
+                        byteCount = readResult.bytes.size
                     )
+
                     ReadBytesResult.TooLarge -> {
                         exceededByteLimit = true
                         null
                     }
+
                     ReadBytesResult.Failed -> null
                 }
             }
         }
+
         else -> null
     }
     return ChatAttachment(
@@ -189,7 +200,7 @@ internal fun readChatAttachmentFromUri(
         promptBlock = promptBlock,
         file = file,
         tooLarge = file == null && (isPdf || isVideo) && exceededByteLimit,
-        previewImage = previewImage,
+        previewImage = previewImage
     )
 }
 
@@ -236,7 +247,7 @@ internal fun readCameraCaptureAttachment(
     context: Context,
     file: File,
     fallbackName: String,
-    uriProvider: (Context, File) -> Uri = ::cameraCaptureUri,
+    uriProvider: (Context, File) -> Uri = ::cameraCaptureUri
 ): ChatAttachment? {
     return try {
         if (!file.exists() || file.length() <= 0L) return null
@@ -245,7 +256,7 @@ internal fun readCameraCaptureAttachment(
             context = context,
             uri = uri,
             fallbackName = fallbackName,
-            forcedMimePrefix = "image/",
+            forcedMimePrefix = "image/"
         )
         attachment?.takeIf { it.file != null }
     } finally {
@@ -257,10 +268,7 @@ internal fun readCameraCaptureAttachment(
  * Decodes a lightweight Compose [ImageBitmap] thumbnail from encoded image [bytes],
  * subsampling so the long edge stays near [maxEdgePx] to keep composer memory low.
  */
-internal fun decodeAttachmentThumbnail(
-    bytes: ByteArray,
-    maxEdgePx: Int = THUMBNAIL_MAX_EDGE_PX,
-): ImageBitmap? {
+internal fun decodeAttachmentThumbnail(bytes: ByteArray, maxEdgePx: Int = THUMBNAIL_MAX_EDGE_PX): ImageBitmap? {
     if (bytes.isEmpty() || maxEdgePx <= 0) return null
     return runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -273,7 +281,7 @@ internal fun decodeAttachmentThumbnail(
             bytes,
             0,
             bytes.size,
-            BitmapFactory.Options().apply { inSampleSize = sample },
+            BitmapFactory.Options().apply { inSampleSize = sample }
         ) ?: return null
         decoded.asImageBitmap()
     }.getOrNull()
@@ -285,7 +293,7 @@ internal fun processResolvedAttachment(
     onAddAttachment: (ChatAttachment) -> Unit,
     onShowSnackbar: (String) -> Unit,
     attachmentTooLargeMsg: String,
-    attachmentReadFailedMsg: String,
+    attachmentReadFailedMsg: String
 ) {
     when {
         attachment == null -> onShowSnackbar(attachmentReadFailedMsg)
@@ -311,7 +319,7 @@ private fun readScaledJpeg(resolver: ContentResolver, uri: Uri): ByteArray? {
                         val scale = MAX_IMAGE_EDGE_PX.toFloat() / longEdge
                         decoder.setTargetSize(
                             (info.size.width * scale).toInt().coerceAtLeast(1),
-                            (info.size.height * scale).toInt().coerceAtLeast(1),
+                            (info.size.height * scale).toInt().coerceAtLeast(1)
                         )
                     }
                 }
@@ -340,7 +348,7 @@ private fun decodeScaledBitmapFallback(resolver: ContentResolver, uri: Uri): Bit
         val scale = MAX_IMAGE_EDGE_PX.toFloat() / edge
         decoded.scale(
             (decoded.width * scale).toInt().coerceAtLeast(1),
-            (decoded.height * scale).toInt().coerceAtLeast(1),
+            (decoded.height * scale).toInt().coerceAtLeast(1)
         )
     } else {
         decoded
@@ -349,7 +357,9 @@ private fun decodeScaledBitmapFallback(resolver: ContentResolver, uri: Uri): Bit
 
 private sealed interface ReadBytesResult {
     data class Success(val bytes: ByteArray) : ReadBytesResult
+
     data object TooLarge : ReadBytesResult
+
     data object Failed : ReadBytesResult
 }
 
@@ -383,13 +393,13 @@ internal class ChatAttachmentLaunchers(
     val launchDocumentPicker: () -> Unit,
     val launchPhotoPicker: () -> Unit,
     val launchVideoPicker: () -> Unit,
-    val launchCameraCapture: () -> Unit,
+    val launchCameraCapture: () -> Unit
 )
 
 @Composable
 internal fun rememberChatAttachmentLaunchers(
     onAddAttachment: (ChatAttachment) -> Unit,
-    onShowSnackbar: (String) -> Unit,
+    onShowSnackbar: (String) -> Unit
 ): ChatAttachmentLaunchers {
     val context = LocalContext.current
     val attachmentScope = rememberCoroutineScope()
@@ -413,7 +423,7 @@ internal fun rememberChatAttachmentLaunchers(
                         context = context,
                         uri = uri,
                         fallbackName = fallbackName,
-                        forcedMimePrefix = forcedMimePrefix,
+                        forcedMimePrefix = forcedMimePrefix
                     )
                 }
                 processResolvedAttachment(
@@ -421,7 +431,7 @@ internal fun rememberChatAttachmentLaunchers(
                     onAddAttachment = onAddAttachment,
                     onShowSnackbar = onShowSnackbar,
                     attachmentTooLargeMsg = attachmentTooLargeMsg,
-                    attachmentReadFailedMsg = attachmentReadFailedMsg,
+                    attachmentReadFailedMsg = attachmentReadFailedMsg
                 )
             }
         }
@@ -433,22 +443,22 @@ internal fun rememberChatAttachmentLaunchers(
     }
 
     val documentLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         handlePickedUri(uri, fallbackName = defaultFileName)
     }
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(maxItems = ENGINE_MAX_FILES),
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = ENGINE_MAX_FILES)
     ) { uris ->
         handlePickedUris(uris, fallbackName = defaultPhotoName, forcedMimePrefix = "image/")
     }
     val videoPickerLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
+        ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         handlePickedUri(uri, fallbackName = defaultVideoName, forcedMimePrefix = "video/")
     }
     val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture(),
+        ActivityResultContracts.TakePicture()
     ) { captured ->
         val file = pendingCameraPath?.let(::File)
         pendingCameraPath = null
@@ -461,7 +471,7 @@ internal fun rememberChatAttachmentLaunchers(
                 readCameraCaptureAttachment(
                     context = context,
                     file = file,
-                    fallbackName = "$cameraPhotoPrefix.jpg",
+                    fallbackName = "$cameraPhotoPrefix.jpg"
                 )
             }
             processResolvedAttachment(
@@ -469,7 +479,7 @@ internal fun rememberChatAttachmentLaunchers(
                 onAddAttachment = onAddAttachment,
                 onShowSnackbar = onShowSnackbar,
                 attachmentTooLargeMsg = attachmentTooLargeMsg,
-                attachmentReadFailedMsg = attachmentReadFailedMsg,
+                attachmentReadFailedMsg = attachmentReadFailedMsg
             )
         }
     }
@@ -497,7 +507,7 @@ internal fun rememberChatAttachmentLaunchers(
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
             onShowSnackbar(cameraDeniedMsg)
@@ -541,7 +551,7 @@ internal fun rememberChatAttachmentLaunchers(
             } else {
                 launchFullResCamera()
             }
-        },
+        }
     )
 }
 
@@ -558,13 +568,11 @@ internal class ChatVoiceNoteController(
     val startRecording: () -> Unit,
     val cancelRecording: () -> Unit,
     val stopAndSend: (isBusy: Boolean, onSent: (java.io.File, ByteArray) -> Unit) -> Unit,
-    val toggleAudio: (path: String, resolveSource: suspend (String) -> String?) -> Unit,
+    val toggleAudio: (path: String, resolveSource: suspend (String) -> String?) -> Unit
 )
 
 @Composable
-internal fun rememberChatVoiceNoteController(
-    onShowSnackbar: (String) -> Unit,
-): ChatVoiceNoteController {
+internal fun rememberChatVoiceNoteController(onShowSnackbar: (String) -> Unit): ChatVoiceNoteController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val voiceNoteRecorder = remember(context) {
@@ -598,7 +606,7 @@ internal fun rememberChatVoiceNoteController(
         }
     }
     val voiceNotePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted && voiceNoteRecorder.start(context)) {
             recordingVoiceNote = true
@@ -670,6 +678,6 @@ internal fun rememberChatVoiceNoteController(
                     }
                 }
             }
-        },
+        }
     )
 }

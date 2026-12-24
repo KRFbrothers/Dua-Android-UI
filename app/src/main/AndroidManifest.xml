@@ -4,6 +4,8 @@
 
     <!-- The remote data sources talk to the backend over HTTPS. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Observes device connectivity via ConnectivityManager for the offline banner and fast-fail retries. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!--
         Profile picture (TakePicturePreview on the Profile picture sheet) and
         Live Voice camera vision (Camera2 frames at 1 fps, asked only when the

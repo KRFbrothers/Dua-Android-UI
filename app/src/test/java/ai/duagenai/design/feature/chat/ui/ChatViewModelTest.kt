@@ -1,35 +1,35 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentActionResult
+import ai.duagenai.design.core.data.AgentSuggestion
 import ai.duagenai.design.core.data.AutoAgentTurn
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatFilePayload
-import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.DuaTasksClient
-import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.core.data.InMemoryConversationsDataSource
-import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
-import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSaveEvents
+import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.network.ApiError
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModelProvider
@@ -96,7 +96,7 @@ class ChatViewModelTest {
         taskTooLong = "too long sentence",
         teamStepDone = "Done",
         teamStepFailed = "Failed",
-        teamStepSkipped = "Skipped",
+        teamStepSkipped = "Skipped"
     )
 
     @Before
@@ -118,11 +118,12 @@ class ChatViewModelTest {
     private class FakeSource(private val reply: suspend (call: Int) -> String) : ChatDataSource {
         var calls = 0
         var cancelled = 0
+
         override suspend fun sendMessage(
             chatId: String,
             text: String,
             skills: Set<String>,
-            history: List<SavedMessage>,
+            history: List<SavedMessage>
         ): String {
             calls++
             try {
@@ -144,12 +145,17 @@ class ChatViewModelTest {
         fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
         tasks: DuaTasksClient? = null,
         sessionToken: () -> String? = { null },
-        mentionAgents: List<AgentItem> = emptyList(),
+        mentionAgents: List<AgentItem> = emptyList()
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
                 ChatViewModel(
-                    args = ChatArgs(chatId = chatId, chatTitle = "Planner", isGroup = isGroup, initialMessage = initialMessage),
+                    args = ChatArgs(
+                        chatId = chatId,
+                        chatTitle = "Planner",
+                        isGroup = isGroup,
+                        initialMessage = initialMessage
+                    ),
                     transcriptStore = store,
                     strings = strings,
                     chatDataSource = source,
@@ -158,7 +164,7 @@ class ChatViewModelTest {
                     fetchRemoteSkills = { error("signed out: never fetched") },
                     saveMemory = saveMemory,
                     fetchConnectors = fetchConnectors,
-                    tasksDataSource = tasks ?: ai.duagenai.design.core.data.RemoteTasksDataSource(),
+                    tasksDataSource = tasks ?: ai.duagenai.design.core.data.RemoteTasksDataSource()
                 )
             }
         }
@@ -168,9 +174,7 @@ class ChatViewModelTest {
     }
 
     /** A task client that records create, start and cancel and never calls the network. */
-    private class FakeTasks(
-        private val steps: List<String> = listOf("Research", "Check", "Write"),
-    ) : DuaTasksClient {
+    private class FakeTasks(private val steps: List<String> = listOf("Research", "Check", "Write")) : DuaTasksClient {
         val calls = mutableListOf<String>()
         var saved: DuaTask? = null
 
@@ -189,7 +193,7 @@ class ChatViewModelTest {
                 state = DuaTaskState.Queued,
                 createdAtMs = 5L,
                 prompt = prompt,
-                steps = steps,
+                steps = steps
             ).also { saved = it }
         }
 
@@ -204,15 +208,13 @@ class ChatViewModelTest {
         }
     }
 
-    private fun planViewModel(
-        tasks: FakeTasks,
-        store: ChatTranscriptStore = ChatTranscriptStore(),
-    ): ChatViewModel = viewModel(
-        store = store,
-        chatId = AGENT_CHAT_ID,
-        tasks = tasks,
-        sessionToken = { "token" },
-    )
+    private fun planViewModel(tasks: FakeTasks, store: ChatTranscriptStore = ChatTranscriptStore()): ChatViewModel =
+        viewModel(
+            store = store,
+            chatId = AGENT_CHAT_ID,
+            tasks = tasks,
+            sessionToken = { "token" }
+        )
 
     @Test
     fun `sending appends the user message and the assistant reply`() = runTest(dispatcher) {
@@ -362,7 +364,7 @@ class ChatViewModelTest {
         private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
         private val streamOverride: AgentStreamOverride? = null,
         /** The agent Dua AI chooses on each send (id to name); null or past the end is Dua AI itself. */
-        private val chosenAgents: List<Pair<String, String>?> = emptyList(),
+        private val chosenAgents: List<Pair<String, String>?> = emptyList()
     ) : ChatDataSource {
         val autoTurns = mutableListOf<AutoAgentTurn?>()
         val histories = mutableListOf<List<String>>()
@@ -374,11 +376,12 @@ class ChatViewModelTest {
         val viaApiSends = mutableListOf<Boolean>()
         val chatIds = mutableListOf<String>()
         val conversationIds = mutableListOf<String?>()
+
         override suspend fun sendMessage(
             chatId: String,
             text: String,
             skills: Set<String>,
-            history: List<SavedMessage>,
+            history: List<SavedMessage>
         ): String = "ok"
 
         override suspend fun streamMessage(
@@ -399,7 +402,7 @@ class ChatViewModelTest {
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             thinkingLevel: String?,
-            replyLanguage: String?,
+            replyLanguage: String?
         ): String {
             chatIds += chatId
             conversationIds += conversationId
@@ -441,7 +444,7 @@ class ChatViewModelTest {
                 streamingAfterFirstDone += vm.uiState.value.isStreaming
                 onChunk("reviewer", "Reviewer", "Second reply")
                 onAgentDone("reviewer", "Reviewer")
-            },
+            }
         )
         vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
@@ -452,22 +455,26 @@ class ChatViewModelTest {
         assertFalse(vm.uiState.value.isStreaming)
         assertEquals(
             listOf("compare these drafts", "First reply", "Second reply"),
-            vm.uiState.value.messages.map { it.text },
+            vm.uiState.value.messages.map { it.text }
         )
     }
 
     @Test
-    fun `Space saves in a Dua AI reply show once as chips and replace the same Save to Memory card`() = runTest(dispatcher) {
-        val artifact = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
-        val memory = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, "mem_1", "Likes chai", "memory")
-        val source = ModeRecordingSource(memoryFact = "Likes chai", spaceSaves = listOf(artifact, memory, artifact))
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+    fun `Space saves in a Dua AI reply show once as chips and replace the same Save to Memory card`() =
+        runTest(dispatcher) {
+            val artifact = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, "art_1", "Trip plan", "document")
+            val memory = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, "mem_1", "Likes chai", "memory")
+            val source = ModeRecordingSource(memoryFact = "Likes chai", spaceSaves = listOf(artifact, memory, artifact))
+            val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
-        vm.send("yaad rakh: mujhe chai pasand hai, aur plan save kar", emptySet())
-        advanceUntilIdle()
-        assertEquals("one chip per saved id", listOf(artifact, memory), vm.uiState.value.spaceSaves)
-        assertTrue("the memory is already saved, so no second Save card", vm.uiState.value.pendingMemoryFacts.isEmpty())
-    }
+            vm.send("yaad rakh: mujhe chai pasand hai, aur plan save kar", emptySet())
+            advanceUntilIdle()
+            assertEquals("one chip per saved id", listOf(artifact, memory), vm.uiState.value.spaceSaves)
+            assertTrue(
+                "the memory is already saved, so no second Save card",
+                vm.uiState.value.pendingMemoryFacts.isEmpty()
+            )
+        }
 
     @Test
     fun `Space save chips are Dua AI only`() = runTest(dispatcher) {
@@ -482,13 +489,13 @@ class ChatViewModelTest {
     private class ThinkingSource(
         private val gate: kotlinx.coroutines.CompletableDeferred<Unit>,
         private val thoughtAgentId: String? = null,
-        private val progress: List<ChatProgressEvent> = emptyList(),
+        private val progress: List<ChatProgressEvent> = emptyList()
     ) : ChatDataSource {
         override suspend fun sendMessage(
             chatId: String,
             text: String,
             skills: Set<String>,
-            history: List<SavedMessage>,
+            history: List<SavedMessage>
         ): String = "ok"
 
         override suspend fun streamMessage(
@@ -509,7 +516,7 @@ class ChatViewModelTest {
             onMemoryFact: (String) -> Unit,
             onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
             thinkingLevel: String?,
-            replyLanguage: String?,
+            replyLanguage: String?
         ): String {
             onThinking(thoughtAgentId, null, "Pehle plan.")
             progress.forEach(onProgress)
@@ -541,7 +548,11 @@ class ChatViewModelTest {
 
     @Test
     fun `thoughts are dropped outside Dua AI's own reply and cleared by Stop`() = runTest(dispatcher) {
-        val otherAgent = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit), "a1"), chatId = AGENT_CHAT_ID)
+        val otherAgent =
+            viewModel(
+                source = ThinkingSource(kotlinx.coroutines.CompletableDeferred(Unit), "a1"),
+                chatId = AGENT_CHAT_ID
+            )
         otherAgent.send("hi", emptySet())
         advanceUntilIdle()
         assertEquals("", otherAgent.uiState.value.messages.last().thinking)
@@ -551,7 +562,8 @@ class ChatViewModelTest {
         advanceUntilIdle()
         assertEquals("", normalThread.uiState.value.messages.last().thinking)
 
-        val stopped = viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred()), chatId = AGENT_CHAT_ID)
+        val stopped =
+            viewModel(source = ThinkingSource(kotlinx.coroutines.CompletableDeferred()), chatId = AGENT_CHAT_ID)
         stopped.send("hi", emptySet())
         runCurrent()
         assertEquals("Pehle plan.", stopped.uiState.value.liveThinking)
@@ -570,7 +582,7 @@ class ChatViewModelTest {
         val oldDuaAi = "11111111-1111-4111-8111-111111111111"
         val newUuid = "22222222-2222-4222-8222-222222222222"
         val conversations = InMemoryConversationsDataSource(
-            listOf(ConversationItem(id = oldDuaAi, title = "Older Dua AI chat", agentId = OFFICIAL_AGENT_ID)),
+            listOf(ConversationItem(id = oldDuaAi, title = "Older Dua AI chat", agentId = OFFICIAL_AGENT_ID))
         )
         val source = ModeRecordingSource()
         val factory = viewModelFactory {
@@ -585,7 +597,7 @@ class ChatViewModelTest {
                     sessionToken = { "signed-in" },
                     fetchRemoteSkills = { emptyList() },
                     saveMemory = { error("saveMemory not expected") },
-                    fetchConnectors = { error("connectors not expected") },
+                    fetchConnectors = { error("connectors not expected") }
                 )
             }
         }
@@ -650,7 +662,7 @@ class ChatViewModelTest {
                 shownBeforeText += vm.uiState.value.messages.last().text
                 onChunk(null, null, "Reply $call ")
                 onChunk(null, null, "done")
-            },
+            }
         )
         vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
         vm.send("plan my day", emptySet())
@@ -672,6 +684,7 @@ class ChatViewModelTest {
     @Test
     fun `a refresh does not bring back the reply Regenerate replaced`() = runTest(dispatcher) {
         val convId = "11111111-1111-4111-8111-111111111121"
+
         fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
         var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
         val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
@@ -682,7 +695,7 @@ class ChatViewModelTest {
                 // The server keeps the old reply and saves the prompt again.
                 rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
                 onChunk(null, null, "New")
-            },
+            }
         )
         val factory = viewModelFactory {
             initializer {
@@ -694,7 +707,7 @@ class ChatViewModelTest {
                     conversationsSource = conversations,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -722,7 +735,10 @@ class ChatViewModelTest {
         }
 
         val replies = vm.uiState.value.messages.filter { it.who == SavedMessage.AGENT }
-        assertEquals(listOf("writer" to "Writer", null to null, null to null), replies.map { it.agentId to it.agentName })
+        assertEquals(
+            listOf("writer" to "Writer", null to null, null to null),
+            replies.map { it.agentId to it.agentName }
+        )
         // The follow-up names the writer; after Dua AI's own reply nothing is named.
         assertEquals(listOf(null, "writer", null), source.autoTurns.map { it!!.previousAgentId })
     }
@@ -872,8 +888,8 @@ class ChatViewModelTest {
                     isAgentChat = true,
                     isGroup = false,
                     mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
-                    draft = "@",
-                ),
+                    draft = "@"
+                )
             )
             assertTrue(
                 shouldShowMentionSuggestions(
@@ -881,8 +897,8 @@ class ChatViewModelTest {
                     isAgentChat = false,
                     isGroup = false,
                     mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
-                    draft = "@",
-                ),
+                    draft = "@"
+                )
             )
 
             DuaFeatures.showAllForTests()
@@ -892,8 +908,8 @@ class ChatViewModelTest {
                     isAgentChat = true,
                     isGroup = false,
                     mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
-                    draft = "@",
-                ),
+                    draft = "@"
+                )
             )
             assertTrue(
                 shouldShowMentionSuggestions(
@@ -901,8 +917,8 @@ class ChatViewModelTest {
                     isAgentChat = false,
                     isGroup = true,
                     mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere,
-                    draft = "@",
-                ),
+                    draft = "@"
+                )
             )
         } finally {
             DuaFeatures.resetForTests()
@@ -917,8 +933,8 @@ class ChatViewModelTest {
                 isAgentChat = false,
                 isGroup = false,
                 mentionPickerEverywhere = false,
-                draft = "@writer @reviewer",
-            ),
+                draft = "@writer @reviewer"
+            )
         )
         assertFalse(
             shouldShowMentionSuggestions(
@@ -926,8 +942,8 @@ class ChatViewModelTest {
                 isAgentChat = false,
                 isGroup = false,
                 mentionPickerEverywhere = false,
-                draft = "@writer @reviewer @planner @",
-            ),
+                draft = "@writer @reviewer @planner @"
+            )
         )
     }
 
@@ -940,8 +956,8 @@ class ChatViewModelTest {
                 isAgentChat = false,
                 isGroup = false,
                 mentionPickerEverywhere = false,
-                draft = draft,
-            ),
+                draft = draft
+            )
         )
 
         val atCap = StringBuilder("@writer @reviewer @planner @")
@@ -951,8 +967,8 @@ class ChatViewModelTest {
                 isAgentChat = false,
                 isGroup = false,
                 mentionPickerEverywhere = false,
-                draft = atCap,
-            ),
+                draft = atCap
+            )
         )
 
         // Removing the third mention brings the same CharSequence back under the cap.
@@ -963,8 +979,8 @@ class ChatViewModelTest {
                 isAgentChat = false,
                 isGroup = false,
                 mentionPickerEverywhere = false,
-                draft = atCap,
-            ),
+                draft = atCap
+            )
         )
     }
 
@@ -993,7 +1009,7 @@ class ChatViewModelTest {
         val vm = viewModel(
             source = source,
             chatId = AGENT_CHAT_ID,
-            mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
+            mentionAgents = listOf(AgentItem(id = "writer", name = "Writer"))
         )
         vm.addContextChip("Memory")
         vm.send("@Writer yaad rakhna", emptySet())
@@ -1035,7 +1051,8 @@ class ChatViewModelTest {
     @Test
     fun `a failed memory save keeps the card and says so`() = runTest(dispatcher) {
         val source = ModeRecordingSource(memoryFact = "Likes chai")
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { throw IllegalStateException("down") })
+        val vm =
+            viewModel(source = source, chatId = AGENT_CHAT_ID, saveMemory = { throw IllegalStateException("down") })
         val events = mutableListOf<ChatUiEvent>()
         val collector = launch { vm.events.collect { events += it } }
         vm.send("mujhe chai pasand hai", emptySet())
@@ -1051,7 +1068,10 @@ class ChatViewModelTest {
     @Test
     fun `the MCP sheet loads connector names once and keeps them`() = runTest(dispatcher) {
         var calls = 0
-        val vm = viewModel(fetchConnectors = { calls++; listOf("docs") })
+        val vm = viewModel(fetchConnectors = {
+            calls++
+            listOf("docs")
+        })
         assertEquals(null, vm.uiState.value.connectors)
         vm.loadConnectors()
         advanceUntilIdle()
@@ -1108,7 +1128,9 @@ class ChatViewModelTest {
         val reloads = mutableListOf<SpaceSavedEvent.Target>()
         val collector = launch { SpaceSaveEvents.events.collect { reloads += it.target } }
         advanceUntilIdle()
-        viewModel(saveMemory = { throw IllegalStateException("down") }, sessionToken = { "tok" }).saveMessageToMemory("Book flights")
+        viewModel(saveMemory = {
+            throw IllegalStateException("down")
+        }, sessionToken = { "tok" }).saveMessageToMemory("Book flights")
         advanceUntilIdle()
         assertTrue(reloads.isEmpty())
         viewModel(saveMemory = {}, sessionToken = { "tok" }).saveMessageToMemory("Book flights")
@@ -1156,8 +1178,8 @@ class ChatViewModelTest {
                 chipLabel = "large.pdf",
                 promptBlock = "[Attached file: large.pdf (application/pdf, 5.0 MB)]",
                 file = null,
-                tooLarge = true,
-            ),
+                tooLarge = true
+            )
         )
 
         assertTrue(vm.uiState.value.contextChips.isEmpty())
@@ -1175,7 +1197,7 @@ class ChatViewModelTest {
                 chipLabel = "photo_$idx.jpg",
                 promptBlock = "[Attached photo: photo_$idx.jpg]",
                 file = payload,
-                previewImage = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(),
+                previewImage = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap()
             )
         }
         photos.forEach { vm.addAttachment(it) }
@@ -1183,11 +1205,11 @@ class ChatViewModelTest {
 
         assertEquals(
             listOf("photo_1.jpg", "photo_2.jpg", "photo_3.jpg", "photo_4.jpg", "photo_5.jpg", "notes.txt"),
-            vm.uiState.value.contextChips,
+            vm.uiState.value.contextChips
         )
         assertEquals(
             setOf("photo_1.jpg", "photo_2.jpg", "photo_3.jpg", "photo_4.jpg", "photo_5.jpg"),
-            vm.uiState.value.attachmentThumbnails.keys,
+            vm.uiState.value.attachmentThumbnails.keys
         )
 
         vm.removeContextChip("photo_2.jpg")
@@ -1273,123 +1295,125 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `progress events update progressStatus without losing concrete steps to wait keepalive`() = runTest(dispatcher) {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = ""
+    fun `progress events update progressStatus without losing concrete steps to wait keepalive`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                onProgress(ChatProgressEvent("wait", "Still working…"))
-                onProgress(ChatProgressEvent("plan", "Planning…"))
-                onProgress(ChatProgressEvent("wait", "Still working…"))
-                gate.await()
-                onChunk(null, null, "Done!")
-                onAgentDone(null, null)
-                return "Done!"
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onProgress(ChatProgressEvent("wait", "Still working…"))
+                    onProgress(ChatProgressEvent("plan", "Planning…"))
+                    onProgress(ChatProgressEvent("wait", "Still working…"))
+                    gate.await()
+                    onChunk(null, null, "Done!")
+                    onAgentDone(null, null)
+                    return "Done!"
+                }
             }
+            val vm = viewModel(source = source)
+            vm.send("run task", emptySet())
+            runCurrent()
+
+            assertTrue(vm.uiState.value.isStreaming)
+            assertEquals("Planning…", vm.uiState.value.progressStatus)
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.isStreaming)
+            assertNull(vm.uiState.value.progressStatus)
+            assertEquals(listOf("run task", "Done!"), vm.uiState.value.messages.map { it.text })
         }
-        val vm = viewModel(source = source)
-        vm.send("run task", emptySet())
-        runCurrent()
-
-        assertTrue(vm.uiState.value.isStreaming)
-        assertEquals("Planning…", vm.uiState.value.progressStatus)
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-        assertFalse(vm.uiState.value.isStreaming)
-        assertNull(vm.uiState.value.progressStatus)
-        assertEquals(listOf("run task", "Done!"), vm.uiState.value.messages.map { it.text })
-    }
 
     @Test
-    fun `Dua AI tool-loop steps join the Thought card once per step id and move onto the reply`() = runTest(dispatcher) {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = ""
+    fun `Dua AI tool-loop steps join the Thought card once per step id and move onto the reply`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                onProgress(ChatProgressEvent("wait", "Still working…"))
-                onProgress(ChatProgressEvent("plan", "Planning…"))
-                onProgress(ChatProgressEvent("search", "Searching the web…"))
-                onProgress(ChatProgressEvent("wait", "Still working…"))
-                onProgress(ChatProgressEvent("search", "Searching the web", "done"))
-                onThinking(null, null, "Compare karte hain.")
-                gate.await()
-                onChunk(null, null, "Done!")
-                onAgentDone(null, null)
-                return "Done!"
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onProgress(ChatProgressEvent("wait", "Still working…"))
+                    onProgress(ChatProgressEvent("plan", "Planning…"))
+                    onProgress(ChatProgressEvent("search", "Searching the web…"))
+                    onProgress(ChatProgressEvent("wait", "Still working…"))
+                    onProgress(ChatProgressEvent("search", "Searching the web", "done"))
+                    onThinking(null, null, "Compare karte hain.")
+                    gate.await()
+                    onChunk(null, null, "Done!")
+                    onAgentDone(null, null)
+                    return "Done!"
+                }
             }
+            val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+            vm.send("compare", emptySet())
+            runCurrent()
+
+            assertEquals(
+                listOf("plan", "search"),
+                vm.uiState.value.liveSteps.map { it.step }
+            )
+            assertEquals(
+                "- Planning…\n- Searching the web\n\nCompare karte hain.",
+                vm.uiState.value.liveCardText
+            )
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.liveSteps.isEmpty())
+            assertEquals(
+                "- Planning…\n- Searching the web\n\nCompare karte hain.",
+                vm.uiState.value.messages.last().thinking
+            )
         }
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
-        vm.send("compare", emptySet())
-        runCurrent()
-
-        assertEquals(
-            listOf("plan", "search"),
-            vm.uiState.value.liveSteps.map { it.step },
-        )
-        assertEquals(
-            "- Planning…\n- Searching the web\n\nCompare karte hain.",
-            vm.uiState.value.liveCardText,
-        )
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.liveSteps.isEmpty())
-        assertEquals(
-            "- Planning…\n- Searching the web\n\nCompare karte hain.",
-            vm.uiState.value.messages.last().thinking,
-        )
-    }
 
     @Test
     fun `team steps update in place in group chats and use localized status labels`() = runTest(dispatcher) {
@@ -1399,8 +1423,8 @@ class ChatViewModelTest {
             gate = gate,
             progress = listOf(
                 ChatProgressEvent("team:agent-a", label, "active"),
-                ChatProgressEvent("team:agent-a", label, "done"),
-            ),
+                ChatProgressEvent("team:agent-a", label, "done")
+            )
         )
         val vm = viewModel(source = source, chatId = "group:team-chat", isGroup = true)
         vm.send("Compare these options", emptySet())
@@ -1408,7 +1432,7 @@ class ChatViewModelTest {
 
         assertEquals(
             listOf(ChatProgressEvent("team:agent-a", "$label · Done", "done")),
-            vm.uiState.value.liveSteps,
+            vm.uiState.value.liveSteps
         )
         assertEquals("- $label · Done", vm.uiState.value.liveCardText)
 
@@ -1425,7 +1449,7 @@ class ChatViewModelTest {
                 chatId: String,
                 text: String,
                 skills: Set<String>,
-                history: List<SavedMessage>,
+                history: List<SavedMessage>
             ): String = ""
 
             override suspend fun streamMessage(
@@ -1446,25 +1470,26 @@ class ChatViewModelTest {
                 onMemoryFact: (String) -> Unit,
                 onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
                 thinkingLevel: String?,
-                replyLanguage: String?,
+                replyLanguage: String?
             ): String {
                 onApproval(
                     PendingAgentApproval(
                         id = "act_1234567890abcdef",
                         tool = "propose_changes",
                         title = "Edit README.md",
-                        details = listOf("repo: KRFbrothers/Dua-Android-UI"),
-                    ),
+                        details = listOf("repo: KRFbrothers/Dua-Android-UI")
+                    )
                 )
                 return ""
             }
 
-            override suspend fun submitAgentAction(
-                approvalId: String,
-                approve: Boolean,
-            ): AgentActionResult {
+            override suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult {
                 submitted = approvalId to approve
-                return AgentActionResult(status = "done", text = "Applied update to README.md", tool = "propose_changes")
+                return AgentActionResult(
+                    status = "done",
+                    text = "Applied update to README.md",
+                    tool = "propose_changes"
+                )
             }
         }
         val vm = viewModel(source = source)
@@ -1486,27 +1511,28 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `sendVoiceNote returns false and emits busy snackbar instead of dropping while streaming`() = runTest(dispatcher) {
-        val gate = kotlinx.coroutines.CompletableDeferred<String>()
-        val source = FakeSource { gate.await() }
-        val vm = viewModel(source = source)
-        assertTrue(vm.send("hold", emptySet()))
-        runCurrent()
-        assertTrue(vm.uiState.value.isStreaming)
+    fun `sendVoiceNote returns false and emits busy snackbar instead of dropping while streaming`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<String>()
+            val source = FakeSource { gate.await() }
+            val vm = viewModel(source = source)
+            assertTrue(vm.send("hold", emptySet()))
+            runCurrent()
+            assertTrue(vm.uiState.value.isStreaming)
 
-        val accepted = vm.sendVoiceNote(
-            localPath = "/tmp/v.m4a",
-            fileName = "v.m4a",
-            bytes = byteArrayOf(1, 2, 3),
-            skills = emptySet(),
-            transcribeFailedMsg = "transcribe failed",
-        )
-        assertFalse(accepted)
-        assertEquals(ChatUiEvent.ShowSnackbar("voice note busy sentence"), vm.events.first())
+            val accepted = vm.sendVoiceNote(
+                localPath = "/tmp/v.m4a",
+                fileName = "v.m4a",
+                bytes = byteArrayOf(1, 2, 3),
+                skills = emptySet(),
+                transcribeFailedMsg = "transcribe failed"
+            )
+            assertFalse(accepted)
+            assertEquals(ChatUiEvent.ShowSnackbar("voice note busy sentence"), vm.events.first())
 
-        gate.complete("done")
-        advanceUntilIdle()
-    }
+            gate.complete("done")
+            advanceUntilIdle()
+        }
 
     @Test
     fun `togglePinMessage pins and unpins server message and updates pinnedMessages`() = runTest(dispatcher) {
@@ -1516,7 +1542,7 @@ class ChatViewModelTest {
             who = SavedMessage.AGENT,
             text = "Key decision",
             time = "Now",
-            serverId = "22222222-2222-4222-8222-222222222222",
+            serverId = "22222222-2222-4222-8222-222222222222"
         )
         store.append("conv-$convId", msg)
         val convSource = InMemoryConversationsDataSource()
@@ -1529,7 +1555,7 @@ class ChatViewModelTest {
                     conversationsSource = convSource,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -1539,7 +1565,10 @@ class ChatViewModelTest {
         vm.togglePinMessage(msg, "pin failed")
         advanceUntilIdle()
 
-        assertEquals(listOf("22222222-2222-4222-8222-222222222222"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+        assertEquals(
+            listOf("22222222-2222-4222-8222-222222222222"),
+            vm.uiState.value.pinnedMessages.mapNotNull { it.serverId }
+        )
         assertTrue(vm.uiState.value.messages.single().pinned)
 
         vm.togglePinMessage(vm.uiState.value.messages.single(), "pin failed")
@@ -1554,7 +1583,8 @@ class ChatViewModelTest {
         val convId = "11111111-1111-4111-8111-111111111112"
         val msgId = "22222222-2222-4222-8222-222222222223"
         val store = ChatTranscriptStore()
-        val msg = SavedMessage(who = SavedMessage.USER, text = "Delete me", time = "Now", serverId = msgId, pinned = true)
+        val msg =
+            SavedMessage(who = SavedMessage.USER, text = "Delete me", time = "Now", serverId = msgId, pinned = true)
         store.append("conv-$convId", msg)
         val convSource = InMemoryConversationsDataSource()
         convSource.pinMessage(convId, msgId, true)
@@ -1567,7 +1597,7 @@ class ChatViewModelTest {
                     conversationsSource = convSource,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -1593,7 +1623,7 @@ class ChatViewModelTest {
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
                     fetchRemoteSkills = { emptyList() },
-                    artifactsDataSource = artifacts,
+                    artifactsDataSource = artifacts
                 )
             }
         }
@@ -1603,7 +1633,7 @@ class ChatViewModelTest {
         vm.saveMessagesToSpace(
             msgs = listOf(SavedMessage(SavedMessage.AGENT, "# Launch Checklist\nShip Phase 2B", "Now")),
             savedMsg = "Saved to Space",
-            failedMsg = "Save failed",
+            failedMsg = "Save failed"
         )
         advanceUntilIdle()
 
@@ -1621,8 +1651,8 @@ class ChatViewModelTest {
         val convSource = InMemoryConversationsDataSource(
             seed = listOf(
                 ConversationItem(id = activeConv, title = "Current"),
-                ConversationItem(id = targetConv, title = "Project Team"),
-            ),
+                ConversationItem(id = targetConv, title = "Project Team")
+            )
         )
         val factory = viewModelFactory {
             initializer {
@@ -1633,7 +1663,7 @@ class ChatViewModelTest {
                     conversationsSource = convSource,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -1649,7 +1679,7 @@ class ChatViewModelTest {
             targetConversationId = targetConv,
             msgs = listOf(SavedMessage(SavedMessage.AGENT, "Forwarded note", "Now")),
             sentMsg = "Forwarded",
-            failedMsg = "Forward failed",
+            failedMsg = "Forward failed"
         )
         advanceUntilIdle()
 
@@ -1671,7 +1701,7 @@ class ChatViewModelTest {
                     conversationsSource = convSource,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -1712,7 +1742,7 @@ class ChatViewModelTest {
                     conversationsSource = convSource,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -1726,150 +1756,163 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `signed-in deleteMessage without serverId backfills via mergeServerMessageIds before server delete`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111116"
-        val convSource = InMemoryConversationsDataSource()
-        convSource.postConversationMessage(convId, "Hello server")
+    fun `signed-in deleteMessage without serverId backfills via mergeServerMessageIds before server delete`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111116"
+            val convSource = InMemoryConversationsDataSource()
+            convSource.postConversationMessage(convId, "Hello server")
 
-        val store = ChatTranscriptStore()
-        val localMsg = SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now", serverId = null)
-        store.append("conv-$convId", localMsg)
+            val store = ChatTranscriptStore()
+            val localMsg = SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now", serverId = null)
+            store.append("conv-$convId", localMsg)
 
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = store,
-                    strings = strings,
-                    conversationsSource = convSource,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = store,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
+            val vm = ViewModelProvider(viewModelStore, factory)[
+                "vm-del-backfill-${created++}",
+                ChatViewModel::class.java
+            ]
+            advanceUntilIdle()
+
+            vm.deleteMessage(localMsg, "delete failed")
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.messages.isEmpty())
+            assertTrue(convSource.fetchMessages(convId).isEmpty())
         }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-backfill-${created++}", ChatViewModel::class.java]
-        advanceUntilIdle()
-
-        vm.deleteMessage(localMsg, "delete failed")
-        advanceUntilIdle()
-
-        assertTrue(vm.uiState.value.messages.isEmpty())
-        assertTrue(convSource.fetchMessages(convId).isEmpty())
-    }
 
     @Test
-    fun `signed-in deleteMessage keeps message and shows error when serverId or conversationId unavailable`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111117"
-        val convSource = InMemoryConversationsDataSource()
-        val store = ChatTranscriptStore()
-        val unsynced = SavedMessage(who = SavedMessage.USER, text = "Only local text", time = "Now", serverId = null)
-        store.append("conv-$convId", unsynced)
+    fun `signed-in deleteMessage keeps message and shows error when serverId or conversationId unavailable`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111117"
+            val convSource = InMemoryConversationsDataSource()
+            val store = ChatTranscriptStore()
+            val unsynced =
+                SavedMessage(who = SavedMessage.USER, text = "Only local text", time = "Now", serverId = null)
+            store.append("conv-$convId", unsynced)
 
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = store,
-                    strings = strings,
-                    conversationsSource = convSource,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = store,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-del-fail-${created++}", ChatViewModel::class.java]
-        advanceUntilIdle()
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-del-fail-${created++}", ChatViewModel::class.java]
+            advanceUntilIdle()
 
-        vm.deleteMessage(unsynced, "delete failed")
-        advanceUntilIdle()
+            vm.deleteMessage(unsynced, "delete failed")
+            advanceUntilIdle()
 
-        assertEquals(listOf(unsynced), vm.uiState.value.messages)
-        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), vm.events.first())
+            assertEquals(listOf(unsynced), vm.uiState.value.messages)
+            assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), vm.events.first())
 
-        // Also signed-in without a server conversationId: keeps message and surfaces error.
-        val noConvStore = ChatTranscriptStore()
-        noConvStore.append("chat_no_conv", unsynced)
-        val noConvFactory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = "chat_no_conv", chatTitle = "Planner", conversationId = null),
-                    transcriptStore = noConvStore,
-                    strings = strings,
-                    conversationsSource = convSource,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            // Also signed-in without a server conversationId: keeps message and surfaces error.
+            val noConvStore = ChatTranscriptStore()
+            noConvStore.append("chat_no_conv", unsynced)
+            val noConvFactory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "chat_no_conv", chatTitle = "Planner", conversationId = null),
+                        transcriptStore = noConvStore,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
+            val noConvVm = ViewModelProvider(viewModelStore, noConvFactory)[
+                "vm-del-noconv-${created++}",
+                ChatViewModel::class.java
+            ]
+            advanceUntilIdle()
+
+            noConvVm.deleteMessage(unsynced, "delete failed")
+            advanceUntilIdle()
+
+            assertEquals(listOf(unsynced), noConvVm.uiState.value.messages)
+            assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), noConvVm.events.first())
         }
-        val noConvVm = ViewModelProvider(viewModelStore, noConvFactory)["vm-del-noconv-${created++}", ChatViewModel::class.java]
-        advanceUntilIdle()
-
-        noConvVm.deleteMessage(unsynced, "delete failed")
-        advanceUntilIdle()
-
-        assertEquals(listOf(unsynced), noConvVm.uiState.value.messages)
-        assertEquals(ChatUiEvent.ShowSnackbar("delete failed"), noConvVm.events.first())
-    }
 
     @Test
-    fun `clearChatHistory clears server messages when signed in and falls back cleanly when conversationId missing`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111118"
-        val convSource = InMemoryConversationsDataSource()
-        convSource.postConversationMessage(convId, "Hello server")
+    fun `clearChatHistory clears server messages when signed in and falls back cleanly when conversationId missing`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111118"
+            val convSource = InMemoryConversationsDataSource()
+            convSource.postConversationMessage(convId, "Hello server")
 
-        val store = ChatTranscriptStore()
-        store.append("conv-$convId", SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now"))
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = store,
-                    strings = strings,
-                    conversationsSource = convSource,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            val store = ChatTranscriptStore()
+            store.append("conv-$convId", SavedMessage(who = SavedMessage.USER, text = "Hello server", time = "Now"))
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "conv-$convId", chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = store,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-clear-ok-${created++}", ChatViewModel::class.java]
-        advanceUntilIdle()
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-clear-ok-${created++}", ChatViewModel::class.java]
+            advanceUntilIdle()
 
-        vm.clearChatHistory("clear failed")
-        advanceUntilIdle()
+            vm.clearChatHistory("clear failed")
+            advanceUntilIdle()
 
-        assertTrue(vm.uiState.value.messages.isEmpty())
-        assertTrue(convSource.fetchMessages(convId).isEmpty())
+            assertTrue(vm.uiState.value.messages.isEmpty())
+            assertTrue(convSource.fetchMessages(convId).isEmpty())
 
-        // Signed-in without a server conversationId: keeps local messages and emits error snackbar.
-        val missingStore = ChatTranscriptStore()
-        val kept = SavedMessage(who = SavedMessage.USER, text = "Keep me", time = "Now")
-        missingStore.append("chat_missing_clear", kept)
-        val missingFactory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = "chat_missing_clear", chatTitle = "Planner", conversationId = null),
-                    transcriptStore = missingStore,
-                    strings = strings,
-                    conversationsSource = convSource,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            // Signed-in without a server conversationId: keeps local messages and emits error snackbar.
+            val missingStore = ChatTranscriptStore()
+            val kept = SavedMessage(who = SavedMessage.USER, text = "Keep me", time = "Now")
+            missingStore.append("chat_missing_clear", kept)
+            val missingFactory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "chat_missing_clear", chatTitle = "Planner", conversationId = null),
+                        transcriptStore = missingStore,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
+            val missingVm = ViewModelProvider(viewModelStore, missingFactory)[
+                "vm-clear-fail-${created++}",
+                ChatViewModel::class.java
+            ]
+            advanceUntilIdle()
+
+            missingVm.clearChatHistory("clear failed")
+            advanceUntilIdle()
+
+            assertEquals(listOf(kept), missingVm.uiState.value.messages)
+            assertEquals(ChatUiEvent.ShowSnackbar("clear failed"), missingVm.events.first())
         }
-        val missingVm = ViewModelProvider(viewModelStore, missingFactory)["vm-clear-fail-${created++}", ChatViewModel::class.java]
-        advanceUntilIdle()
-
-        missingVm.clearChatHistory("clear failed")
-        advanceUntilIdle()
-
-        assertEquals(listOf(kept), missingVm.uiState.value.messages)
-        assertEquals(ChatUiEvent.ShowSnackbar("clear failed"), missingVm.events.first())
-    }
 
     @Test
     fun `attachMemory, enhancePrompt, and oneByOne forwardMessages work end to end`() = runTest(dispatcher) {
@@ -1879,7 +1922,7 @@ class ChatViewModelTest {
                 chatId: String,
                 text: String,
                 skills: Set<String>,
-                history: List<SavedMessage>,
+                history: List<SavedMessage>
             ): String = "ok"
 
             override suspend fun streamMessage(
@@ -1901,7 +1944,7 @@ class ChatViewModelTest {
                 onThinking: (String?, String?, String) -> Unit,
                 thinkingLevel: String?,
                 replyLanguage: String?,
-                memory: String?,
+                memory: String?
             ): String {
                 sentMemory = memory
                 onChunk(null, null, "Reply")
@@ -1911,7 +1954,7 @@ class ChatViewModelTest {
         }
         val memRepo = MemoryRepository(
             seed = listOf(MemoryItem("mem_1", "Brand Green", "#087C45", "", "Preference")),
-            loadDelayMs = 0L,
+            loadDelayMs = 0L
         ).also { it.load() }
         val convSource = InMemoryConversationsDataSource()
         val store = ChatTranscriptStore()
@@ -1931,7 +1974,7 @@ class ChatViewModelTest {
                     enhancePromptFn = { prompt, ids ->
                         enhanceCapturedIds = ids
                         "Enhanced: $prompt"
-                    },
+                    }
                 )
             }
         }
@@ -1956,11 +1999,17 @@ class ChatViewModelTest {
 
         val msg1 = SavedMessage(who = SavedMessage.USER, text = "First note", time = "Now")
         val msg2 = SavedMessage(who = SavedMessage.AGENT, text = "Second note", time = "Now")
-        vm.forwardMessages("11111111-1111-4111-8111-111111111119", listOf(msg1, msg2), "sent", "failed", oneByOne = true)
+        vm.forwardMessages(
+            "11111111-1111-4111-8111-111111111119",
+            listOf(msg1, msg2),
+            "sent",
+            "failed",
+            oneByOne = true
+        )
         advanceUntilIdle()
         assertEquals(
             listOf("First note", "Second note"),
-            convSource.fetchMessages("11111111-1111-4111-8111-111111111119").map { it.text },
+            convSource.fetchMessages("11111111-1111-4111-8111-111111111119").map { it.text }
         )
     }
 
@@ -2070,7 +2119,7 @@ class ChatViewModelTest {
             source = FakeSource { "ok" },
             chatId = AGENT_CHAT_ID,
             tasks = tasks,
-            sessionToken = { "token" },
+            sessionToken = { "token" }
         )
         reopened.start(emptySet())
         advanceUntilIdle()
@@ -2086,7 +2135,7 @@ class ChatViewModelTest {
         chatId: String,
         source: ConversationsDataSource,
         isNewThread: Boolean = false,
-        store: ChatTranscriptStore = ChatTranscriptStore(),
+        store: ChatTranscriptStore = ChatTranscriptStore()
     ): ChatViewModel {
         val factory = viewModelFactory {
             initializer {
@@ -2097,7 +2146,7 @@ class ChatViewModelTest {
                     conversationsSource = source,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -2129,7 +2178,7 @@ class ChatViewModelTest {
         val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
             override suspend fun fetchMessages(id: String, limit: Int, before: String?) = listOf(
                 SavedMessage(SavedMessage.USER, "write a story", "9:00", serverId = "u1"),
-                SavedMessage(SavedMessage.AGENT, "Once upon a time", "9:01", serverId = "a1"),
+                SavedMessage(SavedMessage.AGENT, "Once upon a time", "9:01", serverId = "a1")
             )
         }
         val chatId = "11111111-1111-4111-8111-111111111135"
@@ -2199,75 +2248,77 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `warm-cache Dua AI thread open skips conversation list, runs messages and pins in 100 ms, and decouples feedback`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111140"
-        val repoSource = InMemoryConversationsDataSource(
-            seed = listOf(ConversationItem(id = convId, title = "Dua AI", agentId = OFFICIAL_AGENT_ID)),
-        )
-        val repo = ConversationsRepository(dataSource = repoSource)
-        repo.load()
-        advanceUntilIdle()
+    @Suppress("ktlint:standard:max-line-length")
+    fun `warm-cache Dua AI thread open skips conversation list, runs messages and pins in 100 ms, and decouples feedback`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111140"
+            val repoSource = InMemoryConversationsDataSource(
+                seed = listOf(ConversationItem(id = convId, title = "Dua AI", agentId = OFFICIAL_AGENT_ID))
+            )
+            val repo = ConversationsRepository(dataSource = repoSource)
+            repo.load()
+            advanceUntilIdle()
 
-        var listCalls = 0
-        val userMsg = SavedMessage(SavedMessage.USER, "Hello", "9:00", serverId = "u-1")
-        val agentMsg = SavedMessage(SavedMessage.AGENT, "Hi there", "9:00", serverId = "a-1")
-        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetch(query: String?): List<ConversationItem> {
-                listCalls++
-                delay(100)
-                return listOf(ConversationItem(id = convId, title = "Dua AI", agentId = OFFICIAL_AGENT_ID))
-            }
+            var listCalls = 0
+            val userMsg = SavedMessage(SavedMessage.USER, "Hello", "9:00", serverId = "u-1")
+            val agentMsg = SavedMessage(SavedMessage.AGENT, "Hi there", "9:00", serverId = "a-1")
+            val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetch(query: String?): List<ConversationItem> {
+                    listCalls++
+                    delay(100)
+                    return listOf(ConversationItem(id = convId, title = "Dua AI", agentId = OFFICIAL_AGENT_ID))
+                }
 
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
-                delay(100)
-                return listOf(userMsg, agentMsg)
-            }
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    delay(100)
+                    return listOf(userMsg, agentMsg)
+                }
 
-            override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
-                delay(100)
-                return listOf(agentMsg.copy(pinned = true))
-            }
+                override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
+                    delay(100)
+                    return listOf(agentMsg.copy(pinned = true))
+                }
 
-            override suspend fun fetchMessageFeedback(messageId: String): String {
-                delay(100)
-                return "up"
+                override suspend fun fetchMessageFeedback(messageId: String): String {
+                    delay(100)
+                    return "up"
+                }
             }
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = AGENT_CHAT_ID, chatTitle = "Dua Gen AI", isDuaAiConversation = true),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        conversationsSource = source,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() },
+                        conversationsRepository = repo
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-warm-open-${created++}", ChatViewModel::class.java]
+            val startTime = currentTime
+            vm.start(emptySet())
+            runCurrent()
+            assertTrue(vm.uiState.value.isLoadingHistory)
+
+            // Messages + pins complete in parallel at 100 ms; isLoadingHistory clears before feedback finishes.
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(100L, currentTime - startTime)
+            assertEquals(0, listCalls)
+            assertFalse(vm.uiState.value.isLoadingHistory)
+            assertEquals(listOf("Hello", "Hi there"), vm.uiState.value.messages.map { it.text })
+            assertEquals(listOf("a-1"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+            assertTrue(vm.uiState.value.feedbackRatings.isEmpty())
+
+            // Decoupled feedback finishes at 200 ms and populates feedbackRatings.
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals("up", vm.uiState.value.feedbackRatings["a-1"])
         }
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = AGENT_CHAT_ID, chatTitle = "Dua Gen AI", isDuaAiConversation = true),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    conversationsSource = source,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                    conversationsRepository = repo,
-                )
-            }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-warm-open-${created++}", ChatViewModel::class.java]
-        val startTime = currentTime
-        vm.start(emptySet())
-        runCurrent()
-        assertTrue(vm.uiState.value.isLoadingHistory)
-
-        // Messages + pins complete in parallel at 100 ms; isLoadingHistory clears before feedback finishes.
-        advanceTimeBy(100)
-        runCurrent()
-        assertEquals(100L, currentTime - startTime)
-        assertEquals(0, listCalls)
-        assertFalse(vm.uiState.value.isLoadingHistory)
-        assertEquals(listOf("Hello", "Hi there"), vm.uiState.value.messages.map { it.text })
-        assertEquals(listOf("a-1"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
-        assertTrue(vm.uiState.value.feedbackRatings.isEmpty())
-
-        // Decoupled feedback finishes at 200 ms and populates feedbackRatings.
-        advanceTimeBy(100)
-        runCurrent()
-        assertEquals("up", vm.uiState.value.feedbackRatings["a-1"])
-    }
 
     @Test
     fun `cold-cache Dua AI thread open completes in 200 ms and isolates pin failures`() = runTest(dispatcher) {
@@ -2304,7 +2355,7 @@ class ChatViewModelTest {
                     conversationsSource = source,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
@@ -2331,382 +2382,417 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `restorePlanCards restores 4 tasks in 100 ms and caps 6 tasks at 4 concurrent with deterministic order`() = runTest(dispatcher) {
-        // Part 1: 4 tasks complete in 1 parallel wave (100 ms instead of 400 ms).
-        val store4 = ChatTranscriptStore()
-        val ids4 = (1..4).map { "task-w4-$it" }
-        ids4.forEach { store4.rememberPlanTask("plan-chat-4", it) }
-        val tasks4 = object : DuaTasksClient {
-            override suspend fun fetchAll(): List<DuaTask> = emptyList()
-            override suspend fun fetchOne(taskId: String): DuaTask {
-                delay(100)
-                return DuaTask(id = taskId, title = "Title $taskId", state = DuaTaskState.Queued, createdAtMs = 1L, prompt = taskId)
-            }
-            override suspend fun create(prompt: String, requestId: String): DuaTask = error("unused")
-            override suspend fun start(taskId: String): DuaTask = error("unused")
-            override suspend fun cancel(taskId: String): DuaTask = error("unused")
-        }
-        val vm4 = viewModel(store = store4, chatId = "plan-chat-4", tasks = tasks4, sessionToken = { "tok" })
-        val start4 = currentTime
-        vm4.start(emptySet())
-        advanceTimeBy(100)
-        runCurrent()
-        assertEquals(100L, currentTime - start4)
-        assertEquals(ids4, vm4.uiState.value.planCards.mapNotNull { it.taskId })
+    fun `restorePlanCards restores 4 tasks in 100 ms and caps 6 tasks at 4 concurrent with deterministic order`() =
+        runTest(dispatcher) {
+            // Part 1: 4 tasks complete in 1 parallel wave (100 ms instead of 400 ms).
+            val store4 = ChatTranscriptStore()
+            val ids4 = (1..4).map { "task-w4-$it" }
+            ids4.forEach { store4.rememberPlanTask("plan-chat-4", it) }
+            val tasks4 = object : DuaTasksClient {
+                override suspend fun fetchAll(): List<DuaTask> = emptyList()
 
-        // Part 2: 6 tasks run with max concurrency 4, tolerate one failure, and preserve knownPlanIds order.
-        val store6 = ChatTranscriptStore()
-        val ids6 = (1..6).map { "task-w6-$it" }
-        ids6.forEach { store6.rememberPlanTask("plan-chat-6", it) }
-        var inFlight = 0
-        var maxInFlight = 0
-        val tasks6 = object : DuaTasksClient {
-            override suspend fun fetchAll(): List<DuaTask> = emptyList()
-            override suspend fun fetchOne(taskId: String): DuaTask {
-                inFlight++
-                if (inFlight > maxInFlight) maxInFlight = inFlight
-                try {
-                    // Vary durations so later tasks finish earlier than earlier ones; order must still be deterministic.
-                    val latency = if (taskId == "task-w6-1") 100L else 80L
-                    delay(latency)
-                    if (taskId == "task-w6-3") throw ApiError.forStatus(500, "Task")
-                    return DuaTask(id = taskId, title = "Title $taskId", state = DuaTaskState.Queued, createdAtMs = 1L, prompt = taskId)
-                } finally {
-                    inFlight--
-                }
-            }
-            override suspend fun create(prompt: String, requestId: String): DuaTask = error("unused")
-            override suspend fun start(taskId: String): DuaTask = error("unused")
-            override suspend fun cancel(taskId: String): DuaTask = error("unused")
-        }
-        val vm6 = viewModel(store = store6, chatId = "plan-chat-6", tasks = tasks6, sessionToken = { "tok" })
-        vm6.start(emptySet())
-        advanceUntilIdle()
-
-        assertEquals(4, maxInFlight)
-        assertEquals(
-            listOf("task-w6-1", "task-w6-2", "task-w6-4", "task-w6-5", "task-w6-6"),
-            vm6.uiState.value.planCards.mapNotNull { it.taskId },
-        )
-    }
-
-    @Test
-    fun `launchReply clears isStreaming at 0 ms before 100 ms backfill returns and cancels stale backfill on new reply or clear`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111142"
-        val requestedLimits = mutableListOf<Int>()
-        var cancelledBackfills = 0
-        var replyCounter = 0
-        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
-                requestedLimits += limit
-                try {
+                override suspend fun fetchOne(taskId: String): DuaTask {
                     delay(100)
-                } catch (e: CancellationException) {
-                    cancelledBackfills++
-                    throw e
+                    return DuaTask(
+                        id = taskId,
+                        title = "Title $taskId",
+                        state = DuaTaskState.Queued,
+                        createdAtMs = 1L,
+                        prompt = taskId
+                    )
                 }
-                return listOf(
-                    SavedMessage(SavedMessage.USER, "Ping $replyCounter", "9:00", serverId = "u-$replyCounter"),
-                    SavedMessage(SavedMessage.AGENT, "Pong $replyCounter", "9:00", serverId = "a-$replyCounter"),
-                )
+
+                override suspend fun create(prompt: String, requestId: String): DuaTask = error("unused")
+
+                override suspend fun start(taskId: String): DuaTask = error("unused")
+
+                override suspend fun cancel(taskId: String): DuaTask = error("unused")
             }
-        }
-        val source = ModeRecordingSource(
-            streamOverride = { onChunk, _ ->
-                replyCounter++
-                onChunk(null, null, "Pong $replyCounter")
-            },
-        )
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    chatDataSource = source,
-                    conversationsSource = conversations,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            val vm4 = viewModel(store = store4, chatId = "plan-chat-4", tasks = tasks4, sessionToken = { "tok" })
+            val start4 = currentTime
+            vm4.start(emptySet())
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(100L, currentTime - start4)
+            assertEquals(ids4, vm4.uiState.value.planCards.mapNotNull { it.taskId })
+
+            // Part 2: 6 tasks run with max concurrency 4, tolerate one failure, and preserve knownPlanIds order.
+            val store6 = ChatTranscriptStore()
+            val ids6 = (1..6).map { "task-w6-$it" }
+            ids6.forEach { store6.rememberPlanTask("plan-chat-6", it) }
+            var inFlight = 0
+            var maxInFlight = 0
+            val tasks6 = object : DuaTasksClient {
+                override suspend fun fetchAll(): List<DuaTask> = emptyList()
+
+                override suspend fun fetchOne(taskId: String): DuaTask {
+                    inFlight++
+                    if (inFlight > maxInFlight) maxInFlight = inFlight
+                    try {
+                        // Vary durations so later tasks finish earlier than earlier ones; order must still be deterministic.
+                        val latency = if (taskId == "task-w6-1") 100L else 80L
+                        delay(latency)
+                        if (taskId == "task-w6-3") throw ApiError.forStatus(500, "Task")
+                        return DuaTask(
+                            id = taskId,
+                            title = "Title $taskId",
+                            state = DuaTaskState.Queued,
+                            createdAtMs = 1L,
+                            prompt = taskId
+                        )
+                    } finally {
+                        inFlight--
+                    }
+                }
+
+                override suspend fun create(prompt: String, requestId: String): DuaTask = error("unused")
+
+                override suspend fun start(taskId: String): DuaTask = error("unused")
+
+                override suspend fun cancel(taskId: String): DuaTask = error("unused")
             }
+            val vm6 = viewModel(store = store6, chatId = "plan-chat-6", tasks = tasks6, sessionToken = { "tok" })
+            vm6.start(emptySet())
+            advanceUntilIdle()
+
+            assertEquals(4, maxInFlight)
+            assertEquals(
+                listOf("task-w6-1", "task-w6-2", "task-w6-4", "task-w6-5", "task-w6-6"),
+                vm6.uiState.value.planCards.mapNotNull { it.taskId }
+            )
         }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-backfill-${created++}", ChatViewModel::class.java]
-
-        // 1) Stream completes immediately -> isStreaming clears at 0 ms while 100 ms backfill is still pending.
-        val sendStart = currentTime
-        assertTrue(vm.send("Ping 1", emptySet()))
-        runCurrent()
-        assertEquals(0L, currentTime - sendStart)
-        assertFalse(vm.uiState.value.isStreaming)
-        assertNull(vm.uiState.value.messages.last().serverId)
-
-        // After 100 ms, background fetch completes with limit=20 and backfills server IDs.
-        advanceTimeBy(100)
-        runCurrent()
-        assertEquals(listOf(20), requestedLimits)
-        assertEquals("a-1", vm.uiState.value.messages.last().serverId)
-
-        // 2) Starting a new launchReply while backfill is in flight cancels the stale backfill.
-        assertTrue(vm.send("Ping 2", emptySet()))
-        runCurrent()
-        assertFalse(vm.uiState.value.isStreaming)
-        advanceTimeBy(50)
-        assertTrue(vm.send("Ping 3", emptySet()))
-        runCurrent()
-        assertEquals(1, cancelledBackfills)
-
-        // 3) Calling clearChatHistory while backfill is in flight also cancels it.
-        advanceTimeBy(50)
-        vm.clearChatHistory("clear failed")
-        advanceUntilIdle()
-        assertEquals(2, cancelledBackfills)
-        assertTrue(vm.uiState.value.messages.isEmpty())
-    }
 
     @Test
-    fun `refreshFromRealtime runs messages and pins in 100 ms and cancels superseded refresh jobs on burst`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111143"
-        var fetchCalls = 0
-        var cancelledRefreshes = 0
-        val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
-                val call = ++fetchCalls
-                try {
+    @Suppress("ktlint:standard:max-line-length")
+    fun `launchReply clears isStreaming at 0 ms before 100 ms backfill returns and cancels stale backfill on new reply or clear`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111142"
+            val requestedLimits = mutableListOf<Int>()
+            var cancelledBackfills = 0
+            var replyCounter = 0
+            val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    requestedLimits += limit
+                    try {
+                        delay(100)
+                    } catch (e: CancellationException) {
+                        cancelledBackfills++
+                        throw e
+                    }
+                    return listOf(
+                        SavedMessage(SavedMessage.USER, "Ping $replyCounter", "9:00", serverId = "u-$replyCounter"),
+                        SavedMessage(SavedMessage.AGENT, "Pong $replyCounter", "9:00", serverId = "a-$replyCounter")
+                    )
+                }
+            }
+            val source = ModeRecordingSource(
+                streamOverride = { onChunk, _ ->
+                    replyCounter++
+                    onChunk(null, null, "Pong $replyCounter")
+                }
+            )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = source,
+                        conversationsSource = conversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-backfill-${created++}", ChatViewModel::class.java]
+
+            // 1) Stream completes immediately -> isStreaming clears at 0 ms while 100 ms backfill is still pending.
+            val sendStart = currentTime
+            assertTrue(vm.send("Ping 1", emptySet()))
+            runCurrent()
+            assertEquals(0L, currentTime - sendStart)
+            assertFalse(vm.uiState.value.isStreaming)
+            assertNull(vm.uiState.value.messages.last().serverId)
+
+            // After 100 ms, background fetch completes with limit=20 and backfills server IDs.
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(listOf(20), requestedLimits)
+            assertEquals("a-1", vm.uiState.value.messages.last().serverId)
+
+            // 2) Starting a new launchReply while backfill is in flight cancels the stale backfill.
+            assertTrue(vm.send("Ping 2", emptySet()))
+            runCurrent()
+            assertFalse(vm.uiState.value.isStreaming)
+            advanceTimeBy(50)
+            assertTrue(vm.send("Ping 3", emptySet()))
+            runCurrent()
+            assertEquals(1, cancelledBackfills)
+
+            // 3) Calling clearChatHistory while backfill is in flight also cancels it.
+            advanceTimeBy(50)
+            vm.clearChatHistory("clear failed")
+            advanceUntilIdle()
+            assertEquals(2, cancelledBackfills)
+            assertTrue(vm.uiState.value.messages.isEmpty())
+        }
+
+    @Test
+    fun `refreshFromRealtime runs messages and pins in 100 ms and cancels superseded refresh jobs on burst`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111143"
+            var fetchCalls = 0
+            var cancelledRefreshes = 0
+            val source = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    val call = ++fetchCalls
+                    try {
+                        delay(100)
+                    } catch (e: CancellationException) {
+                        cancelledRefreshes++
+                        throw e
+                    }
+                    return listOf(SavedMessage(SavedMessage.AGENT, "Msg $call", "9:00", serverId = "m-$call"))
+                }
+
+                override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
                     delay(100)
-                } catch (e: CancellationException) {
-                    cancelledRefreshes++
-                    throw e
+                    return listOf(
+                        SavedMessage(
+                            SavedMessage.AGENT,
+                            "Msg $fetchCalls",
+                            "9:00",
+                            serverId = "m-$fetchCalls",
+                            pinned = true
+                        )
+                    )
                 }
-                return listOf(SavedMessage(SavedMessage.AGENT, "Msg $call", "9:00", serverId = "m-$call"))
             }
-
-            override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
-                delay(100)
-                return listOf(SavedMessage(SavedMessage.AGENT, "Msg $fetchCalls", "9:00", serverId = "m-$fetchCalls", pinned = true))
-            }
-        }
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    conversationsSource = source,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
-            }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-rt-bench-${created++}", ChatViewModel::class.java]
-
-        // Single realtime refresh: messages (100 ms) and pins (100 ms) run concurrently -> 100 ms total.
-        val t0 = currentTime
-        vm.refreshFromRealtime(convId)
-        advanceTimeBy(100)
-        runCurrent()
-        assertEquals(100L, currentTime - t0)
-        assertEquals(listOf("Msg 1"), vm.uiState.value.messages.map { it.text })
-        assertEquals(listOf("m-1"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
-
-        // Rapid burst of 3 events: first two refreshes are cancelled, only the latest completes.
-        vm.refreshFromRealtime(convId)
-        runCurrent()
-        advanceTimeBy(30)
-        vm.refreshFromRealtime(convId)
-        runCurrent()
-        advanceTimeBy(30)
-        vm.refreshFromRealtime(convId)
-        advanceUntilIdle()
-
-        assertEquals(2, cancelledRefreshes)
-        assertEquals("m-4", vm.uiState.value.messages.last().serverId)
-        assertEquals(listOf("m-4"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
-    }
-
-    @Test
-    fun `streaming 500 chunks coalesces store updates and uiState emissions by at least 80 percent`() = runTest(dispatcher) {
-        val totalChunks = 500
-        val chunks = List(totalChunks) { idx -> "tok$idx " }
-        val expectedText = chunks.joinToString("")
-        val store = ChatTranscriptStore()
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = expectedText
-
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                for (chunk in chunks) {
-                    onChunk(null, null, chunk)
-                    delay(2)
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        conversationsSource = source,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
                 }
-                onAgentDone(null, null)
-                return expectedText
             }
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-rt-bench-${created++}", ChatViewModel::class.java]
+
+            // Single realtime refresh: messages (100 ms) and pins (100 ms) run concurrently -> 100 ms total.
+            val t0 = currentTime
+            vm.refreshFromRealtime(convId)
+            advanceTimeBy(100)
+            runCurrent()
+            assertEquals(100L, currentTime - t0)
+            assertEquals(listOf("Msg 1"), vm.uiState.value.messages.map { it.text })
+            assertEquals(listOf("m-1"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
+
+            // Rapid burst of 3 events: first two refreshes are cancelled, only the latest completes.
+            vm.refreshFromRealtime(convId)
+            runCurrent()
+            advanceTimeBy(30)
+            vm.refreshFromRealtime(convId)
+            runCurrent()
+            advanceTimeBy(30)
+            vm.refreshFromRealtime(convId)
+            advanceUntilIdle()
+
+            assertEquals(2, cancelledRefreshes)
+            assertEquals("m-4", vm.uiState.value.messages.last().serverId)
+            assertEquals(listOf("m-4"), vm.uiState.value.pinnedMessages.mapNotNull { it.serverId })
         }
-        val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
-        var uiStateEmissions = 0
-        var storeEmissions = 0
-        val uiCollector = launch { vm.uiState.collect { uiStateEmissions++ } }
-        val storeCollector = launch { store.threads.collect { storeEmissions++ } }
-        runCurrent()
-        val uiBefore = uiStateEmissions
-        val storeBefore = storeEmissions
-
-        assertTrue(vm.send("write a long reply", emptySet()))
-        advanceUntilIdle()
-
-        val streamUiEmissions = uiStateEmissions - uiBefore
-        val streamStoreEmissions = storeEmissions - storeBefore
-        uiCollector.cancel()
-        storeCollector.cancel()
-
-        val reductionPct = ((totalChunks - streamUiEmissions).toDouble() / totalChunks) * 100.0
-        println(
-            "BENCHMARK_STREAM_500: chunks=$totalChunks uiStateEmissions=$streamUiEmissions " +
-                "storeUpdates=$streamStoreEmissions reduction=${"%.1f".format(reductionPct)}%",
-        )
-        assertEquals(expectedText, vm.uiState.value.messages.last().text)
-        assertEquals(expectedText, store.threads.value[AGENT_CHAT_ID]!!.last().text)
-        assertFalse(vm.uiState.value.isStreaming)
-        assertTrue(
-            "expected >= 80% reduction in uiState emissions (<= 100), got $streamUiEmissions",
-            streamUiEmissions <= 100,
-        )
-        assertTrue(
-            "expected >= 80% reduction in store updates (<= 100), got $streamStoreEmissions",
-            streamStoreEmissions <= 100,
-        )
-    }
 
     @Test
-    fun `stopping mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() = runTest(dispatcher) {
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = ""
+    fun `streaming 500 chunks coalesces store updates and uiState emissions by at least 80 percent`() =
+        runTest(dispatcher) {
+            val totalChunks = 500
+            val chunks = List(totalChunks) { idx -> "tok$idx " }
+            val expectedText = chunks.joinToString("")
+            val store = ChatTranscriptStore()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = expectedText
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                onChunk(null, null, "Start ")
-                onChunk(null, null, "buffered-part")
-                onThinking(null, null, "buffered-thought")
-                gate.await()
-                return "Start buffered-part"
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    for (chunk in chunks) {
+                        onChunk(null, null, chunk)
+                        delay(2)
+                    }
+                    onAgentDone(null, null)
+                    return expectedText
+                }
             }
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+            var uiStateEmissions = 0
+            var storeEmissions = 0
+            val uiCollector = launch { vm.uiState.collect { uiStateEmissions++ } }
+            val storeCollector = launch { store.threads.collect { storeEmissions++ } }
+            runCurrent()
+            val uiBefore = uiStateEmissions
+            val storeBefore = storeEmissions
+
+            assertTrue(vm.send("write a long reply", emptySet()))
+            advanceUntilIdle()
+
+            val streamUiEmissions = uiStateEmissions - uiBefore
+            val streamStoreEmissions = storeEmissions - storeBefore
+            uiCollector.cancel()
+            storeCollector.cancel()
+
+            val reductionPct = ((totalChunks - streamUiEmissions).toDouble() / totalChunks) * 100.0
+            println(
+                "BENCHMARK_STREAM_500: chunks=$totalChunks uiStateEmissions=$streamUiEmissions " +
+                    "storeUpdates=$streamStoreEmissions reduction=${"%.1f".format(reductionPct)}%"
+            )
+            assertEquals(expectedText, vm.uiState.value.messages.last().text)
+            assertEquals(expectedText, store.threads.value[AGENT_CHAT_ID]!!.last().text)
+            assertFalse(vm.uiState.value.isStreaming)
+            assertTrue(
+                "expected >= 80% reduction in uiState emissions (<= 100), got $streamUiEmissions",
+                streamUiEmissions <= 100
+            )
+            assertTrue(
+                "expected >= 80% reduction in store updates (<= 100), got $streamStoreEmissions",
+                streamStoreEmissions <= 100
+            )
         }
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
-        val states = mutableListOf<ChatUiState>()
-        val collector = launch { vm.uiState.collect { states += it } }
-
-        vm.send("stop me", emptySet())
-        runCurrent()
-        // Before the 40ms flush fires, buffered deltas are still pending.
-        vm.onStop()
-        advanceUntilIdle()
-        collector.cancel()
-
-        val finalState = vm.uiState.value
-        assertFalse(finalState.isStreaming)
-        assertEquals("Start buffered-part", finalState.messages.last().text)
-        assertEquals("buffered-thought", finalState.messages.last().thinking)
-        val firstNotStreaming = states.drop(1).first { !it.isStreaming }
-        assertEquals("Start buffered-part", firstNotStreaming.messages.last().text)
-        assertEquals("buffered-thought", firstNotStreaming.messages.last().thinking)
-    }
 
     @Test
-    fun `failing mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() = runTest(dispatcher) {
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = ""
+    fun `stopping mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                onChunk(null, null, "Partial ")
-                onChunk(null, null, "before-drop")
-                onThinking(null, null, "thought-before-drop")
-                throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED)
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Start ")
+                    onChunk(null, null, "buffered-part")
+                    onThinking(null, null, "buffered-thought")
+                    gate.await()
+                    return "Start buffered-part"
+                }
             }
+            val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+            val states = mutableListOf<ChatUiState>()
+            val collector = launch { vm.uiState.collect { states += it } }
+
+            vm.send("stop me", emptySet())
+            runCurrent()
+            // Before the 40ms flush fires, buffered deltas are still pending.
+            vm.onStop()
+            advanceUntilIdle()
+            collector.cancel()
+
+            val finalState = vm.uiState.value
+            assertFalse(finalState.isStreaming)
+            assertEquals("Start buffered-part", finalState.messages.last().text)
+            assertEquals("buffered-thought", finalState.messages.last().thinking)
+            val firstNotStreaming = states.drop(1).first { !it.isStreaming }
+            assertEquals("Start buffered-part", firstNotStreaming.messages.last().text)
+            assertEquals("buffered-thought", firstNotStreaming.messages.last().thinking)
         }
-        val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
-        vm.send("fail mid stream", emptySet())
-        advanceUntilIdle()
+    @Test
+    fun `failing mid-reply flushes buffered text and thinking deltas before clearing isStreaming`() =
+        runTest(dispatcher) {
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
 
-        val state = vm.uiState.value
-        assertFalse(state.isStreaming)
-        assertEquals(strings.interrupted, state.errorMessage)
-        assertEquals("Partial before-drop", state.messages.last().text)
-        assertEquals("thought-before-drop", state.messages.last().thinking)
-    }
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Partial ")
+                    onChunk(null, null, "before-drop")
+                    onThinking(null, null, "thought-before-drop")
+                    throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED)
+                }
+            }
+            val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+
+            vm.send("fail mid stream", emptySet())
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertFalse(state.isStreaming)
+            assertEquals(strings.interrupted, state.errorMessage)
+            assertEquals("Partial before-drop", state.messages.last().text)
+            assertEquals("thought-before-drop", state.messages.last().thinking)
+        }
 
     @Test
     fun `agent switch mid-stream flushes previous agent buffer before starting next agent`() = runTest(dispatcher) {
@@ -2716,7 +2802,7 @@ class ChatViewModelTest {
                 onChunk("writer", "Writer", "one")
                 onChunk("reviewer", "Reviewer", "Review ")
                 onChunk("reviewer", "Reviewer", "two")
-            },
+            }
         )
         val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
 
@@ -2729,201 +2815,216 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `realtime event during post-stream backfill is deferred until Regenerate replaced rows are hidden, then replayed`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111144"
-        fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
-        var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
-        val requestedLimits = mutableListOf<Int>()
-        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
-                requestedLimits += limit
-                // The post-stream Regenerate backfill (limit 200) is slow; other fetches return at once.
-                if (limit == 200) delay(100)
-                return rows
-            }
-        }
-        var regenerating = false
-        val source = ModeRecordingSource(
-            streamOverride = { onChunk, _ ->
-                if (regenerating) {
-                    // The server keeps the old reply and saves the prompt again.
-                    rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
-                    onChunk(null, null, "New")
-                } else {
-                    onChunk(null, null, "Old")
+    @Suppress("ktlint:standard:max-line-length")
+    fun `realtime event during post-stream backfill is deferred until Regenerate replaced rows are hidden, then replayed`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111144"
+
+            fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
+            var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
+            val requestedLimits = mutableListOf<Int>()
+            val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    requestedLimits += limit
+                    // The post-stream Regenerate backfill (limit 200) is slow; other fetches return at once.
+                    if (limit == 200) delay(100)
+                    return rows
                 }
-            },
-        )
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    chatDataSource = source,
-                    conversationsSource = conversations,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
             }
+            var regenerating = false
+            val source = ModeRecordingSource(
+                streamOverride = { onChunk, _ ->
+                    if (regenerating) {
+                        // The server keeps the old reply and saves the prompt again.
+                        rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
+                        onChunk(null, null, "New")
+                    } else {
+                        onChunk(null, null, "Old")
+                    }
+                }
+            )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = source,
+                        conversationsSource = conversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)[
+                "vm-realtime-gap-${created++}",
+                ChatViewModel::class.java
+            ]
+            vm.start(emptySet())
+            advanceUntilIdle()
+            assertEquals(listOf("u1", "a1"), vm.uiState.value.messages.map { it.serverId })
+
+            regenerating = true
+            vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
+            runCurrent()
+            // The reply ended and isStreaming cleared, but the 100 ms backfill has not hidden u2 / a1 yet.
+            assertFalse(vm.uiState.value.isStreaming)
+
+            // A realtime event lands inside that gap: it must not merge the duplicate prompt or old reply.
+            rows = rows + row(SavedMessage.USER, "From the website", "u3")
+            vm.refreshFromRealtime(convId)
+            advanceTimeBy(50)
+            runCurrent()
+            assertFalse("duplicate prompt leaked in", vm.uiState.value.messages.any { it.serverId == "u2" })
+            assertFalse("replaced reply leaked in", vm.uiState.value.messages.any { it.serverId == "a1" })
+
+            // Backfill finishes at 100 ms and hides the replaced rows; the deferred refresh then runs and adds u3.
+            advanceUntilIdle()
+            assertEquals(listOf("u1", "a2", "u3"), vm.uiState.value.messages.map { it.serverId })
+            assertTrue(requestedLimits.contains(200))
         }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-realtime-gap-${created++}", ChatViewModel::class.java]
-        vm.start(emptySet())
-        advanceUntilIdle()
-        assertEquals(listOf("u1", "a1"), vm.uiState.value.messages.map { it.serverId })
-
-        regenerating = true
-        vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
-        runCurrent()
-        // The reply ended and isStreaming cleared, but the 100 ms backfill has not hidden u2 / a1 yet.
-        assertFalse(vm.uiState.value.isStreaming)
-
-        // A realtime event lands inside that gap: it must not merge the duplicate prompt or old reply.
-        rows = rows + row(SavedMessage.USER, "From the website", "u3")
-        vm.refreshFromRealtime(convId)
-        advanceTimeBy(50)
-        runCurrent()
-        assertFalse("duplicate prompt leaked in", vm.uiState.value.messages.any { it.serverId == "u2" })
-        assertFalse("replaced reply leaked in", vm.uiState.value.messages.any { it.serverId == "a1" })
-
-        // Backfill finishes at 100 ms and hides the replaced rows; the deferred refresh then runs and adds u3.
-        advanceUntilIdle()
-        assertEquals(listOf("u1", "a2", "u3"), vm.uiState.value.messages.map { it.serverId })
-        assertTrue(requestedLimits.contains(200))
-    }
 
     @Test
-    fun `realtime refresh already in flight when a reply starts cannot merge during the backfill gap`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111145"
-        fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
-        var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
-        var cancelledFetches = 0
-        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
-                try {
-                    delay(100)
-                } catch (e: CancellationException) {
-                    cancelledFetches++
-                    throw e
-                }
-                return rows
-            }
-        }
-        var regenerating = false
-        val source = ModeRecordingSource(
-            streamOverride = { onChunk, _ ->
-                if (regenerating) {
-                    rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
-                    onChunk(null, null, "New")
-                } else {
-                    onChunk(null, null, "Old")
-                }
-            },
-        )
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    chatDataSource = source,
-                    conversationsSource = conversations,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
-            }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-realtime-inflight-${created++}", ChatViewModel::class.java]
-        vm.start(emptySet())
-        advanceUntilIdle()
+    fun `realtime refresh already in flight when a reply starts cannot merge during the backfill gap`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111145"
 
-        // A realtime refresh starts (its fetch takes 100 ms) and Regenerate starts right after it.
-        vm.refreshFromRealtime(convId)
-        runCurrent()
-        regenerating = true
-        vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
-        advanceUntilIdle()
+            fun row(who: String, text: String, id: String) = SavedMessage(who, text, "9:00", serverId = id)
+            var rows = listOf(row(SavedMessage.USER, "plan my day", "u1"), row(SavedMessage.AGENT, "Old", "a1"))
+            var cancelledFetches = 0
+            val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    try {
+                        delay(100)
+                    } catch (e: CancellationException) {
+                        cancelledFetches++
+                        throw e
+                    }
+                    return rows
+                }
+            }
+            var regenerating = false
+            val source = ModeRecordingSource(
+                streamOverride = { onChunk, _ ->
+                    if (regenerating) {
+                        rows = rows + row(SavedMessage.USER, "plan my day", "u2") + row(SavedMessage.AGENT, "New", "a2")
+                        onChunk(null, null, "New")
+                    } else {
+                        onChunk(null, null, "Old")
+                    }
+                }
+            )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = source,
+                        conversationsSource = conversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)[
+                "vm-realtime-inflight-${created++}",
+                ChatViewModel::class.java
+            ]
+            vm.start(emptySet())
+            advanceUntilIdle()
 
-        assertTrue("the stale realtime fetch should be cancelled by the new reply", cancelledFetches >= 1)
-        assertFalse(vm.uiState.value.messages.any { it.serverId == "u2" })
-        assertFalse(vm.uiState.value.messages.any { it.serverId == "a1" })
-        assertEquals(listOf("u1", "a2"), vm.uiState.value.messages.map { it.serverId })
-    }
+            // A realtime refresh starts (its fetch takes 100 ms) and Regenerate starts right after it.
+            vm.refreshFromRealtime(convId)
+            runCurrent()
+            regenerating = true
+            vm.regenerateReply(vm.uiState.value.messages.last(), emptySet())
+            advanceUntilIdle()
+
+            assertTrue("the stale realtime fetch should be cancelled by the new reply", cancelledFetches >= 1)
+            assertFalse(vm.uiState.value.messages.any { it.serverId == "u2" })
+            assertFalse(vm.uiState.value.messages.any { it.serverId == "a1" })
+            assertEquals(listOf("u1", "a2"), vm.uiState.value.messages.map { it.serverId })
+        }
 
     @Test
-    fun `clearChatHistory during a streaming reply stops it so cleared messages do not come back`() = runTest(dispatcher) {
-        val convId = "11111111-1111-4111-8111-111111111146"
-        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
-        var cancelledStreams = 0
-        val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
-            override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> =
-                listOf(SavedMessage(SavedMessage.USER, "Ping", "9:00", serverId = "u-1"))
-        }
-        val source = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-            ): String = "Pong"
+    fun `clearChatHistory during a streaming reply stops it so cleared messages do not come back`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111146"
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var cancelledStreams = 0
+            val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> =
+                    listOf(SavedMessage(SavedMessage.USER, "Ping", "9:00", serverId = "u-1"))
+            }
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = "Pong"
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?,
-            ): String {
-                onChunk(null, null, "Pong")
-                try {
-                    gate.await()
-                } catch (e: CancellationException) {
-                    cancelledStreams++
-                    throw e
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Pong")
+                    try {
+                        gate.await()
+                    } catch (e: CancellationException) {
+                        cancelledStreams++
+                        throw e
+                    }
+                    return "Pong"
                 }
-                return "Pong"
             }
-        }
-        val factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
-                    transcriptStore = ChatTranscriptStore(),
-                    strings = strings,
-                    chatDataSource = source,
-                    conversationsSource = conversations,
-                    ioDispatcher = dispatcher,
-                    sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
-                )
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = source,
+                        conversationsSource = conversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
             }
-        }
-        val vm = ViewModelProvider(viewModelStore, factory)["vm-clear-streaming-${created++}", ChatViewModel::class.java]
-        assertTrue(vm.send("Ping", emptySet()))
-        runCurrent()
-        assertTrue(vm.uiState.value.isStreaming)
+            val vm = ViewModelProvider(viewModelStore, factory)[
+                "vm-clear-streaming-${created++}",
+                ChatViewModel::class.java
+            ]
+            assertTrue(vm.send("Ping", emptySet()))
+            runCurrent()
+            assertTrue(vm.uiState.value.isStreaming)
 
-        vm.clearChatHistory("clear failed")
-        advanceUntilIdle()
-        assertEquals(1, cancelledStreams)
-        assertFalse(vm.uiState.value.isStreaming)
-        assertTrue(vm.uiState.value.messages.isEmpty())
-    }
+            vm.clearChatHistory("clear failed")
+            advanceUntilIdle()
+            assertEquals(1, cancelledStreams)
+            assertFalse(vm.uiState.value.isStreaming)
+            assertTrue(vm.uiState.value.messages.isEmpty())
+        }
 
     @Test
     fun `history load fails cleanly when messages fetch fails while pins are still loading`() = runTest(dispatcher) {
@@ -2954,7 +3055,7 @@ class ChatViewModelTest {
                     conversationsSource = conversations,
                     ioDispatcher = dispatcher,
                     sessionToken = { "tok" },
-                    fetchRemoteSkills = { emptyList() },
+                    fetchRemoteSkills = { emptyList() }
                 )
             }
         }
