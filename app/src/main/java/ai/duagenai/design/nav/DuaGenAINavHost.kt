@@ -112,6 +112,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -298,7 +299,6 @@ fun DuaGenAINavHost(
     }
 
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val mode = homeState.mode
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
 
@@ -405,11 +405,13 @@ fun DuaGenAINavHost(
     }
 
     val tabDock: @Composable () -> Unit = {
+        // Read here, not captured: an entry keeps an old dock while the back stack stays the same.
+        val dockHome by homeViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             HomeBottomNav(
-                selected = navigator.selectedTab(mode),
+                selected = navigator.selectedTab(dockHome.mode),
                 onSelect = selectTab,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
                 hasTasksAttention = tasksAttention
@@ -437,6 +439,11 @@ fun DuaGenAINavHost(
         )
     }
     val mainChat: (@Composable () -> Unit)? = mainChatKey?.let { key -> @Composable { chatThread(key) } }
+    // Navigation 3 keeps an entry until the back stack changes, so the main screen reads these as state:
+    // the channels arrive after its entry is made.
+    val currentMainChat by rememberUpdatedState(mainChat)
+    val currentMainChatLoad by rememberUpdatedState(mainChatLoad)
+    val currentChannelsRepository by rememberUpdatedState(chatChannelsRepository)
 
     val isDark = when (themeMode) {
         ThemeMode.Light -> false
@@ -597,9 +604,9 @@ fun DuaGenAINavHost(
                                         openSignIn = openSignIn,
                                         onSelectTab = selectTab,
                                         tabDock = tabDock,
-                                        mainChat = mainChat,
-                                        mainChatLoad = mainChatLoad,
-                                        onRetryMainChat = { scope.launch { chatChannelsRepository.load() } },
+                                        mainChat = { currentMainChat },
+                                        mainChatLoad = { currentMainChatLoad },
+                                        onRetryMainChat = { scope.launch { currentChannelsRepository.load() } },
                                         homeViewModel = homeViewModel,
                                         agentsViewModel = agentsViewModel,
                                         artifactsViewModel = artifactsViewModel,

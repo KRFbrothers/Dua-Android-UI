@@ -106,9 +106,9 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     onSelectTab: (HomeTab) -> Unit,
     tabDock: @Composable () -> Unit,
     /** The Everything chat, the main screen (owner decision 24 Dec 2026); null while signed out or not known yet. */
-    mainChat: (@Composable () -> Unit)?,
+    mainChat: () -> (@Composable () -> Unit)?,
     /** Why [mainChat] is null, and [onRetryMainChat] to try again. */
-    mainChatLoad: MainChatLoad,
+    mainChatLoad: () -> MainChatLoad,
     onRetryMainChat: () -> Unit,
     homeViewModel: HomeViewModel,
     agentsViewModel: AgentsViewModel,
@@ -124,10 +124,11 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
         rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-        if (mainChat != null && homeState.mode == HomeMode.Dua) {
+        val chat = mainChat()
+        if (chat != null && homeState.mode == HomeMode.Dua) {
             val chrome = remember(openDrawer, tabDock) { MainChatChrome(openDrawer, tabDock) }
             CompositionLocalProvider(LocalMainChatChrome provides chrome) {
-                LeftWhenHidden(mainChat)
+                LeftWhenHidden(chat)
             }
         } else {
             HomeRoute(
@@ -144,7 +145,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 userPhotoPath = settingsState.profilePhotoPath,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
                 hasTasksAttention = tasksAttention,
-                mainChatLoad = mainChatLoad,
+                mainChatLoad = mainChatLoad(),
                 onRetryMainChat = onRetryMainChat,
                 onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
                 onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
