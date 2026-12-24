@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-206 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+208 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -13,12 +13,12 @@ Shared code:
 - 7 in `core/designsystem/`: colours, type, shapes. The only place for a colour value (6.12).
 - 1 in `core/di/`: `AppContainer.kt`, dependencies wired by hand, no Hilt or Koin.
 - 16 in `core/model/`: data classes.
-- 3 in `core/network/`: HTTP and the voice socket.
+- 4 in `core/network/`: HTTP, connectivity monitoring (`NetworkMonitor.kt`), and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
 - 34 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 110 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 111 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 11 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
@@ -28,7 +28,7 @@ Features, 110 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 7 in `feature/agents/`: the Agents list and its Ready-made list.
 - 2 in `feature/agentcatalog/`: the Agent Teams templates.
 - 9 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
-- 2 in `feature/create/`: Create Agent.
+- 3 in `feature/create/`: Create Agent.
 - 2 in `feature/schedule/`: Schedule.
 - 2 in `feature/search/`: Global search.
 - 3 in `feature/notifications/`: the notifications inbox.
@@ -197,7 +197,7 @@ The session token is stored through `EncryptedTokenStore`, encrypted with an AES
 
 ## Permissions
 
-`POST_NOTIFICATIONS` is declared in `AndroidManifest.xml` and requested at runtime by `MainActivity` only after `onboardingDone` is `true` through `rememberNotificationPermission` and `RequestNotificationPermissionOnOpen` in `NotificationPermission.kt`, which delegates to `rememberRuntimePermission` when guarded by `Build.VERSION_CODES.TIRAMISU` (so API 24 to 32 return a pre-granted no-op and never prompt). Deferring past `OnboardingScreen` avoids popping a system dialog over the splash screen or first-run tour, while still prompting on fresh post-onboarding launches because `defaultNotificationState` has Push and TaskUpdates true. `NotificationsScreen` (`feature/settings/ui/NotificationsScreen.kt`) also reads `rememberNotificationPermission` (with `ON_RESUME` sync), shows a `DuaCard` recovery banner when ungranted that calls `request` before denial or `openSettings` after denial, requests permission when a switch is turned on while ungranted, and attaches an Open settings action to the test-notification snackbar. `RECORD_AUDIO` is declared in `AndroidManifest.xml` and requested at runtime by `VoiceLiveScreen` in `VoiceLiveScreen.kt` through `rememberAudioPermission` and `RequestAudioPermissionOnOpen` in `NotificationPermission.kt`, with a fallback UI to retry or open system settings when denied.
+`POST_NOTIFICATIONS` is declared in `AndroidManifest.xml` and requested at runtime by `MainActivity` only after `onboardingDone` is `true` through `rememberNotificationPermission` and `RequestNotificationPermissionOnOpen` in `NotificationPermission.kt`, which delegates to `rememberRuntimePermission` when guarded by `Build.VERSION_CODES.TIRAMISU` (so API 24 to 32 return a pre-granted no-op and never prompt). Deferring past `OnboardingScreen` avoids popping a system dialog over the splash screen or first-run tour, while still prompting on fresh post-onboarding launches because `defaultNotificationState` has Push and TaskUpdates true. `NotificationsScreen` (`feature/settings/ui/NotificationsScreen.kt`) also reads `rememberNotificationPermission` (with `ON_RESUME` sync), shows a `DuaCard` recovery banner when ungranted that calls `request` before denial or `openSettings` after denial, requests permission when a switch is turned on while ungranted, and attaches an Open settings action to the test-notification snackbar. `RECORD_AUDIO` is declared in `AndroidManifest.xml` and requested at runtime by `VoiceLiveScreen` in `VoiceLiveScreen.kt` through `rememberAudioPermission` and `RequestAudioPermissionOnOpen` in `NotificationPermission.kt`, with a fallback UI to retry or open system settings when denied. `ACCESS_NETWORK_STATE` is declared in `AndroidManifest.xml` (install-time, no runtime prompt) so `NetworkMonitor` in `NetworkMonitor.kt` can observe connectivity via `ConnectivityManager.registerDefaultNetworkCallback` to drive `LocalIsOnline`, the offline banner (`OfflineStatusBanner` in `DuaFeedbackControls.kt`), fast-fail offline requests in `JsonHttpClient.kt`, and automatic recovery in `ListErrorState` (`HomeShared.kt`) and `DuaGenAINavHost.kt`.
 
 ## The official agent
 

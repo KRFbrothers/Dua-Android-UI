@@ -35,6 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.network.LocalIsOnline
 
 /**
  * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
@@ -65,7 +72,7 @@ internal fun FilterBarsGlyph() {
     val ink = LocalContentColor.current
     Column(
         verticalArrangement = Arrangement.spacedBy(spacing.s3),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
             Box(
@@ -73,7 +80,7 @@ internal fun FilterBarsGlyph() {
                     .width(w)
                     .height(sizes.strokeBar)
                     .clip(CircleShape)
-                    .background(ink),
+                    .background(ink)
             )
         }
     }
@@ -89,7 +96,7 @@ internal fun VerifiedCheck() {
         Modifier
             // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
             .size(sizes.iconVerified)
-            .semantics { contentDescription = verifiedCd },
+            .semantics { contentDescription = verifiedCd }
     ) {
         val w = size.width
         val h = size.height
@@ -102,7 +109,7 @@ internal fun VerifiedCheck() {
         drawPath(
             p,
             color = TeamilyMarks.paper,
-            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
     }
 }
@@ -124,7 +131,7 @@ internal fun ListSearchRow(
     /** Drawn after the filter (the Space list / grid toggle). */
     trailing: (@Composable () -> Unit)? = null,
     /** Active filters, drawn as a small count badge on the filter button; 0 draws none. */
-    filterCount: Int = 0,
+    filterCount: Int = 0
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -134,17 +141,23 @@ internal fun ListSearchRow(
             .fillMaxWidth()
             .padding(
                 start = spacing.lg,
-                end = if (trailing != null) spacing.lg else if (showFilter) spacing.s12 else spacing.lg,
+                end = if (trailing != null) {
+                    spacing.lg
+                } else if (showFilter) {
+                    spacing.s12
+                } else {
+                    spacing.lg
+                },
                 top = spacing.smd,
-                bottom = spacing.s12,
+                bottom = spacing.s12
             ),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         DuaSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = placeholder,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
@@ -156,7 +169,7 @@ internal fun ListSearchRow(
                         androidx.compose.material3.Badge(modifier = Modifier.testTag("filter_count_badge")) {
                             Text(text = filterCount.toString())
                         }
-                    },
+                    }
                 ) {
                     DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
@@ -188,7 +201,7 @@ internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier
             .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
             .padding(horizontal = spacing.smd, vertical = spacing.xxs)
-            .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
+            .testTag(if (team) "agent_kind_team" else "agent_kind_personal")
     )
 }
 
@@ -196,6 +209,7 @@ internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
 @Immutable
 sealed interface ListLoad {
     data object Loading : ListLoad
+
     data object Loaded : ListLoad
 
     /** The load failed. [retryable] false means Sign in is offered instead of Retry. */
@@ -244,15 +258,17 @@ internal fun ListLoadStatus(
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     tag: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     when (load) {
         ListLoad.Loaded -> Unit
+
         ListLoad.Loading -> ListLoadingState(
             contentDescription = loadingText,
             modifier = modifier.fillMaxWidth(),
-            testTag = "${tag}_loading",
+            testTag = "${tag}_loading"
         )
+
         is ListLoad.Failed -> ListErrorState(
             message = load.message,
             onRetry = onRetry,
@@ -261,18 +277,14 @@ internal fun ListLoadStatus(
             modifier = modifier.fillMaxWidth(),
             retryable = load.retryable,
             onSignIn = onSignIn,
-            testTag = "${tag}_error",
+            testTag = "${tag}_error"
         )
     }
 }
 
 /** The first-load state: a centred spinner, announced to TalkBack. */
 @Composable
-internal fun ListLoadingState(
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    testTag: String? = null,
-) {
+internal fun ListLoadingState(contentDescription: String, modifier: Modifier = Modifier, testTag: String? = null) {
     Box(
         modifier = modifier
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
@@ -280,10 +292,10 @@ internal fun ListLoadingState(
                 this.contentDescription = contentDescription
                 liveRegion = LiveRegionMode.Polite
             },
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg)
         ) {
             SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
             Text(
@@ -294,7 +306,7 @@ internal fun ListLoadingState(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = LocalDuaGenAISpacing.current.s12)
-                    .clearAndSetSemantics {},
+                    .clearAndSetSemantics {}
             )
         }
     }
@@ -311,7 +323,7 @@ private fun SkeletonRow(titleWidth: Float, lineWidth: Float) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12)
     ) {
         Box(Modifier.size(40.dp).background(fill, CircleShape))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -334,38 +346,51 @@ internal fun ListErrorState(
     modifier: Modifier = Modifier,
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
-    testTag: String? = null,
+    testTag: String? = null
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    val isOnline = LocalIsOnline.current
+    val currentOnRetry by rememberUpdatedState(onRetry)
+    var wasOffline by remember { mutableStateOf(!isOnline) }
+    LaunchedEffect(isOnline, retryable) {
+        if (!isOnline) {
+            wasOffline = true
+        } else if (wasOffline) {
+            wasOffline = false
+            if (retryable) {
+                currentOnRetry()
+            }
+        }
+    }
     Box(
         modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier.padding(horizontal = spacing.gutter),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Center
         ) {
             DuaStatusMessage(
                 text = message,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
-                liveRegionMode = LiveRegionMode.Assertive,
+                liveRegionMode = LiveRegionMode.Assertive
             )
             Spacer(Modifier.height(spacing.lg))
             DuaButton(
                 onClick = if (retryable) onRetry else onSignIn,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = actionCd },
+                    .semantics { contentDescription = actionCd }
             ) {
                 Text(
                     text = stringResource(
-                        if (retryable) R.string.action_retry else R.string.action_sign_in,
+                        if (retryable) R.string.action_retry else R.string.action_sign_in
                     ),
-                    style = DuaGenAITextStyles.button,
+                    style = DuaGenAITextStyles.button
                 )
             }
         }

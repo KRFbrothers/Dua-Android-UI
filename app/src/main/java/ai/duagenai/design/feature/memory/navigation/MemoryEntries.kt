@@ -14,7 +14,7 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
     tabDock: @Composable () -> Unit,
     memoryViewModel: MemoryViewModel,
     openDrawer: () -> Unit = {},
-    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 ) {
     entry<DuaNavKey.Memory> {
         MemoryRoute(
@@ -25,7 +25,7 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
             onNew = { navigator.openNewDuaChat() },
             onOpenDrawer = openDrawer,
             onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) }
         )
     }
 }

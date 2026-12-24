@@ -404,7 +404,7 @@ fun AgentsScreen(
                                         onLoadWorkflowRuns = onLoadWorkflowRuns,
                                         onCancelWorkflowRun = onCancelWorkflowRun,
                                         onRetryWorkflowRun = onRetryWorkflowRun,
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        modifier = Modifier.weight(1f).fillMaxWidth()
                                     )
                                 } else {
                                     Box(
@@ -412,14 +412,14 @@ fun AgentsScreen(
                                             .weight(1f)
                                             .fillMaxWidth()
                                             .verticalScroll(rememberScrollState()),
-                                        contentAlignment = Alignment.Center,
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         DuaEmptyState(
                                             title = stringResource(R.string.agents_automations_empty_title),
                                             body = stringResource(R.string.agents_automations_empty_body),
                                             actionLabel = stringResource(R.string.agents_automations_action),
                                             onAction = onCreateAgent,
-                                            icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+                                            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
                                         )
                                     }
                                 }
@@ -444,24 +444,19 @@ private fun agentsTabLabelRes(tab: AgentsTab): Int = when (tab) {
  * circle that opens Global search, and the green "+" that creates an agent.
  */
 @Composable
-private fun AgentsTopBar(
-    title: String,
-    onBack: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onCreateAgent: () -> Unit,
-) {
+private fun AgentsTopBar(title: String, onBack: () -> Unit, onOpenSearch: () -> Unit, onCreateAgent: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.lg, vertical = spacing.smd),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         DuaIconButton(
             onClick = onBack,
             contentDescription = stringResource(R.string.back),
-            modifier = Modifier.testTag("agents_back"),
+            modifier = Modifier.testTag("agents_back")
         ) {
             Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
@@ -475,20 +470,20 @@ private fun AgentsTopBar(
                 .weight(1f)
                 .padding(horizontal = spacing.s12)
                 .semantics { heading() }
-                .testTag("agents_title"),
+                .testTag("agents_title")
         )
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
             DuaIconButton(
                 onClick = onOpenSearch,
                 contentDescription = stringResource(R.string.agents_search_cd),
-                modifier = Modifier.testTag("agents_open_search"),
+                modifier = Modifier.testTag("agents_open_search")
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
             DuaIconButton(
                 onClick = onCreateAgent,
                 contentDescription = stringResource(R.string.agents_new_cd),
-                primary = true,
+                primary = true
             ) {
                 Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
             }
@@ -501,11 +496,7 @@ private fun AgentsTopBar(
  * green underline, the others muted.
  */
 @Composable
-private fun AgentsUnderlineTabs(
-    tabs: List<AgentsTab>,
-    selected: AgentsTab,
-    onSelect: (AgentsTab) -> Unit,
-) {
+private fun AgentsUnderlineTabs(tabs: List<AgentsTab>, selected: AgentsTab, onSelect: (AgentsTab) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -515,7 +506,7 @@ private fun AgentsUnderlineTabs(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = spacing.lg, vertical = spacing.xs)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.xxl),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxl)
     ) {
         tabs.forEach { tab ->
             val active = tab == selected
@@ -527,22 +518,22 @@ private fun AgentsUnderlineTabs(
                     .semantics { contentDescription = label }
                     .padding(vertical = spacing.smd)
                     .testTag("agents_tab_${tab.name.lowercase()}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                     ),
                     color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 1
                 )
                 Spacer(Modifier.height(spacing.sm))
                 Box(
                     Modifier
                         .height(AgentsTabUnderlineHeight)
                         .width(if (active) AgentsTabUnderlineWidth else 0.dp)
-                        .background(scheme.primary, CircleShape),
+                        .background(scheme.primary, CircleShape)
                 )
             }
         }
@@ -564,7 +555,7 @@ private fun AgentsInlineSearchRow(
     onQueryChange: (String) -> Unit,
     showFilter: Boolean,
     filterOpen: Boolean,
-    onToggleFilter: () -> Unit,
+    onToggleFilter: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -573,14 +564,14 @@ private fun AgentsInlineSearchRow(
             .fillMaxWidth()
             .padding(horizontal = spacing.lg, vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
         DuaSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.agents_inline_search_hint),
             inputTestTag = "agents_inline_search",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         if (showFilter) {
             DuaIconButton(
@@ -588,7 +579,7 @@ private fun AgentsInlineSearchRow(
                 contentDescription = stringResource(R.string.agents_filter_cd),
                 selected = filterOpen,
                 muted = true,
-                modifier = Modifier.testTag("agents_inline_filter"),
+                modifier = Modifier.testTag("agents_inline_filter")
             ) {
                 Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
@@ -603,12 +594,18 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
     DuaEmptyState(
         modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xxl),
         title = stringResource(
-            if (noAgents) R.string.public_profile_no_agents
-            else R.string.agents_no_results_title,
+            if (noAgents) {
+                R.string.public_profile_no_agents
+            } else {
+                R.string.agents_no_results_title
+            }
         ),
         body = stringResource(
-            if (noAgents) R.string.agents_empty_body
-            else R.string.agents_no_results_body,
+            if (noAgents) {
+                R.string.agents_empty_body
+            } else {
+                R.string.agents_no_results_body
+            }
         ),
         actionLabel = if (noAgents) {
             stringResource(R.string.agents_empty_action)
@@ -616,7 +613,7 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
             null
         },
         onAction = onCreateAgent,
-        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+        icon = { DuaEmptyIcon(Icons.Rounded.Person) }
     )
 }
 
@@ -629,18 +626,12 @@ private fun AgentsEmptyState(noAgents: Boolean, onCreateAgent: () -> Unit) {
  * largest of the IME, the navigation bar and the Scaffold inner bottom lifts the
  * search field and the last list items above the keyboard without that gap.
  */
-internal fun agentsContentBottomPx(
-    imeBottomPx: Int,
-    navigationBarBottomPx: Int,
-    scaffoldInnerBottomPx: Int,
-): Int = maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
+internal fun agentsContentBottomPx(imeBottomPx: Int, navigationBarBottomPx: Int, scaffoldInnerBottomPx: Int): Int =
+    maxOf(imeBottomPx, navigationBarBottomPx, scaffoldInnerBottomPx)
 
 /** The sort chips the filter button reveals. */
 @Composable
-private fun AgentsSortChips(
-    selected: AgentsSort,
-    onSelect: (AgentsSort) -> Unit,
-) {
+private fun AgentsSortChips(selected: AgentsSort, onSelect: (AgentsSort) -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier
@@ -648,7 +639,7 @@ private fun AgentsSortChips(
             // Three chips do not fit a narrow screen, so the row scrolls sideways.
             .horizontalScroll(rememberScrollState())
             .padding(start = spacing.lg, end = spacing.lg, bottom = spacing.smd),
-        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd)
     ) {
         AgentsSort.entries.forEach { option ->
             DuaChip(
@@ -659,7 +650,7 @@ private fun AgentsSortChips(
                 },
                 selected = option == selected,
                 onClick = { onSelect(option) },
-                role = Role.RadioButton,
+                role = Role.RadioButton
             )
         }
     }
@@ -671,12 +662,7 @@ private fun AgentsSortChips(
  * pill that opens its thread, at the card's end. Both are 48dp tall.
  */
 @Composable
-private fun AgentCard(
-    agent: AgentItem,
-    onChat: () -> Unit,
-    onManage: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun AgentCard(agent: AgentItem, onChat: () -> Unit, onManage: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
@@ -689,100 +675,100 @@ private fun AgentCard(
         border = hairline,
         modifier = modifier
             .fillMaxWidth()
-            .testTag("agent_card_${agent.id}"),
+            .testTag("agent_card_${agent.id}")
     ) {
         Column(
             modifier = Modifier.padding(spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.s14),
+            verticalArrangement = Arrangement.spacedBy(spacing.s14)
         ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(spacing.s14),
-        ) {
-            AgentAvatar(agent.id, agent.avatar, size = MinTouchTarget, contentDescription = agent.name)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.s14)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                AgentAvatar(agent.id, agent.avatar, size = MinTouchTarget, contentDescription = agent.name)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = agent.name,
+                            style = DuaGenAITextStyles.cardTitle,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        // Personal or Team, from the backend's `kind`; the official agent has neither.
+                        // Hidden behind DuaFeatures.agentKindBadge so a long name is not cut.
+                        if (DuaFeatures.agentKindBadge && !agent.isOfficial) {
+                            AgentKindBadge(team = agent.isTeam, modifier = Modifier.padding(start = spacing.smd))
+                        }
+                    }
                     Text(
-                        text = agent.name,
-                        style = DuaGenAITextStyles.cardTitle,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    // Personal or Team, from the backend's `kind`; the official agent has neither.
-                    // Hidden behind DuaFeatures.agentKindBadge so a long name is not cut.
-                    if (DuaFeatures.agentKindBadge && !agent.isOfficial) {
-                        AgentKindBadge(team = agent.isTeam, modifier = Modifier.padding(start = spacing.smd))
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End)
+            ) {
+                Surface(
+                    onClick = onManage,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    border = hairline,
+                    modifier = Modifier
+                        .height(MinTouchTarget)
+                        .semantics { contentDescription = manageCd }
+                        .testTag("agent_manage_${agent.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = null,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(sizes.searchIcon)
+                        )
+                        Text(
+                            text = stringResource(R.string.agents_settings_action),
+                        style = DuaGenAITextStyles.pillLabel,
+                            color = scheme.onSurface,
+                            maxLines = 1
+                        )
                     }
                 }
-                Text(
-                    text = agent.description.ifBlank { stringResource(R.string.agents_mode_label, agent.mode) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End),
-        ) {
-            Surface(
-                onClick = onManage,
-                shape = CircleShape,
-                color = scheme.surface,
-                border = hairline,
-                modifier = Modifier
-                    .height(MinTouchTarget)
-                    .semantics { contentDescription = manageCd }
-                    .testTag("agent_manage_${agent.id}"),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = spacing.lg),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    onClick = onChat,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    border = hairline,
+                    modifier = Modifier
+                        .height(MinTouchTarget)
+                        .semantics { contentDescription = chatCd }
+                        .testTag("agent_chat_${agent.id}")
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = null,
-                        tint = scheme.onSurface,
-                        modifier = Modifier.size(sizes.searchIcon),
-                    )
-                    Text(
-                        text = stringResource(R.string.agents_settings_action),
-                        style = DuaGenAITextStyles.pillLabel,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = spacing.s20),
+                    contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.agents_chat_action),
+                            style = DuaGenAITextStyles.pillLabel,
+                            color = scheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
-            Surface(
-                onClick = onChat,
-                shape = CircleShape,
-                color = scheme.surface,
-                border = hairline,
-                modifier = Modifier
-                    .height(MinTouchTarget)
-                    .semantics { contentDescription = chatCd }
-                    .testTag("agent_chat_${agent.id}"),
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = spacing.s20),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.agents_chat_action),
-                        style = DuaGenAITextStyles.pillLabel,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
         }
     }
 }
@@ -791,21 +777,23 @@ private fun AgentCard(
 private fun ColumnScope.AgentsSecondaryTab(selectedTab: AgentsTab, onCreateAgent: () -> Unit) {
     when (selectedTab) {
         AgentsTab.Agents -> Unit
+
         AgentsTab.Teams -> DuaEmptyState(
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.agents_teams_empty_title),
             body = stringResource(R.string.agents_teams_empty_body),
             actionLabel = stringResource(R.string.agents_teams_action),
             onAction = onCreateAgent,
-                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
         )
+
         AgentsTab.Automations -> DuaEmptyState(
             modifier = Modifier.weight(1f),
             title = stringResource(R.string.agents_automations_empty_title),
             body = stringResource(R.string.agents_automations_empty_body),
             actionLabel = stringResource(R.string.agents_automations_action),
             onAction = onCreateAgent,
-                                        icon = { DuaEmptyIcon(Icons.Rounded.Person) },
+            icon = { DuaEmptyIcon(Icons.Rounded.Person) }
         )
     }
 }
@@ -827,28 +815,28 @@ private val previewAgents = listOf(
     AgentItem(
         id = "preview-content-creator",
         name = "Content Creator",
-        description = "Writes posts, captions and long-form drafts in your voice.",
+        description = "Writes posts, captions and long-form drafts in your voice."
     ),
     AgentItem(
         id = "preview-image-prompt",
         name = "Image Prompt Engineer",
-        description = "Turns a rough idea into a precise image prompt.",
+        description = "Turns a rough idea into a precise image prompt."
     ),
     AgentItem(
         id = "preview-visual-storyteller",
         name = "Visual Storyteller",
-        description = "Builds a shot list and a storyboard from a brief.",
+        description = "Builds a shot list and a storyboard from a brief."
     ),
     AgentItem(
         id = "preview-short-video",
         name = "Short-Video Editing",
-        description = "Cuts a long clip into short vertical edits.",
+        description = "Cuts a long clip into short vertical edits."
     ),
     AgentItem(
         id = "preview-frontend",
         name = "Frontend Developer",
-        description = "Scaffolds screens and components from a spec.",
-    ),
+        description = "Scaffolds screens and components from a spec."
+    )
 )
 
 @Preview(name = "Agents — loading — light", showBackground = true, widthDp = 390, heightDp = 844)

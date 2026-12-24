@@ -488,8 +488,8 @@ class AgentCreateAndAutomationsUiTest {
                         error = ai.duagenai.design.core.ui.UiText.DynamicString("Schedules: sign-in required."),
                         errorRetryable = false,
                         workflowRunsError = ai.duagenai.design.core.ui.UiText.DynamicString("Runs: sign-in required."),
-                        workflowRunsErrorRetryable = false,
-                    ),
+                        workflowRunsErrorRetryable = false
+                    )
                 )
             }
         }

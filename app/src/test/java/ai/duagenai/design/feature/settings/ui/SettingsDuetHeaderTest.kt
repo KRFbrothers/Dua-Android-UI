@@ -42,7 +42,7 @@ class SettingsDuetHeaderTest {
                     displayName = "Asha Rao",
                     onBack = { backs++ },
                     onOpenProfile = { profiles++ },
-                    onOpenLogin = { logins++ },
+                    onOpenLogin = { logins++ }
                 )
             }
         }

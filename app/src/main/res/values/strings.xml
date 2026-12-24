@@ -1551,6 +1551,9 @@
     <string name="plan_card_planning_cd">Planning steps</string>
     <string name="notifications_loading_cd">Loading notifications</string>
     <string name="schedule_loading_cd">Loading schedules</string>
+    <!-- Offline connectivity banner -->
+    <string name="offline_banner_message">You\'re offline</string>
+    <string name="offline_banner_state">Network requests will retry automatically when you reconnect</string>
     <!-- Signed-out inline prompts -->
     <string name="everything_hub_signed_out_title">Sign in to see your tasks and canvases</string>
     <string name="everything_hub_signed_out_body">Your pending tasks, recent canvases, and workspace activity appear here once you sign in.</string>

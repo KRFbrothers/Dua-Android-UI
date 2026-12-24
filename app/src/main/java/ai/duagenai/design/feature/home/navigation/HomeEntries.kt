@@ -177,7 +177,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             onAsk = { text -> navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text) },
             onAttach = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-            bottomBar = tabDock,
+            bottomBar = tabDock
         )
     }
 }

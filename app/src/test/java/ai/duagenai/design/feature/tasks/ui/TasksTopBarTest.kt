@@ -63,7 +63,7 @@ class TasksTopBarTest {
                     onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
-                    onSignIn = { signIns++ },
+                    onSignIn = { signIns++ }
                 )
             }
         }

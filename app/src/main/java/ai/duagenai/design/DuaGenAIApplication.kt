@@ -2,6 +2,7 @@ package ai.duagenai.design
 
 import ai.duagenai.design.core.di.AppContainer
 import ai.duagenai.design.core.di.DefaultAppContainer
+import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import android.app.Activity
 import android.app.Application
@@ -40,21 +41,28 @@ class DuaGenAIApplication : Application() {
         super.onCreate()
         appResources = resources
         container = DefaultAppContainer(this)
+        HttpClientProvider.bindConnectivity { container.networkMonitor.isOnline.value }
         DuaNotificationManager.ensureChannels(this)
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
                 override fun onActivityStarted(activity: Activity) {
                     startedActivities.incrementAndGet()
                 }
+
                 override fun onActivityResumed(activity: Activity) = Unit
+
                 override fun onActivityPaused(activity: Activity) = Unit
+
                 override fun onActivityStopped(activity: Activity) {
                     startedActivities.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
                 }
+
                 override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
                 override fun onActivityDestroyed(activity: Activity) = Unit
-            },
+            }
         )
     }
 
