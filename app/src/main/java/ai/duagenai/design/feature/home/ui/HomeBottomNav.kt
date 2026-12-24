@@ -4,7 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
@@ -62,7 +61,7 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
  * out as the owner decided on 22 Dec 2026: a 58dp frosted capsule with the
  * Chats, Everything Hub and Space tabs, and Agents chats as its own 58dp circle
  * beside it. The tabs are icons only (owner decision 22 Dec 2026) and keep their names for
- * TalkBack; the selected tab has a filled `dockActiveInk` glyph on a `dockActive` pill.
+ * TalkBack; the selected tab has a filled glyph on a quiet `dockActive` pill with a thin ring.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
  * (Agents, Memory, Artifacts) through their `bottomBar` slot.
@@ -91,7 +90,7 @@ internal fun HomeBottomNav(
 
     val scheme = MaterialTheme.colorScheme
     val haptics = rememberDuaHaptics()
-    val dockEdge = frostedGlassBorder(sizes.strokeThin)
+    val selectedRing = Modifier.border(sizes.strokeThin, palette.borderStrong, CircleShape)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -103,7 +102,6 @@ internal fun HomeBottomNav(
         Surface(
             shape = CircleShape,
             color = palette.bgGlass,
-            border = dockEdge,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -137,6 +135,7 @@ internal fun HomeBottomNav(
                             .teamilyPressScale(interaction, rememberReduceMotion())
                             .clip(CircleShape)
                             .background(if (active) palette.dockActive else Color.Transparent)
+                            .then(if (active) selectedRing else Modifier)
                             .clickable(interactionSource = interaction, indication = LocalIndication.current) {
                                 haptics.segmentTick()
                                 onSelect(tab)
@@ -153,7 +152,7 @@ internal fun HomeBottomNav(
                             DockGlyph(
                                 tab = tab,
                                 active = active,
-                                tint = if (active) palette.dockActiveInk else palette.textSecondary
+                                tint = if (active) palette.textPrimary else palette.textSecondary
                             )
                             if (showDot) {
                                 // A 9dp accent dot with a 2dp theme-surface ring.
@@ -186,7 +185,7 @@ internal fun HomeBottomNav(
                 .frostedChromeShadow(CircleShape)
                 .clip(CircleShape)
                 .background(if (agentsActive) palette.dockActive else palette.bgGlass)
-                .border(dockEdge, CircleShape)
+                .then(if (agentsActive) selectedRing else Modifier)
                 .clickable {
                     haptics.segmentTick()
                     onSelect(HomeTab.Chats)
@@ -202,7 +201,7 @@ internal fun HomeBottomNav(
             DockGlyph(
                 tab = HomeTab.Chats,
                 active = agentsActive,
-                tint = if (agentsActive) palette.dockActiveInk else palette.textSecondary
+                tint = if (agentsActive) palette.textPrimary else palette.textSecondary
             )
         }
     }

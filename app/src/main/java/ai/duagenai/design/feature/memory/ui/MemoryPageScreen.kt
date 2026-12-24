@@ -8,7 +8,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryPageRules
@@ -378,7 +377,6 @@ private fun MemoryDetailHeader(
             onClick = onBack,
             shape = CircleShape,
             color = palette.bgGlass,
-            border = frostedGlassBorder(sizes.strokeThin),
             modifier = Modifier
                 .size(sizes.touchTarget)
                 .frostedChromeShadow(CircleShape)

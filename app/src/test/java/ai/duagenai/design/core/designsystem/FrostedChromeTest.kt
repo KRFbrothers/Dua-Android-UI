@@ -129,8 +129,9 @@ class FrostedChromeTest {
     fun selectedDockTab_standsOutFromTheDock_andItsGlyphIsReadable() {
         for (p in listOf(TeamilyLightPalette, TeamilyDarkPalette)) {
             val dock = p.bgGlass.compositeOver(p.bgCanvas)
-            assertTrue(contrast(p.dockActive, dock) >= 4.5)
-            assertTrue(contrast(p.dockActiveInk, p.dockActive) >= 4.5)
+            // The ring marks the selected tab, so it carries the 3:1 non-text contrast; the fill is decoration.
+            assertTrue(contrast(p.borderStrong, dock) >= 3.0)
+            assertTrue(contrast(p.textPrimary, p.dockActive) >= 4.5)
             assertTrue(contrast(p.textSecondary, dock) >= 4.5)
         }
     }

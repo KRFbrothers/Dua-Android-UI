@@ -9,7 +9,6 @@ import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -446,7 +445,6 @@ private fun SettingsHeaderCircle(icon: ImageVector, contentDescription: String, 
         onClick = onClick,
         shape = CircleShape,
         color = palette.bgGlass,
-        border = frostedGlassBorder(sizes.strokeThin),
         modifier = Modifier
             .size(sizes.touchTarget)
             .frostedChromeShadow(CircleShape)

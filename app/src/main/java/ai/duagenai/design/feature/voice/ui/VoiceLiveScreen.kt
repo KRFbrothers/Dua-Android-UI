@@ -7,7 +7,6 @@ import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
@@ -36,7 +35,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -608,7 +606,6 @@ private fun VoiceLiveCaptionsPanel(
             .widthIn(max = 520.dp)
             .frostedChromeShadow(shape = shape)
             .frostedGlass(shape = shape)
-            .border(frostedGlassBorder(), shape)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("voice_live_captions_panel"),
         verticalArrangement = Arrangement.spacedBy(8.dp)
