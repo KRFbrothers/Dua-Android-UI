@@ -74,6 +74,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
+import ai.duagenai.design.core.common.parseIsoTimestamp
+import ai.duagenai.design.core.common.threadLocal
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.UiText
@@ -480,17 +482,16 @@ private fun MyAutomationRow(
     }
 }
 
+private val LAST_RUN_AT_FORMAT = threadLocal { SimpleDateFormat("d MMM, h:mm a", Locale.US) }
+
 /**
  * A schedule's last run (a server timestamptz such as `2026-12-14T15:55:00+00:00`) in the phone's
  * time zone, e.g. "14 Dec, 9:25 PM". Null when it is not an ISO timestamp, so no raw value shows.
  * SimpleDateFormat, like [formatChatTime], because java.time needs API 26 and minSdk is 24.
  */
 internal fun formatLastRunAt(raw: String, zone: TimeZone = TimeZone.getDefault()): String? {
-    // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
-    val iso = raw.trim().replace(Regex("\\.\\d+"), "")
-    val at = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(iso) }.getOrNull()
-        ?: return null
-    return SimpleDateFormat("d MMM, h:mm a", Locale.US).apply { timeZone = zone }.format(at)
+    val at = parseIsoTimestamp(raw) ?: return null
+    return LAST_RUN_AT_FORMAT.get()!!.apply { timeZone = zone }.format(at)
 }
 
 /** One starter template: glyph on `templateIconFill`, title and prompt. Tap starts a schedule with it. */

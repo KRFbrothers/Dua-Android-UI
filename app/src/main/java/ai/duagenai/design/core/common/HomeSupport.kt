@@ -34,7 +34,7 @@ private val PREVIEW_BLOCK_MARK_REGEX = Regex("^(#{1,6}|>)\\s+")
 private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
 // Avoid ThreadLocal.withInitial (API 26) because minSdk is 24 without desugaring.
-private fun <T> threadLocal(initial: () -> T): ThreadLocal<T> = object : ThreadLocal<T>() {
+internal fun <T> threadLocal(initial: () -> T): ThreadLocal<T> = object : ThreadLocal<T>() {
     override fun initialValue(): T = initial()
 }
 
@@ -45,6 +45,22 @@ private val CHAT_TIME_OLDER_FORMAT = threadLocal { SimpleDateFormat("d MMM yyyy"
 private val CHAT_TIME_CALENDAR = threadLocal { Calendar.getInstance(Locale.US) }
 
 /**
+ * Parses an ISO-8601 timestamp on minSdk 24 using a shared [ThreadLocal] [SimpleDateFormat].
+ * Trims surrounding whitespace, strips fractional seconds, and normalizes a trailing `Z` to `+00:00`.
+ */
+internal fun parseIsoTimestamp(raw: String): Date? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+    // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
+    val normalized = trimmed.replace(ISO_FRACTIONAL_SECONDS_REGEX, "").let {
+        if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
+    }
+    val parser = CHAT_ISO_PARSER.get()!!
+    parser.timeZone = UTC_TIME_ZONE
+    return runCatching { parser.parse(normalized) }.getOrNull()
+}
+
+/**
  * Today shows the time, this year the day, older the date. A value that is not
  * an ISO timestamp is shown as it is.
  */
@@ -53,12 +69,7 @@ internal fun formatChatTime(
     now: Date = Date(),
     zone: TimeZone = TimeZone.getDefault(),
 ): String {
-    // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
-    val iso = raw.replace(ISO_FRACTIONAL_SECONDS_REGEX, "")
-    val parser = CHAT_ISO_PARSER.get()!!
-    parser.timeZone = UTC_TIME_ZONE
-    val at = runCatching { parser.parse(iso) }.getOrNull()
-        ?: return raw
+    val at = parseIsoTimestamp(raw) ?: return raw
     val cal = CHAT_TIME_CALENDAR.get()!!
     cal.timeZone = zone
     cal.time = now
