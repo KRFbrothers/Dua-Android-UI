@@ -110,12 +110,20 @@ class MainActivity : ComponentActivity() {
             // finished or skipped. Keep the native splash up while DataStore
             // loads so returning users never see a blank frame flash.
             val onboardingDone by settings.onboardingDone.collectAsStateWithLifecycle(initialValue = null)
+            val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
             keepSplashOnScreen = onboardingDone == null
             val scope = rememberCoroutineScope()
             DuaGenAITheme(darkTheme = isDark) {
                 when (onboardingDone) {
                     null -> Unit
-                    false -> OnboardingScreen(onDone = { scope.launch { settings.setOnboardingDone() } })
+                    false -> OnboardingScreen(
+                        isSignedIn = sessionKey != null,
+                        onDone = { scope.launch { settings.setOnboardingDone() } },
+                        onSignIn = {
+                            pendingNavTarget = DuaNavKey.Login
+                            scope.launch { settings.setOnboardingDone() }
+                        },
+                    )
                     true -> DuaGenAINavHost(
                         pendingNavTarget = pendingNavTarget,
                         onConsumeNavTarget = { pendingNavTarget = null },

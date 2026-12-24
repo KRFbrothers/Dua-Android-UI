@@ -520,6 +520,7 @@
     <string name="sign_in_no_connection">Sign in: no connection.</string>
     <string name="sign_in_reset_sent">Password reset email sent.</string>
     <string name="sign_in_reset_failed">Password reset failed.</string>
+    <string name="session_expired_message">Your session expired. Sign in again to continue.</string>
     <string name="profile_name_sync_failed">Name saved on this phone. It will sync to your account after the next save.</string>
     <string name="artifacts_open_file">Open file</string>
     <string name="artifacts_open_file_failed">The file could not be opened. Retry.</string>
@@ -932,6 +933,8 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_sign_in">Sign in</string>
+    <string name="onboarding_explore_first">Explore first</string>
     <string name="onboarding_progress_cd">Step %1$d of %2$d</string>
     <string name="onboarding_agents_title">Specialized AI agents</string>
     <string name="onboarding_agents_body">Switch between Dua Gen AI and your own agents in one calm, focused workspace.</string>

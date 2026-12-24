@@ -69,15 +69,18 @@ internal const val ONBOARDING_STEPS = 3
 /**
  * the Onboarding screen: a three-step first-run tour (agents, Voice Live, Space
  * Memory). Step dots and Skip on top, one illustration card plus a title and a
- * line of copy in the middle, and Next / Get started at the bottom. Skip and
- * Get started both call [onDone]; Back goes to the previous step.
+ * line of copy in the middle, and Next / Get started (or Sign in + Explore first
+ * when signed out) at the bottom. Skip, Explore first and Get started call
+ * [onDone]; Sign in calls [onSignIn]; Back goes to the previous step.
  *
- * Shown once, by `MainActivity`, until [onDone] stores that it was seen.
+ * Shown once, by `MainActivity`, until [onDone] or [onSignIn] stores that it was seen.
  */
 @Composable
 fun OnboardingScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    isSignedIn: Boolean = false,
+    onSignIn: () -> Unit = onDone,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -140,23 +143,63 @@ fun OnboardingScreen(
                 }
             }
 
-            DuaButton(
-                onClick = { if (last) onDone() else step += 1 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .testTag("onboarding_next"),
-            ) {
-                Text(
-                    text = stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
-                    style = DuaGenAITextStyles.pillLabel,
-                )
-                Spacer(Modifier.width(spacing.xs))
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (last && !isSignedIn) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    DuaButton(
+                        onClick = onSignIn,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp)
+                            .minTouchTarget()
+                            .testTag("onboarding_sign_in"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_sign_in),
+                            style = DuaGenAITextStyles.pillLabel,
+                        )
+                        Spacer(Modifier.width(spacing.xs))
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    DuaTextButton(
+                        onClick = onDone,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minTouchTarget()
+                            .testTag("onboarding_explore_first"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_explore_first),
+                            style = DuaGenAITextStyles.pillLabel,
+                        )
+                    }
+                }
+            } else {
+                DuaButton(
+                    onClick = { if (last) onDone() else step += 1 },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .minTouchTarget()
+                        .testTag("onboarding_next"),
+                ) {
+                    Text(
+                        text = stringResource(if (last) R.string.onboarding_get_started else R.string.onboarding_next),
+                        style = DuaGenAITextStyles.pillLabel,
+                    )
+                    Spacer(Modifier.width(spacing.xs))
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }

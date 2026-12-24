@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.auth
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -8,10 +9,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -400,6 +404,127 @@ class SessionRefreshTest {
         assertNull(TokenStore.refreshSession(userB, refused))
         assertNull(TokenStore.sessionKey.value)
         assertNull(TokenStore.token)
+    }
+
+    @Test
+    fun `refused 401 refresh emits sessionExpired once`() = runBlocking {
+        TokenStore.token = "old"
+        TokenStore.rememberRefreshToken("refresh-1")
+        val emissions = AtomicInteger(0)
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            TokenStore.sessionExpired.collect { emissions.incrementAndGet() }
+        }
+        try {
+            val transport = HttpTransport { _, _, _, _ ->
+                throw HttpStatusException(401, """{"error":"Session expired"}""")
+            }
+            assertNull(TokenStore.refreshSession("old", transport))
+            yield()
+            assertEquals(1, emissions.get())
+        } finally {
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun `refused 403 refresh emits sessionExpired once`() = runBlocking {
+        TokenStore.token = "old"
+        TokenStore.rememberRefreshToken("refresh-1")
+        val emissions = AtomicInteger(0)
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            TokenStore.sessionExpired.collect { emissions.incrementAndGet() }
+        }
+        try {
+            val transport = HttpTransport { _, _, _, _ ->
+                throw HttpStatusException(403, """{"error":"Forbidden"}""")
+            }
+            assertNull(TokenStore.refreshSession("old", transport))
+            yield()
+            assertEquals(1, emissions.get())
+        } finally {
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun `IOException during refresh does not emit sessionExpired`() = runBlocking {
+        TokenStore.token = "old"
+        TokenStore.rememberRefreshToken("refresh-1")
+        val emissions = AtomicInteger(0)
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            TokenStore.sessionExpired.collect { emissions.incrementAndGet() }
+        }
+        try {
+            val transport = HttpTransport { _, _, _, _ ->
+                throw IOException("offline")
+            }
+            assertNull(TokenStore.refreshSession("old", transport))
+            yield()
+            assertEquals(0, emissions.get())
+        } finally {
+            collector.cancel()
+        }
+    }
+
+    @Test
+    fun `stale sessionGeneration on 401 refresh does not emit sessionExpired`() = runBlocking {
+        TokenStore.token = "old"
+        TokenStore.rememberRefreshToken("refresh-1")
+        val refreshStarted = CountDownLatch(1)
+        val allowFinish = CountDownLatch(1)
+        val emissions = AtomicInteger(0)
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            TokenStore.sessionExpired.collect { emissions.incrementAndGet() }
+        }
+        val executor = Executors.newFixedThreadPool(2)
+        val dispatcher = executor.asCoroutineDispatcher()
+        try {
+            val transport = HttpTransport { _, _, _, _ ->
+                refreshStarted.countDown()
+                allowFinish.await(5, TimeUnit.SECONDS)
+                throw HttpStatusException(401, """{"error":"expired"}""")
+            }
+            val refreshJob = async(dispatcher) {
+                TokenStore.refreshSession("old", transport)
+            }
+            assertTrue("refresh should start", refreshStarted.await(5, TimeUnit.SECONDS))
+
+            // Rotate session generation before the 401 completes.
+            TokenStore.token = "fresh-login"
+            allowFinish.countDown()
+
+            assertNull(refreshJob.await())
+            yield()
+            assertEquals("fresh-login", TokenStore.token)
+            assertEquals(0, emissions.get())
+        } finally {
+            allowFinish.countDown()
+            collector.cancel()
+            dispatcher.close()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `explicit sign-out via clear and clearEncryptedToken does not emit sessionExpired`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val emissions = AtomicInteger(0)
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            TokenStore.sessionExpired.collect { emissions.incrementAndGet() }
+        }
+        try {
+            TokenStore.token = "active-1"
+            TokenStore.clear()
+            yield()
+            assertEquals(0, emissions.get())
+
+            TokenStore.saveEncryptedToken(context, "active-2")
+            TokenStore.clearEncryptedToken(context)
+            yield()
+            assertEquals(0, emissions.get())
+        } finally {
+            collector.cancel()
+        }
     }
 
     private fun fakeJwt(sub: String, jti: String): String {

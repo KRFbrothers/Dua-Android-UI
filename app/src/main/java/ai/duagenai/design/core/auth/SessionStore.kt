@@ -19,8 +19,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -403,6 +407,11 @@ object TokenStore {
     private val _session = MutableStateFlow<String?>(null)
     private val _sessionKey = MutableStateFlow<String?>(null)
     private val _authState = MutableStateFlow(AuthState(token = null, sessionKey = null))
+    private val _sessionExpired = MutableSharedFlow<Unit>(
+        replay = 0,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
 
     /**
      * The latest Supabase refresh token. The access token expires (the
@@ -474,6 +483,13 @@ object TokenStore {
 
     /** Atomic pair of [session] and [sessionKey] for Realtime token sync. */
     internal val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+    /**
+     * One-shot signal emitted when [refreshSession] clears an active session after
+     * the backend refuses the refresh token with HTTP 401 or 403. Network errors
+     * ([java.io.IOException]), stale generations, and explicit sign-outs never emit.
+     */
+    val sessionExpired: SharedFlow<Unit> = _sessionExpired.asSharedFlow()
 
     /**
      * The same flow as [session].
@@ -688,6 +704,7 @@ object TokenStore {
                 }
                 if (shouldClearDisk) {
                     context?.let { EncryptedTokenStore.clearToken(it) }
+                    _sessionExpired.tryEmit(Unit)
                 }
             }
             return null

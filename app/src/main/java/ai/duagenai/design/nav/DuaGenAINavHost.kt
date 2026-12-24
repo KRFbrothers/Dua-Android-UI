@@ -3,11 +3,14 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.ui.DrawerDestination
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.NewChannelDialog
 import ai.duagenai.design.core.ui.SidebarDrawer
 import ai.duagenai.design.core.ui.SidebarHost
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
@@ -58,10 +61,20 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -77,6 +90,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
@@ -244,7 +258,30 @@ fun DuaGenAINavHost(
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
-    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
+    val sessionExpiredMessage = stringResource(R.string.session_expired_message)
+    val signInActionLabel = stringResource(R.string.action_sign_in)
+    val sessionSnackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(sessionSnackbarHostState, navigator) {
+        TokenStore.sessionExpired.collect {
+            sessionSnackbarHostState.currentSnackbarData?.dismiss()
+            val result = sessionSnackbarHostState.showSnackbar(
+                message = sessionExpiredMessage,
+                actionLabel = signInActionLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                openSignIn()
+            }
+        }
+    }
+
+    LaunchedEffect(sessionKey) {
+        if (sessionKey != null) {
+            sessionSnackbarHostState.currentSnackbarData?.dismiss()
+        }
+    }
 
     LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
         container?.notificationManager?.updatePreferences(
@@ -390,8 +427,10 @@ fun DuaGenAINavHost(
                 },
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsState()
+                val spacing = LocalDuaGenAISpacing.current
                 CompositionLocalProvider(LocalFailedChatIds provides failedChatIds) {
-                    NavDisplay(
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        NavDisplay(
                         backStack = backStack,
                         modifier = Modifier.fillMaxSize(),
                         onBack = navigator::popBack,
@@ -577,6 +616,33 @@ fun DuaGenAINavHost(
                             avatarEntries(navigator = navigator)
                         },
                     )
+                        SnackbarHost(
+                            hostState = sessionSnackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(spacing.lg)
+                                .testTag("session_expired_snackbar"),
+                        ) { data ->
+                            Snackbar(
+                                action = data.visuals.actionLabel?.let { label ->
+                                    {
+                                        DuaTextButton(
+                                            onClick = { data.performAction() },
+                                            contentColor = SnackbarDefaults.actionColor,
+                                            modifier = Modifier
+                                                .minTouchTarget()
+                                                .testTag("session_expired_sign_in"),
+                                        ) {
+                                            Text(label)
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text(data.visuals.message)
+                            }
+                        }
+                    }
                 }
             }
         }
