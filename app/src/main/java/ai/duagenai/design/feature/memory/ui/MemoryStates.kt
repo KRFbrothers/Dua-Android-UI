@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +21,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -33,37 +29,7 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.SpaceListSkeleton
-import ai.duagenai.design.core.ui.SpaceOwnerOnlyState
-
-/**
- * Centres [content] in the content area AND keeps it scrollable.
- *
- * Pull-to-refresh is a nested-scroll gesture, so it only fires over a scrollable
- * child. The list is one; the empty / error / no-match states are not, so they
- * are wrapped here in a one-item LazyColumn whose item fills the viewport
- * (`fillParentMaxSize`). That gives the state its centred layout back while
- * still giving the gesture something to scroll.
- */
-@Composable
-internal fun ScrollableCentered(content: @Composable () -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item {
-            Box(
-                modifier = Modifier.fillParentMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                content()
-            }
-        }
-    }
-}
-
-/** The first-load state: a centred spinner. */
-@Composable
-internal fun MemoryLoading(modifier: Modifier = Modifier) {
-    SpaceListSkeleton(modifier = modifier)
-}
+import ai.duagenai.design.core.ui.SpaceErrorState
 
 /** The error state: the message plus the action that can actually help. */
 @Composable
@@ -83,42 +49,20 @@ internal fun MemoryError(
     /** A non-owner account: Space is owner-only, so the owner-only state shows instead (see ArtifactsScreen). */
     ownerOnly: Boolean = false,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    if (ownerOnly) {
-        SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
-            MemoryGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        return
-    }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            MemoryGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(spacing.lg))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(
-                onClick = if (retryable) onRetry else onSignIn,
-            ) {
-                Text(
-                    text = stringResource(if (retryable) R.string.memory_retry else R.string.memory_sign_in),
-                    style = DuaGenAITextStyles.button,
-                )
-            }
-        }
+    SpaceErrorState(
+        message = message,
+        onRetry = onRetry,
+        retryLabelRes = R.string.memory_retry,
+        signInLabelRes = R.string.memory_sign_in,
+        modifier = modifier,
+        retryable = retryable,
+        onSignIn = onSignIn,
+        ownerOnly = ownerOnly,
+    ) { glyphModifier ->
+        MemoryGlyph(
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = glyphModifier,
+        )
     }
 }
 

@@ -12,7 +12,8 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.verticalScroll
@@ -63,8 +64,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -164,7 +169,7 @@ fun DuaTasksScreen(
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
-    var draft by rememberSaveable { mutableStateOf("") }
+    val draftState = rememberTextFieldState()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var view by rememberSaveable { mutableStateOf(TasksView.Active) }
@@ -191,10 +196,10 @@ fun DuaTasksScreen(
         onAdd(prompt)
     }
     fun submit() {
-        val text = draft.trim()
+        val text = draftState.text.toString().trim()
         if (text.isNotEmpty() && !adding) {
             add(text)
-            draft = ""
+            draftState.clearText()
         }
     }
     Box(modifier.fillMaxSize().background(scheme.background)) {
@@ -352,20 +357,20 @@ fun DuaTasksScreen(
                     }
                     val addFieldCd = stringResource(R.string.tasks_add_field_cd)
                     BasicTextField(
-                        value = draft,
-                        onValueChange = { draft = it.take(TASK_PROMPT_MAX) },
+                        state = draftState,
                         modifier = Modifier
                             .weight(1f)
                             .semantics { contentDescription = addFieldCd }
                             .testTag("tasks_add_field"),
-                        singleLine = true,
+                        inputTransformation = InputTransformation.maxLengthTrim(TASK_PROMPT_MAX),
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
                         cursorBrush = SolidColor(scheme.primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { submit() }),
-                        decorationBox = { inner ->
+                        onKeyboardAction = { submit() },
+                        decorator = { inner ->
                             Box(Modifier.sizeIn(minHeight = 48.dp), contentAlignment = Alignment.CenterStart) {
-                                if (draft.isEmpty()) {
+                                if (draftState.text.isEmpty()) {
                                     Text(stringResource(R.string.tasks_add_hint), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
                                 }
                                 inner()
@@ -375,14 +380,14 @@ fun DuaTasksScreen(
                     Box(
                         Modifier
                             .size(48.dp)
-                            .clickable(role = Role.Button, enabled = draft.isNotBlank() && !adding, onClick = ::submit)
+                            .clickable(role = Role.Button, enabled = draftState.text.isNotBlank() && !adding, onClick = ::submit)
                             .testTag("tasks_add_send"),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             DuaIcons.Send,
                             contentDescription = stringResource(R.string.tasks_add_send_cd),
-                            tint = if (draft.isNotBlank() && !adding) teamilyPalette().accentText else scheme.onSurfaceVariant,
+                            tint = if (draftState.text.isNotBlank() && !adding) teamilyPalette().accentText else scheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -393,15 +398,18 @@ fun DuaTasksScreen(
         if (newTaskOpen) {
             DuaSheet(
                 onDismissRequest = { newTaskOpen = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
             ) {
                 NewTaskSheetContent(
-                    initialTitle = draft,
+                    initialTitle = draftState.text.toString(),
                     adding = adding,
                     onClose = { newTaskOpen = false },
                     onCreate = { prompt ->
                         add(prompt)
-                        draft = ""
+                        draftState.clearText()
                         newTaskOpen = false
                     },
                 )
@@ -421,7 +429,7 @@ fun DuaTasksScreen(
     }
 }
 
-private const val TASK_PROMPT_MAX = 4000
+internal const val TASK_PROMPT_MAX = 4000
 
 /** The prompt a new task is created with: the title, then the details after a blank line. */
 internal fun newTaskPrompt(title: String, details: String): String {

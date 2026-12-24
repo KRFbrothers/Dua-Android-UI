@@ -20,7 +20,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -28,39 +27,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.semantics.selected
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,10 +57,10 @@ import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
 
 /**
  * One memory row, wrapped in a swipe-to-delete gesture and carrying a long-press
@@ -99,7 +83,7 @@ import ai.duagenai.design.core.ui.DuaChip
  * automatically unavailable while loading or in error. They wrap the ROW rather
  * than the list, so they keep working over a filtered/searched list.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SwipeToDeleteMemoryRow(
     memory: MemoryItem,
@@ -115,37 +99,7 @@ internal fun SwipeToDeleteMemoryRow(
     onToggleScope: () -> Unit,
     onOpenDetail: () -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
-            // Never settle dismissed: the confirmation dialog decides, and the
-            // row must not leave a ghost behind.
-            false
-        },
-    )
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(DuaGenAITheme.shapes.card)
-                    .background(MaterialTheme.colorScheme.errorContainer),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                MemoryDeleteGlyph(
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .padding(end = spacing.md)
-                        .size(24.dp),
-                )
-            }
-        },
-    ) {
+    SpaceSwipeToDeleteBox(onSwipeDelete = onSwipeDelete) {
         MemoryCard(
             memory = memory,
             badge = badge,
@@ -252,38 +206,6 @@ private fun MemoryContextMenu(
                 .minTouchTarget()
                 .semantics { contentDescription = deleteCd },
         )
-    }
-}
-
-/**
- * The swipe panel's delete glyph: a bin with a lid, drawn with [Canvas].
- *
- * Same reason as [MemoryGlyph] — the kit ships `material-icons-core` only. It
- * takes a `tint`, never a literal colour.
- */
-@Composable
-private fun MemoryDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val bar = TeamilyStroke.icon.toPx()
-        // Lid.
-        drawLine(color = tint, start = Offset(w * 0.16f, h * 0.28f), end = Offset(w * 0.84f, h * 0.28f), strokeWidth = bar, cap = StrokeCap.Round)
-        // Handle.
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.28f), end = Offset(w * 0.40f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.60f, h * 0.28f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.16f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        // Body.
-        val p = Path().apply {
-            moveTo(w * 0.24f, h * 0.28f)
-            lineTo(w * 0.30f, h * 0.86f)
-            lineTo(w * 0.70f, h * 0.86f)
-            lineTo(w * 0.76f, h * 0.28f)
-        }
-        drawPath(path = p, color = tint, style = Stroke(width = bar, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        // Two ribs.
-        drawLine(color = tint, start = Offset(w * 0.42f, h * 0.42f), end = Offset(w * 0.44f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.58f, h * 0.42f), end = Offset(w * 0.56f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
     }
 }
 
