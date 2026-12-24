@@ -27,6 +27,8 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.UrlConnectionTransport
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optTrimmedString
 
 /* ============================================================================
  *  ChatTranscriptStore — where a thread's messages LIVE.
@@ -1319,8 +1321,8 @@ internal class ChatStreamParser(
             declared.isEmpty() -> event.orEmpty()
             else -> declared
         }
-        val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
-        val agentName = obj.optString("agentName").takeIf { it.isNotBlank() && it != "null" }
+        val agentId = obj.optNonBlankString("agentId")
+        val agentName = obj.optNonBlankString("agentName")
         when (type) {
             "text" -> {
                 val delta = obj.optString("delta").ifEmpty { obj.optString("text") }
@@ -1356,8 +1358,9 @@ internal class ChatStreamParser(
             "agent_selected" -> if (agentId != null && agentName != null) onAgentSelected(agentId, agentName)
             "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
             "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
-            "channel_rule_saved" -> obj.optString("rule").trim().take(CHANNEL_RULE_SHOWN_MAX)
-                .takeIf { obj.optString("id").isNotBlank() && it.isNotEmpty() && it != "null" }?.let(onChannelRuleSaved)
+            "channel_rule_saved" -> if (obj.optString("id").isNotBlank()) {
+                obj.optTrimmedString("rule")?.take(CHANNEL_RULE_SHOWN_MAX)?.let(onChannelRuleSaved)
+            }
             "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
             "agent_done" -> onAgentDone(agentId, agentName)
             "done" -> {
@@ -1390,9 +1393,8 @@ internal class ChatStreamParser(
         onProgress(ChatProgressEvent(step = "team:$agentId", label = label, state = state))
     }
 
-    private fun JSONObject.teamString(key: String): String? = (opt(key) as? String)
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() && it != "null" }
+    private fun JSONObject.teamString(key: String): String? =
+        if (opt(key) is String) optTrimmedString(key) else null
 
     /** A Space save event with a usable id, else null (nothing to confirm). */
     /** At most three distinct, trimmed, single-line quick replies of at most 40 characters. */
@@ -1411,13 +1413,12 @@ internal class ChatStreamParser(
     }
 
     private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
-        val id = obj.optString("id").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
-        fun text(key: String) = if (obj.isNull(key)) "" else obj.optString(key).trim()
+        val id = obj.optTrimmedString("id") ?: return null
         return SpaceSavedEvent(
             target = if (type == "space_artifact_saved") SpaceSavedEvent.Target.Artifact else SpaceSavedEvent.Target.Memory,
             id = id,
-            title = text("title_or_topic").take(SPACE_SAVED_TITLE_MAX),
-            kind = text("kind"),
+            title = obj.optTrimmedString("title_or_topic").orEmpty().take(SPACE_SAVED_TITLE_MAX),
+            kind = obj.optTrimmedString("kind").orEmpty(),
         )
     }
 
