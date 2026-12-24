@@ -12,6 +12,7 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -45,11 +46,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -178,7 +174,7 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.width(spacing.xs))
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    DuaIcons.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -257,7 +253,7 @@ private fun AgentsIllustration() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             AgentPreviewRow(
-                icon = Icons.Outlined.SmartToy,
+                icon = DuaIcons.Bot,
                 title = stringResource(R.string.dua_ai_title),
                 subtitle = stringResource(R.string.onboarding_agents_row_dua),
                 container = MaterialTheme.colorScheme.primaryContainer,
@@ -266,7 +262,7 @@ private fun AgentsIllustration() {
                 outlined = false
             )
             AgentPreviewRow(
-                icon = Icons.Outlined.Edit,
+                icon = DuaIcons.Pencil,
                 title = stringResource(R.string.onboarding_agents_row_own_title),
                 subtitle = stringResource(R.string.onboarding_agents_row_own),
                 container = MaterialTheme.colorScheme.surfaceVariant,
@@ -349,7 +345,7 @@ private fun VoiceIllustration() {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Rounded.GraphicEq,
+                    DuaIcons.AudioLines,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp)

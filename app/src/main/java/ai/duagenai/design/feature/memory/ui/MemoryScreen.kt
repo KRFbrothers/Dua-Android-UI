@@ -18,8 +18,6 @@ import ai.duagenai.design.R
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.foundation.layout.WindowInsets
 import android.content.ClipData
 import android.content.Intent
@@ -41,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -89,6 +86,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.ScrollableCentered
 import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpacePagingFooter
@@ -493,8 +491,8 @@ fun MemoryScreen(
             viewToggle = {
                 DuaSegmentedControl(
                     segments = listOf(
-                        DuaSegment(label = stringResource(R.string.memory_view_list), icon = Icons.AutoMirrored.Filled.ViewList),
-                        DuaSegment(label = stringResource(R.string.memory_view_overview), icon = Icons.Filled.AccountTree),
+                        DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
+                        DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
                     ),
                     selectedIndex = if (overview) 1 else 0,
                     onSelect = { overview = it == 1 },

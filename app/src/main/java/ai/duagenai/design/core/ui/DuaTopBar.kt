@@ -122,7 +122,7 @@ fun DuaSubScreenTopBar(
     /** What TalkBack reads and a test finds on the Back circle. */
     backContentDescription: String = stringResource(R.string.back),
     /** The glyph in the left circle: Back by default, Close (X) for a screen that is dismissed. */
-    backIcon: ImageVector = DuaIcons.Back,
+    backIcon: ImageVector = DuaIcons.ArrowLeft,
     titleTestTag: String? = null,
     action: (@Composable BoxScope.() -> Unit)? = null,
 ) {

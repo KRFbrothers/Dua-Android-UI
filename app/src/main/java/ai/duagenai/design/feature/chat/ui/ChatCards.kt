@@ -12,9 +12,11 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
@@ -45,18 +47,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Slideshow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -213,10 +204,10 @@ internal fun ChatEmptyCard(
     val palette = teamilyPalette()
     val nextSteps = stringResource(R.string.chat_next_steps_prompt)
     val prompts = listOf(
-        Triple(stringResource(R.string.chat_next_steps), nextSteps, Icons.Outlined.AutoAwesome),
-        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), Icons.Outlined.CalendarToday),
-        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), Icons.Outlined.EditNote),
-        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), Icons.Outlined.Lightbulb),
+        Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
+        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), DuaIcons.Calendar),
+        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), DuaIcons.SquarePen),
+        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), DuaIcons.Lightbulb),
     )
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -235,7 +226,7 @@ internal fun ChatEmptyCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             ) {
                 Icon(
-                    Icons.Outlined.AutoAwesome,
+                    DuaIcons.Sparkles,
                     contentDescription = null,
                     tint = palette.accentText,
                     modifier = Modifier.size(18.dp),
@@ -315,7 +306,7 @@ internal fun AgentSuggestionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.PersonAdd,
+                imageVector = DuaIcons.UserPlus,
                 contentDescription = null,
                 tint = teamilyPalette().accentText,
                 modifier = Modifier.size(20.dp),
@@ -433,7 +424,7 @@ internal fun ChatContextHeader(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                imageVector = DuaIcons.ExternalLink,
                 contentDescription = null,
                 tint = palette.textSecondary,
                 modifier = Modifier.size(18.dp),
@@ -456,11 +447,11 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
     )
     val openCd = stringResource(R.string.chat_space_card_open_cd, title)
     val icon = when {
-        !artifact -> Icons.Outlined.Psychology
-        saved.kind == "code" -> Icons.Outlined.Code
-        saved.kind == "website" || saved.kind == "html" -> Icons.Outlined.Language
-        saved.kind == "slides" -> Icons.Outlined.Slideshow
-        else -> Icons.Outlined.Description
+        !artifact -> DuaIcons.Brain
+        saved.kind == "code" -> DuaIcons.Code2
+        saved.kind == "website" || saved.kind == "html" -> DuaIcons.Globe
+        saved.kind == "slides" -> DuaIcons.Presentation
+        else -> DuaIcons.FileText
     }
     Surface(
         onClick = { onOpen?.invoke(saved) },
@@ -505,7 +496,7 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
             }
             if (onOpen != null) {
                 Icon(
-                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    DuaIcons.ExternalLink,
                     contentDescription = null,
                     tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -808,6 +799,7 @@ internal fun ChatThreadSheetsHost(
     val forwardSentMsg = stringResource(R.string.chat_forward_sent)
     val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
     val messages = uiState.messages
+    var pendingDeleteMessage by remember { mutableStateOf<SavedMessage?>(null) }
 
     if (taskHistoryOpen) {
         ChatTaskHistorySheet(
@@ -883,7 +875,7 @@ internal fun ChatThreadSheetsHost(
                 }
             } else null,
             onDelete = {
-                onDeleteMessage(actionMessage, deleteFailedMsg)
+                pendingDeleteMessage = actionMessage
                 onDismissActionMessage()
             },
         )
@@ -922,6 +914,43 @@ internal fun ChatThreadSheetsHost(
                 if (attached) onDetachMemory(memory.id) else onAttachMemory(memory)
             },
             onDismiss = onDismissAttachMemory,
+        )
+    }
+
+    pendingDeleteMessage?.let { msg ->
+        val preview = msg.text.trim().replace(Regex("\\s+"), " ").let { normalized ->
+            if (normalized.length > 80) normalized.take(80).trimEnd() + "\u2026" else normalized
+        }
+        val bodyText = if (preview.isEmpty()) {
+            stringResource(R.string.chat_delete_msg_body_empty)
+        } else {
+            stringResource(R.string.chat_delete_msg_body, preview)
+        }
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteMessage = null },
+            title = { Text(stringResource(R.string.chat_delete_msg_title)) },
+            text = { Text(bodyText) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteMessage = null
+                        onDeleteMessage(msg, deleteFailedMsg)
+                    },
+                    modifier = Modifier.testTag("chat_delete_msg_confirm")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteMessage = null },
+                    modifier = Modifier.testTag("chat_delete_msg_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
         )
     }
 }
