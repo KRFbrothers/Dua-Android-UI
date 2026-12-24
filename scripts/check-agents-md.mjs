@@ -665,6 +665,23 @@ claim("6.4", "debug-apk-release.yml publishes only commits merged through a PR",
 claim("3", "debug-apk-release.yml has contents: write", () =>
   has(".github/workflows/debug-apk-release.yml", "contents: write"),
 );
+claim("3", "debug-apk-release.yml has id-token: write and attestations: write", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok = src.includes("id-token: write") && src.includes("attestations: write");
+  return { ok, expected: "id-token: write and attestations: write", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml publishes SHA256SUMS.txt and attests build provenance", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const ok =
+    src.includes("SHA256SUMS.txt") &&
+    src.includes("actions/attest-build-provenance") &&
+    src.includes("subject-checksums: SHA256SUMS.txt");
+  return {
+    ok,
+    expected: "SHA256SUMS.txt and actions/attest-build-provenance with subject-checksums",
+    actual: ok ? "present" : "missing",
+  };
+});
 claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or connectedDebugAndroidTest", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const bad = ["lintDebug", "assembleRelease", "connectedDebugAndroidTest"].filter((t) => src.includes(t));
