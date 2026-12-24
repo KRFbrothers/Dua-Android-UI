@@ -145,9 +145,10 @@ data class ApiError(
             userMessage = safeServerMessage(serverMessage) ?: when {
                 code == 401 || code == 403 -> "$label: sign-in required."
                 code == 404 -> "$label: not found."
+                code == 408 -> "$label: the response took too long."
                 code == 429 -> "$label: too many requests, try again shortly."
                 code >= 500 -> "$label: the server is unavailable."
-                else -> "$label failed (HTTP $code)."
+                else -> "$label could not be completed. Try again."
             },
         )
 
@@ -209,6 +210,17 @@ data class ApiError(
  * touch the transport. Returning null means "send the request anonymously",
  * which is the correct behaviour for a public endpoint.
  */
+/**
+ * Converts a [Throwable] into a user-safe message for banners, snackbars, and
+ * inline error states.
+ *
+ * [ApiError] already carries a curated [ApiError.userMessage] (never a raw
+ * hostname, socket error, JSON parser detail, or HTTP status code). Every
+ * other exception is replaced by the caller's localized [fallback] string.
+ */
+fun Throwable.safeUserMessage(fallback: String): String =
+    (this as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: fallback
+
 /**
  * Gets a fresh access token after a `401`. [refresh] receives the token the
  * failed request carried and returns a new one, or null when none can be had.
@@ -485,7 +497,7 @@ class JsonHttpClient(
             // Never convert cancellation into a failure. Rethrow as-is.
             throw e
         } catch (e: HttpStatusException) {
-            throw IllegalStateException("${label ?: this.label} failed: HTTP ${e.code}")
+            throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
         }
 
     /**

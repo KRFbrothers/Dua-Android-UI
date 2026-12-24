@@ -7,8 +7,8 @@ This repository is the **client only**. There is no backend, no database, no Roo
 ## Requirements
 
 - JDK 21
-- Android SDK with `platforms;android-36` and `build-tools;37.0.0` (the same packages CI installs)
-- `compileSdk` 36, `targetSdk` 36, `minSdk` 24
+- Android SDK with `platforms;android-37.0` and `build-tools;37.0.0` (the same packages CI installs)
+- `compileSdk` 37, `targetSdk` 36, `minSdk` 24
 
 ## Build and test
 
