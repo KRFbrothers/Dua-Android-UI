@@ -25,6 +25,16 @@ Requirements: JDK 21, Android SDK with `platforms;android-36` and `build-tools;3
 
 Do not run these on the owner's laptop, which is low on memory and hangs (`AGENTS.md` 6.18). GitHub Actions runs the tests, lint and R8 on every pull request.
 
+### Local pre-commit hooks (optional, fast)
+
+To catch stale documentation claims and staged secrets before committing — in a few seconds and without running Gradle — enable the repository Git hooks once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`.githooks/pre-commit` runs `node scripts/check-agents-md.mjs` and, when `gitleaks` is on your `PATH`, `gitleaks protect --staged --redact`. If `gitleaks` is not installed locally, the hook prints an install hint and CI still scans every pull request.
+
 ---
 
 ## 3. Branches, commits and pull requests
@@ -32,4 +42,4 @@ Do not run these on the owner's laptop, which is low on memory and hangs (`AGENT
 - Branch from `main` as `feat/<topic>`, `fix/<topic>`, `chore/<topic>` or `docs/<topic>`. Never push to `main`.
 - One topic per pull request, opened as a draft. Commit titles are plain sentences in the imperative.
 - The pull request body has a 3 to 6 line Hinglish summary: what changed, why, what you ran, what you could not run, and the risk.
-- `PR checks` and `AGENTS.md claims` must be green, and the owner says yes before a merge. Every merge to `main` publishes an APK release.
+- `PR checks`, `AGENTS.md claims`, and `Secret scan` (Gitleaks in `.github/workflows/agents-md-check.yml`) must be green, and the owner says yes before a merge. Every merge to `main` publishes an APK release.
