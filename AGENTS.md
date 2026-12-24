@@ -126,7 +126,7 @@ Code comments and docs cite these numbers. Do not renumber them.
 
 **6.18 Tests, lint and R8 run only on GitHub Actions.** The owner's laptop is low on RAM and hangs. Push, open a draft PR, and read the result there.
 
-**6.19 The design is "Dua app design (Dua Warm)".** It wins over any older design or comment that names Aibo, Clay or Stitch. `Dua-Duet` is the reference only for which parts a screen has. The owner approves new UI first; then it is coded one screen at a time.
+**6.19 The design is "Dua app design (Dua Warm)".** Its colours are the owner's Quiet Luxury palette (24 Dec 2026, `docs/DESIGN.md`), not the old green one. It wins over any older design or comment that names Aibo, Clay or Stitch. `Dua-Duet` is the reference only for which parts a screen has. The owner approves new UI first; then it is coded one screen at a time.
 
 ## 7. Cross-repo
 
