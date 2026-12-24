@@ -806,6 +806,45 @@ claim("4", "no keystore, .env or signing file anywhere in git history", () => {
   return { ok: count === 0, expected: "0", actual: String(count) };
 });
 
+claim("4", "agents-md-check.yml runs a SHA-pinned secret-scan job with contents: read and fetch-depth: 0", () => {
+  const src = read(".github/workflows/agents-md-check.yml");
+  const hasJob = /^\s{2}secret-scan:/m.test(src);
+  const hasReadPerms = /permissions:\s*\n\s+contents:\s*read/.test(src);
+  const hasCheckoutSha = /uses:\s*actions\/checkout@[0-9a-f]{40}\b/.test(src);
+  const hasFetchDepthZero = /fetch-depth:\s*0\b/.test(src);
+  const hasGitleaksSha = /uses:\s*gitleaks\/gitleaks-action@[0-9a-f]{40}\b/.test(src);
+  const noPathsIgnore = !/paths-ignore:/.test(src);
+  const ok = hasJob && hasReadPerms && hasCheckoutSha && hasFetchDepthZero && hasGitleaksSha && noPathsIgnore;
+  return {
+    ok,
+    expected: "secret-scan job with contents: read, SHA-pinned checkout (fetch-depth: 0) and gitleaks-action, no paths-ignore",
+    actual: ok
+      ? "present"
+      : `job=${hasJob} readPerms=${hasReadPerms} checkoutSha=${hasCheckoutSha} fetchDepth0=${hasFetchDepthZero} gitleaksSha=${hasGitleaksSha} noPathsIgnore=${noPathsIgnore}`,
+  };
+});
+
+claim("4", ".gitleaks.toml exists and extends the default ruleset", () => {
+  if (!exists(".gitleaks.toml")) return { ok: false, expected: ".gitleaks.toml present", actual: "missing" };
+  const src = read(".gitleaks.toml");
+  const ok = /\[extend\]/.test(src) && /useDefault\s*=\s*true/.test(src);
+  return { ok, expected: "[extend] with useDefault = true", actual: ok ? "present" : "missing extend/useDefault" };
+});
+
+claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
+  if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
+  const src = read(".githooks/pre-commit");
+  const runsCheck = src.includes("node scripts/check-agents-md.mjs");
+  const runsGitleaks = src.includes("gitleaks protect --staged --redact");
+  const noGradlew = !src.includes("./gradlew");
+  const ok = runsCheck && runsGitleaks && noGradlew;
+  return {
+    ok,
+    expected: "runs check-agents-md.mjs and gitleaks protect --staged --redact, without ./gradlew",
+    actual: ok ? "holds" : `check=${runsCheck} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+  };
+});
+
 // ---------------------------------------------------------------------------
 // Section 6: Rules
 // ---------------------------------------------------------------------------
