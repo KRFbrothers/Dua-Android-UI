@@ -37,64 +37,39 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * nothing else changes.
  *
  * Below API 33 the permission does not exist, so [NotificationPermissionState.granted]
- * is true from the start and [NotificationPermissionState.request] is a no-op.
- * That keeps the call site free of version checks.
+ * is true from the start and its actions are no-ops. On API 33+, this delegates to
+ * [rememberRuntimePermission] so [NotificationPermissionState.granted] stays in sync
+ * on `ON_RESUME` and [NotificationPermissionState.openSettings] can recover after denial.
  */
 @Composable
-fun rememberNotificationPermission(): NotificationPermissionState {
-    val context = LocalContext.current
-
-    // True on API < 33 (no such permission) or when already granted.
-    var granted by remember {
-        mutableStateOf(
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED,
-        )
+fun rememberNotificationPermission(): NotificationPermissionState =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        rememberRuntimePermission(Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+        remember {
+            RuntimePermissionState(
+                granted = true,
+                denied = false,
+                request = {},
+                requestIfUnasked = {},
+                openSettings = {},
+            )
+        }
     }
 
-    // rememberSaveable so a rotation does not re-prompt. Android stops showing
-    // the dialog after two denials, so a third launch would be a silent no-op
-    // that still looks like the app is nagging.
-    var asked by rememberSaveable { mutableStateOf(false) }
-
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { result -> granted = result }
-
-    return NotificationPermissionState(
-        granted = granted,
-        request = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !granted && !asked) {
-                asked = true
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        },
-    )
-}
+/** The original name, kept so existing callers compile unchanged. */
+typealias NotificationPermissionState = RuntimePermissionState
 
 /**
- * What [rememberNotificationPermission] returns.
- *
- * [granted] is the current answer, and is true on API < 33 where the permission
- * does not exist. [request] asks at most once per screen visit and is safe to
- * call unconditionally.
- */
-class NotificationPermissionState(
-    val granted: Boolean,
-    val request: () -> Unit,
-)
-
-/**
- * Asks for the notification grant once, when the screen that controls
- * notifications opens.
+ * Asks for the notification grant once when the post-onboarding app opens if
+ * not yet granted.
  *
  * A separate composable rather than a `LaunchedEffect` at the call site so the
  * "ask on arrival" decision is stated once, next to the hook it belongs to.
  */
 @Composable
 fun RequestNotificationPermissionOnOpen(state: NotificationPermissionState) {
-    LaunchedEffect(Unit) { state.request() }
+    LaunchedEffect(Unit) { state.requestIfUnasked() }
 }
 
 /**

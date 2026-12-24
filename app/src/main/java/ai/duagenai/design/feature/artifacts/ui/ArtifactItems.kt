@@ -46,15 +46,11 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,11 +77,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
 import ai.duagenai.design.core.ui.minTouchTarget
 
 /**
@@ -216,7 +211,6 @@ internal fun ArtifactRow(
  * owns the decision — no ghost row, no jump, and nothing is destroyed by a
  * stray swipe.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeToDeleteArtifactRow(
     artifact: ArtifactItem,
@@ -234,40 +228,7 @@ internal fun SwipeToDeleteArtifactRow(
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
-            // Never settle dismissed: the confirmation dialog decides, and the
-            // row must not leave a ghost behind.
-            false
-        },
-    )
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            // Only while the card moves, so no red edge shows round its corners at rest.
-            if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(TeamilyShapes.card)
-                        .background(MaterialTheme.colorScheme.errorContainer),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    DeleteGlyph(
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier
-                            .padding(end = spacing.md)
-                            .size(24.dp),
-                    )
-                }
-            }
-        },
-    ) {
+    SpaceSwipeToDeleteBox(onSwipeDelete = onSwipeDelete) {
         // The row and its context menu share a Box, so the menu anchors to the
         // ROW the user pressed rather than to the screen.
         Box {
@@ -417,7 +378,6 @@ private val ArtifactGridTopHeight = 120.dp
 private val ArtifactGridTileSize = 64.dp
 
 /** One artifact card, wrapped in the same swipe-to-delete gesture as the row. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeToDeleteArtifactCard(
     artifact: ArtifactItem,
@@ -435,35 +395,7 @@ internal fun SwipeToDeleteArtifactCard(
     onDelete: () -> Unit,
     onSwipeDelete: () -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
-            false
-        },
-    )
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(DuaGenAITheme.shapes.card)
-                    .background(MaterialTheme.colorScheme.errorContainer),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                DeleteGlyph(
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .padding(end = spacing.md)
-                        .size(24.dp),
-                )
-            }
-        },
-    ) {
+    SpaceSwipeToDeleteBox(onSwipeDelete = onSwipeDelete) {
         Box {
             ArtifactCard(
                 artifact = artifact,
@@ -649,38 +581,6 @@ internal fun ArtifactContextMenu(
                 .minTouchTarget()
                 .semantics { contentDescription = deleteCd },
         )
-    }
-}
-
-/**
- * The swipe panel's delete glyph: a bin with a lid, drawn with [Canvas].
- *
- * Same reason as the other glyphs — the kit ships `material-icons-core` only.
- * It takes a `tint`, never a literal colour.
- */
-@Composable
-private fun DeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val bar = TeamilyStroke.icon.toPx()
-        // Lid.
-        drawLine(color = tint, start = Offset(w * 0.16f, h * 0.28f), end = Offset(w * 0.84f, h * 0.28f), strokeWidth = bar, cap = StrokeCap.Round)
-        // Handle.
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.28f), end = Offset(w * 0.40f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.60f, h * 0.28f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.16f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        // Body.
-        val p = Path().apply {
-            moveTo(w * 0.24f, h * 0.28f)
-            lineTo(w * 0.30f, h * 0.86f)
-            lineTo(w * 0.70f, h * 0.86f)
-            lineTo(w * 0.76f, h * 0.28f)
-        }
-        drawPath(path = p, color = tint, style = Stroke(width = bar, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        // Two ribs.
-        drawLine(color = tint, start = Offset(w * 0.42f, h * 0.42f), end = Offset(w * 0.44f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.58f, h * 0.42f), end = Offset(w * 0.56f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
     }
 }
 
