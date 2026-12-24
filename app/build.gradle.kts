@@ -166,7 +166,7 @@ val hasReleaseKeystore: Provider<Boolean> = providers.provider {
 
 android {
     namespace = "ai.duagenai.design"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ai.duagenai.design"

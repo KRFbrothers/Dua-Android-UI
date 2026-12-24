@@ -568,7 +568,7 @@ claim("2", "Kotlin Compose plugin 2.2.21", () =>
 claim("2", "Gradle wrapper 9.9.3", () =>
   has("gradle/wrapper/gradle-wrapper.properties", "gradle-9.9.3-bin.zip"),
 );
-claim("2", "compileSdk 36", () => has("app/build.gradle.kts", "compileSdk = 36"));
+claim("2", "compileSdk 37", () => has("app/build.gradle.kts", "compileSdk = 37"));
 claim("2", "targetSdk 36", () => has("app/build.gradle.kts", "targetSdk = 36"));
 claim("2", "minSdk 24", () => has("app/build.gradle.kts", "minSdk = 24"));
 claim("2", "versionCode 2", () => has("app/build.gradle.kts", "versionCode = 2"));
@@ -603,10 +603,10 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
-claim("2", "CI installs platforms;android-36, not 37.x", () => {
+claim("2", "CI installs platforms;android-37", () => {
   const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => !read(f).includes('"platforms;android-36"') || read(f).includes("android-37"));
-  return { ok: bad.length === 0, expected: "android-36 in both, no android-37", actual: bad.length ? bad.join(", ") : "ok" };
+  const bad = files.filter((f) => !read(f).includes('"platforms;android-37"'));
+  return { ok: bad.length === 0, expected: "android-37 in both", actual: bad.length ? bad.join(", ") : "ok" };
 });
 claim("2", "a release signingConfig is declared", () => {
   const src = read("app/build.gradle.kts");

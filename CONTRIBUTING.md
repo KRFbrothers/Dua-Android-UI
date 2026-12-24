@@ -16,7 +16,7 @@ There is no backend, no database, no Room, and no migrations here. Backend rules
 
 ## 2. Setup
 
-Requirements: JDK 21, Android SDK with `platforms;android-36` and `build-tools;37.0.0`.
+Requirements: JDK 21, Android SDK with `platforms;android-37` and `build-tools;37.0.0`.
 
 ```bash
 ./gradlew :app:testDebugUnitTest
