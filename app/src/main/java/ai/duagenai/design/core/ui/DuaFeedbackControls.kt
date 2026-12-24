@@ -1,13 +1,30 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.ui.graphics.Color
+import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,7 +83,7 @@ fun DuaEmptyState(
     onAction: () -> Unit = {},
     actionTestTag: String? = null,
     secondaryActionLabel: String? = null,
-    onSecondaryAction: () -> Unit = {},
+    onSecondaryAction: () -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
@@ -74,7 +91,7 @@ fun DuaEmptyState(
             .fillMaxWidth()
             .padding(horizontal = spacing.xxxl, vertical = spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         if (icon != null) {
             Box(
@@ -82,7 +99,7 @@ fun DuaEmptyState(
                     .size(LocalDuaGenAISizes.current.emptyIconCircle)
                     .clip(CircleShape)
                     .background(teamilyPalette().accentSoft),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) { icon() }
             Spacer(Modifier.height(spacing.lg))
         }
@@ -90,7 +107,7 @@ fun DuaEmptyState(
             text = title,
             style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(spacing.smd))
         Text(
@@ -98,23 +115,33 @@ fun DuaEmptyState(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 270.dp),
+            modifier = Modifier.widthIn(max = 270.dp)
         )
         if (actionLabel != null) {
             Spacer(Modifier.height(spacing.xxl))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.s12, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.smd)
             ) {
                 DuaButton(
                     onClick = onAction,
-                    modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier,
+                    modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier
                 ) {
-                    Text(text = actionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = actionLabel,
+                        style = DuaGenAITextStyles.cardTitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 if (secondaryActionLabel != null) {
                     DuaButton(onClick = onSecondaryAction, variant = DuaButtonVariant.Outline) {
-                        Text(text = secondaryActionLabel, style = DuaGenAITextStyles.cardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = secondaryActionLabel,
+                            style = DuaGenAITextStyles.cardTitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -129,7 +156,7 @@ fun DuaEmptyIcon(imageVector: ImageVector) {
         imageVector = imageVector,
         contentDescription = null,
         tint = teamilyPalette().accentText,
-        modifier = Modifier.size(28.dp),
+        modifier = Modifier.size(28.dp)
     )
 }
 
@@ -145,7 +172,7 @@ fun DuaAlertDialog(
     modifier: Modifier = Modifier,
     dismissButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
@@ -163,7 +190,7 @@ fun DuaAlertDialog(
         containerColor = scheme.surface,
         tonalElevation = 0.dp,
         titleContentColor = scheme.onSurface,
-        textContentColor = scheme.onSurfaceVariant,
+        textContentColor = scheme.onSurfaceVariant
     )
 }
 
@@ -182,7 +209,7 @@ fun DuaSheet(
     dragHandle: (@Composable () -> Unit)? = {
         BottomSheetDefaults.DragHandle(color = teamilyPalette().border)
     },
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -191,7 +218,7 @@ fun DuaSheet(
         shape = TeamilyShapes.sheetTop,
         containerColor = containerColor,
         dragHandle = dragHandle,
-        content = content,
+        content = content
     )
 }
 
@@ -210,7 +237,7 @@ fun DuaStatusMessage(
     textAlign: TextAlign? = null,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    liveRegionMode: LiveRegionMode = LiveRegionMode.Polite,
+    liveRegionMode: LiveRegionMode = LiveRegionMode.Polite
 ) {
     Text(
         text = text,
@@ -219,7 +246,7 @@ fun DuaStatusMessage(
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
-        modifier = modifier.semantics { liveRegion = liveRegionMode },
+        modifier = modifier.semantics { liveRegion = liveRegionMode }
     )
 }
 
@@ -235,7 +262,7 @@ fun DuaLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = ProgressIndicatorDefaults.circularColor,
     strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
-    trackColor: Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
+    trackColor: Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor
 ) {
     CircularProgressIndicator(
         modifier = modifier.semantics {
@@ -244,6 +271,68 @@ fun DuaLoadingIndicator(
         },
         color = color,
         strokeWidth = strokeWidth,
-        trackColor = trackColor,
+        trackColor = trackColor
     )
+}
+
+/**
+ * Slim, non-blocking offline status banner rendered at the top of `DuaGenAINavHost`
+ * when device connectivity is lost. Uses Dua Warm semantic warning tokens
+ * ([teamilyPalette] `warningSoft` fill and `warning` ink), respects [reduceMotion],
+ * and announces politely via [LiveRegionMode.Polite].
+ */
+@Composable
+fun OfflineStatusBanner(visible: Boolean, reduceMotion: Boolean, modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val bannerMessage = stringResource(R.string.offline_banner_message)
+    val bannerState = stringResource(R.string.offline_banner_state)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = if (reduceMotion) {
+            EnterTransition.None
+        } else {
+            expandVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
+                fadeIn(animationSpec = tween(TeamilyMotion.durationSmall))
+        },
+        exit = if (reduceMotion) {
+            ExitTransition.None
+        } else {
+            shrinkVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
+                fadeOut(animationSpec = tween(TeamilyMotion.durationSmall))
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.warningSoft)
+                .statusBarsPadding()
+                .padding(horizontal = spacing.lg, vertical = spacing.sm)
+                .testTag("offline_status_banner")
+                .semantics(mergeDescendants = true) {
+                    liveRegion = LiveRegionMode.Polite
+                    stateDescription = bannerState
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.WifiOff,
+                contentDescription = null,
+                tint = palette.warning,
+                modifier = Modifier.size(sizes.searchIcon)
+            )
+            Spacer(Modifier.width(spacing.smd))
+            Text(
+                text = bannerMessage,
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.warning,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }

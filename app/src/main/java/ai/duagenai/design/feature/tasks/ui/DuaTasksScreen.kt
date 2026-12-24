@@ -10,8 +10,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.ui.DuaSearchField
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.Button
@@ -19,10 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import ai.duagenai.design.core.ui.DuaTextField
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -32,7 +26,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaSheet
-import androidx.compose.material.icons.outlined.Checklist
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -41,7 +35,6 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaProfileMonogram
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
@@ -70,12 +63,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -109,6 +96,7 @@ import ai.duagenai.design.core.model.DuaTaskState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import ai.duagenai.design.core.ui.DuaIcons
+
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
 
@@ -118,8 +106,12 @@ enum class TasksFilter { All, Today }
 /** What the list below the filter shows. */
 sealed interface TasksLoad {
     data object Loading : TasksLoad
+
     data class Loaded(val tasks: List<DuaTask>) : TasksLoad
+
     data class Failed(val message: String) : TasksLoad
+
+    data object SignedOut : TasksLoad
 }
 
 /** Tasks that were created today (the device's calendar day) for the Today filter. */
@@ -162,11 +154,12 @@ fun DuaTasksScreen(
     /** The empty list's Ask Dua: opens a new Dua chat. */
     onAskDua: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
     /** The owner's name, for the profile initial in the top bar. */
     userName: String = "",
     /** A task to open in its detail sheet as soon as it is loaded ([TaskOpenRequest]). */
     openTaskRequest: String? = null,
-    onOpenTaskRequestHandled: () -> Unit = {},
+    onOpenTaskRequestHandled: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val draftState = rememberTextFieldState()
@@ -195,6 +188,7 @@ fun DuaTasksScreen(
         view = TasksView.Active
         onAdd(prompt)
     }
+
     fun submit() {
         val text = draftState.text.toString().trim()
         if (text.isNotEmpty() && !adding) {
@@ -208,7 +202,7 @@ fun DuaTasksScreen(
                 userName = userName,
                 onBack = onBack,
                 onOpenSearch = onOpenSearch,
-                onOpenSettings = onOpenSettings,
+                onOpenSettings = onOpenSettings
             )
             TasksFilterHeader(
                 view = view,
@@ -219,7 +213,7 @@ fun DuaTasksScreen(
                 onToggleSearch = {
                     searchOpen = !searchOpen
                     if (!searchOpen) query = ""
-                },
+                }
             )
             AnimatedVisibility(visible = searchOpen) {
                 DuaSearchField(
@@ -229,29 +223,55 @@ fun DuaTasksScreen(
                     inputTestTag = "tasks_search_input",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = LocalDuaGenAISpacing.current.homeGutter, vertical = LocalDuaGenAISpacing.current.sm),
+                        .padding(
+                            horizontal = LocalDuaGenAISpacing.current.homeGutter,
+                            vertical = LocalDuaGenAISpacing.current.sm
+                        )
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (load) {
                     TasksLoad.Loading -> DuaLoadingIndicator(
                         contentDescription = stringResource(R.string.everything_hub_tasks_loading),
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center)
                     )
+
                     is TasksLoad.Failed -> Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         DuaStatusMessage(
                             text = load.message,
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurfaceVariant,
-                            liveRegionMode = LiveRegionMode.Assertive,
+                            liveRegionMode = LiveRegionMode.Assertive
                         )
                         DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
                             Text(stringResource(R.string.tasks_retry), color = teamilyPalette().accentText)
                         }
                     }
+
+                    TasksLoad.SignedOut -> Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .testTag("tasks_signed_out"),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        DuaEmptyState(
+                            title = stringResource(R.string.tasks_signed_out_title),
+                            body = stringResource(R.string.tasks_signed_out_body),
+                            actionLabel = stringResource(R.string.action_sign_in),
+                            onAction = onSignIn,
+                            actionTestTag = "tasks_sign_in_button",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minTouchTarget()
+                                .padding(LocalDuaGenAISpacing.current.xxl),
+                            icon = { DuaEmptyIcon(DuaIcons.ListChecks) }
+                        )
+                    }
+
                     is TasksLoad.Loaded -> {
                         val scoped = if (filter == TasksFilter.Today) load.tasks.createdToday(nowMs) else load.tasks
                         val shown = filterTasks(scoped, query, view)
@@ -259,31 +279,42 @@ fun DuaTasksScreen(
                             // Search or Today hides them all; offer Reset.
                             Column(
                                 Modifier.align(Alignment.Center).padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
                                     stringResource(R.string.tasks_no_match),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
+                                    color = scheme.onSurfaceVariant
                                 )
                                 DuaTextButton(
                                     onClick = resetFilters,
-                                    modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("tasks_empty_reset_button"),
-                                ) { Text(stringResource(R.string.tasks_reset_defaults), color = teamilyPalette().accentText) }
+                                    modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("tasks_empty_reset_button")
+                                ) {
+                                    Text(
+                                        stringResource(R.string.tasks_reset_defaults),
+                                        color = teamilyPalette().accentText
+                                    )
+                                }
                             }
                         } else if (shown.isEmpty() && load.tasks.isNotEmpty()) {
                             Text(
                                 stringResource(
-                                    if (view == TasksView.Active) R.string.tasks_active_empty else R.string.tasks_done_empty,
+                                    if (view ==
+                                        TasksView.Active
+                                    ) {
+                                        R.string.tasks_active_empty
+                                    } else {
+                                        R.string.tasks_done_empty
+                                    }
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = scheme.onSurfaceVariant,
-                                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                                modifier = Modifier.align(Alignment.Center).padding(24.dp)
                             )
                         } else if (shown.isEmpty()) {
                             Column(
                                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                                verticalArrangement = Arrangement.Center,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 DuaEmptyState(
                                     title = stringResource(R.string.tasks_empty_title),
@@ -291,7 +322,7 @@ fun DuaTasksScreen(
                                     actionLabel = stringResource(R.string.tasks_empty_action),
                                     onAction = onAskDua,
                                     modifier = Modifier.fillMaxWidth().padding(LocalDuaGenAISpacing.current.xxl),
-                                    icon = { DuaEmptyIcon(Icons.Outlined.Checklist) },
+                                    icon = { DuaEmptyIcon(DuaIcons.ListChecks) }
                                 )
                             }
                         } else {
@@ -301,8 +332,8 @@ fun DuaTasksScreen(
                                 verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.xs),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                                     horizontal = LocalDuaGenAISpacing.current.homeGutter,
-                                    vertical = LocalDuaGenAISpacing.current.smd,
-                                ),
+                                    vertical = LocalDuaGenAISpacing.current.smd
+                                )
                             ) {
                                 sections.forEach { section ->
                                     val expanded = section.key !in collapsed
@@ -311,8 +342,9 @@ fun DuaTasksScreen(
                                             section = section,
                                             expanded = expanded,
                                             onToggle = {
-                                                collapsed = if (expanded) collapsed + section.key else collapsed - section.key
-                                            },
+                                                collapsed =
+                                                    if (expanded) collapsed + section.key else collapsed - section.key
+                                            }
                                         )
                                     }
                                     if (expanded) {
@@ -321,8 +353,10 @@ fun DuaTasksScreen(
                                                 task = task,
                                                 nowMs = nowMs,
                                                 busy = task.id in busyTaskIds,
-                                                onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
-                                                onOpen = { openTaskId = task.id },
+                                                onAction = onTaskAction?.let { handler ->
+                                                    { action -> handler(task, action) }
+                                                },
+                                                onOpen = { openTaskId = task.id }
                                             )
                                         }
                                     }
@@ -339,7 +373,7 @@ fun DuaTasksScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = CircleShape,
                 color = teamilyPalette().bgGlass,
-                border = BorderStroke(1.dp, scheme.outline),
+                border = BorderStroke(1.dp, scheme.outline)
             ) {
                 Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -347,12 +381,12 @@ fun DuaTasksScreen(
                             .size(48.dp)
                             .clickable(role = Role.Button, enabled = !adding) { newTaskOpen = true }
                             .testTag("tasks_new_sheet_button"),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            DuaIcons.Add,
+                            DuaIcons.Plus,
                             contentDescription = stringResource(R.string.tasks_new_sheet_cd),
-                            tint = scheme.onSurface,
+                            tint = scheme.onSurface
                         )
                     }
                     val addFieldCd = stringResource(R.string.tasks_add_field_cd)
@@ -371,23 +405,37 @@ fun DuaTasksScreen(
                         decorator = { inner ->
                             Box(Modifier.sizeIn(minHeight = 48.dp), contentAlignment = Alignment.CenterStart) {
                                 if (draftState.text.isEmpty()) {
-                                    Text(stringResource(R.string.tasks_add_hint), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                                    Text(
+                                        stringResource(R.string.tasks_add_hint),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = scheme.onSurfaceVariant
+                                    )
                                 }
                                 inner()
                             }
-                        },
+                        }
                     )
                     Box(
                         Modifier
                             .size(48.dp)
-                            .clickable(role = Role.Button, enabled = draftState.text.isNotBlank() && !adding, onClick = ::submit)
+                            .clickable(
+                                role = Role.Button,
+                                enabled = draftState.text.isNotBlank() && !adding,
+                                onClick = ::submit
+                            )
                             .testTag("tasks_add_send"),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            DuaIcons.Send,
+                            DuaIcons.ArrowUp,
                             contentDescription = stringResource(R.string.tasks_add_send_cd),
-                            tint = if (draftState.text.isNotBlank() && !adding) teamilyPalette().accentText else scheme.onSurfaceVariant,
+                            tint = if (draftState.text.isNotBlank() &&
+                                !adding
+                            ) {
+                                teamilyPalette().accentText
+                            } else {
+                                scheme.onSurfaceVariant
+                            }
                         )
                     }
                 }
@@ -400,8 +448,8 @@ fun DuaTasksScreen(
                 onDismissRequest = { newTaskOpen = false },
                 sheetState = rememberBottomSheetState(
                     initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                ),
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+                )
             ) {
                 NewTaskSheetContent(
                     initialTitle = draftState.text.toString(),
@@ -411,7 +459,7 @@ fun DuaTasksScreen(
                         add(prompt)
                         draftState.clearText()
                         newTaskOpen = false
-                    },
+                    }
                 )
             }
         }
@@ -423,7 +471,7 @@ fun DuaTasksScreen(
                 busy = openTask.id in busyTaskIds,
                 onAction = onTaskAction?.let { handler -> { action -> handler(openTask, action) } },
                 onOpenStudio = onOpenStudio?.let { handler -> { handler(openTask) } },
-                onDismiss = { openTaskId = null },
+                onDismiss = { openTaskId = null }
             )
         }
     }
@@ -449,7 +497,7 @@ internal fun NewTaskSheetContent(
     initialTitle: String,
     adding: Boolean,
     onClose: () -> Unit,
-    onCreate: (String) -> Unit,
+    onCreate: (String) -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -464,14 +512,14 @@ internal fun NewTaskSheetContent(
             .padding(horizontal = spacing.s20)
             .padding(bottom = spacing.xxl)
             .testTag("task_create_sheet"),
-        verticalArrangement = Arrangement.spacedBy(spacing.s14),
+        verticalArrangement = Arrangement.spacedBy(spacing.s14)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.tasks_new_sheet_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() }
             )
             Box(
                 Modifier
@@ -479,12 +527,12 @@ internal fun NewTaskSheetContent(
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onClose)
                     .testTag("task_create_close"),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    DuaIcons.Close,
+                    DuaIcons.X,
                     contentDescription = stringResource(R.string.tasks_new_sheet_close_cd),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -494,7 +542,7 @@ internal fun NewTaskSheetContent(
             maxLines = 2,
             label = { Text(stringResource(R.string.tasks_new_sheet_title_label)) },
             placeholder = { Text(stringResource(R.string.tasks_new_sheet_title_hint)) },
-            modifier = Modifier.fillMaxWidth().testTag("task_create_title_input"),
+            modifier = Modifier.fillMaxWidth().testTag("task_create_title_input")
         )
         DuaTextField(
             value = details,
@@ -503,7 +551,7 @@ internal fun NewTaskSheetContent(
             maxLines = 6,
             label = { Text(stringResource(R.string.tasks_new_sheet_details_label)) },
             placeholder = { Text(stringResource(R.string.tasks_new_sheet_details_hint)) },
-            modifier = Modifier.fillMaxWidth().testTag("task_create_summary_input"),
+            modifier = Modifier.fillMaxWidth().testTag("task_create_summary_input")
         )
         Button(
             onClick = { onCreate(newTaskPrompt(title, details)) },
@@ -512,7 +560,7 @@ internal fun NewTaskSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = sizes.touchTarget)
-                .testTag("task_create_submit"),
+                .testTag("task_create_submit")
         ) {
             Text(stringResource(R.string.tasks_new_sheet_create), style = MaterialTheme.typography.titleSmall)
         }
@@ -532,7 +580,7 @@ private fun TaskRow(
     nowMs: Long,
     busy: Boolean = false,
     onAction: ((DuaTaskAction) -> Unit)? = null,
-    onOpen: () -> Unit = {},
+    onOpen: () -> Unit = {}
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -553,37 +601,42 @@ private fun TaskRow(
             .clip(MaterialTheme.shapes.large)
             .clickable(role = Role.Button, onClickLabel = openCd, onClick = onOpen)
             .testTag("task_row_${task.id}")
-            .padding(vertical = spacing.sm),
+            .padding(vertical = spacing.sm)
     ) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.Top
         ) {
             Box(Modifier.size(sizes.touchTarget), contentAlignment = Alignment.Center) {
-                Icon(taskStateIcon(task.state), contentDescription = null, tint = stateTint, modifier = Modifier.size(sizes.iconBase))
+                Icon(
+                    taskStateIcon(task.state),
+                    contentDescription = null,
+                    tint = stateTint,
+                    modifier = Modifier.size(sizes.iconBase)
+                )
             }
             Column(
                 Modifier.weight(1f).padding(top = spacing.smd),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         task.title,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Normal,
-                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                            textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None
                         ),
                         color = if (done) palette.textSecondary else palette.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         taskAge(task.createdAtMs, nowMs),
                         style = MaterialTheme.typography.bodySmall.withTabularNumbers(),
                         color = palette.textSecondary,
-                        modifier = Modifier.padding(start = spacing.md),
+                        modifier = Modifier.padding(start = spacing.md)
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -595,7 +648,7 @@ private fun TaskRow(
                             color = palette.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = spacing.sm),
+                            modifier = Modifier.padding(start = spacing.sm)
                         )
                     }
                 }
@@ -606,7 +659,6 @@ private fun TaskRow(
         }
     }
 }
-
 
 /** One group of the list: the tasks in one [state]. */
 internal data class TaskSection(val key: String, val state: DuaTaskState, val tasks: List<DuaTask>)
@@ -622,7 +674,8 @@ private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: (
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val title = taskStateLabel(section.state)
-    val toggleCd = stringResource(if (expanded) R.string.tasks_group_collapse_cd else R.string.tasks_group_expand_cd, title)
+    val toggleCd =
+        stringResource(if (expanded) R.string.tasks_group_collapse_cd else R.string.tasks_group_expand_cd, title)
     Row(
         Modifier
             .heightIn(min = sizes.touchTarget)
@@ -635,18 +688,18 @@ private fun TaskGroupHeader(section: TaskSection, expanded: Boolean, onToggle: (
             .testTag("tasks_group_${section.key}")
             .padding(horizontal = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
         Text(
             stringResource(R.string.tasks_group_header, title, section.tasks.size),
             style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
+            color = palette.textSecondary
         )
         Icon(
-            if (expanded) DuaIcons.ChevronDown else Icons.Rounded.KeyboardArrowUp,
+            if (expanded) DuaIcons.ChevronDown else DuaIcons.ChevronUp,
             contentDescription = null,
             tint = palette.textSecondary,
-            modifier = Modifier.size(sizes.iconChevron),
+            modifier = Modifier.size(sizes.iconChevron)
         )
     }
 }
@@ -661,7 +714,7 @@ internal fun TaskRunCircle(
     busy: Boolean,
     onAction: (DuaTaskAction) -> Unit,
     testTag: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
@@ -687,7 +740,7 @@ internal fun TaskRunCircle(
         modifier = modifier
             .size(sizes.touchTarget)
             .testTag(testTag)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = description }
     ) {
         Box(contentAlignment = Alignment.Center) {
             when {
@@ -695,19 +748,21 @@ internal fun TaskRunCircle(
                     contentDescription = stringResource(R.string.tasks_action_busy_cd),
                     modifier = Modifier.size(sizes.searchIcon),
                     strokeWidth = sizes.strokeThin * 2,
-                    color = palette.accentText,
+                    color = palette.accentText
                 )
+
                 running -> Icon(
-                    Icons.Rounded.Stop,
+                    DuaIcons.Square,
                     contentDescription = null,
                     tint = palette.textPrimary,
-                    modifier = Modifier.size(sizes.iconBase),
+                    modifier = Modifier.size(sizes.iconBase)
                 )
+
                 else -> Icon(
-                    imageVector = if (action == DuaTaskAction.Retry) Icons.Rounded.Refresh else Icons.Rounded.PlayArrow,
+                    imageVector = if (action == DuaTaskAction.Retry) DuaIcons.RotateCcw else DuaIcons.Play,
                     contentDescription = null,
                     tint = palette.accentText,
-                    modifier = Modifier.size(sizes.iconBase),
+                    modifier = Modifier.size(sizes.iconBase)
                 )
             }
         }
@@ -745,12 +800,22 @@ fun DuaTasksRoute(
     /** The empty list's Ask Dua: opens a new Dua chat. */
     onAskDua: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onSignIn: () -> Unit = {},
+    signedOut: Boolean = false,
     userName: String = "",
     openTaskRequest: String? = null,
-    onOpenTaskRequestHandled: () -> Unit = {},
+    onOpenTaskRequestHandled: () -> Unit = {}
 ) {
     var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
-    var remote by remember { mutableStateOf<TasksLoad>(if (load == null) TasksLoad.Loaded(emptyList()) else TasksLoad.Loading) }
+    var remote by remember {
+        mutableStateOf<TasksLoad>(
+            when {
+                signedOut -> TasksLoad.SignedOut
+                load == null -> TasksLoad.Loaded(emptyList())
+                else -> TasksLoad.Loading
+            }
+        )
+    }
     var reloads by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
     var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -760,8 +825,10 @@ fun DuaTasksRoute(
     val fallbackError = stringResource(R.string.tasks_load_error)
     val actionFailed = stringResource(R.string.tasks_action_failed)
     val createdMsg = stringResource(R.string.tasks_created)
-    if (load != null) {
-        LaunchedEffect(reloads) {
+    LaunchedEffect(signedOut, load != null, reloads) {
+        if (signedOut) {
+            remote = TasksLoad.SignedOut
+        } else if (load != null) {
             remote = TasksLoad.Loading
             remote = try {
                 TasksLoad.Loaded(load())
@@ -774,7 +841,7 @@ fun DuaTasksRoute(
         }
     }
     // Every load and action keeps the dock's hub dot in step (signed in only).
-    if (load != null) {
+    if (!signedOut && load != null) {
         val loaded = (remote as? TasksLoad.Loaded)?.tasks
         LaunchedEffect(loaded) { loaded?.let(TaskAttention::update) }
     }
@@ -791,6 +858,7 @@ fun DuaTasksRoute(
         onOpenSearch = onOpenSearch,
         onAskDua = onAskDua,
         onOpenSettings = onOpenSettings,
+        onSignIn = onSignIn,
         userName = userName,
         openTaskRequest = openTaskRequest,
         onOpenTaskRequestHandled = onOpenTaskRequestHandled,
@@ -799,25 +867,29 @@ fun DuaTasksRoute(
         busyTaskIds = busyIds,
         onOpenStudio = onOpenStudio,
         bottomBar = bottomBar,
-        onTaskAction = if (onAction != null) { task, action ->
-            scope.launch {
-                busyIds = busyIds + task.id
-                try {
-                    val updated = onAction(task, action)
-                    val cur = remote
-                    if (cur is TasksLoad.Loaded) {
-                        remote = TasksLoad.Loaded(cur.tasks.map { if (it.id == updated.id) updated else it })
+        onTaskAction = if (onAction != null) {
+            { task, action ->
+                scope.launch {
+                    busyIds = busyIds + task.id
+                    try {
+                        val updated = onAction(task, action)
+                        val cur = remote
+                        if (cur is TasksLoad.Loaded) {
+                            remote = TasksLoad.Loaded(cur.tasks.map { if (it.id == updated.id) updated else it })
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.d("DuaTasksScreen", "Task action failed", e)
+                        snackbar.showSnackbar(e.safeUserMessage(actionFailed))
+                    } finally {
+                        busyIds = busyIds - task.id
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.d("DuaTasksScreen", "Task action failed", e)
-                    snackbar.showSnackbar(e.safeUserMessage(actionFailed))
-                } finally {
-                    busyIds = busyIds - task.id
                 }
             }
-        } else null,
+        } else {
+            null
+        },
         onAdd = { prompt ->
             if (onCreateTask != null) {
                 scope.launch {
@@ -841,10 +913,19 @@ fun DuaTasksRoute(
                     }
                 }
             } else {
-                localTasks = listOf(DuaTask(id = "local-${localTasks.size}-${System.nanoTime()}", title = prompt, state = DuaTaskState.Queued, createdAtMs = System.currentTimeMillis())) + localTasks
+                localTasks =
+                    listOf(
+                        DuaTask(
+                            id = "local-${localTasks.size}-${System.nanoTime()}",
+                            title = prompt,
+                            state = DuaTaskState.Queued,
+                            createdAtMs = System.currentTimeMillis()
+                        )
+                    ) +
+                    localTasks
             }
         },
-        modifier = modifier,
+        modifier = modifier
     )
 }
 
@@ -853,12 +934,7 @@ fun DuaTasksRoute(
  * capsule with Global search and the profile.
  */
 @Composable
-private fun TasksTopBar(
-    userName: String,
-    onBack: () -> Unit,
-    onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
+private fun TasksTopBar(userName: String, onBack: () -> Unit, onOpenSearch: () -> Unit, onOpenSettings: () -> Unit) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val ink = teamilyPalette().textPrimary
@@ -867,14 +943,14 @@ private fun TasksTopBar(
             .fillMaxWidth()
             .padding(horizontal = spacing.homeGutter, vertical = spacing.smd),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         DuaIconButton(
             onClick = onBack,
             contentDescription = stringResource(R.string.back),
-            modifier = Modifier.testTag("tasks_back_button"),
+            modifier = Modifier.testTag("tasks_back_button")
         ) {
-            Icon(DuaIcons.Back, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
         }
         Text(
             text = stringResource(R.string.channel_hub_all_tasks),
@@ -886,20 +962,25 @@ private fun TasksTopBar(
                 .weight(1f)
                 .padding(start = spacing.xs)
                 .testTag("tasks_screen_title")
-                .semantics { heading() },
+                .semantics { heading() }
         )
         DuaTopBarCapsule {
             DuaTopBarCapsuleButton(
                 contentDescription = stringResource(R.string.tasks_search_cd),
                 onClick = onOpenSearch,
-                modifier = Modifier.testTag("tasks_global_search_button"),
+                modifier = Modifier.testTag("tasks_global_search_button")
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconBase))
+                Icon(
+                    DuaIcons.Search,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(sizes.iconBase)
+                )
             }
             DuaTopBarCapsuleButton(
                 contentDescription = stringResource(R.string.dua_home_settings_cd),
                 onClick = onOpenSettings,
-                modifier = Modifier.testTag("tasks_profile_button"),
+                modifier = Modifier.testTag("tasks_profile_button")
             ) {
                 DuaProfileMonogram(userName = userName)
             }
@@ -909,12 +990,12 @@ private fun TasksTopBar(
 
 /** A task state's icon, shared by the task rows and the filter chips. */
 internal fun taskStateIcon(state: DuaTaskState): ImageVector = when (state) {
-    DuaTaskState.Queued -> Icons.Outlined.RadioButtonUnchecked
-    DuaTaskState.Running -> Icons.Outlined.Sync
-    DuaTaskState.Completed -> Icons.Outlined.CheckCircle
-    DuaTaskState.Failed -> Icons.Outlined.ErrorOutline
-    DuaTaskState.Stopped -> Icons.Outlined.Block
-    DuaTaskState.TimedOut -> Icons.Outlined.ErrorOutline
+    DuaTaskState.Queued -> DuaIcons.Circle
+    DuaTaskState.Running -> DuaIcons.RefreshCw
+    DuaTaskState.Completed -> DuaIcons.CheckCircle2
+    DuaTaskState.Failed -> DuaIcons.AlertCircle
+    DuaTaskState.Stopped -> DuaIcons.Ban
+    DuaTaskState.TimedOut -> DuaIcons.AlertCircle
 }
 
 /** A task state's name ("Queued", "Done"...). */
@@ -927,7 +1008,7 @@ internal fun taskStateLabel(state: DuaTaskState): String = stringResource(
         DuaTaskState.Failed -> R.string.tasks_status_failed
         DuaTaskState.Stopped -> R.string.tasks_status_stopped
         DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
-    },
+    }
 )
 
 /** Dua-Duet `TaskStatusGlyph`: the state's icon at chip size, read out by the label beside it. */
@@ -937,7 +1018,7 @@ internal fun TaskStateGlyph(state: DuaTaskState) {
         taskStateIcon(state),
         contentDescription = null,
         tint = teamilyPalette().accentText,
-        modifier = Modifier.size(LocalDuaGenAISizes.current.iconChevron),
+        modifier = Modifier.size(LocalDuaGenAISizes.current.iconChevron)
     )
 }
 
@@ -949,7 +1030,7 @@ private val previewTasks = listOf(
         title = "Sync weekly release notes",
         state = DuaTaskState.Failed,
         createdAtMs = PREVIEW_NOW_MS - 12 * 60_000L,
-        error = "GitHub token expired. Reconnect in Settings.",
+        error = "GitHub token expired. Reconnect in Settings."
     ),
     DuaTask(
         id = "preview-running",
@@ -957,21 +1038,21 @@ private val previewTasks = listOf(
         state = DuaTaskState.Running,
         createdAtMs = PREVIEW_NOW_MS - 45 * 60_000L,
         thoughtsSummary = "Checking light and dark tokens against WCAG AA.",
-        steps = listOf("Read palette tokens", "Check chip states", "Verify row typography"),
+        steps = listOf("Read palette tokens", "Check chip states", "Verify row typography")
     ),
     DuaTask(
         id = "preview-queued-1",
         title = "Draft morning summary for Monday",
         state = DuaTaskState.Queued,
         createdAtMs = PREVIEW_NOW_MS - 3 * 60 * 60_000L,
-        thoughtsSummary = "Pull open tasks and yesterday's notes.",
+        thoughtsSummary = "Pull open tasks and yesterday's notes."
     ),
     DuaTask(
         id = "preview-queued-2",
         title = "Prepare slide outline for project update",
         state = DuaTaskState.Queued,
-        createdAtMs = PREVIEW_NOW_MS - 26 * 60 * 60_000L,
-    ),
+        createdAtMs = PREVIEW_NOW_MS - 26 * 60 * 60_000L
+    )
 )
 
 @Preview(name = "Tasks — light", showBackground = true, widthDp = 390, heightDp = 844)
@@ -986,7 +1067,7 @@ private fun DuaTasksScreenLightPreview() {
             onAdd = {},
             nowMs = PREVIEW_NOW_MS,
             userName = "Fareed",
-            onTaskAction = { _, _ -> },
+            onTaskAction = { _, _ -> }
         )
     }
 }
@@ -1003,7 +1084,7 @@ private fun DuaTasksScreenDarkPreview() {
             onAdd = {},
             nowMs = PREVIEW_NOW_MS,
             userName = "Fareed",
-            onTaskAction = { _, _ -> },
+            onTaskAction = { _, _ -> }
         )
     }
 }
