@@ -230,8 +230,8 @@ fun RowScope.DuaAnimatedVisibility(
 }
 
 /**
- * Subtle vertical frosted glass rim border with a top inner highlight and minimal
- * hairline edge (Quiet Luxury). Switches automatically with the active theme.
+ * The lit rim of every glass surface: bright at the top, a quiet hairline at the sides and a
+ * second light at the bottom. Switches automatically with the active theme.
  */
 @Composable
 fun frostedGlassBorder(
@@ -240,9 +240,9 @@ fun frostedGlassBorder(
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
         colors = if (dark) {
-            listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimEndDark)
+            listOf(DuagenAIGlassRimStartDark, DuagenAIGlassRimMidDark, DuagenAIGlassRimEndDark)
         } else {
-            listOf(DuagenAIGlassRimStart, DuagenAIGlassRimEnd)
+            listOf(DuagenAIGlassRimStart, DuagenAIGlassRimMid, DuagenAIGlassRimEnd)
         }
     )
     return androidx.compose.foundation.BorderStroke(width, brush)
@@ -274,9 +274,9 @@ fun Modifier.frostedChromeShadow(
 val LocalGlassSource = compositionLocalOf<HazeState?> { null }
 
 /**
- * Picks the accessible frosted-glass backdrop fill: [TeamilyPalette.bgGlassA11y] (96% opacity)
+ * Picks the accessible frosted-glass backdrop fill: [TeamilyPalette.bgGlassA11y]
  * when reduced transparency or high contrast is preferred, and [TeamilyPalette.bgGlassSafe]
- * (92% opacity) otherwise so secondary text keeps WCAG AA contrast over scrolled content.
+ * otherwise so secondary text keeps WCAG AA contrast over scrolled content.
  */
 internal fun frostedGlassFill(palette: TeamilyPalette, highContrast: Boolean): Color =
     if (highContrast) palette.bgGlassA11y else palette.bgGlassSafe
@@ -298,8 +298,8 @@ private fun rememberPreferOpaqueGlass(): Boolean {
 }
 
 /**
- * The fill of floating glass chrome: [TeamilyPalette.bgGlassSafe] (92% opacity) by default, or
- * [TeamilyPalette.bgGlassA11y] (96% opacity) when reduced motion or high-contrast text is active,
+ * The fill of floating glass chrome: [TeamilyPalette.bgGlassSafe] by default, or
+ * [TeamilyPalette.bgGlassA11y] when reduced motion or high-contrast text is active,
  * over a blur of what [LocalGlassSource] scrolls behind it. Only the backdrop is blurred, never
  * this element's own text or icons. Without a source, or below Android 12, it uses the same fill
  * without the blur.
@@ -326,7 +326,8 @@ fun Modifier.frostedGlass(
  * Subtle warm champagne radial ambient glow behind hero/top areas (Quiet Luxury).
  *
  * Uses a static radial gradient centered around `(50%, 34%)` that fades smoothly
- * into the canvas. Skipped when [reduceMotion] is true so high-contrast / reduced-motion
+ * into the canvas, and a smaller warm glow in the bottom start corner that gives the glass dock
+ * something to stand out from. Skipped when [reduceMotion] is true so high-contrast / reduced-motion
  * sessions stay flat and distraction-free.
  */
 @Composable
@@ -334,6 +335,7 @@ fun Modifier.quietLuxuryAmbientGlow(reduceMotion: Boolean = rememberReduceMotion
     if (reduceMotion) return this
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
     val glowCenter = if (dark) DuagenAIGlowDark else DuagenAIGlowLight
+    val cornerGlow = if (dark) DuagenAICornerGlowDark else DuagenAICornerGlowLight
     val glowEdge = (if (dark) DuagenAILayerBaseDark else DuagenAICanvas).copy(alpha = 0f)
     return this.drawBehind {
         val radius = maxOf(size.width, size.height) * 0.62f
@@ -343,6 +345,13 @@ fun Modifier.quietLuxuryAmbientGlow(reduceMotion: Boolean = rememberReduceMotion
                     colors = listOf(glowCenter, glowEdge),
                     center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.34f),
                     radius = radius
+                )
+            )
+            drawRect(
+                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(cornerGlow, cornerGlow.copy(alpha = 0f)),
+                    center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height * 0.9f),
+                    radius = radius * 0.6f
                 )
             )
         }

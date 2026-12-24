@@ -45,7 +45,7 @@ Features, 111 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 
 `FACT:` `HomeTab` in `HomeScreen.kt` has five entries: Dua (labelled Chats), Hub (labelled Everything Hub, `DuaNavKey.Hub`), Space (`DuaNavKey.Artifacts`), Chats (labelled Agents chats) and Agents (`Managed`).
 
-`HomeBottomNav` draws four of them in the Dua-Duet `DuaBottomNavigation` shape (owner decision 22 Dec 2026): a capsule with Chats, Everything Hub (`HubOrbGlyph`, where the Tasks tab was) and Space, and Agents chats as its own circle beside it, each an icon with no text (owner decision 22 Dec 2026) and a filled accent glyph when selected; Agents is the robot button in the Agents chats top bar, where the "+" menu was (owner decision 23 Dec 2026); each tab keeps its name for TalkBack and a `homeDockTag` test tag.
+`HomeBottomNav` draws four of them in the Dua-Duet `DuaBottomNavigation` shape (owner decision 22 Dec 2026): a capsule with Chats, Everything Hub (`HubOrbGlyph`, where the Tasks tab was) and Space, and Agents chats as its own circle beside it, each an icon with no text (owner decision 22 Dec 2026) and, when selected, a filled glyph on a solid pill (`dockActive`, owner decision 24 Dec 2026); Agents is the robot button in the Agents chats top bar, where the "+" menu was (owner decision 23 Dec 2026); each tab keeps its name for TalkBack and a `homeDockTag` test tag.
 
 The Everything Hub shows the red dot while `TaskAttention` (`core/data/TaskDataSources.kt`) holds a Queued, Failed or Timed out task.
 

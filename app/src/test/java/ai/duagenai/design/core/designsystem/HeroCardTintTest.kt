@@ -112,7 +112,7 @@ class HeroCardTintTest {
         assertEquals(Color(0xFF1E1B18), p.bgSurface)
         assertEquals(Color(0xFF2A241E), p.bgElevated)
         assertEquals(Color(0xFF2A241E), p.cardHeroColor)
-        assertEquals(Color(0xC71E1B18), p.bgGlass)
+        assertEquals(Color(0xD1302B26), p.bgGlass)
         assertEquals(Color(0xFFF5F2EB), p.textPrimary)
         assertEquals(Color(0xFFA8A096), p.textSecondary)
         assertEquals(Color(0xFFC4935E), p.accent)

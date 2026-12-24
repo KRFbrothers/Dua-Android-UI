@@ -371,7 +371,7 @@ fun HomeScreen(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
                                     0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                                    1f to palette.bgCanvas.copy(alpha = 0.82f),
+                                    1f to palette.bgCanvas.copy(alpha = 0.30f)
                                 ),
                             )
                             .padding(top = spacing.s12),
