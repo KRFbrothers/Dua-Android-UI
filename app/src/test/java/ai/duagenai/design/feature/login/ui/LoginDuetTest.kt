@@ -52,14 +52,14 @@ class LoginDuetTest {
         onDismiss: () -> Unit = {},
         onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit = { _, _, _ -> },
         onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
-        onGoogle: (((String?) -> Unit) -> Unit)? = null,
+        onGoogle: (((String?) -> Unit) -> Unit)? = null
     ) {
         DuaGenAITheme(darkTheme = darkTheme) {
             SignInDialogHost(
                 onDismiss = onDismiss,
                 onSubmit = onSubmit,
                 onResetPassword = onResetPassword,
-                onGoogle = onGoogle,
+                onGoogle = onGoogle
             ) { _, title, text, confirmButton, dismissButton ->
                 Column {
                     title()
@@ -104,7 +104,7 @@ class LoginDuetTest {
                     } else {
                         onSuccess("Password reset email sent.")
                     }
-                },
+                }
             )
         }
         compose.waitForIdle()
@@ -154,7 +154,7 @@ class LoginDuetTest {
             .assertHeightIsAtLeast(48.dp)
             .assertContentDescriptionEquals("Show password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••")),
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••"))
         )
 
         toggle.performClick()
@@ -162,7 +162,7 @@ class LoginDuetTest {
 
         toggle.assertContentDescriptionEquals("Hide password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("secret123")),
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("secret123"))
         )
 
         toggle.performClick()
@@ -170,7 +170,7 @@ class LoginDuetTest {
 
         toggle.assertContentDescriptionEquals("Show password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••")),
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••"))
         )
     }
 
@@ -183,7 +183,7 @@ class LoginDuetTest {
                 onSubmit = { email, password, onResult ->
                     submissions += email to password
                     pendingResult = onResult
-                },
+                }
             )
         }
         compose.waitForIdle()
@@ -224,7 +224,7 @@ class LoginDuetTest {
         compose.setContent {
             TestSignInDialogHost(
                 onSubmit = { _, _, _ -> submitCalls++ },
-                onResetPassword = { _, _, _ -> resetCalls++ },
+                onResetPassword = { _, _, _ -> resetCalls++ }
             )
         }
         compose.waitForIdle()
@@ -260,7 +260,7 @@ class LoginDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 LoginScreen(
-                    googleSignInAction = { onResult -> finishGoogle = onResult },
+                    googleSignInAction = { onResult -> finishGoogle = onResult }
                 )
             }
         }
@@ -291,7 +291,7 @@ class LoginDuetTest {
         compose.setContent {
             TestSignInDialogHost(
                 darkTheme = true,
-                onGoogle = { onResult -> finishGoogle = onResult },
+                onGoogle = { onResult -> finishGoogle = onResult }
             )
         }
         compose.waitForIdle()

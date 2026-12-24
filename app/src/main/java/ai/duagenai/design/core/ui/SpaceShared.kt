@@ -5,8 +5,6 @@ import androidx.compose.ui.platform.testTag
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,9 +52,6 @@ import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -141,7 +135,7 @@ internal fun SpaceShell(
                     val bellCd = stringResource(R.string.space_notifications_cd)
                     DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
                         Icon(
-                            imageVector = Icons.Outlined.Notifications,
+                            imageVector = DuaIcons.Bell,
                             contentDescription = null,
                             modifier = Modifier.size(sizes.iconBase),
                         )
@@ -154,7 +148,7 @@ internal fun SpaceShell(
                     modifier = Modifier.testTag("space_new_button"),
                 ) {
                     Icon(
-                        imageVector = DuaIcons.Add,
+                        imageVector = DuaIcons.Plus,
                         contentDescription = null,
                         modifier = Modifier.size(sizes.iconLg),
                     )
@@ -321,17 +315,17 @@ internal fun SpaceNewItemSheetContent(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             DuaIconButton(onClick = onDismiss, contentDescription = stringResource(R.string.space_new_close_cd)) {
-                Icon(DuaIcons.Close, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                Icon(DuaIcons.X, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
         val rows = buildList {
             if (onUpload != null) {
-                add(SpaceNewRow(Icons.Outlined.CloudUpload, R.string.artifacts_upload_cd, R.string.space_new_upload_body, "space_new_upload", onUpload))
+                add(SpaceNewRow(DuaIcons.CloudUpload, R.string.artifacts_upload_cd, R.string.space_new_upload_body, "space_new_upload", onUpload))
             }
             if (onNewMemoryPage != null) {
-                add(SpaceNewRow(Icons.Outlined.Description, R.string.space_new_memory_title, R.string.space_new_memory_body, "space_new_memory", onNewMemoryPage))
+                add(SpaceNewRow(DuaIcons.FileText, R.string.space_new_memory_title, R.string.space_new_memory_body, "space_new_memory", onNewMemoryPage))
             }
-            add(SpaceNewRow(Icons.Outlined.AutoAwesome, R.string.space_make_title, R.string.space_new_make_body, "space_new_make", onMake))
+            add(SpaceNewRow(DuaIcons.Sparkles, R.string.space_make_title, R.string.space_new_make_body, "space_new_make", onMake))
         }
         rows.forEachIndexed { index, row ->
             if (index > 0) DuaDivider()

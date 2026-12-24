@@ -56,8 +56,6 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
@@ -174,7 +172,7 @@ fun DuaSearchField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Rounded.Search,
+                DuaIcons.Search,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(sizes.searchIcon),
@@ -218,7 +216,7 @@ fun DuaSearchField(
                         .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
                 ) {
                     Icon(
-                        DuaIcons.Close,
+                        DuaIcons.X,
                         contentDescription = clearCd,
                         tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.searchIcon),

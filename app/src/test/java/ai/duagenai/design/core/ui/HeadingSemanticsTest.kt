@@ -11,11 +11,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +50,27 @@ class HeadingSemanticsTest {
     }
 
     @Test
+    fun composerMcpSheetRendersEmptyNoteAndTriggersRetry() {
+        val emptyNote = compose.activity.getString(R.string.plugins_load_failed)
+        val retryLabel = compose.activity.getString(R.string.action_retry)
+        var retries = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ComposerMcpSheet(
+                    connectors = emptyList(),
+                    emptyNote = emptyNote,
+                    onRetry = { retries++ },
+                    onDismiss = {}
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(emptyNote).assertIsDisplayed()
+        compose.onNodeWithText(retryLabel).assertIsDisplayed().performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun composerAgentModeSheetExposesHeadingOnTitleAndThinkingLevel() {
         val title = compose.activity.getString(R.string.chat_agent_mode_cd)
         val thinking = compose.activity.getString(R.string.chat_thinking_level_cd)
@@ -59,7 +83,7 @@ class HeadingSemanticsTest {
                     onDismiss = {},
                     thinkingOptions = listOf(AgentModeOption("high", "High", "Deep reasoning")),
                     selectedThinkingLevel = "high",
-                    onSelectThinkingLevel = {},
+                    onSelectThinkingLevel = {}
                 )
             }
         }
@@ -78,7 +102,7 @@ class HeadingSemanticsTest {
                     options = listOf(AgentModeOption("", "Auto", "Follow your language")),
                     selectedLanguage = null,
                     onSelectLanguage = {},
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -95,14 +119,14 @@ class HeadingSemanticsTest {
             compose.activity.getString(R.string.quick_actions_frequently_used),
             compose.activity.getString(R.string.quick_actions_create),
             compose.activity.getString(R.string.quick_actions_automate),
-            compose.activity.getString(R.string.quick_actions_context),
+            compose.activity.getString(R.string.quick_actions_context)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 QuickActionSheetContent(
                     onOpenSkills = {},
                     onOpenMcp = {},
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -119,7 +143,7 @@ class HeadingSemanticsTest {
             DuaGenAITheme(darkTheme = false) {
                 QuickSkillsSheet(
                     repository = SkillsRepository(InMemorySkillsDataSource(seed = emptyList())),
-                    onDismiss = {},
+                    onDismiss = {}
                 )
             }
         }
@@ -131,7 +155,7 @@ class HeadingSemanticsTest {
     fun sidebarDrawerExposesHeadingOnTitleAndChannelGroupLabel() {
         val channels = listOf(
             ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
-            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work")
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -142,7 +166,7 @@ class HeadingSemanticsTest {
                     userName = "Asha",
                     channels = channels,
                     onOpenChannel = {},
-                    onNewChannel = {},
+                    onNewChannel = {}
                 )
             }
         }
@@ -160,7 +184,7 @@ class HeadingSemanticsTest {
                     saving = false,
                     failed = false,
                     onDismiss = {},
-                    onCreate = {},
+                    onCreate = {}
                 )
             }
         }

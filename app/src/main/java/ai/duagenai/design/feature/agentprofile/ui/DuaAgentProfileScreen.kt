@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -78,6 +76,7 @@ import ai.duagenai.design.core.common.briefWhenText
 import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Agent profile — SVG 01 (top), 02 (scrolled), 03 (more-sheet), 04 (Skills
@@ -218,7 +217,7 @@ fun DuaAgentProfileScreen(
                                 contentDescription = stringResource(R.string.agent_settings_title),
                                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp),
                             ) {
-                                Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                                Icon(DuaIcons.Pencil, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                             }
                         }
                     }

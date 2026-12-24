@@ -1,5 +1,9 @@
 package ai.duagenai.design.feature.voice.data
 
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.JsonHttpClient
 import android.util.Base64
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
@@ -7,10 +11,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.HttpClientProvider
-import ai.duagenai.design.core.network.JsonHttpClient
 
 /* ============================================================================
  *  Live Voice: the dua-api session contract and the Gemini Live wire format
@@ -36,7 +36,7 @@ import ai.duagenai.design.core.network.JsonHttpClient
 /** `mode` in `POST /api/voice/session`. Anything else is a `400` on the server. */
 enum class VoiceLiveMode(val wire: String) {
     Audio("audio"),
-    Vision("vision"),
+    Vision("vision")
     ;
 
     companion object {
@@ -47,7 +47,7 @@ enum class VoiceLiveMode(val wire: String) {
 /** `audio` in the session response. Gemini Live takes 16 kHz in and plays 24 kHz out. */
 data class VoiceLiveAudioFormat(
     val inputSampleRate: Int = DEFAULT_INPUT_RATE,
-    val outputSampleRate: Int = DEFAULT_OUTPUT_RATE,
+    val outputSampleRate: Int = DEFAULT_OUTPUT_RATE
 ) {
     companion object {
         const val DEFAULT_INPUT_RATE = 16_000
@@ -56,11 +56,7 @@ data class VoiceLiveAudioFormat(
 }
 
 /** `video` in the session response, present only in `vision` mode. */
-data class VoiceLiveVideoFormat(
-    val maxFps: Int = 1,
-    val maxFrameDim: Int = 768,
-    val mimeType: String = "image/jpeg",
-) {
+data class VoiceLiveVideoFormat(val maxFps: Int = 1, val maxFrameDim: Int = 768, val mimeType: String = "image/jpeg") {
     companion object {
         const val MAX_FPS = 1
         const val MAX_FRAME_DIM = 768
@@ -82,7 +78,7 @@ data class VoiceLiveSession(
     val instructions: String,
     val voice: String,
     val audio: VoiceLiveAudioFormat,
-    val video: VoiceLiveVideoFormat?,
+    val video: VoiceLiveVideoFormat?
 ) {
     /**
      * `${wsUrl}?access_token=${token}`, the documented way to hand an ephemeral
@@ -95,10 +91,9 @@ data class VoiceLiveSession(
     }
 
     /** The token is redacted so a log line or a crash report never carries it. */
-    override fun toString(): String =
-        "VoiceLiveSession(sessionId=$sessionId, provider=$provider, mode=${mode.wire}, " +
-            "model=$model, expiresAt=$expiresAt, maxSeconds=$maxSeconds, voice=$voice, " +
-            "audio=$audio, video=$video, token=<redacted>)"
+    override fun toString(): String = "VoiceLiveSession(sessionId=$sessionId, provider=$provider, mode=${mode.wire}, " +
+        "model=$model, expiresAt=$expiresAt, maxSeconds=$maxSeconds, voice=$voice, " +
+        "audio=$audio, video=$video, token=<redacted>)"
 
     companion object {
         private const val LABEL = "Live voice"
@@ -143,7 +138,7 @@ data class VoiceLiveSession(
                     inputSampleRate = audioObj?.optInt("inputSampleRate", VoiceLiveAudioFormat.DEFAULT_INPUT_RATE)
                         ?: VoiceLiveAudioFormat.DEFAULT_INPUT_RATE,
                     outputSampleRate = audioObj?.optInt("outputSampleRate", VoiceLiveAudioFormat.DEFAULT_OUTPUT_RATE)
-                        ?: VoiceLiveAudioFormat.DEFAULT_OUTPUT_RATE,
+                        ?: VoiceLiveAudioFormat.DEFAULT_OUTPUT_RATE
                 ),
                 video = videoObj?.let {
                     VoiceLiveVideoFormat(
@@ -151,9 +146,9 @@ data class VoiceLiveSession(
                         // even if a future server offers more.
                         maxFps = it.optInt("maxFps", 1).coerceIn(1, VoiceLiveVideoFormat.MAX_FPS),
                         maxFrameDim = it.optInt("maxFrameDim", 768).coerceIn(64, VoiceLiveVideoFormat.MAX_FRAME_DIM),
-                        mimeType = it.optString("mimeType", "image/jpeg").ifBlank { "image/jpeg" },
+                        mimeType = it.optString("mimeType", "image/jpeg").ifBlank { "image/jpeg" }
                     )
-                } ?: if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null,
+                } ?: if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null
             )
         }
     }
@@ -174,13 +169,13 @@ interface VoiceLiveSessionApi {
  */
 class RemoteVoiceLiveSessionApi(
     private val http: JsonHttpClient = HttpClientProvider.client,
-    private val urlOf: (String) -> String = ApiConfig::url,
+    private val urlOf: (String) -> String = ApiConfig::url
 ) : VoiceLiveSessionApi {
 
     override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession = withContext(Dispatchers.IO) {
         val body = JSONObject().put("mode", mode.wire).toString()
         VoiceLiveSession.parse(
-            http.requestOrThrow("POST", urlOf("/api/voice/session"), body, label = "Live voice"),
+            http.requestOrThrow("POST", urlOf("/api/voice/session"), body, label = "Live voice")
         )
     }
 
@@ -201,6 +196,12 @@ sealed interface GeminiLiveEvent {
 
     /** `serverContent.interrupted == true`: the user barged in, drop queued playback. */
     data object Interrupted : GeminiLiveEvent
+
+    /** User speech transcript delta from `serverContent.inputTranscription.text`. */
+    data class InputTranscript(val text: String) : GeminiLiveEvent
+
+    /** Assistant speech transcript delta from `serverContent.outputTranscription.text`. */
+    data class OutputTranscript(val text: String) : GeminiLiveEvent
 
     data object TurnComplete : GeminiLiveEvent
 
@@ -230,17 +231,19 @@ object GeminiLiveProtocol {
                 "speechConfig",
                 JSONObject().put(
                     "voiceConfig",
-                    JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", session.voice)),
-                ),
+                    JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", session.voice))
+                )
             )
         }
         val setup = JSONObject()
             .put("model", model)
             .put("generationConfig", generationConfig)
+            .put("inputAudioTranscription", JSONObject())
+            .put("outputAudioTranscription", JSONObject())
         if (session.instructions.isNotBlank()) {
             setup.put(
                 "systemInstruction",
-                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", session.instructions))),
+                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", session.instructions)))
             )
         }
         return JSONObject().put("setup", setup).toString()
@@ -251,19 +254,17 @@ object GeminiLiveProtocol {
         realtimeInput("audio", pcm, "audio/pcm;rate=$sampleRate")
 
     /** One camera frame, already JPEG. */
-    fun videoFrame(jpeg: ByteArray, mimeType: String = "image/jpeg"): String =
-        realtimeInput("video", jpeg, mimeType)
+    fun videoFrame(jpeg: ByteArray, mimeType: String = "image/jpeg"): String = realtimeInput("video", jpeg, mimeType)
 
-    private fun realtimeInput(kind: String, bytes: ByteArray, mimeType: String): String =
+    private fun realtimeInput(kind: String, bytes: ByteArray, mimeType: String): String = JSONObject().put(
+        "realtimeInput",
         JSONObject().put(
-            "realtimeInput",
-            JSONObject().put(
-                kind,
-                JSONObject()
-                    .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                    .put("mimeType", mimeType),
-            ),
-        ).toString()
+            kind,
+            JSONObject()
+                .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                .put("mimeType", mimeType)
+        )
+    ).toString()
 
     /**
      * Reads one server message. Unknown or malformed messages give an empty
@@ -281,6 +282,8 @@ object GeminiLiveProtocol {
         if (root.has("setupComplete")) events += GeminiLiveEvent.SetupComplete
         root.optJSONObject("serverContent")?.let { content ->
             if (content.optBoolean("interrupted", false)) events += GeminiLiveEvent.Interrupted
+            val inputText = content.optJSONObject("inputTranscription")?.optString("text", "").orEmpty()
+            if (inputText.isNotEmpty()) events += GeminiLiveEvent.InputTranscript(inputText)
             val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts")
             if (parts != null) {
                 for (i in 0 until parts.length()) {
@@ -293,6 +296,8 @@ object GeminiLiveProtocol {
                     events += GeminiLiveEvent.Audio(pcm)
                 }
             }
+            val outputText = content.optJSONObject("outputTranscription")?.optString("text", "").orEmpty()
+            if (outputText.isNotEmpty()) events += GeminiLiveEvent.OutputTranscript(outputText)
             if (content.optBoolean("turnComplete", false)) events += GeminiLiveEvent.TurnComplete
         }
         if (root.has("goAway")) events += GeminiLiveEvent.GoAway

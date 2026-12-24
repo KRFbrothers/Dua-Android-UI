@@ -177,7 +177,11 @@ class RuntimeProbe(
                     detail = failedSummary(payload) ?: "The backend is not ready.",
                 )
                 else -> RuntimeStatus.Unreachable(
-                    detail = "The backend returned HTTP ${response.status}.",
+                    detail = if (response.status >= 500) {
+                        "The service is temporarily unavailable."
+                    } else {
+                        "The service could not be reached."
+                    },
                     retryable = response.status >= 500 || response.status == 429,
                 )
             }
@@ -202,7 +206,11 @@ class RuntimeProbe(
                 }
             } else {
                 RuntimeStatus.Unreachable(
-                    detail = "The engine returned HTTP ${response.status}.",
+                    detail = if (response.status >= 500) {
+                        "The AI chat service is temporarily unavailable."
+                    } else {
+                        "The AI chat service could not be reached."
+                    },
                     retryable = response.status >= 500 || response.status == 429,
                 )
             }

@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.schedule.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.network.ApiError
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -106,7 +107,13 @@ class ScheduleTriggersTest {
                     onBack = {},
                     load = { listOf(brief) },
                     setEnabled = { t, on ->
-                        if (fail) error("Only the Dua AI owner can use agent triggers.")
+                        if (fail) {
+                            throw ApiError(
+                                status = 403,
+                                retryable = false,
+                                userMessage = "Only the Dua AI owner can use agent triggers.",
+                            )
+                        }
                         saved = t.id to on
                         t.copy(enabled = on)
                     },
@@ -140,8 +147,41 @@ class ScheduleTriggersTest {
                 })
             }
         }
-        waitForText("Network down")
+        waitForText("Schedules could not load.")
+        compose.onNodeWithText("Network down").assertDoesNotExist()
         compose.onNodeWithText("Try again").performClick()
         waitForText("Morning brief")
+    }
+
+    @Test
+    fun `deleting a schedule asks for confirmation before invoking onDelete`() {
+        val deleted = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaScheduleScreen(
+                    onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(brief)),
+                    onSave = { _, _, _, _ -> },
+                    onDelete = { deleted += it.id }
+                )
+            }
+        }
+        compose.onNodeWithTag("automation_delete_t1").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), deleted)
+        compose.onNodeWithText("Delete schedule?").assertExists()
+        compose.onNodeWithText("\u201cMorning brief\u201d will be deleted permanently.").assertExists()
+
+        compose.onNodeWithTag("schedule_delete_cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), deleted)
+        compose.onNodeWithText("Delete schedule?").assertDoesNotExist()
+
+        compose.onNodeWithTag("automation_delete_t1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule_delete_confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("t1"), deleted)
     }
 }

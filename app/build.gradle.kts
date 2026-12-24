@@ -166,7 +166,7 @@ val hasReleaseKeystore: Provider<Boolean> = providers.provider {
 
 android {
     namespace = "ai.duagenai.design"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ai.duagenai.design"
@@ -323,7 +323,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
 
     // Create Agent's shape morph (Morph + RoundedPolygon).
     implementation("androidx.graphics:graphics-shapes:1.0.1")
@@ -408,7 +407,3 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
 
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseSigning) }
-
-tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }
-    .configureEach { enabled = false }
-

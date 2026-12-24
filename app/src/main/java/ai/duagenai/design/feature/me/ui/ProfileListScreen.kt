@@ -29,8 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,9 +57,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -296,7 +291,7 @@ internal fun PublicProfileScreen(
         ) {
             IconButton(onClick = onBack, modifier = Modifier.testTag("me_back")) {
                 Icon(
-                    DuaIcons.Back,
+                    DuaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
@@ -304,7 +299,7 @@ internal fun PublicProfileScreen(
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
                 Icon(
-                    Icons.Outlined.Settings,
+                    DuaIcons.Settings,
                     contentDescription = stringResource(R.string.settings_title),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
@@ -355,7 +350,7 @@ internal fun PublicProfileScreen(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Outlined.Person,
+                                    DuaIcons.User,
                                     contentDescription = null,
                                     tint = teamilyPalette().accentText,
                                     modifier = Modifier.size(sizes.iconXxl),
@@ -384,7 +379,7 @@ internal fun PublicProfileScreen(
                 if (onOpenNotifications != null) {
                     IconButton(onClick = onOpenNotifications) {
                         Icon(
-                            Icons.Outlined.Notifications,
+                            DuaIcons.Bell,
                             contentDescription = stringResource(R.string.space_notifications_cd),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(sizes.iconBase),
@@ -405,7 +400,7 @@ internal fun PublicProfileScreen(
                     },
                 ) {
                     Icon(
-                        Icons.Outlined.Share,
+                        DuaIcons.Share2,
                         contentDescription = shareTitle,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(sizes.iconBase),
