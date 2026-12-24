@@ -214,11 +214,13 @@ class HomeViewModel(
         }
     }
 
-    fun deleteConversation(item: ConversationItem, failureMessage: String) {
+    fun deleteConversation(item: ConversationItem, failureMessage: String, onDeleted: () -> Unit = {}) {
         val repo = bound ?: return
         viewModelScope.launch {
             if (repo.delete(item.id) is WriteResult.Failure) {
                 _events.trySend(failureMessage)
+            } else {
+                onDeleted()
             }
         }
     }

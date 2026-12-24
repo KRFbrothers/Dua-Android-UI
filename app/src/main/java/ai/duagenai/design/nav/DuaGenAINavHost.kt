@@ -47,6 +47,7 @@ import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
 import ai.duagenai.design.feature.chat.navigation.chatEntries
+import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.computers.navigation.computersEntries
 import ai.duagenai.design.feature.computers.ui.ComputersViewModel
@@ -229,6 +230,7 @@ fun DuaGenAINavHost(
     val settingsViewModel: SettingsViewModel = viewModel(factory = tabFactory ?: SettingsViewModel.Factory)
     val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
     val transcriptStore: ChatTranscriptStore = viewModel(factory = tabFactory ?: ChatTranscriptStore.factory(context))
+    val chatSessions: ChatSessions = viewModel()
 
     LaunchedEffect(settings, accountDataSource) {
         settingsViewModel.bind(
@@ -246,6 +248,7 @@ fun DuaGenAINavHost(
     LaunchedEffect(sessionKey) {
         if (previousSessionKey != null && sessionKey != previousSessionKey) {
             transcriptStore.clearAllDrafts()
+            chatSessions.endAll()
         }
         previousSessionKey = sessionKey
         if (sessionKey == null) {
@@ -546,7 +549,8 @@ fun DuaGenAINavHost(
                                         homeViewModel = homeViewModel,
                                         agentsViewModel = agentsViewModel,
                                         artifactsViewModel = artifactsViewModel,
-                                        settingsViewModel = settingsViewModel
+                                        settingsViewModel = settingsViewModel,
+                                        onConversationDeleted = transcriptStore::clear
                                     )
                                     agentsEntries(
                                         navigator = navigator,
@@ -614,6 +618,7 @@ fun DuaGenAINavHost(
                                         scope = scope,
                                         enabledSkillsState = enabledSkillsState,
                                         transcriptStore = transcriptStore,
+                                        chatSessions = chatSessions,
                                         homeViewModel = homeViewModel,
                                         agentsViewModel = agentsViewModel,
                                         settingsViewModel = settingsViewModel,

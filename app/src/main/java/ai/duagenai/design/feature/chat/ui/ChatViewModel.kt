@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -276,6 +277,9 @@ class ChatViewModel(
     /** The pending reply, so Stop can cancel it. */
     private var replyJob: Job? = null
 
+    /** A voice note being uploaded; its turn is sent when it ends. */
+    private var voiceNoteJob: Job? = null
+
     /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
     private var postStreamBackfillJob: Job? = null
 
@@ -325,6 +329,20 @@ class ChatViewModel(
                         saved[KEY_CHIPS] = ArrayList<String>()
                         _uiState.update { it.copy(contextChips = emptyList(), attachmentThumbnails = emptyMap()) }
                     }
+                }
+            }
+        }
+        // The thread was cleared or its chat deleted elsewhere: a reply still running must not write into it.
+        viewModelScope.launch {
+            transcriptStore.threadClearEvents.collect { clearedId ->
+                val clearedConversation = serverConversationId(clearedId)
+                val isThisThread = clearedId == chatId ||
+                    (clearedConversation != null && clearedConversation == activeServerConversationId())
+                if (isThisThread && _uiState.value.isStreaming) {
+                    resetStreamBuffers()
+                    replyJob?.cancel()
+                    replyJob = null
+                    setStreaming(false)
                 }
             }
         }
@@ -477,6 +495,23 @@ class ChatViewModel(
         replyJob?.cancel()
         replyJob = null
         setStreaming(false)
+    }
+
+    /**
+     * Returns once this thread has nothing left to do: no reply, no voice note on its
+     * way and no approval the owner still has to answer. [ChatSessions] waits for it
+     * before it closes a chat that was left.
+     */
+    internal suspend fun awaitWork() {
+        while (true) {
+            val running = listOfNotNull(voiceNoteJob, replyJob, postStreamBackfillJob).firstOrNull { it.isActive }
+            if (running != null) {
+                running.join()
+                continue
+            }
+            if (_uiState.value.pendingApprovals.all { it.resolutionStatus != null }) return
+            _uiState.first { state -> state.pendingApprovals.all { it.resolutionStatus != null } }
+        }
     }
 
     /** Submits an owner Approve or Reject decision for a pending Agent approval card. */
@@ -1832,7 +1867,7 @@ class ChatViewModel(
             return true
         }
         _uiState.update { it.copy(voiceNoteUploading = true) }
-        viewModelScope.launch {
+        voiceNoteJob = viewModelScope.launch {
             var transcript = ""
             try {
                 val signed = withContext(ioDispatcher) {
@@ -1914,7 +1949,7 @@ class ChatViewModel(
         return runCatching { withContext(ioDispatcher) { filesDataSource.signedDownloadUrl(bucketPath) } }.getOrNull()
     }
 
-    private fun activeServerConversationId(): String? =
+    internal fun activeServerConversationId(): String? =
         serverConversationId(chatId) ?: savedConversationId ?: conversationId
 
     /** Reloads server messages & pins when a Supabase Realtime event arrives for this thread. */

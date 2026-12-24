@@ -39,6 +39,8 @@ fun HomeRoute(
     userPhotoPath: String? = null,
     userName: String = "",
     onSignIn: () -> Unit = {},
+    /** The server deleted this conversation; a reply still running in it must stop. */
+    onConversationDeleted: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -79,7 +81,9 @@ fun HomeRoute(
         isRefreshing = uiState.isRefreshing,
         onRefresh = viewModel::refresh,
         onTogglePinConversation = { item -> viewModel.togglePin(item, pinFailedMsg) },
-        onDeleteConversation = { item -> viewModel.deleteConversation(item, deleteFailedMsg) },
+        onDeleteConversation = { item ->
+            viewModel.deleteConversation(item, deleteFailedMsg) { onConversationDeleted(item.id) }
+        },
         onRenameConversation = { item, newTitle -> viewModel.renameConversation(item, newTitle, renameFailedMsg) },
         snackbarHostState = snackbarHostState,
     )

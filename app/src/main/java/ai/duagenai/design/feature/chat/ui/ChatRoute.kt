@@ -72,6 +72,8 @@ fun ChatRoute(
     /** Settings > "Choose agents automatically". */
     autoAgent: Boolean = true,
     transcriptStore: ChatTranscriptStore = viewModel(),
+    /** Keeps a reply running after this chat is left; the nav host passes the activity's. */
+    chatSessions: ChatSessions = viewModel(),
     chatDataSource: ChatDataSource? = null,
     conversationsSource: ConversationsDataSource? = null,
     onConversationSaved: () -> Unit = {},
@@ -173,8 +175,11 @@ fun ChatRoute(
         app?.containerOrNull?.memoryRepository?.let { set(ChatViewModel.MEMORY_REPOSITORY_KEY, it) }
         app?.containerOrNull?.conversationsRepository?.let { set(ChatViewModel.CONVERSATIONS_REPOSITORY_KEY, it) }
     }
+    val lease: ChatSessionLease = viewModel(viewModelStoreOwner = owner, key = "chat-lease:$chatId") {
+        ChatSessionLease(chatSessions, chatId)
+    }
     val viewModel: ChatViewModel = viewModel(
-        viewModelStoreOwner = owner,
+        viewModelStoreOwner = lease.owner,
         key = "chat:$chatId",
         factory = factory,
         extras = extras
@@ -247,8 +252,11 @@ fun ChatRoute(
     // Nav callback, not state: attached while this route is composed.
     val currentOnConversationSaved by rememberUpdatedState(onConversationSaved)
     DisposableEffect(viewModel) {
-        viewModel.onConversationSaved = { currentOnConversationSaved() }
-        onDispose { viewModel.onConversationSaved = null }
+        chatSessions.attach(chatId, viewModel)
+        val onSaved = { currentOnConversationSaved() }
+        viewModel.onConversationSaved = onSaved
+        // The same chat may have opened again while this screen was still closing.
+        onDispose { if (viewModel.onConversationSaved === onSaved) viewModel.onConversationSaved = null }
     }
     LaunchedEffect(viewModel, chatTitle, isGroup, isDuaAiConversation, conversationId, mentionAgents) {
         viewModel.updateArgs(chatTitle, isGroup, isDuaAiConversation, conversationId)
