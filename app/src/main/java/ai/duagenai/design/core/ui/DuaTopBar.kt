@@ -92,7 +92,7 @@ fun DuaTitlePill(
                 .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
             shape = CircleShape,
             color = if (floating) Color.Transparent else palette.bgSurface,
-            border = if (floating) null else BorderStroke(1.dp, palette.border),
+            border = if (floating) null else BorderStroke(1.dp, palette.border)
         ) {
             Row(
                 modifier = Modifier.padding(
