@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.foundation.layout.WindowInsets
+import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,13 +64,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -416,7 +419,8 @@ fun MemoryScreen(
 
     // The clipboard, for the detail dialog's "Copy text" action. The platform
     // service, not a new dependency.
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     // Which memory is awaiting delete confirmation, or null. The id is
     // rememberSaveable (MemoryItem is not a saveable type); the item is looked
     // up from the loaded list. BOTH the swipe and the menu's Delete set this,
@@ -833,7 +837,10 @@ fun MemoryScreen(
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
                         onClick = {
-                            clipboard.setText(AnnotatedString(memory.title + "\n\n" + memory.summary))
+                            val textToCopy = memory.title + "\n\n" + memory.summary
+                            scope.launch {
+                                clipboard.setClipEntry(ClipData.newPlainText(memory.title, textToCopy).toClipEntry())
+                            }
                             detailFor = null
                             onShowSnackbar(copiedText)
                         },

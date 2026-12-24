@@ -64,7 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -107,7 +107,7 @@ fun LoginScreen(
     onAuthenticated: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val spacing = LocalDuaGenAISpacing.current
     val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
     var fallbackPersistedToken by remember(sessionToken) { mutableStateOf<String?>(null) }
@@ -404,10 +404,17 @@ fun LoginScreen(
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = {
-                                val clipText = clipboard.getText()?.text.orEmpty()
-                                if (clipText.isNotEmpty()) {
-                                    tokenInput = clipText
-                                    validationError = null
+                                scope.launch {
+                                    val clipData = clipboard.getClipEntry()?.clipData
+                                    val clipText = if (clipData != null && clipData.itemCount > 0) {
+                                        clipData.getItemAt(0)?.text?.toString().orEmpty()
+                                    } else {
+                                        ""
+                                    }
+                                    if (clipText.isNotEmpty()) {
+                                        tokenInput = clipText
+                                        validationError = null
+                                    }
                                 }
                             },
                             modifier = Modifier
