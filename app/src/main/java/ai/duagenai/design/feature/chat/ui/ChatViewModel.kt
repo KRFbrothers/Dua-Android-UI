@@ -516,18 +516,35 @@ class ChatViewModel(
         }
     }
 
-    /** The MCP sheet opened: reads the configured server names once. A failure leaves the "none configured" text. */
+    /** The MCP sheet opened (or Retry tapped): loads configured server names and tracks explicit load states. */
     fun loadConnectors() {
-        if (_uiState.value.connectors != null) return
+        if (sessionToken() == null) {
+            _uiState.update {
+                it.copy(
+                    connectors = null,
+                    connectorsLoadState = ConnectorsLoadState.SignedOut
+                )
+            }
+            return
+        }
+        val current = _uiState.value.connectorsLoadState
+        if (current == ConnectorsLoadState.Loading || current == ConnectorsLoadState.Loaded) return
+        _uiState.update { it.copy(connectorsLoadState = ConnectorsLoadState.Loading) }
         viewModelScope.launch {
             val names = try {
                 withContext(ioDispatcher) { fetchConnectors() }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                _uiState.update { it.copy(connectorsLoadState = ConnectorsLoadState.Failed) }
                 return@launch
             }
-            _uiState.update { it.copy(connectors = names) }
+            _uiState.update {
+                it.copy(
+                    connectors = names,
+                    connectorsLoadState = ConnectorsLoadState.Loaded
+                )
+            }
         }
     }
 

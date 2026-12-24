@@ -2,55 +2,74 @@ package ai.duagenai.design.nav
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.core.network.LocalIsOnline
-import ai.duagenai.design.core.network.NetworkMonitor
-import ai.duagenai.design.core.ui.DrawerDestination
-import ai.duagenai.design.core.ui.NewChannelDialog
-import ai.duagenai.design.core.ui.OfflineStatusBanner
-import ai.duagenai.design.core.ui.SidebarDrawer
-import ai.duagenai.design.core.ui.SidebarHost
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
-import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.TaskAttention
-import kotlin.coroutines.cancellation.CancellationException
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
+import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.network.LocalIsOnline
+import ai.duagenai.design.core.network.NetworkMonitor
+import ai.duagenai.design.core.ui.DrawerDestination
+import ai.duagenai.design.core.ui.LocalProfileLook
+import ai.duagenai.design.core.ui.NewChannelDialog
+import ai.duagenai.design.core.ui.OfflineStatusBanner
+import ai.duagenai.design.core.ui.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarHost
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
+import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
+import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.code.navigation.codeEntries
-import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
-import ai.duagenai.design.feature.make.navigation.makeEntries
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
-import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
-import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
-import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.chat.navigation.chatEntries
+import ai.duagenai.design.feature.code.navigation.codeEntries
+import ai.duagenai.design.feature.computers.navigation.computersEntries
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.navigation.createEntries
+import ai.duagenai.design.feature.home.navigation.homeEntries
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
-import ai.duagenai.design.core.ui.LocalProfileLook
-import ai.duagenai.design.core.common.LocalFailedChatIds
-import ai.duagenai.design.core.model.ThemeMode
-import ai.duagenai.design.core.ui.demoArtifacts
-import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.login.navigation.loginEntries
+import ai.duagenai.design.feature.make.navigation.makeEntries
+import ai.duagenai.design.feature.me.navigation.meEntries
+import ai.duagenai.design.feature.me.navigation.profileListEntries
+import ai.duagenai.design.feature.memory.navigation.memoryEntries
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
+import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
+import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
+import ai.duagenai.design.feature.search.navigation.searchEntries
+import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
+import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.skills.navigation.skillsEntries
+import ai.duagenai.design.feature.tasks.navigation.tasksEntries
+import ai.duagenai.design.feature.voice.navigation.voiceEntries
 import android.widget.Toast
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -96,27 +115,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
-import ai.duagenai.design.feature.tasks.navigation.tasksEntries
-import ai.duagenai.design.feature.computers.navigation.computersEntries
-import ai.duagenai.design.feature.computers.ui.ComputersViewModel
-import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
-import ai.duagenai.design.feature.search.navigation.searchEntries
-import ai.duagenai.design.feature.skills.navigation.skillsEntries
-import ai.duagenai.design.feature.create.navigation.createEntries
-import ai.duagenai.design.feature.me.navigation.meEntries
-import ai.duagenai.design.feature.me.navigation.profileListEntries
-import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
-import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
-import ai.duagenai.design.feature.login.navigation.loginEntries
-import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
-import ai.duagenai.design.feature.memory.navigation.memoryEntries
-import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
-import ai.duagenai.design.feature.agents.navigation.agentsEntries
-import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
-import ai.duagenai.design.feature.home.navigation.homeEntries
-import ai.duagenai.design.feature.voice.navigation.voiceEntries
-import ai.duagenai.design.feature.chat.navigation.chatEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -276,7 +276,7 @@ fun DuaGenAINavHost(
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
-    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 
     LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
         container?.notificationManager?.updatePreferences(
@@ -513,13 +513,15 @@ fun DuaGenAINavHost(
                                     tabDock = tabDock,
                                     memoryViewModel = memoryViewModel,
                                     artifactsViewModel = artifactsViewModel,
-                                    openDrawer = { scope.launch { drawerState.open() } }
+                                    openDrawer = { scope.launch { drawerState.open() } },
+                                    openSignIn = openSignIn
                                 )
                                 memoryEntries(
                                     navigator = navigator,
                                     tabDock = tabDock,
                                     openDrawer = { scope.launch { drawerState.open() } },
-                                    memoryViewModel = memoryViewModel
+                                    memoryViewModel = memoryViewModel,
+                                    openSignIn = openSignIn
                                 )
                                 meEntries(
                                     navigator = navigator,
@@ -528,7 +530,8 @@ fun DuaGenAINavHost(
                                 )
                                 createEntries(
                                     navigator = navigator,
-                                    artifactsRepository = artifactsRepository
+                                    artifactsRepository = artifactsRepository,
+                                    openSignIn = openSignIn
                                 )
                                 searchEntries(
                                     navigator = navigator,
@@ -547,11 +550,13 @@ fun DuaGenAINavHost(
                                 tasksEntries(
                                     navigator = navigator,
                                     tabDock = tabDock,
-                                    userName = settingsState.profileName
+                                    userName = settingsState.profileName,
+                                    openSignIn = openSignIn
                                 )
                                 computersEntries(
                                     viewModel = computersViewModel,
-                                    navigator = navigator
+                                    navigator = navigator,
+                                    openSignIn = openSignIn
                                 )
                                 agentEntries(
                                     navigator = navigator
@@ -571,7 +576,8 @@ fun DuaGenAINavHost(
                                 )
                                 voiceEntries(
                                     navigator = navigator,
-                                    settingsViewModel = settingsViewModel
+                                    settingsViewModel = settingsViewModel,
+                                    transcriptStore = transcriptStore
                                 )
                                 agentProfileEntries(
                                     navigator = navigator,

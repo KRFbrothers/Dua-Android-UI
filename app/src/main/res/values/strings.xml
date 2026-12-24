@@ -192,15 +192,18 @@
     <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_video_label">Video</string>
-    <string name="voice_live_add_label">Add</string>
     <string name="voice_live_mute_label">Mute</string>
     <string name="voice_live_unmute_label">Unmute</string>
     <string name="voice_live_end_label">End</string>
     <string name="voice_live_camera_cd">Camera toggle</string>
-    <string name="voice_live_add_cd">Add context</string>
     <string name="voice_live_mic_cd">Microphone toggle</string>
     <string name="voice_live_end_cd">End voice session</string>
-    <string name="voice_live_captions_cd">Captions toggle</string>
+    <string name="voice_live_captions_on_cd">Hide live captions</string>
+    <string name="voice_live_captions_off_cd">Show live captions</string>
+    <string name="voice_live_captions_title">Live captions</string>
+    <string name="voice_live_captions_empty">Live captions will appear here as you speak.</string>
+    <string name="voice_live_caption_speaker_you">You</string>
+    <string name="voice_live_caption_speaker_dua">Dua Gen AI</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
     <string name="voice_live_mic_permission_needed">Microphone access needed</string>
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
@@ -505,7 +508,6 @@
     <string name="login_email_action">Continue with Email</string>
     <string name="login_advanced">Advanced: sign in with an API token</string>
     <string name="settings_token_login_title">Token Login</string>
-    <string name="settings_token_login_subtitle">Store an access token securely on this device.</string>
     <string name="settings_token_manage_subtitle">Update or clear your saved access token.</string>
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
@@ -1555,4 +1557,10 @@
     <!-- Offline connectivity banner -->
     <string name="offline_banner_message">You\'re offline</string>
     <string name="offline_banner_state">Network requests will retry automatically when you reconnect</string>
+    <!-- Signed-out inline prompts -->
+    <string name="everything_hub_signed_out_title">Sign in to see your tasks and canvases</string>
+    <string name="everything_hub_signed_out_body">Your pending tasks, recent canvases, and workspace activity appear here once you sign in.</string>
+    <string name="tasks_signed_out_title">Sign in to see your tasks</string>
+    <string name="tasks_signed_out_body">Sign in to load your saved tasks and keep them synced across sessions.</string>
+    <string name="automations_runs_sign_in_required">Sign in to view your workflow run history.</string>
 </resources>
