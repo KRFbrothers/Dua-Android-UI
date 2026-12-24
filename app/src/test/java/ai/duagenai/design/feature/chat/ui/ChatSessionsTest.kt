@@ -8,6 +8,7 @@ import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.PendingAgentApproval
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -246,5 +247,93 @@ class ChatSessionsTest {
         advanceUntilIdle()
 
         assertNotSame(chat, openChat(AGENT_CHAT_ID))
+    }
+
+    private fun cards(): List<Pair<String, FloatingChatStatus>> =
+        sessions.floatingChats.value.map { it.chatId to it.status }
+
+    @Test
+    fun `a chat left mid-reply floats until it is opened again`() = runTest(dispatcher) {
+        openChat("chat_1").send("Plan my week", emptySet())
+        runCurrent()
+        assertEquals(emptyList<Any>(), cards())
+        sessions.leave("chat_1")
+        runCurrent()
+        assertEquals(listOf("chat_1" to FloatingChatStatus.Working), cards())
+        assertEquals("Planner", sessions.floatingChats.value.single().title)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("chat_1" to FloatingChatStatus.Ready), cards())
+        assertEquals("Jawab", sessions.floatingChats.value.single().text)
+
+        openChat("chat_1")
+        runCurrent()
+        assertEquals(emptyList<Any>(), cards())
+        sessions.leave("chat_1")
+        advanceUntilIdle()
+        assertEquals(emptyList<Any>(), cards())
+    }
+
+    @Test
+    fun `Stop on the card ends the reply and takes the card away`() = runTest(dispatcher) {
+        openChat("chat_1").send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("chat_1")
+        runCurrent()
+
+        sessions.stop("chat_1")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Any>(), cards())
+        assertEquals(listOf("Plan my week"), texts("chat_1"))
+    }
+
+    @Test
+    fun `a waiting approval comes before a finished answer`() = runTest(dispatcher) {
+        val approval = PendingAgentApproval(id = "a1", tool = "github", title = "Create an issue")
+        openChat(AGENT_CHAT_ID, GatedSource(approval)).send("Create the issue", emptySet())
+        openChat("chat_1").send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave(AGENT_CHAT_ID)
+        sessions.leave("chat_1")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(AGENT_CHAT_ID to FloatingChatStatus.NeedsYou, "chat_1" to FloatingChatStatus.Ready),
+            cards()
+        )
+        sessions.dismiss("chat_1")
+        runCurrent()
+        assertEquals(listOf(AGENT_CHAT_ID to FloatingChatStatus.NeedsYou), cards())
+    }
+
+    @Test
+    fun `a deleted chat and a signed-out account leave no card`() = runTest(dispatcher) {
+        val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        openChat("dua-$uuid").send("Plan my week", emptySet())
+        openChat("chat_1").send("Plan my week", emptySet())
+        runCurrent()
+        sessions.leave("dua-$uuid")
+        sessions.leave("chat_1")
+        runCurrent()
+
+        sessions.forget(uuid)
+        runCurrent()
+        assertEquals(listOf("chat_1" to FloatingChatStatus.Working), cards())
+        sessions.endAll()
+        runCurrent()
+        assertEquals(emptyList<Any>(), cards())
+    }
+
+    @Test
+    fun `a saved chat's card carries its name from the chat list`() {
+        val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val card = FloatingChat("dua-$uuid", uuid, "Dua Gen AI", FloatingChatStatus.Working, "")
+        val named = listOf(card, card.copy(chatId = "chat_1", title = "Planner"))
+            .withConversationTitles(listOf(ConversationItem(id = uuid, title = "Weekly plan")))
+        assertEquals(listOf("Weekly plan", "Planner"), named.map { it.title })
     }
 }
