@@ -8,7 +8,6 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
-import ai.duagenai.design.core.designsystem.frostedGlassBorder
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
@@ -866,7 +865,7 @@ fun DuaIconButton(
             primary -> null
             selected -> BorderStroke(sizes.strokeThin, palette.accentText)
             muted -> BorderStroke(sizes.strokeThin, palette.border)
-            else -> frostedGlassBorder(sizes.strokeThin)
+            else -> null
         },
     ) {
         Box(contentAlignment = Alignment.Center) {

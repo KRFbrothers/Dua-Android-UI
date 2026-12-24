@@ -47,10 +47,6 @@ val DuagenAIGlassA11y      = Color(0xF5FFFFFF)
 /** Selected chrome pill overlay on light glass (rgba(246,239,231,0.80)). */
 val DuagenAIChromeActive   = Color(0xCCF6EFE7)
 
-/** Lit glass rim (light), top to bottom: white highlight, espresso hairline at 14%, then 18%. */
-val DuagenAIGlassRimStart = Color(0xFFFFFFFF)
-val DuagenAIGlassRimMid = Color(0x241C1917)
-val DuagenAIGlassRimEnd = Color(0x2E1C1917)
 /** Soft diffused floating chrome shadow (light): rgba(28,25,23,0.08). */
 val DuagenAIChromeShadowLight = Color(0x141C1917)
 
@@ -127,10 +123,6 @@ val DuagenAIChromeActiveDark = Color(0xFF27282C)
 /** Selected chrome pill overlay on dark glass (rgba(39,40,44,0.88)). */
 val DuagenAIChromeActiveDarkGlass = Color(0xE027282C)
 
-/** Lit glass rim (dark), top to bottom: white at 55%, 14%, then 40%. */
-val DuagenAIGlassRimStartDark = Color(0x8CFFFFFF)
-val DuagenAIGlassRimMidDark = Color(0x24FFFFFF)
-val DuagenAIGlassRimEndDark = Color(0x66FFFFFF)
 /** Soft floating chrome shadow (dark): rgba(0,0,0,0.45). */
 val DuagenAIChromeShadowDark  = Color(0x73000000)
 val DuagenAILineStrongDark = Color(0xFF808084)
@@ -157,8 +149,6 @@ val DuagenAIErrorDarkInk   = Color(0xFFF2B8B5)
 /** Text on the dark error fill (`--on-error`). */
 val DuagenAIErrorDarkOn    = Color(0xFF601410)
 
-/** Subtle warm champagne radial ambient glow (light): rgba(246,239,231,0.95). */
-val DuagenAIGlowLight = Color(0xF2F6EFE7)
-
-/** Bottom corner glow behind the glass dock (light): bronze at 20%. */
-val DuagenAICornerGlowLight = Color(0x33B38252)
+/** Fill of the selected dock tab: a quiet warm grey (light) and a lifted charcoal (dark). */
+val DuagenAIDockActive = Color(0xFFE6E3DE)
+val DuagenAIDockActiveDark = Color(0xFF3A3B40)
