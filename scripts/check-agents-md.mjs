@@ -603,6 +603,18 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
+claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+  const noPathsIgnore = !/^\s*paths-ignore:/m.test(code);
+  const hasFilter = /^\s*changes:\s*$/m.test(code) && code.includes("run_gradle");
+  const hasGate = /^\s*name:\s*PR checks gate\s*$/m.test(code);
+  return {
+    ok: noPathsIgnore && hasFilter && hasGate,
+    expected: "no paths-ignore, changes path-filter job, and PR checks gate job",
+    actual: `noPathsIgnore=${noPathsIgnore} hasFilter=${hasFilter} hasGate=${hasGate}`,
+  };
+});
 claim("2", "CI installs platforms;android-36, not 37.x", () => {
   const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
   const bad = files.filter((f) => !read(f).includes('"platforms;android-36"') || read(f).includes("android-37"));
