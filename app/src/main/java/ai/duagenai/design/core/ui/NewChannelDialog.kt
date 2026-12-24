@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.CHANNEL_GROUP_MAX
@@ -11,8 +12,8 @@ import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,7 +83,7 @@ fun NewChannelDialog(
     onDismiss: () -> Unit,
     onCreate: (NewChatChannel) -> Unit,
     saving: Boolean = false,
-    failed: Boolean = false,
+    failed: Boolean = false
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -94,6 +95,7 @@ fun NewChannelDialog(
     var iconKey by rememberSaveable { mutableStateOf(CHANNEL_ICON_KEYS.first()) }
     var colorKey by rememberSaveable { mutableStateOf(CHANNEL_COLOR_KEYS.first()) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -105,32 +107,32 @@ fun NewChannelDialog(
                 .imePadding()
                 .padding(horizontal = spacing.s20, vertical = spacing.xxl)
                 .widthIn(max = DialogMaxWidth)
-                .testTag("new_channel_dialog"),
+                .testTag("new_channel_dialog")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(spacing.s20),
-                verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(spacing.lg)
             ) {
                 Text(
                     text = stringResource(R.string.new_channel_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 // Icon preview + Change icon
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     val previewCd = stringResource(
                         R.string.new_channel_preview_cd,
                         stringResource(channelIconLabel(iconKey)),
-                        stringResource(channelColorLabel(colorKey)),
+                        stringResource(channelColorLabel(colorKey))
                     )
                     Box(
                         modifier = Modifier
@@ -140,16 +142,16 @@ fun NewChannelDialog(
                             .clickable(role = Role.Button) { pickerOpen = !pickerOpen }
                             .semantics { contentDescription = previewCd }
                             .testTag("new_channel_icon_preview"),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(channelIconRes(iconKey)),
                             contentDescription = null,
                             tint = channelTint(colorKey),
-                            modifier = Modifier.size(sizes.iconXxl),
+                            modifier = Modifier.size(sizes.iconXxl)
                         )
                     }
-                    AnimatedVisibility(visible = !pickerOpen) {
+                    DuaAnimatedVisibility(visible = !pickerOpen, reduceMotion = reduceMotion) {
                         OutlinedButton(
                             onClick = { pickerOpen = true },
                             shape = CircleShape,
@@ -157,13 +159,13 @@ fun NewChannelDialog(
                             modifier = Modifier
                                 .padding(start = spacing.s14)
                                 .heightIn(min = sizes.touchTarget)
-                                .testTag("new_channel_change_icon_button"),
+                                .testTag("new_channel_change_icon_button")
                         ) {
                             Text(
                                 text = stringResource(R.string.new_channel_change_icon),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = scheme.onSurface,
-                                textAlign = TextAlign.Center,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -177,34 +179,35 @@ fun NewChannelDialog(
                     tag = "new_channel_name_input",
                     isRequired = true,
                     errorText = if (failed) stringResource(R.string.new_channel_failed) else null,
-                    errorTestTag = "new_channel_error",
+                    errorTestTag = "new_channel_error"
                 )
 
-                AnimatedVisibility(visible = pickerOpen) {
+                DuaAnimatedVisibility(visible = pickerOpen, reduceMotion = reduceMotion) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.s14),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(spacing.xxs, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
                         ) {
                             CHANNEL_ICON_KEYS.forEach { key ->
-                                val label = stringResource(R.string.new_channel_icon_cd, stringResource(channelIconLabel(key)))
+                                val label =
+                                    stringResource(R.string.new_channel_icon_cd, stringResource(channelIconLabel(key)))
                                 PickerCell(
                                     selected = key == iconKey,
                                     shape = DuagenAIShapeTokens.iconTile,
                                     contentDescription = label,
                                     tag = "channel_icon_$key",
-                                    onClick = { iconKey = key },
+                                    onClick = { iconKey = key }
                                 ) {
                                     Icon(
                                         painter = painterResource(channelIconRes(key)),
                                         contentDescription = null,
                                         tint = channelTint(colorKey),
-                                        modifier = Modifier.size(sizes.iconLg),
+                                        modifier = Modifier.size(sizes.iconLg)
                                     )
                                 }
                             }
@@ -212,16 +215,20 @@ fun NewChannelDialog(
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sm)
                         ) {
                             CHANNEL_COLOR_KEYS.forEach { key ->
-                                val label = stringResource(R.string.new_channel_color_cd, stringResource(channelColorLabel(key)))
+                                val label =
+                                    stringResource(
+                                        R.string.new_channel_color_cd,
+                                        stringResource(channelColorLabel(key))
+                                    )
                                 PickerCell(
                                     selected = key == colorKey,
                                     shape = CircleShape,
                                     contentDescription = label,
                                     tag = "channel_color_$key",
-                                    onClick = { colorKey = key },
+                                    onClick = { colorKey = key }
                                 ) {
                                     Box(Modifier.size(SwatchSize).clip(CircleShape).background(channelTint(key)))
                                 }
@@ -235,7 +242,7 @@ fun NewChannelDialog(
                     value = group,
                     onValueChange = { group = it.take(CHANNEL_GROUP_MAX) },
                     hint = stringResource(R.string.new_channel_group_hint),
-                    tag = "new_channel_group_input",
+                    tag = "new_channel_group_input"
                 )
                 LabeledField(
                     label = stringResource(R.string.new_channel_purpose),
@@ -243,24 +250,24 @@ fun NewChannelDialog(
                     onValueChange = { purpose = it.take(CHANNEL_SUBTITLE_MAX) },
                     hint = stringResource(R.string.new_channel_purpose_hint),
                     tag = "new_channel_purpose_input",
-                    singleLine = false,
+                    singleLine = false
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.smd, Alignment.End)
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = CircleShape,
                         border = BorderStroke(1.dp, palette.borderStrong),
-                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_cancel_button"),
+                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_cancel_button")
                     ) {
                         Text(
                             text = stringResource(R.string.new_channel_cancel),
                             style = MaterialTheme.typography.titleSmall,
                             color = scheme.onSurface,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Center
                         )
                     }
                     Button(
@@ -271,22 +278,22 @@ fun NewChannelDialog(
                                     group = group.trim().ifEmpty { null },
                                     icon = iconKey,
                                     color = colorKey,
-                                    subtitle = purpose.trim(),
-                                ),
+                                    subtitle = purpose.trim()
+                                )
                             )
                         },
                         enabled = name.isNotBlank() && !saving,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = scheme.primary,
-                            contentColor = scheme.onPrimary,
+                            contentColor = scheme.onPrimary
                         ),
-                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_create_button"),
+                        modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("new_channel_create_button")
                     ) {
                         Text(
                             text = stringResource(R.string.new_channel_create),
                             style = MaterialTheme.typography.titleSmall,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -306,7 +313,7 @@ private fun LabeledField(
     singleLine: Boolean = true,
     isRequired: Boolean = false,
     errorText: String? = null,
-    errorTestTag: String? = null,
+    errorTestTag: String? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     DuaTextField(
@@ -321,7 +328,7 @@ private fun LabeledField(
         minLines = if (singleLine) 1 else 3,
         maxLines = if (singleLine) 1 else 4,
         shape = DuagenAIShapeTokens.field,
-        modifier = Modifier.fillMaxWidth().testTag(tag),
+        modifier = Modifier.fillMaxWidth().testTag(tag)
     )
 }
 
@@ -333,7 +340,7 @@ private fun PickerCell(
     contentDescription: String,
     tag: String,
     onClick: () -> Unit,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -345,7 +352,7 @@ private fun PickerCell(
                 this.contentDescription = contentDescription
             }
             .testTag(tag),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
@@ -353,9 +360,9 @@ private fun PickerCell(
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = if (selected) teamilyPalette().accentText else teamilyPalette().border,
-                    shape = shape,
+                    shape = shape
                 ),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) { content() }
     }
 }
