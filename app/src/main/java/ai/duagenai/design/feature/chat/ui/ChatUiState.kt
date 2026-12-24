@@ -1,18 +1,18 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.data.AgentSuggestion
-import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.REPLY_LANGUAGES
+import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import java.util.Locale
 
 /**
@@ -65,6 +65,8 @@ data class ChatUiState(
     val selectedMode: String = ChatModes.AUTO,
     val selectedThinkingLevel: String? = null,
     val contextChips: List<String> = emptyList(),
+    /** In-memory thumbnail previews for pending image/camera attachments, keyed by chip label. Never saved in SavedStateHandle. */
+    val attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
     val failedPrompt: String? = null,
     val errorMessage: String? = null,
     val isOfficialAgent: Boolean = false,
@@ -320,18 +322,8 @@ sealed interface ChatUiEvent {
 }
 
 /**
- * A file, photo, video or camera capture attached to the composer before send.
- *
- * @property chipLabel the unique chip text shown in `ChatBar.contextChips`.
- * @property promptBlock the text/metadata block merged into the outgoing user turn.
- * @property file the photo, PDF or video bytes the AI reads, or null for a
- *   text file (already inside [promptBlock]) or a file too big to send.
- * @property tooLarge true when the file was too big to send; only its name goes.
+ * Re-exported from `core/data` so existing `feature/chat` callers keep the same symbol
+ * while [ai.duagenai.design.core.data.ChatTranscriptStore] caches staged attachments
+ * without depending on `feature/chat`.
  */
-@Immutable
-data class ChatAttachment(
-    val chipLabel: String,
-    val promptBlock: String,
-    val file: ChatFilePayload? = null,
-    val tooLarge: Boolean = false
-)
+typealias ChatAttachment = ai.duagenai.design.core.data.ChatAttachment

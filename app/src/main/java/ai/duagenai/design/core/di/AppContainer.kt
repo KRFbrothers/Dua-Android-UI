@@ -1,14 +1,12 @@
 package ai.duagenai.design.core.di
 
-import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.MemoryRepository
-import ai.duagenai.design.core.network.NetworkMonitor
-import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
@@ -17,9 +15,27 @@ import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.data.SharedPreferencesChatDraftPersistence
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.SpaceSaveEvents
+import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.network.NetworkMonitor
+import ai.duagenai.design.core.network.RealtimeTableEvent
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.feature.chat.ui.ChatViewModel
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import android.content.Context
+import android.os.Build
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,21 +48,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.data.SpaceSaveEvents
-import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.chat.ui.ChatViewModel
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.feature.computers.ui.ComputersViewModel
-import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
-import android.content.Context
-import android.os.Build
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 
 /**
  * App-scoped dependencies, the manual dependency-injection container from
@@ -283,10 +284,14 @@ class DefaultAppContainer internal constructor(
 
     override val viewModelFactory: ViewModelProvider.Factory by lazy {
         viewModelFactory {
-            // One initializer per ViewModel. ChatTranscriptStore takes no
-            // dependencies; ChatViewModel reads its thread (and any test seam)
-            // from CreationExtras, see ChatViewModel.create.
-            initializer { ChatTranscriptStore() }
+            // One initializer per ViewModel. ChatTranscriptStore gets app-private
+            // SharedPreferences draft persistence; ChatViewModel reads its thread
+            // (and any test seam) from CreationExtras, see ChatViewModel.create.
+            initializer {
+                ChatTranscriptStore(
+                    draftPersistence = SharedPreferencesChatDraftPersistence(appContext)
+                )
+            }
             initializer { ChatViewModel.create(this) }
             initializer { HomeViewModel.create(this) }
             initializer { AgentsViewModel.create(this) }
