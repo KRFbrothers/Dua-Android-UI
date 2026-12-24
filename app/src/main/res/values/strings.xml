@@ -111,9 +111,11 @@
     <string name="agent_clear_confirm_body">All messages with %1$s will be removed from this device.</string>
     <string name="agent_clear_confirm">Clear</string>
     <string name="agent_history_cleared">Chat history cleared</string>
+    <string name="agent_clear_history_failed">Could not clear chat history. Try again.</string>
     <string name="agent_delete_confirm_title">Delete %1$s?</string>
     <string name="agent_delete_confirm_body">This agent and its chat will be removed.</string>
     <string name="agent_delete_confirm">Delete</string>
+    <string name="agent_delete_failed">Could not delete agent. Try again.</string>
     <!-- Profile / Settings photo + labels moved out of code -->
     <string name="profile_avatar_cd">Your avatar</string>
     <string name="profile_stat_chats">CHATS</string>
@@ -420,6 +422,7 @@
     <string name="notifications_earlier">Earlier</string>
     <string name="notifications_unread_cd">Unread</string>
     <string name="notifications_retry">Retry</string>
+    <string name="notifications_mark_read_failed">Could not update notification. Try again.</string>
     <string name="artifacts_view_list">List view</string>
     <string name="artifacts_view_grid">Grid view</string>
     <string name="artifacts_filter_clear">Clear</string>
@@ -526,6 +529,7 @@
     <string name="sign_in_no_connection">Sign in: no connection.</string>
     <string name="sign_in_reset_sent">Password reset email sent.</string>
     <string name="sign_in_reset_failed">Password reset failed.</string>
+    <string name="session_expired_message">Your session expired. Sign in again to continue.</string>
     <string name="profile_name_sync_failed">Name saved on this phone. It will sync to your account after the next save.</string>
     <string name="artifacts_open_file">Open file</string>
     <string name="artifacts_open_file_failed">The file could not be opened. Retry.</string>
@@ -940,6 +944,8 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_sign_in">Sign in</string>
+    <string name="onboarding_explore_first">Explore first</string>
     <string name="onboarding_progress_cd">Step %1$d of %2$d</string>
     <string name="onboarding_agents_title">Specialized AI agents</string>
     <string name="onboarding_agents_body">Switch between Dua Gen AI and your own agents in one calm, focused workspace.</string>
@@ -1329,6 +1335,8 @@
     <string name="chat_action_delete">Delete</string>
     <string name="chat_copied">Copied message</string>
     <string name="chat_copied_short">Copied</string>
+    <string name="chat_code_fallback_label">Code</string>
+    <string name="chat_code_copy_cd">Copy code</string>
     <string name="chat_saved_to_space">Saved to Space</string>
     <string name="chat_save_space_failed">Could not save to Space</string>
     <plurals name="chat_pinned_banner">
