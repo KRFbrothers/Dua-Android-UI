@@ -112,13 +112,13 @@ private val SIGNED_OUT_CHANNELS = ChatChannelsRepository(dataSource = null)
 class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
-    realtimeClientOverride: SupabaseRealtimeClient?,
+    realtimeClientOverride: SupabaseRealtimeClient?
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
-        realtimeClientOverride = null,
+        realtimeClientOverride = null
     )
 
     private val appContext: Context = context.applicationContext ?: context
@@ -154,6 +154,7 @@ class DefaultAppContainer internal constructor(
                 runCatching {
                     when (event.target) {
                         SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+
                         SpaceSavedEvent.Target.Memory -> {
                             memoryRepository.refresh()
                             memoryRepository.loadTopics()
@@ -194,6 +195,7 @@ class DefaultAppContainer internal constructor(
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
                         realtimeScope.launch { runCatching { artifactsRepository.load() } }
                     }
+
                     "dua_conversations" -> realtimeScope.launch {
                         runCatching { conversationsRepository.load() }
                     }

@@ -23,7 +23,7 @@ import androidx.navigation3.runtime.NavKey
 /** Registers the create entries (moved unchanged from MainTabEntries.kt). */
 internal fun EntryProviderScope<NavKey>.createEntries(
     navigator: DuaNavigator,
-    artifactsRepository: ArtifactsRepository,
+    artifactsRepository: ArtifactsRepository
 ) {
     entry<DuaNavKey.Create> { key ->
         val context = LocalContext.current
@@ -56,7 +56,7 @@ internal fun EntryProviderScope<NavKey>.createEntries(
                     kind = key.kind,
                     prompt = prompt,
                     websiteFailed = websiteFailed,
-                    slidesFailed = slidesFailed,
+                    slidesFailed = slidesFailed
                 )
             },
             onBuildAsk = viewModel::askBuild,
@@ -64,7 +64,7 @@ internal fun EntryProviderScope<NavKey>.createEntries(
             onGenerateImage = viewModel::generateImage,
             onGenerateVideo = viewModel::generateVideo,
             onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },
-            onSignIn = { navigator.navigate(DuaNavKey.Settings) },
+            onSignIn = { navigator.navigate(DuaNavKey.Settings) }
         )
     }
 }

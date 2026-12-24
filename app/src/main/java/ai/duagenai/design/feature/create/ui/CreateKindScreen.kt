@@ -59,7 +59,7 @@ internal data class CreateTile(
     @StringRes val placeholderRes: Int,
     val stepResIds: List<Int>,
     /** Product colour from the HTML tile. Null uses the theme's onSurface. */
-    val color: Color?,
+    val color: Color?
 )
 
 internal val CREATE_TILES = listOf(
@@ -72,9 +72,9 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_website_step_topic,
             R.string.create_website_step_look,
-            R.string.create_website_step_space,
+            R.string.create_website_step_space
         ),
-        color = TeamilyMarks.tileWebsite,
+        color = TeamilyMarks.tileWebsite
     ),
     CreateTile(
         key = "document",
@@ -85,9 +85,9 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_document_step_topic,
             R.string.create_document_step_outline,
-            R.string.create_document_step_library,
+            R.string.create_document_step_library
         ),
-        color = null,
+        color = null
     ),
     CreateTile(
         key = "slides",
@@ -98,9 +98,9 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_slides_step_topic,
             R.string.create_slides_step_look,
-            R.string.create_slides_step_space,
+            R.string.create_slides_step_space
         ),
-        color = TeamilyMarks.tileSlides,
+        color = TeamilyMarks.tileSlides
     ),
     CreateTile(
         key = "build",
@@ -111,9 +111,9 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_build_step_repo,
             R.string.create_build_step_propose,
-            R.string.create_build_step_pr,
+            R.string.create_build_step_pr
         ),
-        color = TeamilyMarks.tileSheet,
+        color = TeamilyMarks.tileSheet
     ),
     CreateTile(
         key = "image",
@@ -124,9 +124,9 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_image_step_scene,
             R.string.create_image_step_ratio,
-            R.string.create_image_step_gallery,
+            R.string.create_image_step_gallery
         ),
-        color = TeamilyMarks.tileImage,
+        color = TeamilyMarks.tileImage
     ),
     CreateTile(
         key = "video",
@@ -137,14 +137,13 @@ internal val CREATE_TILES = listOf(
         stepResIds = listOf(
             R.string.create_video_step_prompt,
             R.string.create_video_step_duration,
-            R.string.create_video_step_clip,
+            R.string.create_video_step_clip
         ),
-        color = TeamilyMarks.tileVideo,
-    ),
+        color = TeamilyMarks.tileVideo
+    )
 )
 
-internal fun createTile(key: String): CreateTile =
-    CREATE_TILES.firstOrNull { it.key == key } ?: CREATE_TILES.first()
+internal fun createTile(key: String): CreateTile = CREATE_TILES.firstOrNull { it.key == key } ?: CREATE_TILES.first()
 
 @Composable
 internal fun CreateKindScreen(
@@ -155,7 +154,7 @@ internal fun CreateKindScreen(
     onOpenLibrary: () -> Unit = {},
     onSignIn: () -> Unit = {},
     imagine: ImagineApi? = null,
-    build: BuildApi? = null,
+    build: BuildApi? = null
 ) {
     if (onBanao == null && imagine == null && build == null) {
         CreateKindScreen(
@@ -164,7 +163,7 @@ internal fun CreateKindScreen(
             onBack = onBack,
             signedIn = signedIn,
             onOpenLibrary = onOpenLibrary,
-            onSignIn = onSignIn,
+            onSignIn = onSignIn
         )
         return
     }
@@ -172,10 +171,17 @@ internal fun CreateKindScreen(
         if (imagine != null) set(CreateStudioViewModel.IMAGINE_API_KEY, imagine)
         if (build != null) set(CreateStudioViewModel.BUILD_API_KEY, build)
     }
+    val viewModelKey = listOf(
+        "create_studio",
+        kind,
+        System.identityHashCode(onBanao),
+        System.identityHashCode(imagine),
+        System.identityHashCode(build)
+    ).joinToString(":")
     val viewModel: CreateStudioViewModel = viewModel(
-        key = "create_studio:$kind:${System.identityHashCode(onBanao)}:${System.identityHashCode(imagine)}:${System.identityHashCode(build)}",
+        key = viewModelKey,
         factory = CreateStudioViewModel.Factory,
-        extras = extras,
+        extras = extras
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnOpenLibrary by rememberUpdatedState(onOpenLibrary)
@@ -197,7 +203,7 @@ internal fun CreateKindScreen(
         onGenerateImage = imagine?.let { { prompt, fallback -> viewModel.generateImage(prompt, fallback) } },
         onGenerateVideo = imagine?.let { { prompt, fallback -> viewModel.generateVideo(prompt, fallback) } },
         onOpenLibrary = onOpenLibrary,
-        onSignIn = onSignIn,
+        onSignIn = onSignIn
     )
 }
 
@@ -213,7 +219,7 @@ internal fun CreateKindScreen(
     onGenerateImage: ((prompt: String, fallbackError: String) -> Unit)? = null,
     onGenerateVideo: ((prompt: String, fallbackError: String) -> Unit)? = null,
     onOpenLibrary: () -> Unit = {},
-    onSignIn: () -> Unit = {},
+    onSignIn: () -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val tile = createTile(kind)
@@ -226,7 +232,7 @@ internal fun CreateKindScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
             Text(text = stringResource(tile.subtitleRes), style = DuaGenAITextStyles.rowTitle, color = ink)
             DuaTextField(
@@ -238,18 +244,18 @@ internal fun CreateKindScreen(
                     .testTag("create_kind_prompt"),
                 label = { Text(promptCd) },
                 placeholder = { Text(stringResource(tile.placeholderRes)) },
-                minLines = 4,
+                minLines = 4
             )
             Text(
                 text = stringResource(R.string.create_how_it_works),
                 style = DuaGenAITextStyles.eyebrow,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             for ((index, stepRes) in tile.stepResIds.withIndex()) {
                 Text(
                     text = stringResource(R.string.create_step, index + 1, stringResource(stepRes)),
                     style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             if ((kind == "document" || kind == "website" || kind == "slides") && onCreateArtifact != null) {
@@ -260,16 +266,16 @@ internal fun CreateKindScreen(
                                 "website" -> R.string.create_website_sign_in
                                 "slides" -> R.string.create_slides_sign_in
                                 else -> R.string.create_document_sign_in
-                            },
+                            }
                         ),
                         style = DuaGenAITextStyles.meta,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     DuaButton(
                         onClick = onSignIn,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
                     ) {
                         Text(stringResource(R.string.sign_in_title))
                     }
@@ -281,9 +287,13 @@ internal fun CreateKindScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
-                            .semantics { contentDescription = banaoLabel },
+                            .semantics { contentDescription = banaoLabel }
                     ) {
-                        Text(stringResource(if (uiState.busy) R.string.create_document_writing else R.string.create_document_banao))
+                        Text(
+                            stringResource(
+                                if (uiState.busy) R.string.create_document_writing else R.string.create_document_banao
+                            )
+                        )
                     }
                     val docError = uiState.error
                     if (docError != null) {
@@ -291,13 +301,13 @@ internal fun CreateKindScreen(
                             text = docError,
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
-                            liveRegionMode = LiveRegionMode.Assertive,
+                            liveRegionMode = LiveRegionMode.Assertive
                         )
                     } else {
                         Text(
                             text = stringResource(R.string.create_document_save_hint),
                             style = DuaGenAITextStyles.meta,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -308,7 +318,7 @@ internal fun CreateKindScreen(
                     uiState = uiState,
                     onAsk = onBuildAsk,
                     onCreatePr = onBuildCreatePr,
-                    onSignIn = onSignIn,
+                    onSignIn = onSignIn
                 )
             } else if (kind == "image" && onGenerateImage != null) {
                 ImagineStudioPanel(
@@ -317,7 +327,7 @@ internal fun CreateKindScreen(
                     uiState = uiState,
                     onGenerate = onGenerateImage,
                     onOpenLibrary = onOpenLibrary,
-                    onSignIn = onSignIn,
+                    onSignIn = onSignIn
                 )
             } else if (kind == "video" && onGenerateVideo != null) {
                 ImagineVideoStudioPanel(
@@ -326,13 +336,13 @@ internal fun CreateKindScreen(
                     uiState = uiState,
                     onGenerate = onGenerateVideo,
                     onOpenLibrary = onOpenLibrary,
-                    onSignIn = onSignIn,
+                    onSignIn = onSignIn
                 )
             } else {
                 Text(
                     text = stringResource(R.string.create_navigation_only),
                     style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -347,7 +357,7 @@ private fun BuildStudioPanel(
     uiState: CreateStudioUiState,
     onAsk: (repository: String, request: String, fallbackError: String) -> Unit,
     onCreatePr: (proposal: BuildProposal, fallbackError: String) -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: () -> Unit
 ) {
     val opener = rememberUrlOpener()
     var repository by rememberSaveable { mutableStateOf("") }
@@ -356,7 +366,7 @@ private fun BuildStudioPanel(
         Text(
             text = stringResource(R.string.build_sign_in),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.sign_in_title))
@@ -370,13 +380,13 @@ private fun BuildStudioPanel(
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = repoCd },
         label = { Text(stringResource(R.string.build_repo_label)) },
         singleLine = true,
-        isError = repository.isNotEmpty() && !BuildApi.isValidRepository(repository),
+        isError = repository.isNotEmpty() && !BuildApi.isValidRepository(repository)
     )
     val askLabel = stringResource(R.string.build_ask)
     DuaButton(
         onClick = { onAsk(repository, request, failed) },
         enabled = request.isNotBlank() && BuildApi.isValidRepository(repository) && !uiState.busy,
-        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).semantics { contentDescription = askLabel },
+        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).semantics { contentDescription = askLabel }
     ) {
         Text(stringResource(if (uiState.busy) R.string.build_asking else R.string.build_ask))
     }
@@ -388,16 +398,26 @@ private fun BuildStudioPanel(
             Text(
                 text = stringResource(R.string.build_proposal_heading, proposal.title),
                 style = DuaGenAITextStyles.rowTitle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface
             )
             if (proposal.summary.isNotBlank()) {
-                Text(text = proposal.summary, style = DuaGenAITextStyles.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = proposal.summary,
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             for (file in proposal.files) {
                 Text(
-                    text = stringResource(R.string.build_file_line, file.action, file.path, file.additions, file.deletions),
+                    text = stringResource(
+                        R.string.build_file_line,
+                        file.action,
+                        file.path,
+                        file.additions,
+                        file.deletions
+                    ),
                     style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             val done = uiState.pullRequest
@@ -405,7 +425,7 @@ private fun BuildStudioPanel(
                 DuaButton(
                     onClick = { onCreatePr(proposal, failed) },
                     enabled = !uiState.busy,
-                    modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+                    modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
                 ) {
                     Text(stringResource(if (uiState.busy) R.string.build_creating_pr else R.string.build_create_pr))
                 }
@@ -422,13 +442,13 @@ private fun BuildStudioPanel(
             text = buildError,
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.error,
-            liveRegionMode = LiveRegionMode.Assertive,
+            liveRegionMode = LiveRegionMode.Assertive
         )
     } else {
         Text(
             text = stringResource(R.string.build_hint),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -441,14 +461,14 @@ private fun ImagineStudioPanel(
     uiState: CreateStudioUiState,
     onGenerate: (prompt: String, fallbackError: String) -> Unit,
     onOpenLibrary: () -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: () -> Unit
 ) {
     val failed = stringResource(R.string.imagine_failed)
     if (!signedIn) {
         Text(
             text = stringResource(R.string.imagine_sign_in),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.sign_in_title))
@@ -462,7 +482,7 @@ private fun ImagineStudioPanel(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 48.dp)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = label }
     ) {
         Text(stringResource(if (uiState.busy) R.string.imagine_generating else R.string.imagine_generate))
     }
@@ -473,7 +493,7 @@ private fun ImagineStudioPanel(
             bitmap = shown,
             contentDescription = alt,
             modifier = Modifier.fillMaxWidth(),
-            contentScale = ContentScale.Fit,
+            contentScale = ContentScale.Fit
         )
         DuaTextButton(onClick = onOpenLibrary, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.imagine_open_library))
@@ -485,13 +505,13 @@ private fun ImagineStudioPanel(
             text = imagineError,
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.error,
-            liveRegionMode = LiveRegionMode.Assertive,
+            liveRegionMode = LiveRegionMode.Assertive
         )
     } else {
         Text(
             text = stringResource(R.string.imagine_save_hint),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -504,7 +524,7 @@ private fun ImagineVideoStudioPanel(
     uiState: CreateStudioUiState,
     onGenerate: (prompt: String, fallbackError: String) -> Unit,
     onOpenLibrary: () -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: () -> Unit
 ) {
     val opener = rememberUrlOpener()
     val failed = stringResource(R.string.create_video_failed)
@@ -512,7 +532,7 @@ private fun ImagineVideoStudioPanel(
         Text(
             text = stringResource(R.string.imagine_sign_in),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         DuaButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)) {
             Text(stringResource(R.string.sign_in_title))
@@ -526,7 +546,7 @@ private fun ImagineVideoStudioPanel(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 48.dp)
-            .semantics { contentDescription = generateLabel },
+            .semantics { contentDescription = generateLabel }
     ) {
         val label = if (uiState.busy) {
             val pct = uiState.progress?.takeIf { it > 0 }?.let { " ($it%)" }.orEmpty()
@@ -541,11 +561,11 @@ private fun ImagineVideoStudioPanel(
             text = stringResource(R.string.create_video_ready),
             style = DuaGenAITextStyles.rowTitle,
             color = teamilyPalette().accentText,
-            liveRegionMode = LiveRegionMode.Polite,
+            liveRegionMode = LiveRegionMode.Polite
         )
         DuaButton(
             onClick = { opener.open(url) },
-            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
         ) {
             Text(stringResource(R.string.create_video_open))
         }
@@ -559,13 +579,13 @@ private fun ImagineVideoStudioPanel(
             text = videoError,
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.error,
-            liveRegionMode = LiveRegionMode.Assertive,
+            liveRegionMode = LiveRegionMode.Assertive
         )
     } else {
         Text(
             text = stringResource(R.string.imagine_save_hint),
             style = DuaGenAITextStyles.meta,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

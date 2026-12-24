@@ -94,7 +94,7 @@ class CreateStudioViewModelTest {
             prompt: String,
             duration: Int,
             aspectRatio: String,
-            resolution: String,
+            resolution: String
         ): ImagineVideoJob {
             failVideo?.let { throw it }
             return nextVideoJob
@@ -106,7 +106,8 @@ class CreateStudioViewModelTest {
             return if (pollResponses.size > 1) {
                 pollResponses.removeFirst()
             } else {
-                pollResponses.firstOrNull() ?: ImagineVideoStatus(status = "pending", progress = 10, pollAfterSeconds = 2)
+                pollResponses.firstOrNull()
+                    ?: ImagineVideoStatus(status = "pending", progress = 10, pollAfterSeconds = 2)
             }
         }
     }
@@ -125,14 +126,14 @@ class CreateStudioViewModelTest {
         buildApi: BuildApi = FakeBuildApi(),
         decodeImage: suspend (ByteArray) -> ImageBitmap? = {
             Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
-        },
+        }
     ): CreateStudioViewModel {
         val factory = viewModelFactory {
             initializer {
                 CreateStudioViewModel(
                     imagineApi = imagineApi,
                     buildApi = buildApi,
-                    decodeImage = decodeImage,
+                    decodeImage = decodeImage
                 )
             }
         }
@@ -239,8 +240,8 @@ class CreateStudioViewModelTest {
                     status = "succeeded",
                     progress = 100,
                     pollAfterSeconds = 2,
-                    videoUrl = "https://cdn.example/clip.mp4",
-                ),
+                    videoUrl = "https://cdn.example/clip.mp4"
+                )
             )
         }
         val vm = createViewModel(imagineApi = imagine)
@@ -345,7 +346,7 @@ private fun sampleProposal() = BuildProposal(
             content = "# Notes",
             baseSha = "abc",
             additions = 5,
-            deletions = 1,
-        ),
-    ),
+            deletions = 1
+        )
+    )
 )
