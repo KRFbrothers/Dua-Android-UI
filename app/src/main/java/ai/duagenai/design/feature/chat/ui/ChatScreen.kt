@@ -469,7 +469,7 @@ fun ChatScreen(
     val enhanceFailedMsg = stringResource(R.string.chat_enhance_failed)
     val enhanceAppliedMsg = stringResource(R.string.chat_enhance_applied)
     val copyMessagesText: (List<SavedMessage>) -> Unit = { list ->
-        val plain = list.joinToString("\n\n") { it.text }.trim()
+        val plain = list.joinToString("\n\n") { ai.duagenai.design.core.common.replyChartsAsText(it.text) }.trim()
         if (plain.isNotEmpty()) {
             context.getSystemService(android.content.ClipboardManager::class.java)
                 ?.setPrimaryClip(android.content.ClipData.newPlainText(copiedMsg, plain))
