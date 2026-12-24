@@ -47,8 +47,8 @@ val DuagenAIGlassA11y      = Color(0xF5FFFFFF)
 /** Selected chrome pill overlay on light glass (rgba(246,239,231,0.80)). */
 val DuagenAIChromeActive   = Color(0xCCF6EFE7)
 
-/** Soft diffused floating chrome shadow (light): rgba(28,25,23,0.08). */
-val DuagenAIChromeShadowLight = Color(0x141C1917)
+/** Soft diffused floating chrome shadow (light): rgba(28,25,23,0.40). */
+val DuagenAIChromeShadowLight = Color(0x661C1917)
 
 // Light orb tokens (Quiet Luxury brushed bronze)
 val DuagenAIOrbBright      = Color(0xFFC4935E)
