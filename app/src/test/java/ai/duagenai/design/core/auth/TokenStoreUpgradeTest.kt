@@ -6,10 +6,11 @@ import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -116,14 +117,14 @@ class TokenStoreUpgradeTest {
             Thread(runnable, "token-store-test-io")
         }
         val ioDispatcher = ioExecutor.asCoroutineDispatcher()
-        val ioThreads = Collections.synchronizedList(mutableListOf<String>())
-        val callerThreadAccesses = Collections.synchronizedList(mutableListOf<String>())
+        val ioThreads = CopyOnWriteArrayList<String>()
+        val callerThreadAccesses = CopyOnWriteArrayList<String>()
         val uniqueNoBackupDir = File(context.noBackupFilesDir, "persist_test_${System.nanoTime()}").apply {
             mkdirs()
         }
         val persistNoBackupLatch = CountDownLatch(1)
         val persistReadLatch = CountDownLatch(1)
-        var measuringPersist = false
+        val measuringPersist = AtomicBoolean(false)
 
         fun recordAccess(op: String) {
             val current = Thread.currentThread()
@@ -143,7 +144,7 @@ class TokenStoreUpgradeTest {
             },
             onGetPrefs = { name ->
                 recordAccess("getSharedPreferences($name)")
-                if (measuringPersist && name == EncryptedTokenStore.PREFS_FILE_NAME) {
+                if (measuringPersist.get() && name == EncryptedTokenStore.PREFS_FILE_NAME) {
                     persistReadLatch.countDown()
                 }
             },
@@ -192,7 +193,7 @@ class TokenStoreUpgradeTest {
             )
 
             ioThreads.clear()
-            measuringPersist = true
+            measuringPersist.set(true)
             TokenStore.persistTo(recordingContext, persistScope)
             assertTrue(
                 "persistTo must not touch noBackupFilesDir or prefs synchronously on caller thread, got $callerThreadAccesses",
@@ -217,6 +218,7 @@ class TokenStoreUpgradeTest {
             TokenStore.ioDispatcher = previousDispatcher
             SessionPersistence.swapForTests(previousPersistence)
             ioExecutor.shutdownNow()
+            ioExecutor.awaitTermination(5, TimeUnit.SECONDS)
             uniqueNoBackupDir.deleteRecursively()
         }
     }
