@@ -152,4 +152,36 @@ class ScheduleTriggersTest {
         compose.onNodeWithText("Try again").performClick()
         waitForText("Morning brief")
     }
+
+    @Test
+    fun `deleting a schedule asks for confirmation before invoking onDelete`() {
+        val deleted = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaScheduleScreen(
+                    onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(brief)),
+                    onSave = { _, _, _, _ -> },
+                    onDelete = { deleted += it.id }
+                )
+            }
+        }
+        compose.onNodeWithTag("automation_delete_t1").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), deleted)
+        compose.onNodeWithText("Delete schedule?").assertExists()
+        compose.onNodeWithText("\u201cMorning brief\u201d will be deleted permanently.").assertExists()
+
+        compose.onNodeWithTag("schedule_delete_cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), deleted)
+        compose.onNodeWithText("Delete schedule?").assertDoesNotExist()
+
+        compose.onNodeWithTag("automation_delete_t1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule_delete_confirm").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("t1"), deleted)
+    }
 }

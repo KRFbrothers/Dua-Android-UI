@@ -205,6 +205,7 @@ fun ChannelInfoContent(
     val density = LocalDensity.current
 
     val scrollState = rememberScrollState()
+    var pendingDeleteRule by remember { mutableStateOf<ChannelRule?>(null) }
     val morphThresholdPx = with(density) { MorphThresholdDp.toPx() }
     val headerProgressProvider = remember(scrollState, morphThresholdPx) {
         {
@@ -502,7 +503,7 @@ fun ChannelInfoContent(
                         ChannelInfoCard {
                             rules.rules.forEachIndexed { index, rule ->
                                 if (index > 0) HorizontalDivider(color = palette.border)
-                                RuleRow(rule = rule, onDelete = { onDeleteRule(rule) })
+                                RuleRow(rule = rule, onDelete = { pendingDeleteRule = rule })
                             }
                         }
                     }
@@ -629,6 +630,35 @@ fun ChannelInfoContent(
                 }
             }
         }
+    }
+
+    pendingDeleteRule?.let { rule ->
+        DuaAlertDialog(
+            onDismissRequest = { pendingDeleteRule = null },
+            title = { Text(stringResource(R.string.channel_info_delete_rule_title)) },
+            text = { Text(stringResource(R.string.channel_info_delete_rule_body, rule.rule)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        pendingDeleteRule = null
+                        onDeleteRule(rule)
+                    },
+                    modifier = Modifier.testTag("channel_rule_delete_confirm")
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { pendingDeleteRule = null },
+                    modifier = Modifier.testTag("channel_rule_delete_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 
