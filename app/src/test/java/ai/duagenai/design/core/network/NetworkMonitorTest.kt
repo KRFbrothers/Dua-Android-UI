@@ -84,6 +84,7 @@ class NetworkMonitorTest {
     fun `defaults to online when ConnectivityManager is unavailable`() {
         val noServiceContext = object : ContextWrapper(context) {
             override fun getApplicationContext(): Context = this
+
             override fun getSystemService(name: String): Any? =
                 if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
         }
@@ -98,7 +99,7 @@ class NetworkMonitorTest {
             context = context,
             accountDataSourceOverride = null,
             realtimeClientOverride = null,
-            networkMonitorOverride = override,
+            networkMonitorOverride = override
         )
         assertSame(override, container.networkMonitor)
         assertFalse(container.networkMonitor.isOnline.value)

@@ -449,7 +449,7 @@ class JsonHttpClient(
      * When `false`, [requestOrThrow] and [stream] fast-fail with
      * [ApiError.forNetworkFailure] before burning retry backoff.
      */
-    private val isOnline: () -> Boolean = { true },
+    private val isOnline: () -> Boolean = { true }
 ) {
 
     /**
@@ -484,28 +484,22 @@ class JsonHttpClient(
      * coroutine is not a failed request, and swallowing it would break the
      * caller's structured concurrency.
      */
-    fun request(
-        method: String,
-        url: String,
-        body: String? = null,
-        label: String? = null,
-    ): String =
+    fun request(method: String, url: String, body: String? = null, label: String? = null): String = try {
+        val token = authToken()
         try {
-            val token = authToken()
-            try {
-                transport.execute(method, url, body, token)
-            } catch (e: HttpStatusException) {
-                if (e.code != 401) throw e
-                val refresher = sessionRefresher ?: throw e
-                val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
-                transport.execute(method, url, body, fresh)
-            }
-        } catch (e: CancellationException) {
-            // Never convert cancellation into a failure. Rethrow as-is.
-            throw e
+            transport.execute(method, url, body, token)
         } catch (e: HttpStatusException) {
-            throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
+            if (e.code != 401) throw e
+            val refresher = sessionRefresher ?: throw e
+            val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
+            transport.execute(method, url, body, fresh)
         }
+    } catch (e: CancellationException) {
+        // Never convert cancellation into a failure. Rethrow as-is.
+        throw e
+    } catch (e: HttpStatusException) {
+        throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
+    }
 
     /**
      * Like [request], but reports failure as a typed [ApiError].
@@ -514,12 +508,7 @@ class JsonHttpClient(
      * [ApiError.retryable] to decide whether to offer a Retry action, and can
      * show [ApiError.userMessage] without leaking internals.
      */
-    suspend fun requestOrThrow(
-        method: String,
-        url: String,
-        body: String? = null,
-        label: String? = null,
-    ): String {
+    suspend fun requestOrThrow(method: String, url: String, body: String? = null, label: String? = null): String {
         val effectiveLabel = label ?: this.label
         if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
         val attempts = retryPolicy.attemptsFor(method)
@@ -532,7 +521,8 @@ class JsonHttpClient(
                 // A cancelled coroutine is not a failed request. Never retry it.
                 throw e
             } catch (e: HttpStatusException) {
-                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
+                val error =
+                    ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
                 lastError = error
                 // A 4xx is not retryable: retrying a 401 or a 422 just burns the
                 // user's battery and delays the honest message.
@@ -558,7 +548,7 @@ class JsonHttpClient(
         url: String,
         body: String? = null,
         label: String? = null,
-        onLine: (String) -> Unit,
+        onLine: (String) -> Unit
     ) {
         val effectiveLabel = label ?: this.label
         if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
@@ -586,14 +576,15 @@ class JsonHttpClient(
                         onDisconnectReady = { disconnect ->
                             disconnectRef.set(disconnect)
                             if (job?.isCancelled == true) disconnect()
-                        },
+                        }
                     )
                 }
                 return
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpStatusException) {
-                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
+                val error =
+                    ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
                 lastError = error
                 if (!error.retryable || receivedAnyLine || attempt == attempts) throw error
             } catch (e: IOException) {
@@ -614,12 +605,11 @@ class JsonHttpClient(
      * A [SocketTimeoutException] is a slow response, not an offline phone.
      * Every other [IOException] stays the offline failure.
      */
-    private fun failureForIo(error: IOException, label: String): ApiError =
-        if (error is SocketTimeoutException) {
-            ApiError.forReadTimeout(label)
-        } else {
-            ApiError.forNetworkFailure(label)
-        }
+    private fun failureForIo(error: IOException, label: String): ApiError = if (error is SocketTimeoutException) {
+        ApiError.forReadTimeout(label)
+    } else {
+        ApiError.forNetworkFailure(label)
+    }
 
     /**
      * The bearer token for the next request, or null when anonymous.
@@ -656,19 +646,14 @@ class JsonHttpClient(
  * @param baseDelayMs the first backoff; it doubles per attempt (400, 800, …).
  * @param retryNonIdempotent when true, POST is retried too. Off by default.
  */
-class RetryPolicy(
-    val maxAttempts: Int = 3,
-    val baseDelayMs: Long = 400L,
-    val retryNonIdempotent: Boolean = false,
-) {
+class RetryPolicy(val maxAttempts: Int = 3, val baseDelayMs: Long = 400L, val retryNonIdempotent: Boolean = false) {
 
     /** How many attempts [method] gets. */
-    fun attemptsFor(method: String): Int =
-        if (retryNonIdempotent || method.uppercase() in IDEMPOTENT) {
-            maxAttempts.coerceAtLeast(1)
-        } else {
-            1
-        }
+    fun attemptsFor(method: String): Int = if (retryNonIdempotent || method.uppercase() in IDEMPOTENT) {
+        maxAttempts.coerceAtLeast(1)
+    } else {
+        1
+    }
 
     /**
      * Waits before the next attempt.
@@ -780,7 +765,7 @@ data class CursorPage<T>(
     val items: List<T>,
     val nextCursor: String? = null,
     val hasMore: Boolean = false,
-    val unreadCount: Int? = null,
+    val unreadCount: Int? = null
 )
 
 /**
@@ -792,12 +777,7 @@ data class CursorPage<T>(
  * A missing `has_more` falls back to "is there a cursor". A row without a usable
  * id costs that row only.
  */
-fun <T> parseCursorPage(
-    body: String,
-    key: String,
-    label: String,
-    parseItem: (JSONObject) -> T?,
-): CursorPage<T> {
+fun <T> parseCursorPage(body: String, key: String, label: String, parseItem: (JSONObject) -> T?): CursorPage<T> {
     val array = unwrapList(body, key, label)
     val items = ArrayList<T>(array.length())
     for (i in 0 until array.length()) {
@@ -824,7 +804,7 @@ fun <T> parseCursorPage(
         items = items,
         nextCursor = if (more) cursor else null,
         hasMore = more && cursor != null,
-        unreadCount = unread,
+        unreadCount = unread
     )
 }
 
@@ -869,6 +849,7 @@ fun unwrapList(body: String, key: String, label: String): JSONArray {
     return try {
         when {
             text.startsWith("[") -> JSONArray(text)
+
             text.startsWith("{") -> {
                 val root = JSONObject(text)
                 // A 200 that carries an error is still a failure, not an empty list.
@@ -879,6 +860,7 @@ fun unwrapList(body: String, key: String, label: String): JSONArray {
                 root.optJSONArray(key)
                     ?: throw ApiError.forMalformedResponse(label)
             }
+
             else -> throw ApiError.forMalformedResponse(label)
         }
     } catch (e: ApiError) {
@@ -896,8 +878,7 @@ internal fun JSONObject.optNonBlankString(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() && it != "null" }
 
 /** Returns [optNonBlankString] or `""` when missing, null, or blank. */
-internal fun JSONObject.optNonBlankOrEmpty(key: String): String =
-    optNonBlankString(key).orEmpty()
+internal fun JSONObject.optNonBlankOrEmpty(key: String): String = optNonBlankString(key).orEmpty()
 
 /**
  * Returns the trimmed string at [key] if present, not JSON `null`, not the
@@ -959,7 +940,7 @@ object HttpClientProvider {
         tokenProvider = TokenStore.provider,
         // An expired access token is refreshed once and the request resent.
         sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
-        isOnline = { connectivityCheck() },
+        isOnline = { connectivityCheck() }
     )
 }
 

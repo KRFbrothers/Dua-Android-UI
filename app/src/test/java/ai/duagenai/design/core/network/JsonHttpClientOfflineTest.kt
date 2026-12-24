@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.network
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -9,7 +10,6 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -30,7 +30,7 @@ class JsonHttpClientOfflineTest {
             },
             label = "Chats",
             retryPolicy = RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
-            isOnline = { false },
+            isOnline = { false }
         )
 
         val startMs = System.currentTimeMillis()
@@ -52,13 +52,14 @@ class JsonHttpClientOfflineTest {
         var streamCalls = 0
         val transport = object : HttpTransport {
             override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
+
             override fun stream(
                 method: String,
                 url: String,
                 body: String?,
                 token: String?,
                 onLine: (String) -> Unit,
-                onDisconnectReady: ((() -> Unit) -> Unit)?,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
             ) {
                 streamCalls++
             }
@@ -67,7 +68,7 @@ class JsonHttpClientOfflineTest {
             transport = transport,
             label = "Chat stream",
             retryPolicy = RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
-            isOnline = { false },
+            isOnline = { false }
         )
 
         val startMs = System.currentTimeMillis()
@@ -96,7 +97,7 @@ class JsonHttpClientOfflineTest {
             },
             label = "Artifacts",
             retryPolicy = RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
-            isOnline = { online },
+            isOnline = { online }
         )
 
         val startMs = System.currentTimeMillis()
@@ -123,7 +124,7 @@ class JsonHttpClientOfflineTest {
             },
             label = "Memory",
             retryPolicy = RetryPolicy(maxAttempts = 3, baseDelayMs = 10L),
-            isOnline = { true },
+            isOnline = { true }
         )
 
         val body = client.requestOrThrow("GET", "https://api.example/memory")

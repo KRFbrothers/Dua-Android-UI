@@ -74,7 +74,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = true,
+                        retryable = true
                     )
                 }
             }
@@ -101,7 +101,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = false,
+                        retryable = false
                     )
                 }
             }
@@ -125,7 +125,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = true,
+                        retryable = true
                     )
                 }
             }

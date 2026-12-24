@@ -46,17 +46,23 @@ class DuaGenAIApplication : Application() {
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
                 override fun onActivityStarted(activity: Activity) {
                     startedActivities.incrementAndGet()
                 }
+
                 override fun onActivityResumed(activity: Activity) = Unit
+
                 override fun onActivityPaused(activity: Activity) = Unit
+
                 override fun onActivityStopped(activity: Activity) {
                     startedActivities.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
                 }
+
                 override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
                 override fun onActivityDestroyed(activity: Activity) = Unit
-            },
+            }
         )
     }
 
