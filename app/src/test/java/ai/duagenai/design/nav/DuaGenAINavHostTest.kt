@@ -4206,8 +4206,8 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Quick Actions' Connectors row opens the MCP sheet: no
-     * invented external servers, and the built-in tool ids as status chips.
+     * Quick Actions' Connectors row opens the MCP sheet: signed out it asks for
+     * a sign-in instead of "None configured", and shows the built-in tool ids as status chips.
      */
     @Test
     fun thePlusSheetOpensTheMcpSheetWithTheBuiltInTools() {
@@ -4217,7 +4217,8 @@ class DuaGenAINavHostTest {
         compose.onNode(hasText("Connectors") and hasContentDescription("Connectors")).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("None configured").assertExists()
+        compose.onNodeWithText("Sign in to see the connected servers.").assertExists()
+        compose.onNodeWithText("None configured").assertDoesNotExist()
         for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
         // The sheet is status only: no master switch (owner decision, 23 Dec 2026).
         assertVisibleDescCount(MCP_LABEL, 0)
