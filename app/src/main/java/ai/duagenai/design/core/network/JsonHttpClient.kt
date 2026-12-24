@@ -6,9 +6,14 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -559,9 +564,16 @@ class JsonHttpClient(
         for (attempt in 1..attempts) {
             var receivedAnyLine = false
             val disconnectRef = AtomicReference<(() -> Unit)?>(null)
-            val cancelHandle = job?.invokeOnCompletion { cause ->
-                if (cause != null) disconnectRef.get()?.invoke()
-            }
+            // The read below blocks its thread, so the job cannot complete until the next line comes.
+            // This child hears the cancel at once and closes the connection under the read.
+            val watcher = CoroutineScope(currentCoroutineContext() + Dispatchers.IO)
+                .launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        if (job?.isCancelled == true) disconnectRef.get()?.invoke()
+                    }
+                }
             try {
                 withSessionRetry { token ->
                     transport.stream(
@@ -593,7 +605,7 @@ class JsonHttpClient(
                 lastError = error
                 if (receivedAnyLine || attempt == attempts || !isOnline()) throw error
             } finally {
-                cancelHandle?.dispose()
+                watcher.cancel()
             }
             retryPolicy.backoffBeforeRetry(attempt)
         }

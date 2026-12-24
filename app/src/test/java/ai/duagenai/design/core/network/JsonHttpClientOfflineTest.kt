@@ -2,6 +2,11 @@ package ai.duagenai.design.core.network
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -83,6 +88,79 @@ class JsonHttpClientOfflineTest {
 
         assertEquals(0, streamCalls)
         assertTrue("Expected fast-fail without retry backoff, took ${elapsedMs}ms", elapsedMs < 2_000L)
+    }
+
+    /** Stop while the server is silent: the connection must close now, not at the next line. */
+    @Test
+    fun `cancelling a silent stream disconnects at once`() = runBlocking {
+        val reading = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        var closedInTime = false
+        var calls = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
+            ) {
+                calls++
+                onDisconnectReady?.invoke { disconnected.countDown() }
+                reading.countDown()
+                // A blocked socket read: only a disconnect ends it.
+                closedInTime = disconnected.await(10, TimeUnit.SECONDS)
+                throw IOException("Socket closed")
+            }
+        }
+        val client = JsonHttpClient(transport = transport, label = "Chat stream", isOnline = { true })
+        var thrown: Throwable? = null
+        val job = launch(Dispatchers.IO) {
+            try {
+                client.stream("POST", "https://api.example/stream") {}
+            } catch (e: Throwable) {
+                thrown = e
+            }
+        }
+        assertTrue(reading.await(10, TimeUnit.SECONDS))
+        job.cancel()
+        job.join()
+
+        assertTrue("the connection stayed open after the cancel", closedInTime)
+        assertTrue("expected CancellationException, got $thrown", thrown is CancellationException)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun `a stream that ends by itself is not disconnected`() = runBlocking {
+        var disconnects = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
+            ) {
+                onDisconnectReady?.invoke { disconnects++ }
+                onLine("data: ok")
+            }
+        }
+        val lines = mutableListOf<String>()
+        // The inner launch is joined with the watcher in it, so nothing can disconnect later.
+        launch(Dispatchers.IO) {
+            JsonHttpClient(transport = transport, label = "Chat stream", isOnline = { true })
+                .stream("POST", "https://api.example/stream") { lines += it }
+        }.join()
+
+        assertEquals(listOf("data: ok"), lines)
+        assertEquals(0, disconnects)
     }
 
     @Test

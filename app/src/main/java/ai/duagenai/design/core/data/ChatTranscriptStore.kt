@@ -882,6 +882,14 @@ class AutoAgentTurn(val previousAgentId: String?, val onSelected: (agentId: Stri
 }
 
 /**
+ * Names this reply for the server (Dua-Backend `runId`, a UUID), so that Stop can end it there
+ * ([ConversationsDataSource.stopReply]). Carried in the coroutine context of the `streamMessage` call.
+ */
+class ReplyRun(val id: String) : AbstractCoroutineContextElement(ReplyRun) {
+    companion object Key : CoroutineContext.Key<ReplyRun>
+}
+
+/**
  * Pending owner confirmation emitted by the agent engine (`type: "approval"`).
  * Kept immutable so Compose renders each card cleanly and transitions it in-place
  * once `POST /api/agent/action` returns.
@@ -1296,6 +1304,8 @@ class RemoteChatDataSource(
             files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
             replyLanguage = replyLanguage, memory = memory, autoAgent = autoAgent
         )
+        // The server finds the run by its conversation, so a turn without one has nothing to stop there.
+        coroutineContext[ReplyRun]?.takeIf { payload.has("conversation_id") }?.let { payload.put("runId", it.id) }
         val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
         val spaceSink = coroutineContext[SpaceSaveSink]
         val replySink = coroutineContext[ReplySuggestionSink]
