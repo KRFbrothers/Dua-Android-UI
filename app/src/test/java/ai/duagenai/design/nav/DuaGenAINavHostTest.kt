@@ -1198,10 +1198,10 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Dua)
 
-        // The clean canvas is there: the line into the hub and the quick
-        // composer above the dock…
+        // The clean canvas is there: signed out it asks for a sign-in, with
+        // the quick composer above the dock…
         assertDuaHomeShown()
-        compose.onNodeWithTag("home_open_hub").assertExists()
+        compose.onNodeWithTag("main_chat_sign_in").assertExists()
         assertComposer(DUA_HOME_COMPOSER_HINT)
 
         // …and nothing agent-list-related is. No section header, no search row,
@@ -1230,9 +1230,9 @@ class DuaGenAINavHostTest {
             assertNotVisible(agent)
         }
 
-        // The top bar has the menu and the profile (Settings), not New chat.
+        // The top bar has the menu only (owner decision 24 Dec 2026), not New chat.
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
+        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 0)
         assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount(SKILLS_LABEL, 0)
         assertVisibleDescCount(MCP_LABEL, 0)
@@ -1275,29 +1275,11 @@ class DuaGenAINavHostTest {
         assertEquals(AGENT_CHAT_ID, duaChat.chatId)
     }
 
-    /**
-     * Dua home's top-right profile opens Settings, and Back returns Home.
-     */
-    @Test
-    fun duaHomeSettingsGearOpensSettingsAndBackReturnsHome() {
-        launch()
-        switchTo(HomeMode.Dua)
-        compose.onNodeWithContentDescription(DUA_HOME_SETTINGS_CD).performClick()
-        compose.waitForIdle()
-        assertEquals(DuaNavKey.Settings, currentKey())
-
-        compose.activity.onBackPressedDispatcher.onBackPressed()
-        compose.waitForIdle()
-        assertEquals(DuaNavKey.Home, currentKey())
-        assertDuaHomeShown()
-    }
-
     /** The app launches straight into Dua home (`Main.dc.html`). */
     @Test
     fun theAppLaunchesIntoDuaHome() {
         launch()
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
         assertTabSelected(HomeTab.Dua.label)
         assertDuaHomeShown()
         assertComposer(DUA_HOME_COMPOSER_HINT)
@@ -1469,7 +1451,7 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.DEFAULT, AgentSilhouette.fromKey(null))
     }
 
-    /** Dua home's top bar (Duet touch guide): menu, Plugins and profile (Settings), the centre and the dock with the Everything Hub. */
+    /** Signed out, the main screen has the menu, the centre and the dock with the Everything Hub. */
     @Test
     fun duaHomeHasTheNewTopBarTheCentreAndTheDock() {
         launch()
@@ -1477,10 +1459,11 @@ class DuaGenAINavHostTest {
 
         assertVisibleDescCount("Open menu", 1)
         assertVisibleDescCount("Everything Hub", 1)
-        assertVisibleDescCount("Plugins", 1)
+        // Plugins and Settings left with the greeting home (owner decision 24 Dec 2026).
+        assertVisibleDescCount("Plugins", 0)
         // Agents opens from the Agents chats top bar, not from here (owner decision 23 Dec 2026).
         assertVisibleDescCount(HomeTab.Managed.label, 0)
-        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 1)
+        assertVisibleDescCount(DUA_HOME_SETTINGS_CD, 0)
         // The Dua | Work pill is absent.
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
@@ -3550,6 +3533,36 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
+    /** The Everything chat is the main screen: the menu in place of Back, the dock under it, and Chats returns to it. */
+    @Test
+    fun theEverythingChatIsTheMainScreen() {
+        launch(
+            chatChannelsRepositoryOverride = ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                    listOf(ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true))
+                )
+            )
+        )
+        assertEquals(DuaNavKey.Home, currentKey())
+        assertDuaHomeShown(false)
+        compose.onNodeWithTag("chat_name_pill").assertExists()
+        assertVisibleDescCount("Open menu", 1)
+        assertVisibleDescCount("Back", 0)
+        assertTabSelected(HomeTab.Dua.label)
+
+        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Hub, currentKey())
+        compose.onNodeWithTag("chat_name_pill").assertDoesNotExist()
+
+        // Through Agents chats, which shares the Home entry: the dock must mark Chats again.
+        switchTo(HomeMode.Agent)
+        switchTo(HomeMode.Dua)
+        assertEquals(DuaNavKey.Home, currentKey())
+        compose.onNodeWithTag("chat_name_pill").assertExists()
+        assertTabSelected(HomeTab.Dua.label)
+    }
+
     /** A channel in the Sidebar opens its Dua AI conversation (`dua-<uuid>`) with the channel's title. */
     @Test
     fun aSidebarChannelOpensItsChat() {
@@ -5481,21 +5494,6 @@ class DuaGenAINavHostTest {
         assertEquals(0, compose.onAllNodesWithText("Connectors").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("2 apps connected").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("GitHub").fetchSemanticsNodes().size)
-    }
-
-    /** Dua home's plugin button opens the read-only sheet; signed out it asks for a sign-in, not "None configured". */
-    @Test
-    fun thePluginButtonOpensThePluginsSheet() {
-        DuaFeatures.resetForTests()
-        launch()
-        switchTo(HomeMode.Dua)
-        compose.onNodeWithTag("dua_home_top_plugins").performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText("Plugins").assertExists()
-        compose.onNodeWithText("Sign in to see the connected servers.").assertExists()
-        compose.onNodeWithText("None configured").assertDoesNotExist()
-        for (tool in BUILT_IN_TOOLS) compose.onNodeWithText(tool).assertExists()
     }
 
     /** The more-sheet has exactly Share, Clear Chat History and Delete agent. */

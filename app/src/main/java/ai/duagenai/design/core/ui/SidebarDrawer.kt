@@ -555,7 +555,7 @@ private val ChannelBranchWidth = 22.dp
 private const val CHANNEL_TILE_ALPHA = 0.16f
 
 /**
- * The channel tree: the Everything card (tap folds the other channels away; the chat circle opens it), then
+ * The channel tree: the Everything card (tap folds the other channels away), then
  * the other channels on a branch line, ungrouped first and then each group under its name.
  */
 @Composable
@@ -636,17 +636,6 @@ private fun ChannelsTree(
                             color = scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    IconButton(
-                        onClick = { onOpenChannel(everything) },
-                        modifier = Modifier.testTag("drawer_open_everything")
-                    ) {
-                        Icon(
-                            DuaIcons.MessageSquare,
-                            contentDescription = stringResource(R.string.drawer_open_channel_cd, title),
-                            tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.size(ChannelTileIconSize)
                         )
                     }
                     Icon(

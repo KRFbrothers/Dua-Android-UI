@@ -48,6 +48,12 @@ import ai.duagenai.design.core.common.rrect
 /** The agent the open chat belongs to, when it is one the owner made; null in a Dua AI chat. */
 val LocalThreadAgent = staticCompositionLocalOf<AgentItem?> { null }
 
+/** What the app's main screen (the Everything chat) has that a pushed chat has not: the Sidebar menu and the dock. */
+class MainChatChrome(val onOpenDrawer: () -> Unit, val dock: @Composable () -> Unit)
+
+/** Set around the chat that is the main screen; null in every chat opened on top of it. */
+val LocalMainChatChrome = staticCompositionLocalOf<MainChatChrome?> { null }
+
 /** The face beside a chat's name and replies: the thread agent's own avatar, or the Dua mark. */
 @Composable
 fun ThreadMark(size: Dp, contentDescription: String) {
@@ -107,8 +113,13 @@ fun AgentChatHeaderPill(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DuaIconButton(onClick = onBack, contentDescription = backLabel) {
-            Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        val mainChat = LocalMainChatChrome.current
+        if (mainChat != null) {
+            DuaMenuCircle(onClick = mainChat.onOpenDrawer)
+        } else {
+            DuaIconButton(onClick = onBack, contentDescription = backLabel) {
+                Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            }
         }
         // Name pill: one tap target that opens the agent's profile. It grows with the
         // name up to the space left of the buttons, so a long name is not cut early, and a
