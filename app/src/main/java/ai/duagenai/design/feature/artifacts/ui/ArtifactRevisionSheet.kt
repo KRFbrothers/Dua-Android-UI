@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -120,7 +121,7 @@ internal fun ArtifactRevisionSheet(
     var isEditing by rememberSaveable(artifact.id) { mutableStateOf(false) }
     var draftContent by rememberSaveable(artifact.id, stateSaver = BoundedStringSaver) { mutableStateOf("") }
     // 0 = Code, 1 = Mobile preview, 2 = Desktop preview
-    var previewMode by rememberSaveable(artifact.id) { mutableStateOf(0) }
+    var previewMode by rememberSaveable(artifact.id) { mutableIntStateOf(0) }
     // A failed fetch or revise used to escape the coroutine and take the app
     // down. Both now land here and are shown in the sheet instead.
     var errorText by remember { mutableStateOf<String?>(null) }
