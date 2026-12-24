@@ -2,52 +2,74 @@ package ai.duagenai.design.nav
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import ai.duagenai.design.core.ui.DrawerDestination
-import ai.duagenai.design.core.ui.NewChannelDialog
-import ai.duagenai.design.core.ui.SidebarDrawer
-import ai.duagenai.design.core.ui.SidebarHost
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteAgentsDataSource
-import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.TaskAttention
-import kotlin.coroutines.cancellation.CancellationException
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
+import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.TaskAttention
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.network.LocalIsOnline
+import ai.duagenai.design.core.network.NetworkMonitor
+import ai.duagenai.design.core.ui.DrawerDestination
+import ai.duagenai.design.core.ui.LocalProfileLook
+import ai.duagenai.design.core.ui.NewChannelDialog
+import ai.duagenai.design.core.ui.OfflineStatusBanner
+import ai.duagenai.design.core.ui.SidebarDrawer
+import ai.duagenai.design.core.ui.SidebarHost
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
+import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
+import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.code.navigation.codeEntries
-import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.avatar.navigation.avatarEntries
-import ai.duagenai.design.feature.make.navigation.makeEntries
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
-import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
-import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
-import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.chat.navigation.chatEntries
+import ai.duagenai.design.feature.code.navigation.codeEntries
+import ai.duagenai.design.feature.computers.navigation.computersEntries
+import ai.duagenai.design.feature.computers.ui.ComputersViewModel
+import ai.duagenai.design.feature.create.navigation.createEntries
+import ai.duagenai.design.feature.home.navigation.homeEntries
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
-import ai.duagenai.design.core.ui.LocalProfileLook
-import ai.duagenai.design.core.common.LocalFailedChatIds
-import ai.duagenai.design.core.model.ThemeMode
-import ai.duagenai.design.core.ui.demoArtifacts
-import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.feature.login.navigation.loginEntries
+import ai.duagenai.design.feature.make.navigation.makeEntries
+import ai.duagenai.design.feature.me.navigation.meEntries
+import ai.duagenai.design.feature.me.navigation.profileListEntries
+import ai.duagenai.design.feature.memory.navigation.memoryEntries
+import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.nextactions.navigation.nextActionsEntries
+import ai.duagenai.design.feature.notifications.navigation.notificationsEntries
+import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
+import ai.duagenai.design.feature.search.navigation.searchEntries
+import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
+import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.feature.skills.navigation.skillsEntries
+import ai.duagenai.design.feature.tasks.navigation.tasksEntries
+import ai.duagenai.design.feature.voice.navigation.voiceEntries
 import android.widget.Toast
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -93,27 +115,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
-import ai.duagenai.design.feature.tasks.navigation.tasksEntries
-import ai.duagenai.design.feature.computers.navigation.computersEntries
-import ai.duagenai.design.feature.computers.ui.ComputersViewModel
-import ai.duagenai.design.feature.schedule.navigation.scheduleEntries
-import ai.duagenai.design.feature.search.navigation.searchEntries
-import ai.duagenai.design.feature.skills.navigation.skillsEntries
-import ai.duagenai.design.feature.create.navigation.createEntries
-import ai.duagenai.design.feature.me.navigation.meEntries
-import ai.duagenai.design.feature.me.navigation.profileListEntries
-import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
-import ai.duagenai.design.feature.settings.navigation.settingsSectionsEntries
-import ai.duagenai.design.feature.login.navigation.loginEntries
-import ai.duagenai.design.feature.settings.navigation.settingsScreenEntries
-import ai.duagenai.design.feature.memory.navigation.memoryEntries
-import ai.duagenai.design.feature.artifacts.navigation.artifactsEntries
-import ai.duagenai.design.feature.agents.navigation.agentsEntries
-import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
-import ai.duagenai.design.feature.home.navigation.homeEntries
-import ai.duagenai.design.feature.voice.navigation.voiceEntries
-import ai.duagenai.design.feature.chat.navigation.chatEntries
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -132,11 +135,15 @@ fun DuaGenAINavHost(
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
     chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
+    networkMonitorOverride: NetworkMonitor? = null,
     pendingNavTarget: DuaNavKey? = null,
-    onConsumeNavTarget: () -> Unit = {},
+    onConsumeNavTarget: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
+    val activeNetworkMonitor = networkMonitorOverride ?: container?.networkMonitor
+    val isOnline by activeNetworkMonitor?.isOnline?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(true) }
     val settings = remember(context, container) {
         container?.settingsStore ?: SettingsStore(context.applicationContext)
     }
@@ -146,31 +153,44 @@ fun DuaGenAINavHost(
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
 
     val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+    // When connectivity returns after an offline period while signed in, trigger a
+    // foreground resume catch-up so Realtime and active repositories refresh automatically.
+    var wasOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(isOnline, sessionKey, container) {
+        if (!isOnline) {
+            wasOffline = true
+        } else if (wasOffline) {
+            wasOffline = false
+            if (sessionKey != null) {
+                container?.notifyForegroundResume()
+            }
+        }
+    }
     val artifactsRepository = remember(sessionKey, signedOutArtifacts, container) {
         container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
             dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
-            seed = signedOutArtifacts,
+            seed = signedOutArtifacts
         )
     }
     val memoryRepository = remember(sessionKey, signedOutMemories, container) {
         container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
             dataSource = if (sessionKey != null) RemoteMemoryDataSource() else null,
-            seed = signedOutMemories,
+            seed = signedOutMemories
         )
     }
     val conversationsRepository = conversationsRepositoryOverride ?: remember(sessionKey, container) {
         container?.conversationsRepository ?: ConversationsRepository(
-            dataSource = if (sessionKey != null) RemoteConversationsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteConversationsDataSource() else null
         )
     }
     val agentsRepository = agentsRepositoryOverride ?: remember(sessionKey, container) {
         container?.agentsRepository ?: AgentsRepository(
-            dataSource = if (sessionKey != null) RemoteAgentsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteAgentsDataSource() else null
         )
     }
     val skillsRepository = skillsRepositoryOverride ?: remember(sessionKey, container) {
         container?.skillsRepository ?: SkillsRepository(
-            dataSource = if (sessionKey != null) RemoteSkillsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteSkillsDataSource() else null
         )
     }
 
@@ -182,11 +202,15 @@ fun DuaGenAINavHost(
     val memoryViewModel: MemoryViewModel = viewModel(factory = tabFactory ?: MemoryViewModel.Factory)
     val tabOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val tabExtras = MutableCreationExtras(
-        if (tabOwner is HasDefaultViewModelProviderFactory) tabOwner.defaultViewModelCreationExtras else CreationExtras.Empty,
+        if (tabOwner is HasDefaultViewModelProviderFactory) {
+            tabOwner.defaultViewModelCreationExtras
+        } else {
+            CreationExtras.Empty
+        }
     ).apply { set(ArtifactsViewModel.SETTINGS_KEY, settings) }
     val artifactsViewModel: ArtifactsViewModel = viewModel(
         factory = tabFactory ?: ArtifactsViewModel.Factory,
-        extras = tabExtras,
+        extras = tabExtras
     )
     val settingsViewModel: SettingsViewModel = viewModel(factory = tabFactory ?: SettingsViewModel.Factory)
     val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
@@ -197,7 +221,7 @@ fun DuaGenAINavHost(
             settings = settings,
             account = accountDataSource,
             clearSession = { TokenStore.clearEncryptedToken(context.applicationContext) },
-            isSignedIn = { TokenStore.isSignedIn },
+            isSignedIn = { TokenStore.isSignedIn }
         )
     }
     // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
@@ -244,12 +268,12 @@ fun DuaGenAINavHost(
 
     val scope = rememberCoroutineScope()
     val navigator = remember(backStack) { DuaNavigator(backStack) }
-    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Settings) }
+    val openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
 
     LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
         container?.notificationManager?.updatePreferences(
             notifications = settingsState.notifications,
-            mutedAgentIds = settingsState.mutedAgents,
+            mutedAgentIds = settingsState.mutedAgents
         )
     }
 
@@ -264,6 +288,7 @@ fun DuaGenAINavHost(
             when (event) {
                 is SettingsUiEvent.ShowMessage ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+
                 SettingsUiEvent.SignedOut,
                 SettingsUiEvent.AccountDeleted -> navigator.resetToHome()
             }
@@ -274,7 +299,7 @@ fun DuaGenAINavHost(
     // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
     val chatChannelsRepository = remember(sessionKey, chatChannelsRepositoryOverride, container) {
         chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
-            dataSource = if (sessionKey != null) RemoteChatChannelsDataSource() else null,
+            dataSource = if (sessionKey != null) RemoteChatChannelsDataSource() else null
         )
     }
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
@@ -306,7 +331,7 @@ fun DuaGenAINavHost(
                 selected = navigator.selectedTab(mode),
                 onSelect = selectTab,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
-                hasTasksAttention = tasksAttention,
+                hasTasksAttention = tasksAttention
             )
         }
     }
@@ -322,6 +347,7 @@ fun DuaGenAINavHost(
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalProfileLook provides settingsState.profileLook,
+            LocalIsOnline provides isOnline
         ) {
             SidebarHost(
                 modifier = modifier,
@@ -351,10 +377,13 @@ fun DuaGenAINavHost(
                                     navigator.resetToHome()
                                     navigator.openNewDuaChat()
                                 }
+
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
+
                                 DrawerDestination.Computer ->
                                     navigator.navigate(DuaNavKey.Computers, singleTop = true)
+
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
                             }
@@ -362,7 +391,7 @@ fun DuaGenAINavHost(
                         onOpenProfile = {
                             scope.launch { drawerState.close() }
                             navigator.navigate(DuaNavKey.Settings)
-                        },
+                        }
                     )
                     if (newChannelOpen) {
                         NewChannelDialog(
@@ -384,199 +413,225 @@ fun DuaGenAINavHost(
                                         navigator.openChat(chatId = "dua-${made.id}", title = made.title)
                                     }
                                 }
-                            },
+                            }
                         )
                     }
-                },
+                }
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsState()
                 CompositionLocalProvider(LocalFailedChatIds provides failedChatIds) {
-                    NavDisplay(
-                        backStack = backStack,
-                        modifier = Modifier.fillMaxSize(),
-                        onBack = navigator::popBack,
-                        entryDecorators = listOf(
-                            rememberSaveableStateHolderNavEntryDecorator(),
-                            rememberViewModelStoreNavEntryDecorator(),
-                        ),
-                        transitionSpec = {
-                            if (reduceMotion) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                (slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(250)) +
-                                    fadeIn(animationSpec = tween(250))) togetherWith
-                                    (slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(250)) +
-                                        fadeOut(animationSpec = tween(250)))
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        OfflineStatusBanner(
+                            visible = !LocalIsOnline.current,
+                            reduceMotion = reduceMotion
+                        )
+                        NavDisplay(
+                            backStack = backStack,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            onBack = navigator::popBack,
+                            entryDecorators = listOf(
+                                rememberSaveableStateHolderNavEntryDecorator(),
+                                rememberViewModelStoreNavEntryDecorator()
+                            ),
+                            transitionSpec = {
+                                if (reduceMotion) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    (
+                                        slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(250)) +
+                                            fadeIn(animationSpec = tween(250))
+                                        ) togetherWith
+                                        (
+                                            slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(250)) +
+                                                fadeOut(animationSpec = tween(250))
+                                            )
+                                }
+                            },
+                            popTransitionSpec = {
+                                if (reduceMotion) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    (
+                                        slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
+                                            fadeIn(animationSpec = tween(250))
+                                        ) togetherWith
+                                        (
+                                            slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(250)) +
+                                                fadeOut(animationSpec = tween(250))
+                                            )
+                                }
+                            },
+                            predictivePopTransitionSpec = {
+                                if (reduceMotion) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    (
+                                        slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
+                                            fadeIn(animationSpec = tween(250))
+                                        ) togetherWith
+                                        (
+                                            slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(250)) +
+                                                fadeOut(animationSpec = tween(250))
+                                            )
+                                }
+                            },
+                            entryProvider = entryProvider {
+                                homeEntries(
+                                    navigator = navigator,
+                                    openDrawer = { scope.launch { drawerState.open() } },
+                                    openSignIn = openSignIn,
+                                    onSelectTab = selectTab,
+                                    tabDock = tabDock,
+                                    homeViewModel = homeViewModel,
+                                    agentsViewModel = agentsViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    settingsViewModel = settingsViewModel
+                                )
+                                agentsEntries(
+                                    navigator = navigator,
+                                    scope = scope,
+                                    openSignIn = openSignIn,
+                                    agentsViewModel = agentsViewModel,
+                                    agentsRepository = agentsRepository,
+                                    conversationsRepository = conversationsRepository
+                                )
+                                artifactsEntries(
+                                    navigator = navigator,
+                                    tabDock = tabDock,
+                                    memoryViewModel = memoryViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    openDrawer = { scope.launch { drawerState.open() } },
+                                    openSignIn = openSignIn
+                                )
+                                memoryEntries(
+                                    navigator = navigator,
+                                    tabDock = tabDock,
+                                    openDrawer = { scope.launch { drawerState.open() } },
+                                    memoryViewModel = memoryViewModel,
+                                    openSignIn = openSignIn
+                                )
+                                meEntries(
+                                    navigator = navigator,
+                                    agentsViewModel = agentsViewModel,
+                                    settingsViewModel = settingsViewModel
+                                )
+                                createEntries(
+                                    navigator = navigator,
+                                    artifactsRepository = artifactsRepository,
+                                    openSignIn = openSignIn
+                                )
+                                searchEntries(
+                                    navigator = navigator,
+                                    scope = scope,
+                                    homeViewModel = homeViewModel,
+                                    agentsViewModel = agentsViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    memoryViewModel = memoryViewModel,
+                                    conversationsRepository = conversationsRepository,
+                                    transcriptStore = transcriptStore
+                                )
+                                scheduleEntries(
+                                    navigator = navigator,
+                                    agentsViewModel = agentsViewModel
+                                )
+                                tasksEntries(
+                                    navigator = navigator,
+                                    tabDock = tabDock,
+                                    userName = settingsState.profileName,
+                                    openSignIn = openSignIn
+                                )
+                                computersEntries(
+                                    viewModel = computersViewModel,
+                                    navigator = navigator,
+                                    openSignIn = openSignIn
+                                )
+                                agentEntries(
+                                    navigator = navigator
+                                )
+                                chatEntries(
+                                    navigator = navigator,
+                                    scope = scope,
+                                    enabledSkillsState = enabledSkillsState,
+                                    transcriptStore = transcriptStore,
+                                    homeViewModel = homeViewModel,
+                                    agentsViewModel = agentsViewModel,
+                                    settingsViewModel = settingsViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    conversationsRepository = conversationsRepository,
+                                    skillsRepository = skillsRepository,
+                                    chatChannelsRepository = chatChannelsRepository
+                                )
+                                voiceEntries(
+                                    navigator = navigator,
+                                    settingsViewModel = settingsViewModel,
+                                    transcriptStore = transcriptStore
+                                )
+                                agentProfileEntries(
+                                    navigator = navigator,
+                                    scope = scope,
+                                    transcriptStore = transcriptStore,
+                                    homeViewModel = homeViewModel,
+                                    agentsViewModel = agentsViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    settingsViewModel = settingsViewModel,
+                                    agentsRepository = agentsRepository,
+                                    conversationsRepository = conversationsRepository
+                                )
+                                agentCatalogEntries(
+                                    navigator = navigator,
+                                    scope = scope,
+                                    agentsViewModel = agentsViewModel,
+                                    agentsRepository = agentsRepository
+                                )
+                                skillsEntries(navigator = navigator)
+                                settingsScreenEntries(
+                                    navigator = navigator,
+                                    agentsViewModel = agentsViewModel,
+                                    homeViewModel = homeViewModel,
+                                    artifactsViewModel = artifactsViewModel,
+                                    settingsViewModel = settingsViewModel,
+                                    accountDataSource = accountDataSource,
+                                    nameSyncFailedText = nameSyncFailedText
+                                )
+                                loginEntries(
+                                    navigator = navigator
+                                )
+                                settingsSectionsEntries(
+                                    navigator = navigator,
+                                    agentsViewModel = agentsViewModel,
+                                    settingsViewModel = settingsViewModel,
+                                    skillsRepository = skillsRepository,
+                                    enabledSkillsState = enabledSkillsState
+                                )
+                                profileListEntries(
+                                    navigator = navigator,
+                                    agentsViewModel = agentsViewModel,
+                                    homeViewModel = homeViewModel,
+                                    artifactsViewModel = artifactsViewModel
+                                )
+                                codeEntries(
+                                    navigator = navigator
+                                )
+                                makeEntries(
+                                    navigator = navigator,
+                                    artifactsViewModel = artifactsViewModel
+                                )
+                                nextActionsEntries(
+                                    navigator = navigator,
+                                    memoryViewModel = memoryViewModel
+                                )
+                                notificationsEntries(
+                                    accountDataSource = accountDataSource,
+                                    navigator = navigator,
+                                    homeViewModel = homeViewModel,
+                                    scope = scope
+                                )
+                                avatarEntries(navigator = navigator)
                             }
-                        },
-                        popTransitionSpec = {
-                            if (reduceMotion) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                (slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
-                                    fadeIn(animationSpec = tween(250))) togetherWith
-                                    (slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(250)) +
-                                        fadeOut(animationSpec = tween(250)))
-                            }
-                        },
-                        predictivePopTransitionSpec = {
-                            if (reduceMotion) {
-                                EnterTransition.None togetherWith ExitTransition.None
-                            } else {
-                                (slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
-                                    fadeIn(animationSpec = tween(250))) togetherWith
-                                    (slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(250)) +
-                                        fadeOut(animationSpec = tween(250)))
-                            }
-                        },
-                        entryProvider = entryProvider {
-                            homeEntries(
-                                navigator = navigator,
-                                openDrawer = { scope.launch { drawerState.open() } },
-                                openSignIn = openSignIn,
-                                onSelectTab = selectTab,
-                                tabDock = tabDock,
-                                homeViewModel = homeViewModel,
-                                agentsViewModel = agentsViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                settingsViewModel = settingsViewModel,
-                            )
-                            agentsEntries(
-                                navigator = navigator,
-                                scope = scope,
-                                openSignIn = openSignIn,
-                                agentsViewModel = agentsViewModel,
-                                agentsRepository = agentsRepository,
-                                conversationsRepository = conversationsRepository,
-                            )
-                            artifactsEntries(
-                                navigator = navigator,
-                                tabDock = tabDock,
-                                memoryViewModel = memoryViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                openDrawer = { scope.launch { drawerState.open() } },
-                            )
-                            memoryEntries(
-                                navigator = navigator,
-                                tabDock = tabDock,
-                                openDrawer = { scope.launch { drawerState.open() } },
-                                memoryViewModel = memoryViewModel,
-                            )
-                            meEntries(
-                                navigator = navigator,
-                                agentsViewModel = agentsViewModel,
-                                settingsViewModel = settingsViewModel,
-                            )
-                            createEntries(
-                                navigator = navigator,
-                                artifactsRepository = artifactsRepository,
-                            )
-                            searchEntries(
-                                navigator = navigator,
-                                scope = scope,
-                                homeViewModel = homeViewModel,
-                                agentsViewModel = agentsViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                memoryViewModel = memoryViewModel,
-                                conversationsRepository = conversationsRepository,
-                                transcriptStore = transcriptStore,
-                            )
-                            scheduleEntries(
-                                navigator = navigator,
-                                agentsViewModel = agentsViewModel,
-                            )
-                            tasksEntries(
-                                navigator = navigator,
-                                tabDock = tabDock,
-                                userName = settingsState.profileName,
-                            )
-                            computersEntries(
-                                viewModel = computersViewModel,
-                                navigator = navigator,
-                            )
-                            agentEntries(
-                                navigator = navigator,
-                            )
-                            chatEntries(
-                                navigator = navigator,
-                                scope = scope,
-                                enabledSkillsState = enabledSkillsState,
-                                transcriptStore = transcriptStore,
-                                homeViewModel = homeViewModel,
-                                agentsViewModel = agentsViewModel,
-                                settingsViewModel = settingsViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                conversationsRepository = conversationsRepository,
-                                skillsRepository = skillsRepository,
-                                chatChannelsRepository = chatChannelsRepository,
-                            )
-                            voiceEntries(
-                                navigator = navigator,
-                                settingsViewModel = settingsViewModel,
-                            )
-                            agentProfileEntries(
-                                navigator = navigator,
-                                scope = scope,
-                                transcriptStore = transcriptStore,
-                                homeViewModel = homeViewModel,
-                                agentsViewModel = agentsViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                settingsViewModel = settingsViewModel,
-                                agentsRepository = agentsRepository,
-                                conversationsRepository = conversationsRepository,
-                            )
-                            agentCatalogEntries(
-                                navigator = navigator,
-                                scope = scope,
-                                agentsViewModel = agentsViewModel,
-                                agentsRepository = agentsRepository,
-                            )
-                            skillsEntries(navigator = navigator)
-                            settingsScreenEntries(
-                                navigator = navigator,
-                                agentsViewModel = agentsViewModel,
-                                homeViewModel = homeViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                                settingsViewModel = settingsViewModel,
-                                accountDataSource = accountDataSource,
-                                nameSyncFailedText = nameSyncFailedText,
-                            )
-                            loginEntries(
-                                navigator = navigator,
-                            )
-                            settingsSectionsEntries(
-                                navigator = navigator,
-                                agentsViewModel = agentsViewModel,
-                                settingsViewModel = settingsViewModel,
-                                skillsRepository = skillsRepository,
-                                enabledSkillsState = enabledSkillsState,
-                            )
-                            profileListEntries(
-                                navigator = navigator,
-                                agentsViewModel = agentsViewModel,
-                                homeViewModel = homeViewModel,
-                                artifactsViewModel = artifactsViewModel,
-                            )
-                            codeEntries(
-                                navigator = navigator,
-                            )
-                            makeEntries(
-                                navigator = navigator,
-                                artifactsViewModel = artifactsViewModel,
-                            )
-                            nextActionsEntries(
-                                navigator = navigator,
-                                memoryViewModel = memoryViewModel,
-                            )
-                            notificationsEntries(
-                                accountDataSource = accountDataSource,
-                                navigator = navigator,
-                                homeViewModel = homeViewModel,
-                                scope = scope,
-                            )
-                            avatarEntries(navigator = navigator)
-                        },
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -590,7 +645,7 @@ private fun DuaGenAINavHostLight() {
     DuaGenAITheme(darkTheme = false) {
         DuaGenAINavHost(
             signedOutArtifacts = demoArtifacts,
-            signedOutMemories = sampleMemories,
+            signedOutMemories = sampleMemories
         )
     }
 }
@@ -602,7 +657,7 @@ private fun DuaGenAINavHostDark() {
     DuaGenAITheme(darkTheme = true) {
         DuaGenAINavHost(
             signedOutArtifacts = demoArtifacts,
-            signedOutMemories = sampleMemories,
+            signedOutMemories = sampleMemories
         )
     }
 }

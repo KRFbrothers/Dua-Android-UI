@@ -166,7 +166,7 @@ val hasReleaseKeystore: Provider<Boolean> = providers.provider {
 
 android {
     namespace = "ai.duagenai.design"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ai.duagenai.design"
@@ -408,7 +408,3 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
 
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseSigning) }
-
-tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }
-    .configureEach { enabled = false }
-

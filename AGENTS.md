@@ -60,7 +60,7 @@ Icon(
 
 ## 2. Stack
 
-Kotlin with Compose Material 3 and Navigation 3, `minSdk` 24, `compileSdk` 36, JDK 21. JSON is parsed by hand over `HttpURLConnection`: no Hilt, Koin, Retrofit, OkHttp or Room. Versions live in `app/build.gradle.kts`; there is no version catalog. Do not copy version numbers into this file.
+Kotlin with Compose Material 3 and Navigation 3, `minSdk` 24, `compileSdk` 37, JDK 21. JSON is parsed by hand over `HttpURLConnection`: no Hilt, Koin, Retrofit, OkHttp or Room. Versions live in `app/build.gradle.kts`; there is no version catalog. Do not copy version numbers into this file.
 
 ## 3. Commands
 

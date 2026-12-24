@@ -27,7 +27,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -65,8 +65,9 @@ class EverythingHubStatesTest {
         tasks: List<DuaTask> = emptyList(),
         load: () -> HubTasksLoad = { HubTasksLoad.Loaded },
         onRetry: () -> Unit = {},
+        onSignIn: () -> Unit = {},
         artifacts: List<ArtifactItem> = emptyList(),
-        opened: MutableList<String> = mutableListOf(),
+        opened: MutableList<String> = mutableListOf()
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -74,6 +75,7 @@ class EverythingHubStatesTest {
                     tasks = tasks,
                     tasksLoad = load(),
                     onRetryTasks = onRetry,
+                    onSignIn = onSignIn,
                     artifacts = artifacts,
                     onBack = { opened += "back" },
                     onOpenTasks = { opened += "tasks" },
@@ -85,7 +87,7 @@ class EverythingHubStatesTest {
                     onAsk = { opened += "ask:$it" },
                     onAttach = { opened += "attach" },
                     onOpenVoiceLive = { opened += "voice" },
-                    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = { opened += "tab:${it.name}" }) },
+                    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = { opened += "tab:${it.name}" }) }
                 )
             }
         }
@@ -97,7 +99,8 @@ class EverythingHubStatesTest {
     fun theHubKeepsTheDockUnderItsComposer() {
         val opened = mutableListOf<String>()
         hub(opened = opened)
-        val composerBottom = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
+        val composerBottom =
+            compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
         val dockTop = compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).getUnclippedBoundsInRoot().top
         assertTrue("composer $composerBottom, dock $dockTop", composerBottom <= dockTop)
         compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).assertIsSelected()
@@ -133,10 +136,23 @@ class EverythingHubStatesTest {
     }
 
     @Test
+    fun signedOutShowsInlineSignInPromptInsteadOfNothingUrgent() {
+        var signIns = 0
+        hub(load = { HubTasksLoad.SignedOut }, onSignIn = { signIns++ })
+        compose.onNodeWithTag("everything_hub_signed_out_card").assertExists()
+        compose.onNodeWithText(string(R.string.everything_hub_signed_out_title)).assertExists()
+        compose.onNodeWithText(string(R.string.everything_hub_important_empty)).assertDoesNotExist()
+        compose.onNodeWithTag("everything_hub_sign_in_button")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals(1, signIns)
+    }
+
+    @Test
     fun aFailedRefreshKeepsTheTasksAlreadyShown() {
         hub(
             tasks = listOf(DuaTask(id = "q", title = "Plan the week", state = DuaTaskState.Queued, createdAtMs = 1)),
-            load = { HubTasksLoad.Failed },
+            load = { HubTasksLoad.Failed }
         )
         compose.onNodeWithTag("everything_hub_tasks_error").assertExists()
         compose.onNodeWithText("Plan the week").assertExists()
@@ -220,8 +236,8 @@ class EverythingHubStatesTest {
                 task("q1", DuaTaskState.Queued, 1),
                 task("q2", DuaTaskState.Queued, 2),
                 task("q3", DuaTaskState.Queued, 3),
-                task("bad", DuaTaskState.Failed, 0),
-            ),
+                task("bad", DuaTaskState.Failed, 0)
+            )
         )
         for (shown in listOf("bad", "q3", "q2")) compose.onNodeWithText("Task $shown").assertExists()
         for (hidden in listOf("q1", "run")) compose.onNodeWithText("Task $hidden").assertDoesNotExist()
@@ -234,9 +250,12 @@ class EverythingHubStatesTest {
         val opened = mutableListOf<String>()
         hub(
             tasks = listOf(task("f", DuaTaskState.Failed, 1), task("d", DuaTaskState.Completed, 2)),
-            artifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
-            opened = opened,
+            artifacts = listOf(
+                ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)
+            ),
+            opened = opened
         )
+
         fun tap(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
         tap("Task f")
         tap(string(R.string.channel_hub_all_tasks))
@@ -281,7 +300,8 @@ class EverythingHubStatesTest {
     fun theComposerLinesUpWithTheDock() {
         compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
         compose.waitForIdle()
-        val capsuleLeft = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().left
+        val capsuleLeft =
+            compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().left
         // The first tab sits 6dp inside the dock's capsule.
         val dockLeft = compose.onNodeWithTag(homeDockTag(HomeTab.Dua)).getUnclippedBoundsInRoot().left - 6.dp
         assertEquals(dockLeft.value, capsuleLeft.value, 0.5f)
@@ -321,9 +341,12 @@ class EverythingHubStatesTest {
             (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
         hub(
             tasks = tasks,
-            artifacts = listOf(ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+            artifacts = listOf(
+                ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)
+            )
         )
         val scroll = compose.onNodeWithTag("everything_hub_scroll")
+
         fun axis() = scroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         val fold = with(compose.density) { 110.dp.roundToPx() }
         val range = hubCollapseRange(fold, axis().maxValue().toInt())

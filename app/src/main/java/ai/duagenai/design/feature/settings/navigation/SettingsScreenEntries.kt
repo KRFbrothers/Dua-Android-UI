@@ -34,7 +34,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             viewModel = settingsViewModel,
             accountDataSource = accountDataSource,
             onOpenProfile = { navigator.navigate(DuaNavKey.Profile) },
-            onOpenLogin = { navigator.navigate(DuaNavKey.Login) },
+            onOpenLogin = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
             onBack = navigator::popBack,
             onOpenRuntimes = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.RUNTIMES)) },
             onOpenSkills = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
