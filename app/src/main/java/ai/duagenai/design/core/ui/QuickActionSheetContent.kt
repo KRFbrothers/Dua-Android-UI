@@ -19,27 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Biotech
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.CoPresent
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -117,7 +96,7 @@ fun QuickActionSheetContent(
                         .align(Alignment.CenterEnd),
                 ) {
                     Icon(
-                        imageVector = DuaIcons.Close,
+                        imageVector = DuaIcons.X,
                         contentDescription = stringResource(R.string.quick_actions_close_cd),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -149,13 +128,13 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Extension,
+                        icon = DuaIcons.Puzzle,
                         label = stringResource(R.string.quick_actions_skills),
                         onClick = onOpenSkills,
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Link,
+                        icon = DuaIcons.Link,
                         label = stringResource(R.string.quick_actions_connectors),
                         onClick = onOpenMcp,
                         modifier = Modifier.weight(1f),
@@ -178,13 +157,13 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.AttachFile,
+                        icon = DuaIcons.Paperclip,
                         label = stringResource(R.string.quick_actions_upload),
                         onClick = onUpload,
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.PhotoLibrary,
+                        icon = DuaIcons.Images,
                         label = stringResource(R.string.quick_actions_photos),
                         onClick = onPhotos,
                         modifier = Modifier.weight(1f),
@@ -196,13 +175,13 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.PhotoCamera,
+                        icon = DuaIcons.Camera,
                         label = stringResource(R.string.quick_actions_camera),
                         onClick = onCamera,
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Movie,
+                        icon = DuaIcons.Film,
                         label = stringResource(R.string.quick_actions_videos),
                         onClick = onVideos,
                         modifier = Modifier.weight(1f),
@@ -214,13 +193,13 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Phone,
+                        icon = DuaIcons.Phone,
                         label = stringResource(R.string.quick_actions_voice_call),
                         onClick = onVoiceCall,
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Mic,
+                        icon = DuaIcons.Mic,
                         label = stringResource(R.string.quick_actions_voice_note),
                         onClick = onVoiceNote,
                         modifier = Modifier.weight(1f),
@@ -257,7 +236,7 @@ fun QuickActionSheetContent(
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
+                            imageVector = DuaIcons.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp),
@@ -272,12 +251,12 @@ fun QuickActionSheetContent(
                 val website = DuaFeatures.websiteTile
                 val slides = DuaFeatures.slidesTile
                 val createTiles = listOfNotNull(
-                    CreateTileSpec(Icons.Outlined.Public, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
-                    CreateTileSpec(Icons.Outlined.Description, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
-                    CreateTileSpec(Icons.Outlined.CoPresent, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
-                    CreateTileSpec(Icons.Outlined.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
-                    CreateTileSpec(Icons.Outlined.PhotoCamera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),
-                    CreateTileSpec(Icons.Outlined.Code, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
+                    CreateTileSpec(DuaIcons.Globe, R.string.quick_actions_website, TeamilyMarks.tileWebsite, "website").takeIf { website },
+                    CreateTileSpec(DuaIcons.FileText, R.string.quick_actions_document, MaterialTheme.colorScheme.onSurfaceVariant, "document"),
+                    CreateTileSpec(DuaIcons.Presentation, R.string.quick_actions_slides, TeamilyMarks.tileSlides, "slides").takeIf { slides },
+                    CreateTileSpec(DuaIcons.Image, R.string.quick_actions_image, TeamilyMarks.tileImage, "image"),
+                    CreateTileSpec(DuaIcons.Camera, R.string.quick_actions_video, TeamilyMarks.tileVideo, "video", isPro = true),
+                    CreateTileSpec(DuaIcons.Code2, R.string.quick_actions_build, TeamilyMarks.tileSheet, "build"),
                 )
                 createTiles.chunked(4).forEachIndexed { rowIndex, rowTiles ->
                     if (rowIndex > 0) Spacer(Modifier.height(8.dp))
@@ -332,7 +311,7 @@ fun QuickActionSheetContent(
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
+                            imageVector = DuaIcons.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp),
@@ -345,7 +324,7 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Notifications,
+                        icon = DuaIcons.Bell,
                         label = stringResource(R.string.quick_actions_meeting_reminder),
                         onClick = { onAutomate("meeting_reminder") },
                         maxLines = 1,
@@ -353,7 +332,7 @@ fun QuickActionSheetContent(
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.AutoMirrored.Outlined.Article,
+                        icon = DuaIcons.FileText,
                         label = stringResource(R.string.quick_actions_daily_brief),
                         onClick = { onAutomate("daily_brief") },
                         maxLines = 1,
@@ -367,7 +346,7 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Biotech,
+                        icon = DuaIcons.Microscope,
                         label = stringResource(R.string.quick_actions_expert_research),
                         onClick = { onAutomate("expert_research") },
                         maxLines = 1,
@@ -375,7 +354,7 @@ fun QuickActionSheetContent(
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.TrackChanges,
+                        icon = DuaIcons.Target,
                         label = stringResource(R.string.quick_actions_drive_goal),
                         onClick = { onAutomate("drive_goal") },
                         maxLines = 1,
@@ -400,13 +379,13 @@ fun QuickActionSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickActionRowItem(
-                        icon = Icons.AutoMirrored.Outlined.MenuBook,
+                        icon = DuaIcons.BookOpen,
                         label = stringResource(R.string.quick_actions_memory),
                         onClick = { onContext("memory") },
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionRowItem(
-                        icon = Icons.Outlined.Psychology,
+                        icon = DuaIcons.Brain,
                         label = stringResource(R.string.quick_actions_recall),
                         onClick = { onContext("recall") },
                         modifier = Modifier.weight(1f),
@@ -415,7 +394,7 @@ fun QuickActionSheetContent(
                 if (onAttachMemory != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     QuickActionRowItem(
-                        icon = Icons.Outlined.AttachFile,
+                        icon = DuaIcons.Paperclip,
                         label = stringResource(R.string.quick_actions_attach_memory),
                         onClick = onAttachMemory,
                         modifier = Modifier.fillMaxWidth(),

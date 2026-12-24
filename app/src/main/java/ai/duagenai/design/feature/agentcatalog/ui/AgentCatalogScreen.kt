@@ -46,16 +46,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.res.pluralStringResource
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.material3.CircularProgressIndicator
@@ -393,14 +389,14 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         ) {
-                            Icon(Icons.Outlined.Group, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(sizes.iconBase))
+                            Icon(DuaIcons.Users, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(sizes.iconBase))
                             Text(
                                 pluralStringResource(R.plurals.team_roster_count, template.agents.size, template.agents.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
                             Icon(
-                                if (rosterOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                if (rosterOpen) DuaIcons.ChevronUp else DuaIcons.ChevronDown,
                                 contentDescription = null,
                                 tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(sizes.iconBase),
@@ -601,7 +597,7 @@ internal fun TeamCreatePane(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = DuaIcons.Back,
+                        imageVector = DuaIcons.ArrowLeft,
                         contentDescription = stringResource(R.string.team_create_back_cd),
                     )
                 }
@@ -718,7 +714,7 @@ fun CreateAgentScreen(
                 title = stringResource(R.string.create_agent_title),
                 onBack = onCancel,
                 backContentDescription = stringResource(R.string.close),
-                backIcon = DuaIcons.Close,
+                backIcon = DuaIcons.X,
             )
         },
         bottomBar = {
@@ -757,7 +753,7 @@ fun CreateAgentScreen(
                             .widthIn(min = 140.dp, max = 240.dp)
                             .sizeIn(minHeight = MinTouchTarget),
                     ) {
-                        Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(spacing.xs))
                         Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
                     }

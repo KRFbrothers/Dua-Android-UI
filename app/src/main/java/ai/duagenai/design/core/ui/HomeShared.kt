@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -172,12 +170,20 @@ internal fun ListSearchRow(
                     }
                 ) {
                     DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
-                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                        Icon(
+                            DuaIcons.SlidersHorizontal,
+                            contentDescription = null,
+                            modifier = Modifier.size(sizes.iconBase)
+                        )
                     }
                 }
             } else {
                 DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+                    Icon(
+                        DuaIcons.SlidersHorizontal,
+                        contentDescription = null,
+                        modifier = Modifier.size(sizes.iconBase)
+                    )
                 }
             }
         }

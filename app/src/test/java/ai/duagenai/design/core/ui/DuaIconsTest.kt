@@ -74,7 +74,56 @@ class DuaIconsTest {
             DuaIcons.Circle,
             DuaIcons.CheckCircle2,
             DuaIcons.AlertCircle,
-            DuaIcons.Ban
+            DuaIcons.Ban,
+            DuaIcons.Users,
+            DuaIcons.Download,
+            DuaIcons.Eye,
+            DuaIcons.EyeOff,
+            DuaIcons.Lock,
+            DuaIcons.CheckCheck,
+            DuaIcons.ChevronsDown,
+            DuaIcons.List,
+            DuaIcons.LayoutGrid,
+            DuaIcons.Network,
+            DuaIcons.WifiOff,
+            DuaIcons.Phone,
+            DuaIcons.AtSign,
+            DuaIcons.MapPin,
+            DuaIcons.Tag,
+            DuaIcons.Globe,
+            DuaIcons.Calendar,
+            DuaIcons.Zap,
+            DuaIcons.Pencil,
+            DuaIcons.Bookmark,
+            DuaIcons.BookmarkFilled,
+            DuaIcons.ThumbsUp,
+            DuaIcons.ThumbsUpFilled,
+            DuaIcons.ThumbsDown,
+            DuaIcons.ThumbsDownFilled,
+            DuaIcons.ClipboardPaste,
+            DuaIcons.CloudUpload,
+            DuaIcons.Images,
+            DuaIcons.Camera,
+            DuaIcons.Film,
+            DuaIcons.Presentation,
+            DuaIcons.Package,
+            DuaIcons.BookOpen,
+            DuaIcons.Newspaper,
+            DuaIcons.ReceiptText,
+            DuaIcons.Microscope,
+            DuaIcons.FlaskConical,
+            DuaIcons.Target,
+            DuaIcons.Dumbbell,
+            DuaIcons.ListPlus,
+            DuaIcons.Pause,
+            DuaIcons.MicOff,
+            DuaIcons.Volume2,
+            DuaIcons.VolumeX,
+            DuaIcons.Captions,
+            DuaIcons.CaptionsOff,
+            DuaIcons.Video,
+            DuaIcons.VideoOff,
+            DuaIcons.SwitchCamera
         )
         assertEquals(icons.size, icons.map { it.name }.toSet().size)
         icons.forEach { icon ->
@@ -96,5 +145,18 @@ class DuaIconsTest {
         assertTrue(DuaIcons.ArrowLeft.autoMirror)
         assertTrue(DuaIcons.ChevronRight.autoMirror)
         assertFalse(DuaIcons.ArrowUp.autoMirror)
+    }
+
+    @Test
+    fun onlyFilledIcons_haveAFill() {
+        val pairs = listOf(
+            DuaIcons.Bookmark to DuaIcons.BookmarkFilled,
+            DuaIcons.ThumbsUp to DuaIcons.ThumbsUpFilled,
+            DuaIcons.ThumbsDown to DuaIcons.ThumbsDownFilled
+        )
+        pairs.forEach { (outline, filled) ->
+            assertTrue(outline.name, outline.root.all { (it as VectorPath).fill == null })
+            assertTrue(filled.name, filled.root.all { (it as VectorPath).fill != null })
+        }
     }
 }

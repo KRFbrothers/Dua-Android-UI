@@ -16,8 +16,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -320,7 +318,7 @@ fun OfflineStatusBanner(visible: Boolean, reduceMotion: Boolean, modifier: Modif
             horizontalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.WifiOff,
+                imageVector = DuaIcons.WifiOff,
                 contentDescription = null,
                 tint = palette.warning,
                 modifier = Modifier.size(sizes.searchIcon)

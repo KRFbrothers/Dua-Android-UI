@@ -6,7 +6,6 @@ import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.material.icons.outlined.Schedule
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.R
@@ -42,8 +41,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -157,7 +154,7 @@ fun DuaScheduleScreen(
                     onClick = goBack,
                     contentDescription = stringResource(R.string.back),
                 ) {
-                    Icon(DuaIcons.Back, contentDescription = null, tint = scheme.onSurface)
+                    Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = scheme.onSurface)
                 }
                 Text(
                     stringResource(R.string.schedule_title),
@@ -175,7 +172,7 @@ fun DuaScheduleScreen(
                         primary = true,
                         modifier = Modifier.testTag("schedule_new"),
                     ) {
-                        Icon(DuaIcons.Add, contentDescription = null)
+                        Icon(DuaIcons.Plus, contentDescription = null)
                     }
                 }
             }
@@ -306,7 +303,7 @@ private fun ScheduleEmpty(onNew: () -> Unit) {
         body = stringResource(R.string.schedule_empty_body),
         actionLabel = stringResource(R.string.schedule_new),
         onAction = onNew,
-        icon = { DuaEmptyIcon(Icons.Outlined.Schedule) },
+        icon = { DuaEmptyIcon(DuaIcons.Clock) },
         modifier = Modifier.testTag("schedule_empty"),
     )
 }

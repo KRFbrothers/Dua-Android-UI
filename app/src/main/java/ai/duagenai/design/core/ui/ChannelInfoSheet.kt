@@ -40,9 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -337,7 +334,7 @@ fun ChannelInfoContent(
                             style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
                         )
                         Icon(
-                            imageVector = if (importantExpanded) Icons.Outlined.ExpandMore else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                             contentDescription = stringResource(
                                 if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
                             ),
@@ -394,7 +391,7 @@ fun ChannelInfoContent(
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            imageVector = DuaIcons.ChevronRight,
                             contentDescription = null,
                             tint = palette.textSecondary,
                         )
