@@ -6,9 +6,11 @@
 # Why not `assembleDebug`: PRs only need to verify compilation, unit tests, lint
 # (against app/lint-baseline.xml), and R8 keep rules.
 #
-# Why two jobs: Debug (unit tests + lint, ~7 min) and Release (R8, ~6 min) used to
-# run one after the other in one job, ~13-14 min per PR. They are independent, so
-# they now run side by side on two runners and the PR waits ~7-8 min instead.
+# Why two Gradle jobs behind a path filter and status gate: a lightweight `changes`
+# job detects Markdown-only PRs in-workflow so Gradle jobs skip when only `*.md`
+# files changed, while `PR checks gate` always reports a single status check for
+# branch protection. Debug (unit tests + lint, ~7 min) and Release (R8, ~6 min)
+# run side by side on two runners so the PR waits ~7-8 min instead of ~13-14 min.
 # Each job is its own machine with its own memory, so the Kotlin daemon OOM that
 # PR #233/#234 fixed (Debug and Release compiling in one JVM) cannot come back.
 # Every check that ran before still runs; nothing was dropped.
@@ -20,23 +22,58 @@ on:
     branches: [main]
     # `edited` covers a PR whose base branch was retargeted to main.
     types: [opened, synchronize, reopened, edited]
-    paths-ignore:
-      - "**.md"
 
 permissions:
   contents: read
 
-# A new push to the same PR cancels the older run of BOTH jobs, so stale runs
+# A new push to the same PR cancels the older run of all jobs, so stale runs
 # never hold a runner.
 concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  unit-tests:
-    name: Unit tests
+  changes:
+    name: Detect changed paths
     # Title/description edits are also `edited`; only re-run on base branch change.
     if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_gradle: ${{ steps.filter.outputs.run_gradle }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect non-Markdown changes
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git rev-parse --verify "${BASE_SHA}^{commit}" >/dev/null
+          git rev-parse --verify "${HEAD_SHA}^{commit}" >/dev/null
+          diff_output=$(mktemp)
+          trap 'rm -f "$diff_output"' EXIT
+          git diff --name-only -z "${BASE_SHA}...${HEAD_SHA}" > "$diff_output"
+          run_gradle="false"
+          while IFS= read -r -d '' file; do
+            echo "Changed file: $file"
+            if [[ "$file" != *.md ]]; then
+              run_gradle="true"
+            fi
+          done < "$diff_output"
+          echo "run_gradle=${run_gradle}" >> "$GITHUB_OUTPUT"
+
+  unit-tests:
+    name: Unit tests
+    needs: [changes]
+    # Title/description edits are also `edited`; only re-run on base branch change.
+    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -75,7 +112,8 @@ jobs:
 
   r8-release:
     name: R8 release minify
-    if: github.event.action != 'edited' || github.event.changes.base != null
+    needs: [changes]
+    if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -109,3 +147,40 @@ jobs:
       - name: R8 release minify check
         timeout-minutes: 10
         run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+
+  pr-checks-gate:
+    name: PR checks gate
+    needs: [changes, unit-tests, r8-release]
+    # Run even when Gradle jobs are skipped (Markdown-only PR) or fail, but stay
+    # skipped on title/description edits so prior check statuses are preserved.
+    if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Evaluate PR checks gate
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RUN_GRADLE: ${{ needs.changes.outputs.run_gradle }}
+          UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
+          R8_RELEASE_RESULT: ${{ needs.r8-release.result }}
+        run: |
+          set -euo pipefail
+          echo "changes=${CHANGES_RESULT} run_gradle=${RUN_GRADLE} unit-tests=${UNIT_TESTS_RESULT} r8-release=${R8_RELEASE_RESULT}"
+          if [[ "${CHANGES_RESULT}" != "success" ]]; then
+            echo "::error::Path filter job 'changes' did not succeed (result: ${CHANGES_RESULT})."
+            exit 1
+          fi
+          if [[ "${RUN_GRADLE}" == "false" ]]; then
+            echo "Markdown-only PR; Gradle checks skipped."
+            exit 0
+          fi
+          if [[ "${RUN_GRADLE}" != "true" ]]; then
+            echo "::error::Unexpected run_gradle output '${RUN_GRADLE}'."
+            exit 1
+          fi
+          if [[ "${UNIT_TESTS_RESULT}" != "success" || "${R8_RELEASE_RESULT}" != "success" ]]; then
+            echo "::error::Required Gradle checks did not succeed (unit-tests: ${UNIT_TESTS_RESULT}, r8-release: ${R8_RELEASE_RESULT})."
+            exit 1
+          fi
+          echo "All required PR checks succeeded."
