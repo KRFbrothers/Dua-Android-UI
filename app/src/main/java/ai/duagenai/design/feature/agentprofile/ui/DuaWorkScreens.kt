@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -93,8 +91,8 @@ data class AgentColors(
     val ink: Color, val ink2: Color, val dim: Color, val border: Color, val chrome: Color,
     val recessed: Color, val topbar: Color, val body: Color, val hairline: Color,
     val plusFill: Color, val plusIcon: Color, val primaryInk: Color, val dangerInk: Color,
-    val wellInk: Color, val scrim: Color, val sheet: Color,
-    val button: Color, val buttonInk: Color, val emptyIconBg: Color, val handle: Color,
+    val wellInk: Color, val sheet: Color,
+    val button: Color, val buttonInk: Color, val emptyIconBg: Color,
 )
 
 fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
@@ -105,10 +103,8 @@ fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
     hairline = if (dark) TeamilyMarks.hairlineDark else p.border,
     plusFill = p.plusFill, plusIcon = p.plusIcon, primaryInk = p.primaryInk, dangerInk = p.dangerInk,
     wellInk = if (dark) p.primaryInk else p.accent,
-    scrim = if (dark) TeamilyMarks.scrimDark else TeamilyMarks.scrimLight,
     sheet = p.topbarBg, button = p.accent, buttonInk = TeamilyMarks.paper,
     emptyIconBg = p.chromeFill,
-    handle = if (dark) p.navSelected else p.borderStrong,
 )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */

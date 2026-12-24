@@ -16,6 +16,7 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankString
 import ai.duagenai.design.core.network.unwrapList
 
 sealed interface ConversationsUiState {
@@ -323,16 +324,15 @@ fun parseConversations(body: String): List<ConversationItem> {
 fun parseSingleConversation(body: String, fallback: ConversationItem? = null): ConversationItem? = runCatching {
     val root = JSONObject(body)
     val obj = root.optJSONObject("conversation") ?: root
-    val id = obj.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return@runCatching null
-    fun text(key: String): String? = obj.optString(key).takeIf { obj.has(key) && it.isNotBlank() && it != "null" }
+    val id = obj.optNonBlankString("id") ?: return@runCatching null
     ConversationItem(
         id = id,
-        title = text("title") ?: fallback?.title ?: "New chat",
-        agentId = text("agentId") ?: fallback?.agentId ?: OFFICIAL_AGENT_ID,
+        title = obj.optNonBlankString("title") ?: fallback?.title ?: "New chat",
+        agentId = obj.optNonBlankString("agentId") ?: fallback?.agentId ?: OFFICIAL_AGENT_ID,
         pinned = if (obj.has("pinned")) obj.optBoolean("pinned", false) else fallback?.pinned ?: false,
-        lastMessagePreview = text("lastMessagePreview") ?: fallback?.lastMessagePreview.orEmpty(),
-        lastMessageAt = text("lastMessageAt") ?: fallback?.lastMessageAt.orEmpty(),
-        createdAt = text("createdAt") ?: fallback?.createdAt.orEmpty(),
+        lastMessagePreview = obj.optNonBlankString("lastMessagePreview") ?: fallback?.lastMessagePreview.orEmpty(),
+        lastMessageAt = obj.optNonBlankString("lastMessageAt") ?: fallback?.lastMessageAt.orEmpty(),
+        createdAt = obj.optNonBlankString("createdAt") ?: fallback?.createdAt.orEmpty(),
     )
 }.getOrNull()
 
@@ -340,12 +340,12 @@ fun parseSingleMessageObject(obj: JSONObject): SavedMessage {
     val role = obj.optString("role", "user")
     val content = obj.optString("content", "")
     val createdAt = obj.optString("createdAt", "")
-    val agentId = obj.optString("agentId").takeIf { it.isNotBlank() && it != "null" }
+    val agentId = obj.optNonBlankString("agentId")
     val agentName = when {
         isOfficialAgentId(agentId) -> DUA_AI_TITLE
         else -> agentId
     }
-    val msgId = obj.optString("id").takeIf { it.isNotBlank() && it != "null" }
+    val msgId = obj.optNonBlankString("id")
     val who = if (role.equals("user", ignoreCase = true)) SavedMessage.USER else SavedMessage.AGENT
     return SavedMessage(
         who = who,

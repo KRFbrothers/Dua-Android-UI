@@ -368,7 +368,6 @@ data class RealtimeTableEvent(
     val table: String,
     val eventType: String,
     val conversationId: String? = null,
-    val recordId: String? = null,
 )
 
 /**
@@ -691,8 +690,7 @@ class SupabaseRealtimeClient(
             RealtimeTableEvent(
                 table = table,
                 eventType = type,
-                conversationId = record?.optString("conversation_id", "")?.takeIf { it.isNotBlank() && it != "null" },
-                recordId = record?.optString("id", "")?.takeIf { it.isNotBlank() && it != "null" },
+                conversationId = record?.optNonBlankString("conversation_id"),
             )
         }.getOrNull()
     }

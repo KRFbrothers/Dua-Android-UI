@@ -288,9 +288,15 @@ class AgentCreateAndAutomationsUiTest {
     @Test
     fun `last run is shown in the phone time zone and an unreadable value gives nothing`() {
         val kolkata = TimeZone.getTimeZone("Asia/Kolkata")
+        val utc = TimeZone.getTimeZone("UTC")
         assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00+00:00", kolkata))
         assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00.123456+00:00", kolkata))
+        assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00Z", kolkata))
+        assertEquals("14 Dec, 9:25 PM", formatLastRunAt("2026-12-14T15:55:00.830326Z", kolkata))
+        assertEquals("14 Dec, 9:25 PM", formatLastRunAt("  2026-12-14T15:55:00.830326Z  ", kolkata))
+        assertEquals("14 Dec, 3:55 PM", formatLastRunAt("2026-12-14T15:55:00Z", utc))
         assertNull(formatLastRunAt("Just now", kolkata))
+        assertNull(formatLastRunAt("   ", kolkata))
         assertNull(formatLastRunAt("", kolkata))
     }
 

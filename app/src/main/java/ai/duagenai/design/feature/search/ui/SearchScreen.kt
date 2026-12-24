@@ -45,11 +45,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
@@ -456,7 +456,7 @@ private fun scopeLabel(scope: SearchScope): String = stringResource(
 
 /** The row icon for a tab; null lets [SearchRow] pick from the result's kind. */
 private fun rowIcon(scope: SearchScope): ImageVector? = when (scope) {
-    SearchScope.Files -> Icons.Outlined.InsertDriveFile
+    SearchScope.Files -> Icons.AutoMirrored.Outlined.InsertDriveFile
     SearchScope.Docs -> Icons.Outlined.Description
     SearchScope.Media -> Icons.Outlined.Image
     SearchScope.Links -> Icons.Outlined.Link

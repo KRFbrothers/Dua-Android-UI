@@ -19,6 +19,8 @@ import ai.duagenai.design.core.network.CursorPage
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optStringList
 import ai.duagenai.design.core.network.parseCursorPage
 import ai.duagenai.design.core.network.unwrapList
 import ai.duagenai.design.core.network.withQuery
@@ -159,18 +161,8 @@ fun parseMemoryVersions(body: String): List<MemoryVersion> {
 
 /** Reads the memory-page and provenance fields of a server memory object onto [base]. */
 internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
-    val tagsArray = o.optJSONArray("tags")
-    val tags = if (tagsArray == null) base.tags else buildList {
-        for (i in 0 until tagsArray.length()) {
-            val tag = tagsArray.optString(i, "")
-            if (tag.isNotBlank()) add(tag)
-        }
-    }
-    val rawText = if (o.has("text") && !o.isNull("text")) {
-        o.optString("text", "").takeIf { it.isNotBlank() && it != "null" }
-    } else {
-        null
-    }
+    val tags = o.optJSONArray("tags")?.optStringList() ?: base.tags
+    val rawText = o.optNonBlankString("text")
     val rawSourceType = when {
         o.has("source_type") && !o.isNull("source_type") -> o.optString("source_type", "")
         o.has("sourceType") && !o.isNull("sourceType") -> o.optString("sourceType", "")
@@ -182,8 +174,8 @@ internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
         else -> base.sourceLabel
     }.let { if (it == "null") "" else it }
     val rawCreatedAt = when {
-        o.has("created_at") && !o.isNull("created_at") -> o.optString("created_at", "").takeIf { it.isNotBlank() && it != "null" }
-        o.has("createdAt") && !o.isNull("createdAt") -> o.optString("createdAt", "").takeIf { it.isNotBlank() && it != "null" }
+        o.has("created_at") && !o.isNull("created_at") -> o.optNonBlankString("created_at")
+        o.has("createdAt") && !o.isNull("createdAt") -> o.optNonBlankString("createdAt")
         else -> base.createdAt
     }
     return base.copy(
@@ -200,7 +192,7 @@ internal fun withMemoryPageFields(base: MemoryItem, o: JSONObject): MemoryItem {
         updatedAtMs = o.optLong("updatedAtMs", base.updatedAtMs),
         importance = if (o.has("importance") && !o.isNull("importance")) o.optInt("importance", base.importance) else base.importance,
         readAt = if (o.has("readAt")) {
-            o.optString("readAt", "").takeIf { !o.isNull("readAt") && it.isNotBlank() && it != "null" }
+            o.optNonBlankString("readAt")
         } else {
             base.readAt
         },
@@ -587,9 +579,9 @@ class RemoteMemoryDataSource(
                 summary = o.optString("summary", ""),
                 timestamp = o.optString("timestamp", ""),
                 category = o.optString("category", "").ifBlank { "Note" },
-                url = o.optString("url", "").takeIf { it.isNotBlank() && it != "null" },
+                url = o.optNonBlankString("url"),
                 scope = o.optString("scope", "global"),
-                sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" },
+                sourceConversationId = o.optNonBlankString("sourceConversationId"),
             ),
             o,
         )
@@ -665,7 +657,7 @@ class RemoteMemoryDataSource(
                 category = o.optString("category", "").ifBlank { "Note" },
                 url = o.optString("url", "").takeIf { it.isNotBlank() },
                 scope = o.optString("scope", "global"),
-                sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" },
+                sourceConversationId = o.optNonBlankString("sourceConversationId"),
             ).let { withMemoryPageFields(it, o) }
         }
         return out
@@ -688,7 +680,7 @@ class RemoteMemoryDataSource(
             category = o.optString("category", "").ifBlank { sent.category },
             url = o.optString("url", "").takeIf { it.isNotBlank() } ?: sent.url,
             scope = o.optString("scope", sent.scope),
-            sourceConversationId = o.optString("sourceConversationId").takeIf { it.isNotBlank() && it != "null" } ?: sent.sourceConversationId,
+            sourceConversationId = o.optNonBlankString("sourceConversationId") ?: sent.sourceConversationId,
         ).let { withMemoryPageFields(it.copy(body = sent.body, tags = sent.tags, topic = sent.topic), o) }
     }
 }

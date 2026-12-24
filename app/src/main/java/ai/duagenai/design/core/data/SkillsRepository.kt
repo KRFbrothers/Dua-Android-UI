@@ -14,6 +14,9 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
+import ai.duagenai.design.core.network.optNonBlankOrEmpty
+import ai.duagenai.design.core.network.optNonBlankString
+import ai.duagenai.design.core.network.optStringList
 import ai.duagenai.design.core.network.unwrapList
 
 sealed interface SkillsUiState {
@@ -68,50 +71,64 @@ fun catalogPath(query: String, category: String?, limit: Int, offset: Int): Stri
     return "/api/skills/catalog?" + params.joinToString("&")
 }
 
-private fun JSONObject.textOrEmpty(key: String): String =
-    optString(key).takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+internal data class ParsedCatalogEnvelope<T>(
+    val items: List<T>,
+    val total: Int,
+    val limit: Int,
+    val offset: Int,
+    val categories: List<String>,
+)
+
+internal fun <T> parseCatalogEnvelope(
+    body: String,
+    itemsKey: String,
+    label: String,
+    defaultLimit: Int = CATALOG_PAGE_SIZE,
+    parseItem: (JSONObject) -> T?,
+): ParsedCatalogEnvelope<T> {
+    val root = try {
+        JSONObject(body.trim())
+    } catch (e: Exception) {
+        throw ApiError.forMalformedResponse(label)
+    }
+    val arr = root.optJSONArray(itemsKey)
+    val items = ArrayList<T>(arr?.length() ?: 0)
+    if (arr != null) {
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let(parseItem)?.let { items += it }
+        }
+    }
+    val categories = root.optJSONArray("categories")?.optStringList().orEmpty()
+    return ParsedCatalogEnvelope(
+        items = items,
+        total = root.optInt("total", items.size).coerceAtLeast(items.size),
+        limit = root.optInt("limit", defaultLimit),
+        offset = root.optInt("offset", 0),
+        categories = categories,
+    )
+}
 
 private fun parseCatalogItem(obj: JSONObject): CatalogSkill? {
-    val slug = obj.textOrEmpty("slug").ifBlank { obj.textOrEmpty("id") }
-    if (slug.isBlank()) return null
+    val slug = obj.optNonBlankString("slug") ?: obj.optNonBlankString("id") ?: return null
     return CatalogSkill(
         slug = slug,
-        title = obj.textOrEmpty("title").ifBlank { slug },
-        description = obj.textOrEmpty("description"),
-        category = obj.textOrEmpty("category"),
-        version = obj.textOrEmpty("version"),
+        title = obj.optNonBlankString("title") ?: slug,
+        description = obj.optNonBlankOrEmpty("description"),
+        category = obj.optNonBlankOrEmpty("category"),
+        version = obj.optNonBlankOrEmpty("version"),
         installed = obj.optBoolean("installed", false),
     )
 }
 
 /** Parses `{ skills, total, limit, offset, categories }`. Rows without a slug are dropped. */
 fun parseCatalogPage(body: String): CatalogPage {
-    val root = try {
-        JSONObject(body.trim())
-    } catch (e: Exception) {
-        throw ApiError.forMalformedResponse("Skill catalog")
-    }
-    val arr = root.optJSONArray("skills")
-    val skills = ArrayList<CatalogSkill>(arr?.length() ?: 0)
-    if (arr != null) {
-        for (i in 0 until arr.length()) {
-            arr.optJSONObject(i)?.let(::parseCatalogItem)?.let { skills += it }
-        }
-    }
-    val categoriesArr = root.optJSONArray("categories")
-    val categories = buildList {
-        if (categoriesArr != null) {
-            for (i in 0 until categoriesArr.length()) {
-                categoriesArr.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
-            }
-        }
-    }
+    val page = parseCatalogEnvelope(body, itemsKey = "skills", label = "Skill catalog", parseItem = ::parseCatalogItem)
     return CatalogPage(
-        skills = skills,
-        total = root.optInt("total", skills.size).coerceAtLeast(skills.size),
-        limit = root.optInt("limit", CATALOG_PAGE_SIZE),
-        offset = root.optInt("offset", 0),
-        categories = categories,
+        skills = page.items,
+        total = page.total,
+        limit = page.limit,
+        offset = page.offset,
+        categories = page.categories,
     )
 }
 
@@ -203,37 +220,27 @@ fun parseSkills(body: String): List<SkillItem> {
     val arr = unwrapList(body, "skills", "Skills")
     val list = ArrayList<SkillItem>(arr.length())
     for (i in 0 until arr.length()) {
-        val obj = arr.optJSONObject(i) ?: continue
-        list += SkillItem(
-            id = obj.optString("id"),
-            agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
-            title = obj.optString("title"),
-            summary = obj.optString("summary", ""),
-            body = obj.optString("body", ""),
-            enabled = obj.optBoolean("enabled", true),
-            isStarter = obj.optBoolean("isStarter", false),
-            createdAt = obj.optString("createdAt").takeIf { it.isNotBlank() && it != "null" },
-            updatedAt = obj.optString("updatedAt").takeIf { it.isNotBlank() && it != "null" },
-        )
+        list += skillFromJson(arr.optJSONObject(i) ?: continue)
     }
     return list
 }
 
 fun parseSingleSkill(body: String): SkillItem? = runCatching {
     val root = JSONObject(body)
-    val obj = root.optJSONObject("skill") ?: root
-    SkillItem(
-        id = obj.optString("id"),
-        agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
-        title = obj.optString("title"),
-        summary = obj.optString("summary", ""),
-        body = obj.optString("body", ""),
-        enabled = obj.optBoolean("enabled", true),
-        isStarter = obj.optBoolean("isStarter", false),
-        createdAt = obj.optString("createdAt").takeIf { it.isNotBlank() && it != "null" },
-        updatedAt = obj.optString("updatedAt").takeIf { it.isNotBlank() && it != "null" },
-    )
+    skillFromJson(root.optJSONObject("skill") ?: root)
 }.getOrNull()
+
+private fun skillFromJson(obj: JSONObject) = SkillItem(
+    id = obj.optString("id"),
+    agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
+    title = obj.optString("title"),
+    summary = obj.optString("summary", ""),
+    body = obj.optString("body", ""),
+    enabled = obj.optBoolean("enabled", true),
+    isStarter = obj.optBoolean("isStarter", false),
+    createdAt = obj.optNonBlankString("createdAt"),
+    updatedAt = obj.optNonBlankString("updatedAt"),
+)
 
 class SkillsRepository(
     dataSource: SkillsDataSource? = null,
