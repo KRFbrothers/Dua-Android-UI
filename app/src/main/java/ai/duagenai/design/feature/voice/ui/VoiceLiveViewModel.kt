@@ -15,6 +15,7 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,17 @@ enum class VoiceLivePhase { Idle, Connecting, Live, Ended, Failed }
 
 enum class VoiceLiveCameraFacing { Back, Front }
 
+/** Who spoke a live caption turn. */
+enum class VoiceTranscriptSpeaker { User, Assistant }
+
+/** One ordered spoken turn assembled from streaming Gemini Live transcription deltas. */
+data class VoiceTranscriptTurn(
+    val id: Long,
+    val speaker: VoiceTranscriptSpeaker,
+    val text: String,
+    val isFinal: Boolean = false,
+)
+
 /**
  * Everything the Live Voice screen renders.
  *
@@ -46,6 +58,8 @@ data class VoiceLiveUiState(
     val mode: VoiceLiveMode = VoiceLiveMode.Audio,
     val micMuted: Boolean = false,
     val speakerMuted: Boolean = false,
+    val captionsEnabled: Boolean = false,
+    val transcript: List<VoiceTranscriptTurn> = emptyList(),
     val cameraOn: Boolean = false,
     val cameraFacing: VoiceLiveCameraFacing = VoiceLiveCameraFacing.Back,
     val modelSpeaking: Boolean = false,
@@ -124,10 +138,16 @@ class VoiceLiveViewModel(
     /** Outlives the ViewModel so session-end still runs after the screen is gone. */
     private val endScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    /** Called at most once per connection on teardown when at least one non-blank spoken turn was captured. */
+    private val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VoiceLiveUiState())
     val uiState: StateFlow<VoiceLiveUiState> = _uiState.asStateFlow()
+
+    private val transcriptLock = Any()
+    private val nextTurnId = AtomicLong(1L)
+    private val previousTurns = mutableListOf<VoiceTranscriptTurn>()
 
     /** One attempt: the session, its socket and its guard. Events from an older attempt are ignored. */
     private inner class Connection(val mode: VoiceLiveMode) {
@@ -135,6 +155,8 @@ class VoiceLiveViewModel(
         @Volatile var socket: LiveSocket? = null
         @Volatile var setupDone = false
         val ended = AtomicBoolean(false)
+        val transcriptHandedOff = AtomicBoolean(false)
+        val turns = mutableListOf<VoiceTranscriptTurn>()
         var startJob: Job? = null
         var guardJob: Job? = null
         val throttle = FrameThrottle(1_000L, clock)
@@ -198,6 +220,14 @@ class VoiceLiveViewModel(
     fun setSpeakerMuted(muted: Boolean) {
         _uiState.update { it.copy(speakerMuted = muted) }
         speaker.setMuted(muted)
+    }
+
+    fun setCaptionsEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(captionsEnabled = enabled) }
+    }
+
+    fun toggleCaptions() {
+        _uiState.update { it.copy(captionsEnabled = !it.captionsEnabled) }
     }
 
     /**
@@ -279,13 +309,64 @@ class VoiceLiveViewModel(
                 _uiState.update { if (it.modelSpeaking) it else it.copy(modelSpeaking = true) }
                 speaker.play(event.pcm)
             }
+            is GeminiLiveEvent.InputTranscript -> appendTranscript(connection, VoiceTranscriptSpeaker.User, event.text)
+            is GeminiLiveEvent.OutputTranscript -> appendTranscript(connection, VoiceTranscriptSpeaker.Assistant, event.text)
             GeminiLiveEvent.Interrupted -> {
                 speaker.flush()
+                finalizeActiveTurn(connection)
                 _uiState.update { it.copy(modelSpeaking = false) }
             }
-            GeminiLiveEvent.TurnComplete -> _uiState.update { it.copy(modelSpeaking = false) }
+            GeminiLiveEvent.TurnComplete -> {
+                finalizeActiveTurn(connection)
+                _uiState.update { it.copy(modelSpeaking = false) }
+            }
             GeminiLiveEvent.GoAway -> teardown(connection, VoicePhaseAfter.LimitReached)
         }
+    }
+
+    private fun appendTranscript(connection: Connection, speaker: VoiceTranscriptSpeaker, delta: String) {
+        if (delta.isEmpty()) return
+        val snapshot = synchronized(transcriptLock) {
+            val turns = connection.turns
+            val last = turns.lastOrNull()
+            if (last != null && !last.isFinal && last.speaker == speaker) {
+                turns[turns.lastIndex] = last.copy(text = last.text + delta)
+            } else {
+                finalizeActiveTurnLocked(turns)
+                turns += VoiceTranscriptTurn(
+                    id = nextTurnId.getAndIncrement(),
+                    speaker = speaker,
+                    text = delta,
+                    isFinal = false,
+                )
+            }
+            previousTurns + turns
+        }
+        if (current === connection) {
+            _uiState.update { it.copy(transcript = snapshot) }
+        }
+    }
+
+    private fun finalizeActiveTurn(connection: Connection) {
+        val snapshot = synchronized(transcriptLock) {
+            if (!finalizeActiveTurnLocked(connection.turns)) return
+            previousTurns + connection.turns
+        }
+        if (current === connection) {
+            _uiState.update { it.copy(transcript = snapshot) }
+        }
+    }
+
+    private fun finalizeActiveTurnLocked(turns: MutableList<VoiceTranscriptTurn>): Boolean {
+        val last = turns.lastOrNull() ?: return false
+        if (last.isFinal) return false
+        val trimmed = last.text.trim()
+        if (trimmed.isEmpty()) {
+            turns.removeAt(turns.lastIndex)
+        } else {
+            turns[turns.lastIndex] = last.copy(text = trimmed, isFinal = true)
+        }
+        return true
     }
 
     private fun onMicChunk(connection: Connection, chunk: ByteArray) {
@@ -344,6 +425,22 @@ class VoiceLiveViewModel(
         speaker.stop()
         connection.socket?.close()
         connection.session?.let { releaseSession(it.sessionId) }
+        var handoffTurns: List<VoiceTranscriptTurn> = emptyList()
+        val finalTranscript = synchronized(transcriptLock) {
+            finalizeActiveTurnLocked(connection.turns)
+            val nonBlank = connection.turns.mapNotNull { turn ->
+                turn.text.trim().takeIf { it.isNotEmpty() }?.let { turn.copy(text = it, isFinal = true) }
+            }
+            if (connection.transcriptHandedOff.compareAndSet(false, true)) {
+                handoffTurns = nonBlank
+                previousTurns += nonBlank
+                connection.turns.clear()
+            }
+            previousTurns.toList()
+        }
+        if (handoffTurns.isNotEmpty()) {
+            onTranscriptReady(handoffTurns)
+        }
         if (current === connection) {
             _uiState.update {
                 it.copy(
@@ -356,6 +453,7 @@ class VoiceLiveViewModel(
                     modelSpeaking = false,
                     visionSecondsLeft = null,
                     limitReached = after == VoicePhaseAfter.LimitReached,
+                    transcript = finalTranscript,
                 )
             }
         }
@@ -389,7 +487,10 @@ class VoiceLiveViewModel(
         }
 
         /** The production wiring: dua-api, the RFC 6455 socket and the device mic, speaker and camera. */
-        fun create(context: Context): VoiceLiveViewModel {
+        fun create(
+            context: Context,
+            onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
+        ): VoiceLiveViewModel {
             val appContext = context.applicationContext ?: context
             return VoiceLiveViewModel(
                 sessions = RemoteVoiceLiveSessionApi(),
@@ -397,6 +498,7 @@ class VoiceLiveViewModel(
                 mic = AudioRecordMic(),
                 speaker = AudioTrackSpeaker(),
                 camera = Camera2FrameSource(appContext),
+                onTranscriptReady = onTranscriptReady,
             )
         }
     }

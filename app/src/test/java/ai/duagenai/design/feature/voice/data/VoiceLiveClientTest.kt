@@ -135,6 +135,10 @@ class VoiceLiveClientTest {
         )
         val parts = setup.getJSONObject("systemInstruction").getJSONArray("parts")
         assertEquals("You are Dua.", parts.getJSONObject(0).getString("text"))
+        assertTrue(setup.has("inputAudioTranscription"))
+        assertEquals(0, setup.getJSONObject("inputAudioTranscription").length())
+        assertTrue(setup.has("outputAudioTranscription"))
+        assertEquals(0, setup.getJSONObject("outputAudioTranscription").length())
         assertFalse(frame.toString().contains("SECRET"))
     }
 
@@ -200,6 +204,32 @@ class VoiceLiveClientTest {
         )
         assertEquals(GeminiLiveEvent.Interrupted, events[0])
         assertTrue(events[1] is GeminiLiveEvent.Audio)
+    }
+
+    @Test
+    fun `input and output transcriptions parse without breaking audio or barge-in ordering`() {
+        val b64 = Base64.encodeToString(byteArrayOf(7, 8), Base64.NO_WRAP)
+        val events = GeminiLiveProtocol.parse(
+            """{"serverContent":{"interrupted":true,"inputTranscription":{"text":"Hey Dua"},"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]},"outputTranscription":{"text":"Hi there"},"turnComplete":true}}""",
+        )
+        assertEquals(5, events.size)
+        assertEquals(GeminiLiveEvent.Interrupted, events[0])
+        assertEquals(GeminiLiveEvent.InputTranscript("Hey Dua"), events[1])
+        assertTrue(events[2] is GeminiLiveEvent.Audio)
+        assertEquals(GeminiLiveEvent.OutputTranscript("Hi there"), events[3])
+        assertEquals(GeminiLiveEvent.TurnComplete, events[4])
+    }
+
+    @Test
+    fun `empty transcription text is ignored while whitespace deltas are preserved`() {
+        assertTrue(
+            GeminiLiveProtocol.parse("""{"serverContent":{"inputTranscription":{"text":""},"outputTranscription":{}}}""")
+                .isEmpty(),
+        )
+        assertEquals(
+            listOf(GeminiLiveEvent.OutputTranscript(" world")),
+            GeminiLiveProtocol.parse("""{"serverContent":{"outputTranscription":{"text":" world"}}}"""),
+        )
     }
 
     @Test

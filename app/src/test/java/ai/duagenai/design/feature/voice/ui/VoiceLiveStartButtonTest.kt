@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
@@ -173,4 +175,72 @@ class VoiceLiveStartButtonTest {
 
     private fun startButtons() =
         compose.onAllNodes(hasTestTag("voice_live_start_button")).fetchSemanticsNodes().size
+
+    @Test
+    fun `captions overlay shows when captionsEnabled is true, hides when false, and omits dead Add button`() {
+        val sampleTurns = listOf(
+            VoiceTranscriptTurn(id = 1L, speaker = VoiceTranscriptSpeaker.User, text = "Summarize my tasks", isFinal = true),
+            VoiceTranscriptTurn(id = 2L, speaker = VoiceTranscriptSpeaker.Assistant, text = "You have two tasks due today.", isFinal = true),
+        )
+        val captionsState = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                VoiceLiveScreen(
+                    onBack = {},
+                    uiState = VoiceLiveUiState(
+                        phase = VoiceLivePhase.Live,
+                        captionsEnabled = captionsState.value,
+                        transcript = sampleTurns,
+                    ),
+                    audioPermission = RuntimePermissionState(
+                        granted = true,
+                        denied = false,
+                        request = {},
+                        requestIfUnasked = {},
+                        openSettings = {},
+                    ),
+                    onCaptionsToggle = { captionsState.value = !captionsState.value },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // Captions panel is hidden when captionsEnabled is false.
+        assertEquals(0, compose.onAllNodes(hasTestTag("voice_live_captions_panel")).fetchSemanticsNodes().size)
+        // Dead Add button is omitted from the bottom dock.
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add context")).fetchSemanticsNodes().size)
+
+        // Tapping the captions toggle enables captions and displays the spoken turns.
+        compose.onNodeWithTag("voice_live_captions_toggle").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("voice_live_captions_panel").assertIsDisplayed()
+        compose.onNodeWithText("Summarize my tasks").assertIsDisplayed()
+        compose.onNodeWithText("You have two tasks due today.").assertIsDisplayed()
+
+        // Tapping again hides the panel without losing the transcript.
+        compose.onNodeWithTag("voice_live_captions_toggle").performClick()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(hasTestTag("voice_live_captions_panel")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `appendVoiceTranscript writes user and assistant turns into ChatTranscriptStore without blank rows`() {
+        val store = ChatTranscriptStore()
+        val turns = listOf(
+            VoiceTranscriptTurn(id = 1L, speaker = VoiceTranscriptSpeaker.User, text = "  What is next?  ", isFinal = true),
+            VoiceTranscriptTurn(id = 2L, speaker = VoiceTranscriptSpeaker.Assistant, text = "   ", isFinal = true),
+            VoiceTranscriptTurn(id = 3L, speaker = VoiceTranscriptSpeaker.Assistant, text = "Design review at 3 PM.", isFinal = true),
+        )
+
+        appendVoiceTranscript(store, "dua-voice-test", turns, time = "2:00 PM")
+
+        val saved = store.threads.value["dua-voice-test"].orEmpty()
+        assertEquals(2, saved.size)
+        assertEquals(SavedMessage.USER, saved[0].who)
+        assertEquals("What is next?", saved[0].text)
+        assertEquals("2:00 PM", saved[0].time)
+        assertEquals(SavedMessage.AGENT, saved[1].who)
+        assertEquals("Design review at 3 PM.", saved[1].text)
+    }
 }

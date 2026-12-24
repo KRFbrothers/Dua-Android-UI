@@ -1,21 +1,27 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.common.nowLabel
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 import ai.duagenai.design.core.ui.rememberAudioPermission
 import ai.duagenai.design.core.ui.rememberCameraPermission
+import ai.duagenai.design.nav.newDuaChatId
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Live Voice destination: owns the mic and camera grants and the
@@ -24,7 +30,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  * The call starts only when the user is signed in and `RECORD_AUDIO` is
  * granted (asked when the screen opens, which is the user tapping Live
  * Voice). `CAMERA` is asked only when the camera toggle is tapped. Leaving
- * the screen, by back or by the End button, ends the session.
+ * the screen, by back or by the End button, ends the session, appends any
+ * captured spoken turns to [transcriptStore], and opens that Dua chat thread.
  */
 @Composable
 fun VoiceLiveRoute(
@@ -33,9 +40,22 @@ fun VoiceLiveRoute(
     modifier: Modifier = Modifier,
     userName: String = "",
     voiceViewModel: VoiceLiveViewModel? = null,
+    transcriptStore: ChatTranscriptStore? = null,
+    onOpenChat: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val vm = voiceViewModel ?: viewModel { VoiceLiveViewModel.create(context) }
+    val handoffChatIdRef = remember { AtomicReference<String?>(null) }
+    val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = remember(transcriptStore) {
+        { turns ->
+            if (transcriptStore != null && turns.isNotEmpty()) {
+                val chatId = handoffChatIdRef.updateAndGet { it ?: newDuaChatId() }!!
+                appendVoiceTranscript(transcriptStore, chatId, turns)
+            }
+        }
+    }
+    val vm = voiceViewModel ?: viewModel {
+        VoiceLiveViewModel.create(context, onTranscriptReady = onTranscriptReady)
+    }
     val uiState by vm.uiState.collectAsStateWithLifecycle()
 
     val audioPermission = rememberAudioPermission()
@@ -61,7 +81,12 @@ fun VoiceLiveRoute(
 
     val leave = {
         vm.stop()
-        onBack()
+        val chatId = handoffChatIdRef.get()
+        if (chatId != null && onOpenChat != null) {
+            onOpenChat(chatId)
+        } else {
+            onBack()
+        }
     }
     BackHandler(onBack = leave)
 
@@ -75,6 +100,7 @@ fun VoiceLiveRoute(
         cameraPermissionDenied = cameraPermission.denied && !cameraPermission.granted,
         onMicMutedChange = vm::setMicMuted,
         onSpeakerMutedChange = vm::setSpeakerMuted,
+        onCaptionsToggle = vm::toggleCaptions,
         onCameraToggle = {
             when {
                 uiState.cameraOn -> vm.setCameraOn(false)
@@ -90,4 +116,22 @@ fun VoiceLiveRoute(
         onReconnect = vm::reconnect,
         onOpenAppSettings = cameraPermission.openSettings,
     )
+}
+
+/** Appends finalized voice transcript turns to [chatId] in [store] as [SavedMessage] entries. */
+internal fun appendVoiceTranscript(
+    store: ChatTranscriptStore,
+    chatId: String,
+    turns: List<VoiceTranscriptTurn>,
+    time: String = nowLabel(),
+) {
+    for (turn in turns) {
+        val text = turn.text.trim()
+        if (text.isEmpty()) continue
+        val who = when (turn.speaker) {
+            VoiceTranscriptSpeaker.User -> SavedMessage.USER
+            VoiceTranscriptSpeaker.Assistant -> SavedMessage.AGENT
+        }
+        store.append(chatId, SavedMessage(who = who, text = text, time = time))
+    }
 }

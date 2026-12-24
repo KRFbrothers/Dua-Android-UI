@@ -1,19 +1,26 @@
 package ai.duagenai.design.feature.voice.ui
 
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
+import ai.duagenai.design.core.designsystem.frostedGlassBorder
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.BoxWithConstraints
-import ai.duagenai.design.core.designsystem.withTabularNumbers
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,15 +28,20 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -46,25 +58,25 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,8 +103,9 @@ import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Full-screen Voice Live, on the Voice Live screen: a back button and
- * title over the plain background, the pulsing green orb, and the five
- * controls in one outlined capsule at the bottom.
+ * title over the plain background, the pulsing green orb, an optional live
+ * captions overlay, and the working controls (Video, Mute/Unmute, End) in
+ * one outlined capsule at the bottom.
  *
  * Stateless about the call: [uiState] comes from `VoiceLiveViewModel`
  * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
@@ -109,6 +122,7 @@ fun VoiceLiveScreen(
     cameraPermissionDenied: Boolean = false,
     onMicMutedChange: (Boolean) -> Unit = {},
     onSpeakerMutedChange: (Boolean) -> Unit = {},
+    onCaptionsToggle: () -> Unit = {},
     onCameraToggle: () -> Unit = {},
     onSwitchCamera: () -> Unit = {},
     onStart: () -> Unit = {},
@@ -122,7 +136,7 @@ fun VoiceLiveScreen(
     val isMicMuted = uiState.micMuted
     val isCameraOn = uiState.cameraOn
     val isSpeakerMuted = uiState.speakerMuted
-    var isCaptionsOn by remember { mutableStateOf(false) }
+    val isCaptionsOn = uiState.captionsEnabled
     val micActive = micPermission.granted && !isMicMuted
     val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
 
@@ -201,9 +215,12 @@ fun VoiceLiveScreen(
                     )
                 }
                 DuaIconButton(
-                    onClick = { isCaptionsOn = !isCaptionsOn },
-                    contentDescription = stringResource(R.string.voice_live_captions_cd),
+                    onClick = onCaptionsToggle,
+                    contentDescription = stringResource(
+                        if (isCaptionsOn) R.string.voice_live_captions_on_cd else R.string.voice_live_captions_off_cd,
+                    ),
                     selected = isCaptionsOn,
+                    modifier = Modifier.testTag("voice_live_captions_toggle"),
                 ) {
                     Icon(
                         imageVector = if (isCaptionsOn) {
@@ -443,6 +460,21 @@ fun VoiceLiveScreen(
             }
             }
 
+            // Live captions overlay between the voice orb and bottom control dock.
+            AnimatedVisibility(
+                visible = isCaptionsOn,
+                enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                VoiceLiveCaptionsPanel(
+                    turns = uiState.transcript,
+                    reduceMotion = reduceMotion,
+                )
+            }
+
             // Bottom control dock: one white 36dp panel with labelled controls and the red End.
             Surface(
                 shape = TeamilyShapes.voiceDock,
@@ -458,17 +490,7 @@ fun VoiceLiveScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 1. Add context
-                    VoiceDockItem(label = stringResource(R.string.voice_live_add_label)) {
-                    DuaIconButton(
-                        onClick = { /* Add context action */ },
-                        contentDescription = stringResource(R.string.voice_live_add_cd),
-                    ) {
-                        Icon(DuaIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                    }
-
-                    // 2. Camera toggle
+                    // 1. Camera toggle
                     VoiceDockItem(label = stringResource(R.string.voice_live_video_label), active = isCameraOn) {
                     DuaIconButton(
                         onClick = onCameraToggle,
@@ -541,6 +563,93 @@ fun VoiceLiveScreen(
 
 /** Below this height the voice orb is drawn at half size. */
 private val CompactVoiceHeight = 420.dp
+
+/**
+ * Scrollable frosted live captions panel between the voice orb and the bottom
+ * dock. Uses [LiveRegionMode.Polite] so TalkBack announces new speech turns
+ * without interrupting ongoing navigation, and honours [reduceMotion].
+ */
+@Composable
+private fun VoiceLiveCaptionsPanel(
+    turns: List<VoiceTranscriptTurn>,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val lastTextLength = turns.lastOrNull()?.text?.length ?: 0
+    LaunchedEffect(turns.size, lastTextLength) {
+        if (turns.isNotEmpty()) {
+            val targetIndex = turns.lastIndex
+            if (reduceMotion) {
+                listState.scrollToItem(targetIndex)
+            } else {
+                listState.animateScrollToItem(targetIndex)
+            }
+        }
+    }
+
+    val shape = TeamilyShapes.card
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 520.dp)
+            .frostedChromeShadow(shape = shape)
+            .frostedGlass(shape = shape)
+            .border(frostedGlassBorder(), shape)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("voice_live_captions_panel"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.voice_live_captions_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (turns.isEmpty()) {
+            Text(
+                text = stringResource(R.string.voice_live_captions_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp, max = 180.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                items(turns, key = { it.id }) { turn ->
+                    val speakerLabel = when (turn.speaker) {
+                        VoiceTranscriptSpeaker.User -> stringResource(R.string.voice_live_caption_speaker_you)
+                        VoiceTranscriptSpeaker.Assistant -> stringResource(R.string.voice_live_caption_speaker_dua)
+                    }
+                    val speakerColor = when (turn.speaker) {
+                        VoiceTranscriptSpeaker.User -> teamilyPalette().accentText
+                        VoiceTranscriptSpeaker.Assistant -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = speakerLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = speakerColor,
+                        )
+                        Text(
+                            text = turn.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** One dock control with its short label under it. The control itself carries the TalkBack name. */
 @Composable

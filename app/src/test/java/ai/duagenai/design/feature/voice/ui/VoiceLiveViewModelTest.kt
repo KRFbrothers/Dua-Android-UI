@@ -166,7 +166,9 @@ class VoiceLiveViewModelTest {
     private val speaker = FakeSpeaker()
     private val camera = FakeCamera()
 
-    private fun viewModel() = VoiceLiveViewModel(
+    private fun viewModel(
+        onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
+    ) = VoiceLiveViewModel(
         sessions = sessions,
         sockets = sockets,
         mic = mic,
@@ -174,6 +176,7 @@ class VoiceLiveViewModelTest {
         camera = camera,
         endScope = CoroutineScope(dispatcher),
         clock = { now },
+        onTranscriptReady = onTranscriptReady,
     )
 
     private fun realtimeKind(frame: String): String? =
@@ -417,5 +420,92 @@ class VoiceLiveViewModelTest {
         assertFalse(throttle.tryAcquire())
         clock = 1_000
         assertTrue(throttle.tryAcquire())
+    }
+
+    @Test
+    fun `streaming transcription chunks assemble into ordered turns and finalize on speaker change, turnComplete and interrupted`() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertFalse(vm.uiState.value.captionsEnabled)
+        vm.toggleCaptions()
+        assertTrue(vm.uiState.value.captionsEnabled)
+        vm.toggleCaptions()
+        assertFalse(vm.uiState.value.captionsEnabled)
+
+        vm.start()
+        runCurrent()
+        sockets.listener.onOpen(sockets.socket)
+        sockets.listener.onMessage("""{"setupComplete":{}}""")
+
+        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Plan"}}}""")
+        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":" my day"}}}""")
+        assertEquals(1, vm.uiState.value.transcript.size)
+        assertEquals(VoiceTranscriptSpeaker.User, vm.uiState.value.transcript[0].speaker)
+        assertEquals("Plan my day", vm.uiState.value.transcript[0].text)
+        assertFalse(vm.uiState.value.transcript[0].isFinal)
+
+        // Speaker change finalizes user turn and starts assistant turn.
+        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Sure,"}}}""")
+        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":" let's start."}}}""")
+        assertEquals(2, vm.uiState.value.transcript.size)
+        assertTrue(vm.uiState.value.transcript[0].isFinal)
+        assertEquals(VoiceTranscriptSpeaker.Assistant, vm.uiState.value.transcript[1].speaker)
+        assertEquals("Sure, let's start.", vm.uiState.value.transcript[1].text)
+        assertFalse(vm.uiState.value.transcript[1].isFinal)
+
+        // TurnComplete finalizes the assistant turn.
+        sockets.listener.onMessage("""{"serverContent":{"turnComplete":true}}""")
+        assertTrue(vm.uiState.value.transcript[1].isFinal)
+
+        // Barge-in (Interrupted) finalizes the in-progress turn cleanly.
+        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Next up"}}}""")
+        assertEquals(3, vm.uiState.value.transcript.size)
+        assertFalse(vm.uiState.value.transcript[2].isFinal)
+        sockets.listener.onMessage("""{"serverContent":{"interrupted":true}}""")
+        assertTrue(vm.uiState.value.transcript[2].isFinal)
+
+        vm.stop()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `teardown hands off captured spoken turns exactly once even on repeated stop and close`() = runTest(dispatcher) {
+        val handoffs = mutableListOf<List<VoiceTranscriptTurn>>()
+        val vm = viewModel(onTranscriptReady = { handoffs += it })
+        vm.start()
+        runCurrent()
+        sockets.listener.onOpen(sockets.socket)
+        sockets.listener.onMessage("""{"setupComplete":{}}""")
+
+        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"Hello Dua"}}}""")
+        sockets.listener.onMessage("""{"serverContent":{"outputTranscription":{"text":"Hi there!"}}}""")
+
+        vm.stop()
+        vm.stop()
+        sockets.listener.onClosed(1000)
+        advanceUntilIdle()
+
+        assertEquals(1, handoffs.size)
+        assertEquals(2, handoffs.single().size)
+        assertEquals(VoiceTranscriptSpeaker.User, handoffs.single()[0].speaker)
+        assertEquals("Hello Dua", handoffs.single()[0].text)
+        assertEquals(VoiceTranscriptSpeaker.Assistant, handoffs.single()[1].speaker)
+        assertEquals("Hi there!", handoffs.single()[1].text)
+        assertTrue(handoffs.single().all { it.isFinal })
+    }
+
+    @Test
+    fun `teardown with no spoken turns skips transcript handoff`() = runTest(dispatcher) {
+        val handoffs = mutableListOf<List<VoiceTranscriptTurn>>()
+        val vm = viewModel(onTranscriptReady = { handoffs += it })
+        vm.start()
+        runCurrent()
+        sockets.listener.onOpen(sockets.socket)
+        sockets.listener.onMessage("""{"setupComplete":{}}""")
+        sockets.listener.onMessage("""{"serverContent":{"inputTranscription":{"text":"   "}}}""")
+
+        vm.stop()
+        advanceUntilIdle()
+
+        assertTrue(handoffs.isEmpty())
     }
 }

@@ -513,6 +513,7 @@ fun DuaGenAINavHost(
                             voiceEntries(
                                 navigator = navigator,
                                 settingsViewModel = settingsViewModel,
+                                transcriptStore = transcriptStore,
                             )
                             agentProfileEntries(
                                 navigator = navigator,

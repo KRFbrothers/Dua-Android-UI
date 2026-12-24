@@ -202,6 +202,12 @@ sealed interface GeminiLiveEvent {
     /** `serverContent.interrupted == true`: the user barged in, drop queued playback. */
     data object Interrupted : GeminiLiveEvent
 
+    /** User speech transcript delta from `serverContent.inputTranscription.text`. */
+    data class InputTranscript(val text: String) : GeminiLiveEvent
+
+    /** Assistant speech transcript delta from `serverContent.outputTranscription.text`. */
+    data class OutputTranscript(val text: String) : GeminiLiveEvent
+
     data object TurnComplete : GeminiLiveEvent
 
     /** `goAway`: Google will close the socket soon. */
@@ -237,6 +243,8 @@ object GeminiLiveProtocol {
         val setup = JSONObject()
             .put("model", model)
             .put("generationConfig", generationConfig)
+            .put("inputAudioTranscription", JSONObject())
+            .put("outputAudioTranscription", JSONObject())
         if (session.instructions.isNotBlank()) {
             setup.put(
                 "systemInstruction",
@@ -281,6 +289,8 @@ object GeminiLiveProtocol {
         if (root.has("setupComplete")) events += GeminiLiveEvent.SetupComplete
         root.optJSONObject("serverContent")?.let { content ->
             if (content.optBoolean("interrupted", false)) events += GeminiLiveEvent.Interrupted
+            val inputText = content.optJSONObject("inputTranscription")?.optString("text", "").orEmpty()
+            if (inputText.isNotEmpty()) events += GeminiLiveEvent.InputTranscript(inputText)
             val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts")
             if (parts != null) {
                 for (i in 0 until parts.length()) {
@@ -293,6 +303,8 @@ object GeminiLiveProtocol {
                     events += GeminiLiveEvent.Audio(pcm)
                 }
             }
+            val outputText = content.optJSONObject("outputTranscription")?.optString("text", "").orEmpty()
+            if (outputText.isNotEmpty()) events += GeminiLiveEvent.OutputTranscript(outputText)
             if (content.optBoolean("turnComplete", false)) events += GeminiLiveEvent.TurnComplete
         }
         if (root.has("goAway")) events += GeminiLiveEvent.GoAway
