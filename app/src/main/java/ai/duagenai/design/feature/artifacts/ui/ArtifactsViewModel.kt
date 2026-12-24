@@ -14,7 +14,6 @@ import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.artifactTypeAndKindFromMime
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
-import ai.duagenai.design.core.model.ArtifactPane
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -211,10 +210,6 @@ class ArtifactsViewModel(
     fun setViewMode(viewMode: ArtifactViewMode) {
         saved[KEY_VIEW] = viewMode.name
         _uiState.update { it.copy(viewMode = viewMode) }
-    }
-
-    fun selectPane(pane: ArtifactPane) {
-        _uiState.update { it.copy(selectedPane = pane) }
     }
 
     fun refresh() {

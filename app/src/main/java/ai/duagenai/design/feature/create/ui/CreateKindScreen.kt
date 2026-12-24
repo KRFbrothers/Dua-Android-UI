@@ -70,7 +70,6 @@ internal data class CreateTile(
     val stepResIds: List<Int>,
     /** Product colour from the HTML tile. Null uses the theme's onSurface. */
     val color: Color?,
-    val pro: Boolean = false,
 )
 
 internal val CREATE_TILES = listOf(
@@ -151,7 +150,6 @@ internal val CREATE_TILES = listOf(
             R.string.create_video_step_clip,
         ),
         color = TeamilyMarks.tileVideo,
-        pro = true,
     ),
 )
 
