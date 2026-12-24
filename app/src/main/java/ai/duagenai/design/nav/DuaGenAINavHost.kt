@@ -228,18 +228,26 @@ fun DuaGenAINavHost(
     )
     val settingsViewModel: SettingsViewModel = viewModel(factory = tabFactory ?: SettingsViewModel.Factory)
     val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
-    val transcriptStore: ChatTranscriptStore = viewModel()
+    val transcriptStore: ChatTranscriptStore = viewModel(factory = tabFactory ?: ChatTranscriptStore.factory(context))
 
     LaunchedEffect(settings, accountDataSource) {
         settingsViewModel.bind(
             settings = settings,
             account = accountDataSource,
-            clearSession = { TokenStore.clearEncryptedToken(context.applicationContext) },
+            clearSession = {
+                TokenStore.clearEncryptedToken(context.applicationContext)
+                transcriptStore.clearAllDrafts()
+            },
             isSignedIn = { TokenStore.isSignedIn }
         )
     }
+    var previousSessionKey by remember { mutableStateOf(sessionKey) }
     // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
     LaunchedEffect(sessionKey) {
+        if (previousSessionKey != null && sessionKey != previousSessionKey) {
+            transcriptStore.clearAllDrafts()
+        }
+        previousSessionKey = sessionKey
         if (sessionKey == null) {
             TaskAttention.clear()
         } else {
@@ -327,7 +335,10 @@ fun DuaGenAINavHost(
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
 
                 SettingsUiEvent.SignedOut,
-                SettingsUiEvent.AccountDeleted -> navigator.resetToHome()
+                SettingsUiEvent.AccountDeleted -> {
+                    transcriptStore.clearAllDrafts()
+                    navigator.resetToHome()
+                }
             }
         }
     }

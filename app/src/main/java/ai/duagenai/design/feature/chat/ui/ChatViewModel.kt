@@ -52,6 +52,7 @@ import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -243,7 +244,10 @@ class ChatViewModel(
             selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
             selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
             replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
-            contextChips = saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty(),
+            contextChips = transcriptStore.draftFor(chatId).contextChips
+                .ifEmpty { saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty() },
+            attachmentThumbnails = transcriptStore.draftFor(chatId)
+                .let { thumbnailsOf(it.pendingAttachments, it.contextChips) },
             failedPrompt = saved[KEY_RETRY],
             errorMessage = saved[KEY_ERROR],
             isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation
@@ -312,6 +316,17 @@ class ChatViewModel(
                 .map { it[chatId] }
                 .distinctUntilChanged()
                 .collect { syncMessages() }
+        }
+        viewModelScope.launch {
+            transcriptStore.draftClearEvents.collect { clearedId ->
+                if (clearedId == null || clearedId == chatId) {
+                    pendingAttachments.clear()
+                    if (_uiState.value.contextChips.isNotEmpty()) {
+                        saved[KEY_CHIPS] = ArrayList<String>()
+                        _uiState.update { it.copy(contextChips = emptyList(), attachmentThumbnails = emptyMap()) }
+                    }
+                }
+            }
         }
         if (memoryRepository != null) {
             viewModelScope.launch {
@@ -382,7 +397,9 @@ class ChatViewModel(
     }
 
     /** Pending attachments keyed by their chip label in [ChatUiState.contextChips]. */
-    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>()
+    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>(
+        transcriptStore.draftFor(chatId).pendingAttachments
+    )
 
     /**
      * The file bytes of the last sent turn, kept in memory only (too big for the
@@ -415,6 +432,7 @@ class ChatViewModel(
         }
         pendingAttachments.clear()
         val chips = _uiState.value.contextChips
+        transcriptStore.clearDraft(chatId)
         val actions = buildList {
             if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
             if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
@@ -663,18 +681,7 @@ class ChatViewModel(
         } else {
             _uiState.value.contextChips + label
         }
-        saved[KEY_CHIPS] = ArrayList(nextChips)
-        _uiState.update { state ->
-            val nextThumbnails = if (attachment.previewImage != null) {
-                state.attachmentThumbnails + (label to attachment.previewImage)
-            } else {
-                state.attachmentThumbnails - label
-            }
-            state.copy(
-                contextChips = nextChips,
-                attachmentThumbnails = nextThumbnails
-            )
-        }
+        setChips(nextChips)
     }
 
     fun removeContextChip(chip: String) {
@@ -783,14 +790,15 @@ class ChatViewModel(
         _uiState.update { if (it.messages === messages) it else it.copy(messages = messages) }
     }
 
+    /** The preview pictures of the staged photos among [chips], keyed by chip label. */
+    private fun thumbnailsOf(attachments: Map<String, ChatAttachment>, chips: List<String>): Map<String, ImageBitmap> =
+        chips.mapNotNull { chip -> attachments[chip]?.previewImage?.let { chip to it } }.toMap()
+
     private fun setChips(chips: List<String>) {
         saved[KEY_CHIPS] = ArrayList(chips)
-        val chipSet = chips.toSet()
-        _uiState.update { state ->
-            state.copy(
-                contextChips = chips,
-                attachmentThumbnails = state.attachmentThumbnails.filterKeys { it in chipSet }
-            )
+        transcriptStore.setDraftAttachments(chatId, chips, pendingAttachments)
+        _uiState.update {
+            it.copy(contextChips = chips, attachmentThumbnails = thumbnailsOf(pendingAttachments, chips))
         }
     }
 
@@ -2012,6 +2020,8 @@ class ChatViewModel(
         if (sessionToken() == null) {
             // Stop a reply still streaming, so it cannot write into the cleared thread.
             replyJob?.cancel()
+            pendingAttachments.clear()
+            setChips(emptyList())
             transcriptStore.clear(chatId)
             _uiState.update { it.copy(pinnedMessages = emptyList()) }
             syncMessages()
@@ -2029,6 +2039,8 @@ class ChatViewModel(
                 // Stop a reply still streaming, so it cannot write into the cleared thread.
                 replyJob?.cancel()
                 postStreamBackfillJob?.cancel()
+                pendingAttachments.clear()
+                setChips(emptyList())
                 transcriptStore.clear(chatId)
                 _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
                 syncMessages()
