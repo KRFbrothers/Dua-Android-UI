@@ -90,7 +90,7 @@ jobs:
       - name: Accept Android SDK licenses & install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-36" "build-tools;37.0.0"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
       - name: Set up Gradle
@@ -141,7 +141,7 @@ jobs:
       - name: Accept Android SDK licenses & install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-36" "build-tools;37.0.0"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
       - name: Set up Gradle
