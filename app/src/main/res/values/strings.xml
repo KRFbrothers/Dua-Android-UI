@@ -111,9 +111,11 @@
     <string name="agent_clear_confirm_body">All messages with %1$s will be removed from this device.</string>
     <string name="agent_clear_confirm">Clear</string>
     <string name="agent_history_cleared">Chat history cleared</string>
+    <string name="agent_clear_history_failed">Could not clear chat history. Try again.</string>
     <string name="agent_delete_confirm_title">Delete %1$s?</string>
     <string name="agent_delete_confirm_body">This agent and its chat will be removed.</string>
     <string name="agent_delete_confirm">Delete</string>
+    <string name="agent_delete_failed">Could not delete agent. Try again.</string>
     <!-- Profile / Settings photo + labels moved out of code -->
     <string name="profile_avatar_cd">Your avatar</string>
     <string name="profile_stat_chats">CHATS</string>
@@ -420,6 +422,7 @@
     <string name="notifications_earlier">Earlier</string>
     <string name="notifications_unread_cd">Unread</string>
     <string name="notifications_retry">Retry</string>
+    <string name="notifications_mark_read_failed">Could not update notification. Try again.</string>
     <string name="artifacts_view_list">List view</string>
     <string name="artifacts_view_grid">Grid view</string>
     <string name="artifacts_filter_clear">Clear</string>
