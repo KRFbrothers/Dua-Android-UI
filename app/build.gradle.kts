@@ -408,7 +408,3 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
 
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseSigning) }
-
-tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }
-    .configureEach { enabled = false }
-
