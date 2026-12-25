@@ -3,14 +3,8 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.core.data.SkillsUiState
-import ai.duagenai.design.core.data.WriteResult
-import ai.duagenai.design.core.data.nextCatalogOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,15 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -57,63 +47,32 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 /**
- * The catalog list plus install state, shared by the Quick Skills sheet and the
- * Skill Library so both show the same rows and the same ✓ Added state.
- *
- * Plain Compose state, no ViewModel: it lives as long as the screen or sheet
- * that remembers it, and every network call goes through [repository].
+ * What the Quick Skills sheet shows: the catalog rows and which of them the owner has.
+ * `QuickSkillsViewModel` in `feature/chat/ui/` fills it.
  */
-@Stable
-class SkillCatalogState(
-    private val repository: SkillsRepository,
-    private val scope: CoroutineScope,
-    private val loadFailedText: String,
-    private val pageSize: Int = CATALOG_PAGE_SIZE,
-) {
-    var query by mutableStateOf("")
-        private set
-    var category by mutableStateOf(SKILL_CATALOG_CATEGORIES.first())
-        private set
-    var items by mutableStateOf<List<CatalogSkill>>(emptyList())
-        private set
-    var total by mutableIntStateOf(0)
-        private set
-    var loading by mutableStateOf(false)
-        private set
-    var loadingMore by mutableStateOf(false)
-        private set
-    var error by mutableStateOf<String?>(null)
-        private set
-    var busySlugs by mutableStateOf<Set<String>>(emptySet())
-        private set
-    /** Why the last Add or ✓ Added tap failed; the next tap or reload clears it. */
-    var toggleError by mutableStateOf<String?>(null)
-        private set
-
+@Immutable
+data class QuickSkillsUiState(
+    val query: String = "",
+    val items: List<CatalogSkill> = emptyList(),
+    val total: Int = 0,
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val error: UiText? = null,
     /** Why the next page failed to load; the rows already loaded stay. */
-    var moreError by mutableStateOf<String?>(null)
-        private set
-
-    /** The caller's own skills (`GET /api/skills`), fed from the repository. */
-    var installed by mutableStateOf<List<SkillItem>?>(null)
-        internal set
-
-    private var nextOffset: Int? = 0
-    private var generation = 0
-    private var loadJob: Job? = null
-
+    val moreError: UiText? = null,
+    /** Why the last Add or ✓ Added tap failed; the next tap or reload clears it. */
+    val toggleError: UiText? = null,
+    val busySlugs: Set<String> = emptySet(),
+    /** The caller's own skills (`GET /api/skills`), null until they are loaded. */
+    val installed: List<SkillItem>? = null
+) {
     /** Skills that are installed and switched on: the "selected" count. */
     val selectedCount: Int get() = installed?.count { it.enabled } ?: items.count { it.installed }
 
-    val canLoadMore: Boolean get() = nextOffset != null && !loading && !loadingMore && error == null
+    val canLoadMore: Boolean get() = hasMore && !loading && !loadingMore && error == null
 
     fun isAdded(slug: String): Boolean {
         val own = installed
@@ -123,129 +82,19 @@ class SkillCatalogState(
             items.firstOrNull { it.slug == slug }?.installed == true
         }
     }
-
-    fun onQueryChange(value: String) {
-        query = value
-    }
-
-    /** Loads page one for the current query and category, dropping any older request. */
-    fun reload() {
-        loadJob?.cancel()
-        val gen = ++generation
-        loading = true
-        loadingMore = false
-        error = null
-        moreError = null
-        toggleError = null
-        loadJob = scope.launch {
-            try {
-                val page = repository.fetchCatalog(query, category, offset = 0, limit = pageSize)
-                if (gen != generation) return@launch
-                items = page.skills
-                total = page.total
-                nextOffset = nextCatalogOffset(page.skills.size, page.total, page.skills.size, pageSize)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (gen == generation) {
-                    items = emptyList()
-                    total = 0
-                    nextOffset = null
-                    error = (e as? ApiError)?.userMessage ?: loadFailedText
-                }
-            } finally {
-                if (gen == generation) loading = false
-            }
-        }
-    }
-
-    /** Appends the next page of [pageSize] rows, once, if there is one. */
-    fun loadMore() {
-        val offset = nextOffset ?: return
-        if (loading || loadingMore) return
-        val gen = generation
-        loadingMore = true
-        moreError = null
-        loadJob = scope.launch {
-            try {
-                val page = repository.fetchCatalog(query, category, offset = offset, limit = pageSize)
-                if (gen != generation) return@launch
-                val known = items.mapTo(HashSet()) { it.slug }
-                items = items + page.skills.filterNot { it.slug in known }
-                total = page.total
-                nextOffset = nextCatalogOffset(items.size, page.total, page.skills.size, pageSize)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (gen == generation) moreError = (e as? ApiError)?.userMessage ?: loadFailedText
-            } finally {
-                if (gen == generation) loadingMore = false
-            }
-        }
-    }
-
-    /** The Add / ✓ Added pill: off, back on, or a fresh install. */
-    fun toggle(slug: String) {
-        if (slug in busySlugs) return
-        busySlugs = busySlugs + slug
-        toggleError = null
-        scope.launch {
-            try {
-                val own = installed?.firstOrNull { it.id == slug }
-                val result = when {
-                    own != null -> repository.setEnabled(own, !own.enabled)
-                    else -> repository.install(slug)
-                }
-                when (result) {
-                    is WriteResult.Success -> {
-                        items = items.map { if (it.slug == slug) it.copy(installed = true) else it }
-                    }
-                    is WriteResult.Failure -> toggleError = result.message
-                }
-            } finally {
-                busySlugs = busySlugs - slug
-            }
-        }
-    }
-}
-
-/**
- * Remembers a [SkillCatalogState], keeps its installed list in step with
- * [repository], and re-queries the server [SKILL_SEARCH_DEBOUNCE_MS] after the
- * last keystroke.
- */
-@Composable
-fun rememberSkillCatalogState(repository: SkillsRepository): SkillCatalogState {
-    val scope = rememberCoroutineScope()
-    val loadFailed = stringResource(R.string.skill_library_load_failed)
-    val state = remember(repository) { SkillCatalogState(repository, scope, loadFailed) }
-    LaunchedEffect(repository) {
-        repository.state.collect { s -> state.installed = (s as? SkillsUiState.Loaded)?.skills }
-    }
-    LaunchedEffect(state) {
-        if (repository.state.value !is SkillsUiState.Loaded) repository.load(showLoading = false)
-    }
-    LaunchedEffect(state) {
-        var first = true
-        snapshotFlow { state.query }
-            .distinctUntilChanged()
-            .collect {
-                if (!first) delay(SKILL_SEARCH_DEBOUNCE_MS)
-                first = false
-                state.reload()
-            }
-    }
-    return state
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickSkillsSheet(
-    repository: SkillsRepository,
+    state: QuickSkillsUiState,
     onDismiss: () -> Unit,
     isReadOnly: Boolean = false,
+    onQueryChange: (String) -> Unit = {},
+    onToggle: (String) -> Unit = {},
+    onLoadMore: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
-    val state = rememberSkillCatalogState(repository)
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
@@ -289,7 +138,7 @@ fun QuickSkillsSheet(
             Spacer(Modifier.size(spacing.sm))
             DuaSearchField(
                 query = state.query,
-                onQueryChange = state::onQueryChange,
+                onQueryChange = onQueryChange,
                 placeholder = stringResource(R.string.skill_library_search_hint),
                 inputTestTag = "skill_search_field",
                 modifier = Modifier.padding(horizontal = spacing.gutter),
@@ -297,7 +146,7 @@ fun QuickSkillsSheet(
             // Above the list, not in it, so it shows however far the list is scrolled.
             state.toggleError?.let { error ->
                 Text(
-                    text = error,
+                    text = error.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier
@@ -308,14 +157,15 @@ fun QuickSkillsSheet(
             }
             Spacer(Modifier.size(spacing.sm))
             val listState = rememberLazyListState()
+            val itemCount by rememberUpdatedState(state.items.size)
             val nearEnd by remember {
                 derivedStateOf {
                     val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    last >= state.items.size - 3
+                    last >= itemCount - 3
                 }
             }
             LaunchedEffect(nearEnd, state.items.size) {
-                if (nearEnd && state.canLoadMore && state.items.isNotEmpty()) state.loadMore()
+                if (nearEnd && state.canLoadMore && state.items.isNotEmpty()) onLoadMore()
             }
             LazyColumn(
                 state = listState,
@@ -323,31 +173,34 @@ fun QuickSkillsSheet(
                     .fillMaxWidth()
                     .heightIn(max = 440.dp),
             ) {
-                catalogStatusItems(state)
+                catalogStatusItems(state, onRetry)
                 items(state.items, key = { it.slug }) { skill ->
                     QuickSkillRow(
                         skill = skill,
                         added = state.isAdded(skill.slug),
                         busy = skill.slug in state.busySlugs,
                         readOnly = isReadOnly,
-                        onToggle = { state.toggle(skill.slug) },
+                        onToggle = { onToggle(skill.slug) }
                     )
                 }
                 if (state.loadingMore) {
                     item { LoadingRow() }
                 }
                 state.moreError?.let { error ->
-                    item { ErrorRow(error, onRetry = state::loadMore) }
+                    item { ErrorRow(error.asString(), onRetry = onLoadMore) }
                 }
             }
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(state: SkillCatalogState) {
+private fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(
+    state: QuickSkillsUiState,
+    onRetry: () -> Unit
+) {
     when {
         state.loading && state.items.isEmpty() -> item { LoadingRow() }
-        state.error != null -> item { ErrorRow(state.error.orEmpty(), onRetry = state::reload) }
+        state.error != null -> item { ErrorRow(state.error.asString(), onRetry = onRetry) }
         state.items.isEmpty() -> item { EmptyRow() }
     }
 }

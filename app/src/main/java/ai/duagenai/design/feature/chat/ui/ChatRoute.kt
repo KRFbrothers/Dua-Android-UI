@@ -10,6 +10,7 @@ import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.ui.QuickSkillsSheet
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -194,6 +195,10 @@ fun ChatRoute(
             }
         }
     }
+    val quickSkills: QuickSkillsViewModel = viewModel(viewModelStoreOwner = owner, key = "quick-skills") {
+        QuickSkillsViewModel()
+    }
+    LaunchedEffect(quickSkills, skillsRepository) { skillsRepository?.let(quickSkills::bind) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
     LaunchedEffect(replyLanguage) { viewModel.selectReplyLanguage(replyLanguage) }
@@ -320,7 +325,11 @@ fun ChatRoute(
         onOpenAgentCatalog = onOpenAgentCatalog,
         onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
-        skillsRepository = skillsRepository,
+        quickSkillsSheet = if (skillsRepository != null) {
+            { onDismiss -> QuickSkillsRoute(viewModel = quickSkills, onDismiss = onDismiss) }
+        } else {
+            null
+        },
         highlightText = highlightText,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,
@@ -346,5 +355,23 @@ fun ChatRoute(
         onAttachMemory = viewModel::attachMemory,
         onDetachMemory = viewModel::detachMemory,
         onEnhancePrompt = viewModel::enhancePrompt
+    )
+}
+
+/** Feeds the Quick Skills sheet from [viewModel], and tells it when the sheet opens and closes. */
+@Composable
+internal fun QuickSkillsRoute(viewModel: QuickSkillsViewModel, onDismiss: () -> Unit) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.open() }
+    QuickSkillsSheet(
+        state = uiState,
+        onDismiss = {
+            viewModel.close()
+            onDismiss()
+        },
+        onQueryChange = viewModel::onQueryChange,
+        onToggle = viewModel::toggle,
+        onLoadMore = viewModel::loadMore,
+        onRetry = viewModel::reload
     )
 }

@@ -8,7 +8,6 @@ import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
-import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -385,7 +384,8 @@ fun ChatScreen(
     onLoadConnectors: () -> Unit = {},
     onOpenWorkspace: () -> Unit = {},
     dynamicSkills: List<SkillItem>? = null,
-    skillsRepository: SkillsRepository? = null,
+    /** The Quick Skills sheet, drawn while it is open; null hides the skills icon. */
+    quickSkillsSheet: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     highlightText: String? = null,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
@@ -805,7 +805,7 @@ fun ChatScreen(
                             onDismissChip = onRemoveContextChip,
                             // Skills belong to agent threads (Dua AI or a made agent).
                             onSkillsClick = if (
-                                skillsRepository != null &&
+                                quickSkillsSheet != null &&
                                 (isOfficialAgent || onOpenAgentProfile != null)
                             ) {
                                 { sheet = ComposerSheet.QuickSkills }
@@ -1014,7 +1014,7 @@ fun ChatScreen(
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,
         dynamicSkills = dynamicSkills,
-        skillsRepository = skillsRepository,
+        quickSkillsSheet = quickSkillsSheet,
         attachments = attachments,
         onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,

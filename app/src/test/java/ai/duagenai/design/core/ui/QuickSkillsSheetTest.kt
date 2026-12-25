@@ -9,6 +9,8 @@ import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.feature.chat.ui.QuickSkillsRoute
+import ai.duagenai.design.feature.chat.ui.QuickSkillsViewModel
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -18,23 +20,23 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * The composer's Quick Skills sheet against an in-memory catalog. The full Skill library screen was
  * deleted (owner, 19 Dec 2026, Dua-Duet audit group B), so the sheet has no Browse all link.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class QuickSkillsSheetTest {
@@ -48,6 +50,8 @@ class QuickSkillsSheetTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun viewModelOf(source: SkillsDataSource) = QuickSkillsViewModel().apply { bind(SkillsRepository(source)) }
 
     /** An in-memory catalog of two entries; installs land in the inner own-skills list. */
     private class FakeCatalogSource(
@@ -71,9 +75,10 @@ class QuickSkillsSheetTest {
 
     @Test
     fun `quick skills sheet lists rows, counts and adds a skill, with no library link`() {
+        val vm = viewModelOf(FakeCatalogSource())
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                QuickSkillsSheet(repository = SkillsRepository(FakeCatalogSource()), onDismiss = {})
+                QuickSkillsRoute(viewModel = vm, onDismiss = {})
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -115,9 +120,10 @@ class QuickSkillsSheetTest {
     @Test
     fun `a failed Add shows why, and the next Add clears it`() {
         val source = FlakyCatalogSource()
+        val vm = viewModelOf(source)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                QuickSkillsSheet(repository = SkillsRepository(source), onDismiss = {})
+                QuickSkillsRoute(viewModel = vm, onDismiss = {})
             }
         }
         waitForText("skill-0")
@@ -133,20 +139,66 @@ class QuickSkillsSheetTest {
     }
 
     @Test
-    fun `a failed next page keeps the rows and Retry loads the rest`() = runTest {
+    fun `a failed next page keeps the rows and Retry loads the rest`() {
         val source = FlakyCatalogSource()
-        val state = SkillCatalogState(SkillsRepository(source), this, loadFailedText = "Load failed.")
-        state.reload()
-        advanceUntilIdle()
-        state.loadMore()
-        advanceUntilIdle()
-        assertEquals("Page failed.", state.moreError)
-        assertEquals(25, state.items.size)
+        val vm = viewModelOf(source)
+        vm.open()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.items.isNotEmpty() }
+        vm.loadMore()
+        compose.waitUntil(timeoutMillis = 5_000) { !vm.uiState.value.loadingMore }
+        assertEquals(UiText.DynamicString("Page failed."), vm.uiState.value.moreError)
+        assertEquals(25, vm.uiState.value.items.size)
 
         source.failing = false
-        state.loadMore()
-        advanceUntilIdle()
-        assertNull(state.moreError)
-        assertEquals(30, state.items.size)
+        vm.loadMore()
+        compose.waitUntil(timeoutMillis = 5_000) { !vm.uiState.value.loadingMore }
+        assertNull(vm.uiState.value.moreError)
+        assertEquals(30, vm.uiState.value.items.size)
+    }
+
+    /** The work belongs to the view model: closing the sheet does not cut an Add off. */
+    @Test
+    fun `an Add goes on after the sheet is closed`() {
+        val gate = CompletableDeferred<Unit>()
+        val source = FakeCatalogSource()
+        val slow = object : SkillsDataSource by source {
+            override suspend fun installSkill(slug: String): SkillItem {
+                gate.await()
+                return source.installSkill(slug)
+            }
+        }
+        val vm = viewModelOf(slow)
+        vm.open()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.installed != null }
+        vm.toggle("brainstorming")
+        assertEquals(setOf("brainstorming"), vm.uiState.value.busySlugs)
+
+        vm.close()
+        gate.complete(Unit)
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.busySlugs.isEmpty() }
+        assertTrue(vm.uiState.value.isAdded("brainstorming"))
+    }
+
+    /**
+     * A turned phone draws the sheet again: that is the same opening. A new opening starts empty.
+     * Typing in the sheet is not done here: a text field in a sheet's window never goes idle under Robolectric.
+     */
+    @Test
+    fun `the search stays while the sheet is open and is gone the next time`() {
+        val vm = viewModelOf(FakeCatalogSource())
+        vm.open()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.total == 2 }
+        vm.onQueryChange("brain")
+        ShadowLooper.idleMainLooper(SKILL_SEARCH_DEBOUNCE_MS, TimeUnit.MILLISECONDS)
+        assertEquals(1, vm.uiState.value.total)
+
+        vm.open()
+        assertEquals("brain", vm.uiState.value.query)
+        assertEquals(1, vm.uiState.value.total)
+
+        vm.close()
+        vm.open()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.total == 2 }
+        assertEquals("", vm.uiState.value.query)
     }
 }
