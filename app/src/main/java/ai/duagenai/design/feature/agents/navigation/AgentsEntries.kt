@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.agents.navigation
 
-import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
@@ -19,7 +18,6 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
     scope: CoroutineScope,
     openSignIn: () -> Unit,
     agentsViewModel: AgentsViewModel,
-    agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository,
 ) {
     entry<DuaNavKey.Agents> {
@@ -40,13 +38,10 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
             onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
             teamsPane = { query, padding ->
                 AgentTeamsPane(
-                    repository = agentsRepository,
+                    viewModel = agentsViewModel,
                     query = query,
                     contentPadding = padding,
-                    onOpenChat = { chatId, title ->
-                        scope.launch { conversationsRepository.refresh() }
-                        navigator.openChat(chatId, title)
-                    },
+                    onOpenChat = { chatId, title -> navigator.openChat(chatId, title) }
                 )
             },
         )

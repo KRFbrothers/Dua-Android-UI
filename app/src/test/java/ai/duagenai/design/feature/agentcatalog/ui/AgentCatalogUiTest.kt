@@ -13,12 +13,14 @@ import androidx.compose.ui.test.getBoundsInRoot
 import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.data.InMemoryAgentsDataSource
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.feature.agents.ui.AgentTeamsState
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -126,10 +129,11 @@ class AgentCatalogUiTest {
     fun `Teams pane creates a team and opens it`() {
         val source = FakeCatalogSource()
         val opened = mutableListOf<Pair<String, String>>()
+        val vm = AgentsViewModel(initialAgents = AgentsRepository(source))
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentTeamsPane(
-                    repository = AgentsRepository(source),
+                    viewModel = vm,
                     query = "",
                     onOpenChat = { id, title -> opened += id to title },
                 )
@@ -153,6 +157,63 @@ class AgentCatalogUiTest {
         assertEquals("Launch crew", sent.title)
     }
 
+    /** The work belongs to the view model: Back does not cut it off, and does not open the chat. */
+    @Test
+    fun `a team is still made after Create is closed and its chat does not jump open`() {
+        val gate = CompletableDeferred<Unit>()
+        val source = FakeCatalogSource()
+        val slow = object : AgentsDataSource by source {
+            override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam {
+                gate.await()
+                return source.createTeam(request)
+            }
+        }
+        val opened = mutableListOf<String>()
+        val vm = AgentsViewModel(initialAgents = AgentsRepository(slow))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentTeamsPane(viewModel = vm, query = "", onOpenChat = { id, _ -> opened += id })
+            }
+        }
+        waitForTag("team_template_card_launch-crew")
+        compose.onNodeWithContentDescription("Create team Launch crew").performClick()
+        waitForTag("team_create_pane")
+        compose.onNodeWithTag("team_create_submit").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.teams.creating }
+        compose.onNodeWithTag("team_create_submit").assertIsNotEnabled()
+
+        compose.onNodeWithContentDescription("Back to teams").performClick()
+        compose.waitForIdle()
+        gate.complete(Unit)
+        compose.waitUntil(timeoutMillis = 5_000) { !vm.uiState.value.teams.creating }
+        assertEquals(1, source.teamRequests.size)
+        compose.waitForIdle()
+        assertNull(vm.uiState.value.teams.created)
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun `a failed Create says why and stays open`() {
+        val source = object : AgentsDataSource by FakeCatalogSource() {
+            override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
+                throw ApiError(status = 503, retryable = true, userMessage = "Teams are busy.")
+        }
+        val vm = AgentsViewModel(initialAgents = AgentsRepository(source))
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                AgentTeamsPane(viewModel = vm, query = "", onOpenChat = { _, _ -> })
+            }
+        }
+        waitForTag("team_template_card_launch-crew")
+        compose.onNodeWithContentDescription("Create team Launch crew").performClick()
+        waitForTag("team_create_pane")
+        compose.onNodeWithTag("team_create_submit").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("Teams are busy.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("team_create_pane").assertExists()
+    }
+
     @Test
     fun `team create request needs a name and every template agent`() {
         val source = FakeCatalogSource()
@@ -171,7 +232,7 @@ class AgentCatalogUiTest {
         val source = FakeCatalogSource()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                TeamTemplatesList(repository = AgentsRepository(source), onCreate = {})
+                TeamTemplatesList(state = AgentTeamsState(templates = source.templates), onCreate = {})
             }
         }
         waitForTag("team_template_card_launch-crew")

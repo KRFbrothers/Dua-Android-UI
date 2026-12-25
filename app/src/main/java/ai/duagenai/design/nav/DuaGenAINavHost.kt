@@ -107,7 +107,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -527,7 +526,7 @@ fun DuaGenAINavHost(
                     }
                 }
             ) {
-                val failedChatIds by transcriptStore.failedChats.collectAsState()
+                val failedChatIds by transcriptStore.failedChats.collectAsStateWithLifecycle()
                 val spacing = LocalDuaGenAISpacing.current
                 CompositionLocalProvider(LocalFailedChatIds provides failedChatIds) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -618,7 +617,6 @@ fun DuaGenAINavHost(
                                         scope = scope,
                                         openSignIn = openSignIn,
                                         agentsViewModel = agentsViewModel,
-                                        agentsRepository = agentsRepository,
                                         conversationsRepository = conversationsRepository
                                     )
                                     artifactsEntries(

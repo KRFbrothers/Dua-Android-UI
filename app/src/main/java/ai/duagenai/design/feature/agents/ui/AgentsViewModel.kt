@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.agents.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
@@ -75,6 +76,7 @@ class AgentsViewModel(
     private var conversationsJob: Job? = null
     private var catalogJob: Job? = null
     private var detailJob: Job? = null
+    private var teamsJob: Job? = null
     private var skillsJob: Job? = null
     private var triggersJob: Job? = null
     /** Agent ids of the last successful shared schedule load. Null until that load succeeds. */
@@ -97,12 +99,15 @@ class AgentsViewModel(
             it.copy(
                 allTriggers = null, allTriggersLoading = false, allTriggersError = null,
                 allTriggersRetryable = true,
-                readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing)
+                readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing),
+                teams = AgentTeamsState()
             )
         }
         catalogJob?.cancel()
         detailJob?.cancel()
+        teamsJob?.cancel()
         if (_uiState.value.readyMade.showing) loadReadyMade()
+        if (_uiState.value.selectedTab == AgentsTab.Teams) loadTeams()
         agentsJob?.cancel()
         agentsJob = viewModelScope.launch {
             combine(repository.state, repository.isRefreshing) { state, refreshing ->
@@ -246,6 +251,51 @@ class AgentsViewModel(
         fun mark(item: AgentCatalogItem) = if (item.slug in slugs) item.copy(installed = installed) else item
         return copy(items = items?.map(::mark), detail = detail?.let { it.copy(item = mark(it.item)) })
     }
+
+    /** Loads the team templates. A list already on screen stays until the new one is here. */
+    fun loadTeams() {
+        val repo = boundAgents ?: return
+        teamsJob?.cancel()
+        _uiState.update { it.copy(teams = it.teams.copy(error = null)) }
+        teamsJob = viewModelScope.launch {
+            try {
+                val templates = repo.fetchTeamTemplates()
+                _uiState.update { it.copy(teams = it.teams.copy(templates = templates)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = triggerErrorText(e, R.string.team_templates_load_failed)
+                _uiState.update { it.copy(teams = it.teams.copy(error = error)) }
+            }
+        }
+    }
+
+    /** Makes a team. It runs here, not in the screen, so turning the phone does not cut it off. */
+    fun createTeam(request: TeamCreateRequest) {
+        val repo = boundAgents ?: return
+        if (_uiState.value.teams.creating) return
+        _uiState.update { it.copy(teams = it.teams.copy(creating = true, createError = null, created = null)) }
+        viewModelScope.launch {
+            val (team, result) = repo.createTeam(request)
+            if (repo !== boundAgents) return@launch
+            val error = when {
+                team != null -> null
+                result is WriteResult.Failure -> UiText.DynamicString(result.message)
+                else -> UiText.StringResource(R.string.team_create_failed)
+            }
+            val created = team?.copy(title = team.title.ifBlank { request.title.orEmpty() })
+            _uiState.update {
+                it.copy(teams = it.teams.copy(creating = false, createError = error, created = created))
+            }
+            if (team != null) boundConversations?.refresh()
+        }
+    }
+
+    /** The screen has taken [AgentTeamsState.created]. */
+    fun teamTaken() = _uiState.update { it.copy(teams = it.teams.copy(created = null)) }
+
+    /** The screen has shown [AgentTeamsState.createError], or opened Create again. */
+    fun teamErrorShown() = _uiState.update { it.copy(teams = it.teams.copy(createError = null)) }
 
     fun bindSkills(repository: SkillsRepository) {
         if (repository === boundSkills) return
