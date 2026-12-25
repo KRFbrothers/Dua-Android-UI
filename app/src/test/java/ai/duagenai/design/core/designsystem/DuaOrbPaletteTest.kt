@@ -24,17 +24,17 @@ class DuaOrbPaletteTest {
 
     @Test
     fun dark_pillEdge_meetsNonTextContrastOnCanvas() {
-        assertTrue(contrast(DuaOrbDarkPalette.pillEdge, DuagenAIActionBlack) >= 3.0)
+        assertTrue(contrast(DuaOrbDarkPalette.pillEdge, DuagenAILayerBaseDark) >= 3.0)
     }
 
     @Test
-    fun orb_glass_isTheBrandClay() {
+    fun orb_glass_isTheBrandGreen() {
         assertTrue(DuaOrbLightPalette.luminousHighlight == DuagenAIOrbBright)
         assertTrue(DuaOrbLightPalette.primaryGlass == DuagenAIOrbMid)
         assertTrue(DuaOrbLightPalette.deepCore == DuagenAIOrbDeep)
         assertTrue(DuaOrbLightPalette.dotBack == DuagenAIOrbDotSoft)
         assertTrue(DuaOrbLightPalette.dotFront == DuagenAIOrbDotLight)
-        // Dark orb highlight is orbBright (#5BD190).
+        // Dark orb highlight is orbBright (#7DE0AA).
         assertTrue(DuaOrbDarkPalette.luminousHighlight == DuagenAIOrbBrightDark)
         assertTrue(DuaOrbDarkPalette.primaryGlass == DuagenAIOrbMidDark)
         assertTrue(DuaOrbDarkPalette.deepCore == DuagenAIOrbDeepDark)

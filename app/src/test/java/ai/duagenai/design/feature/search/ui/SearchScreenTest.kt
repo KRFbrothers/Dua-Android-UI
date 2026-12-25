@@ -211,7 +211,7 @@ class SearchScreenTest {
         assertEquals("launch", late.text.substring(span.start, span.end))
         assertEquals(mark, span.item)
 
-        // Quiet Luxury highlight tokens use theme accentText + accentSoft + SemiBold in both themes.
+        // Highlight tokens use theme accentText + accentSoft + SemiBold in both themes.
         val lightStyle = searchHighlightSpanStyle(TeamilyLightPalette)
         assertEquals(TeamilyLightPalette.accentText, lightStyle.color)
         assertEquals(TeamilyLightPalette.accentSoft, lightStyle.background)
