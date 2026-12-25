@@ -7728,8 +7728,7 @@
         <error line="17" column="140" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/me/navigation/MeEntries.kt">
-        <error line="16" column="41" source="standard:trailing-comma-on-declaration-site" />
-        <error line="27" column="86" source="standard:trailing-comma-on-call-site" />
+        <error line="24" column="86" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/me/navigation/ProfileListEntries.kt">
         <error line="25" column="43" source="standard:trailing-comma-on-declaration-site" />
@@ -7798,8 +7797,8 @@
         <error line="401" column="22" source="standard:trailing-comma-on-call-site" />
         <error line="407" column="65" source="standard:trailing-comma-on-call-site" />
         <error line="417" column="63" source="standard:trailing-comma-on-call-site" />
-        <error line="496" column="23" source="standard:trailing-comma-on-call-site" />
-        <error line="507" column="23" source="standard:trailing-comma-on-call-site" />
+        <error line="492" column="23" source="standard:trailing-comma-on-call-site" />
+        <error line="503" column="23" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/memory/navigation/MemoryEntries.kt">
         <error line="16" column="32" source="standard:trailing-comma-on-declaration-site" />

@@ -428,11 +428,7 @@ internal fun PublicProfileScreen(
     }
 }
 
-private data class AboutItem(
-    val icon: ImageVector,
-    @param:StringRes val title: Int,
-    @param:StringRes val body: Int
-)
+private data class AboutItem(val icon: ImageVector, @param:StringRes val title: Int, @param:StringRes val body: Int)
 
 /** What the app can do today. A feature that goes away takes its line here with it. */
 private val aboutItems = listOf(
