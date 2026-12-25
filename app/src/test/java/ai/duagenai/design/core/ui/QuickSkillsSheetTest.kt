@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -177,6 +179,45 @@ class QuickSkillsSheetTest {
         gate.complete(Unit)
         compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.busySlugs.isEmpty() }
         assertTrue(vm.uiState.value.isAdded("brainstorming"))
+    }
+
+    /** A request on the network cannot be called back: it may fail after a newer one has answered. */
+    @Test
+    fun `a dropped request that fails late does not touch the newer list`() {
+        val source = FlakyCatalogSource().apply { failing = false }
+        var held: CompletableDeferred<Unit>? = null
+        val slow = object : SkillsDataSource by source {
+            override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage {
+                held?.let { withContext(NonCancellable) { it.await() } }
+                return source.fetchCatalog(query, category, limit, offset)
+            }
+        }
+        val vm = viewModelOf(slow)
+        val lateError = ApiError(status = 503, retryable = true, userMessage = "Too late.")
+
+        // The first page is dropped for a newer first page.
+        val firstPage = CompletableDeferred<Unit>().also { held = it }
+        vm.open()
+        compose.waitForIdle()
+        held = null
+        vm.reload()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.items.size == 25 }
+        firstPage.completeExceptionally(lateError)
+        ShadowLooper.idleMainLooper()
+        assertNull(vm.uiState.value.error)
+        assertEquals(25, vm.uiState.value.items.size)
+
+        // The second page is dropped for a newer first page.
+        val secondPage = CompletableDeferred<Unit>().also { held = it }
+        vm.loadMore()
+        compose.waitForIdle()
+        held = null
+        vm.reload()
+        compose.waitUntil(timeoutMillis = 5_000) { !vm.uiState.value.loading }
+        secondPage.completeExceptionally(lateError)
+        ShadowLooper.idleMainLooper()
+        assertNull(vm.uiState.value.moreError)
+        assertEquals(25, vm.uiState.value.items.size)
     }
 
     /**

@@ -11858,9 +11858,9 @@
         <error line="70" column="17" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/test/java/ai/duagenai/design/core/ui/QuickSkillsSheetTest.kt">
-        <error line="58" column="99" source="standard:trailing-comma-on-declaration-site" />
-        <error line="62" column="114" source="standard:trailing-comma-on-call-site" />
-        <error line="100" column="99" source="standard:trailing-comma-on-declaration-site" />
+        <error line="60" column="99" source="standard:trailing-comma-on-declaration-site" />
+        <error line="64" column="114" source="standard:trailing-comma-on-call-site" />
+        <error line="102" column="99" source="standard:trailing-comma-on-declaration-site" />
     </file>
     <file name="app/src/test/java/ai/duagenai/design/core/ui/SidebarAndChipsTest.kt">
         <error line="3" column="1" source="standard:import-ordering" />
