@@ -81,7 +81,7 @@ internal fun ChatFence(block: ChatBlock.Code, body: TextStyle, ink: Color) {
     }
 }
 
-/** One series in the bronze accent, in a white card with a hairline (owner-approved mock-up, 24 Dec 2026). */
+/** One series in the accent colour, in a card with a hairline (owner-approved mock-up, 24 Dec 2026). */
 @Composable
 private fun ChatChartCard(chart: ReplyChart) {
     val spacing = LocalDuaGenAISpacing.current

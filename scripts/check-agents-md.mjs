@@ -585,6 +585,19 @@ claim("1", "pr-checks.yml runs testDebugUnitTest and lintDebug, not assembleDebu
   };
 });
 
+claim("6.19", "every hex colour in the root DESIGN.md is a token in Color.kt", () => {
+  const color = "app/src/main/java/ai/duagenai/design/core/designsystem/Color.kt";
+  if (!exists("DESIGN.md") || !exists(color)) return { ok: false, expected: "DESIGN.md and Color.kt", actual: "missing" };
+  const tokens = read(color).split(/\r?\n/).filter((l) => l.startsWith("val ")).join("\n");
+  const hexes = [...new Set([...read("DESIGN.md").matchAll(/#([0-9A-F]{6})\b/g)].map((m) => m[1]))];
+  const missing = hexes.filter((h) => !new RegExp(`Color\\(0x[0-9A-F]{2}${h}\\)`).test(tokens));
+  return {
+    ok: hexes.length > 0 && missing.length === 0,
+    expected: "all found",
+    actual: missing.length ? `not in Color.kt: ${missing.join(", ")}` : `${hexes.length} found`,
+  };
+});
+
 claim("1", "CONTRIBUTING.md exists at the repo root", () => present("CONTRIBUTING.md"));
 
 claim("1", "CLAUDE.md, .aider.conf.yml and .gemini/settings.json all point at AGENTS.md", () => {

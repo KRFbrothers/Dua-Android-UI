@@ -37,17 +37,17 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun light_navPill_usesBrandSoftAndClayText() {
-        // The nav pill follows the Quiet Luxury palette:
-        // DuagenAIGreenSoft (#F6EFE7) fill and DuagenAIGreenInk (#7A512A) content.
-        assertEquals(Color(0xFFF6EFE7), TeamilyLightPalette.navSelected)
-        assertEquals(Color(0xFF7A512A), TeamilyLightPalette.navSelectedContent)
+    fun light_navPill_usesSageAndForestGreenText() {
+        // The nav pill follows the Botanical Glass palette:
+        // DuagenAIGreenSoft (#E1EAE3) fill and DuagenAIGreenInk (#14452F) content.
+        assertEquals(Color(0xFFE1EAE3), TeamilyLightPalette.navSelected)
+        assertEquals(Color(0xFF14452F), TeamilyLightPalette.navSelectedContent)
     }
 
     @Test
-    fun dark_navPill_usesBrandSoftDarkAndEmberText() {
-        assertEquals(Color(0xFF2E2821), TeamilyDarkPalette.navSelected)
-        assertEquals(Color(0xFFD9AE7C), TeamilyDarkPalette.navSelectedContent)
+    fun dark_navPill_usesNeutralCharcoalAndEmeraldText() {
+        assertEquals(Color(0xFF232629), TeamilyDarkPalette.navSelected)
+        assertEquals(Color(0xFF52C488), TeamilyDarkPalette.navSelectedContent)
     }
 
     @Test
@@ -62,16 +62,16 @@ class HeroCardTintTest {
 
     @Test
     fun dark_heroCardTint_matchesTheReference() {
-        // Quiet Luxury dark muted (#27282C), DuagenAIHeroFill.
-        assertEquals(Color(0xFF27282C), TeamilyDarkPalette.cardHeroColor)
+        // Smoked Graphite card (#181A1C), DuagenAIHeroFill.
+        assertEquals(Color(0xFF181A1C), TeamilyDarkPalette.cardHeroColor)
     }
 
     @Test
     fun summaryCard_usesBrandSoftTokensInBothThemes() {
         // The Tool & Skill Configuration card uses its own userBubble/soft fill,
         // separate from the neutral hero-card surface.
-        assertEquals(Color(0xFFF6EFE7), TeamilyLightPalette.cardSummaryColor)
-        assertEquals(Color(0xFF2E2821), TeamilyDarkPalette.cardSummaryColor)
+        assertEquals(Color(0xFFE1EAE3), TeamilyLightPalette.cardSummaryColor)
+        assertEquals(Color(0xFF232629), TeamilyDarkPalette.cardSummaryColor)
     }
 
     @Test
@@ -84,44 +84,44 @@ class HeroCardTintTest {
     }
 
     @Test
-    fun lightPalette_matchesPaperAndClayTokens() {
+    fun lightPalette_matchesBotanicalGlassTokens() {
         val p = TeamilyLightPalette
-        assertEquals(Color(0xFFFAF8F5), p.bgCanvas)
-        assertEquals(Color(0xFFFFFFFF), p.bgSurface)
-        assertEquals(Color(0xFFF1EBE3), p.bgElevated)
-        assertEquals(Color(0xFFF1EBE3), p.bgLayerBase)
-        assertEquals(Color(0xD9FFFFFF), p.bgGlass)
-        assertEquals(Color(0xFF1C1917), p.textPrimary)
-        assertEquals(Color(0xFF6B655E), p.textSecondary)
-        assertEquals(Color(0xFFECE8E1), p.border)
-        assertEquals(Color(0xFF857D73), p.borderStrong)
-        assertEquals(Color(0xFF9C6B3B), p.accent)
-        assertEquals(Color(0xFFF6EFE7), p.accentSoft)
-        assertEquals(Color(0xFF7A512A), p.accentText)
-        assertEquals(Color(0xFFB38252), p.accentHover)
-        assertEquals(Color(0xFF1C1917), p.actionBlack)
-        assertEquals(Color(0xFFFAF8F5), p.onAction)
+        assertEquals(Color(0xFFF3EFE6), p.bgCanvas)
+        assertEquals(Color(0xFFFAF8F3), p.bgSurface)
+        assertEquals(Color(0xFFEFEBE1), p.bgElevated)
+        assertEquals(Color(0xFFEFEBE1), p.bgLayerBase)
+        assertEquals(Color(0xD9FAF8F3), p.bgGlass)
+        assertEquals(Color(0xFF1F241F), p.textPrimary)
+        assertEquals(Color(0xFF5C645C), p.textSecondary)
+        assertEquals(Color(0xFFE2DDD2), p.border)
+        assertEquals(Color(0xFF717973), p.borderStrong)
+        assertEquals(Color(0xFF14452F), p.accent)
+        assertEquals(Color(0xFFE1EAE3), p.accentSoft)
+        assertEquals(Color(0xFF14452F), p.accentText)
+        assertEquals(Color(0xFF2D6A4F), p.accentHover)
+        assertEquals(Color(0xFF14452F), p.actionBlack)
+        assertEquals(Color(0xFFF2EFE9), p.onAction)
         assertEquals(Color(0xFF8A5F00), DuagenAIWarning)
         assertEquals(Color(0xFFB3261E), DuagenAIError)
     }
 
     @Test
-    fun darkPalette_matchesCharcoalAndEmberTokens() {
+    fun darkPalette_matchesSmokedObsidianTokens() {
         val p = TeamilyDarkPalette
-        assertEquals(Color(0xFF17181A), p.bgCanvas)
-        assertEquals(Color(0xFF1F2023), p.bgSurface)
-        assertEquals(Color(0xFF27282C), p.bgElevated)
-        assertEquals(Color(0xFF27282C), p.cardHeroColor)
-        assertEquals(Color(0xD1313236), p.bgGlass)
-        assertEquals(Color(0xFFF7F6F3), p.textPrimary)
-        assertEquals(Color(0xFFA5A5A8), p.textSecondary)
-        assertEquals(Color(0xFFC99A66), p.accent)
-        assertEquals(Color(0xFF808084), p.borderStrong)
-        assertEquals(Color(0xFF2E2821), p.accentSoft)
-        assertEquals(Color(0xFFD9AE7C), p.accentText)
-        assertEquals(Color(0xFF17181A), p.accentContrast)
-        assertEquals(Color(0xFFF7F6F3), p.actionBlack)
-        assertEquals(Color(0xFF1C1917), p.onAction)
-        assertEquals(Color(0xFFF2B8B5), p.danger)
+        assertEquals(Color(0xFF0E0F10), p.bgCanvas)
+        assertEquals(Color(0xFF181A1C), p.bgSurface)
+        assertEquals(Color(0xFF232629), p.bgElevated)
+        assertEquals(Color(0xFF181A1C), p.cardHeroColor)
+        assertEquals(Color(0xC7181A1C), p.bgGlass)
+        assertEquals(Color(0xFFF4F2EE), p.textPrimary)
+        assertEquals(Color(0xFF9A9DA1), p.textSecondary)
+        assertEquals(Color(0xFF52C488), p.accent)
+        assertEquals(Color(0xFF7E8287), p.borderStrong)
+        assertEquals(Color(0xFF232629), p.accentSoft)
+        assertEquals(Color(0xFF52C488), p.accentText)
+        assertEquals(Color(0xFF0E0F10), p.accentContrast)
+        assertEquals(Color(0xFFF4F2EE), p.actionBlack)
+        assertEquals(Color(0xFF111314), p.onAction)
+        assertEquals(Color(0xFFFFB4AB), p.danger)
     }
 }

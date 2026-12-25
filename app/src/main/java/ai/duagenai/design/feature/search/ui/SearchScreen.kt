@@ -817,7 +817,7 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
 internal const val SEARCH_SNIPPET_LEADING_CONTEXT = 24
 
 /**
- * Quiet Luxury highlight style for matched search terms: WCAG AA bronze/champagne ink
+ * Highlight style for matched search terms: WCAG AA accent ink
  * on the soft accent surface with semi-bold emphasis, using theme tokens only.
  */
 internal fun searchHighlightSpanStyle(palette: TeamilyPalette): SpanStyle = SpanStyle(
@@ -827,7 +827,7 @@ internal fun searchHighlightSpanStyle(palette: TeamilyPalette): SpanStyle = Span
 )
 
 /**
- * [text] with every case-insensitive match of [query] highlighted using Quiet Luxury tokens.
+ * [text] with every case-insensitive match of [query] highlighted using theme tokens.
  * A blank query returns the text unchanged.
  */
 @Composable
@@ -838,7 +838,7 @@ private fun highlight(text: String, query: String): AnnotatedString {
 
 /**
  * Result snippet with a match-centered window (when the first match appears late in [text])
- * and every case-insensitive occurrence of [query] highlighted using Quiet Luxury tokens.
+ * and every case-insensitive occurrence of [query] highlighted using theme tokens.
  */
 @Composable
 private fun highlightSnippet(text: String, query: String): AnnotatedString {

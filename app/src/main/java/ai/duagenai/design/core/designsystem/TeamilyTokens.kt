@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /* ============================================================================
- * Quiet Luxury (Silk Alabaster + Deep Espresso & Warm Bronze) semantic palette.
+ * Botanical Glass (Light) + Smoked Obsidian Glass (Dark) semantic palette.
  *
  * Raw color tokens live in Color.kt; this file maps them to shared component
  * roles. Screens read the palette through [teamilyPalette] and use theme roles.
- * Light uses Warm Silk (#FAF8F5) with Deep Espresso ink and Brushed Bronze;
- * dark uses a Neutral Charcoal (#17181A) with Warm Champagne-Bronze.
+ * Light uses Oat Beige (#F3EFE6), Creamy Travertine cards and Deep Forest Green;
+ * dark uses neutral Smoked Obsidian (#0E0F10) with a small emerald accent.
  * ==========================================================================*/
 
 data class TeamilyPalette(
@@ -114,7 +114,7 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
-    /** Contrast-safe Quiet Luxury bronze text in light mode (`#7A512A`) and champagne text in dark mode (`#D9AE7C`). */
+    /** Contrast-safe accent text: forest green in light mode (`#14452F`) and emerald in dark mode (`#52C488`). */
     val accentText: Color,
     val danger: Color,
     val dangerSoft: Color,
@@ -145,9 +145,9 @@ val TeamilyDarkPalette = TeamilyPalette(
     bgGlass = DuagenAIGlassDark,
     bgGlassSafe = DuagenAIGlassSafeDark,
     bgGlassA11y = DuagenAIGlassA11yDark,
-    // Neutral charcoal canvas.
+    // Smoked Obsidian canvas.
     bgCanvas = DuagenAILayerBaseDark,
-    // Neutral-0 card surface, distinct from the charcoal canvas.
+    // Neutral-0 card surface, distinct from the canvas.
     bgSurface = DuagenAISurfaceDarkCard,
     // Elevated surface (dark).
     bgElevated = DuagenAISurfaceDarkHigh,
@@ -189,10 +189,10 @@ val TeamilyDarkPalette = TeamilyPalette(
     borderStrong = DuagenAILineStrongDark,
     // Filter circle / round icon button fill.
     chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button: Dua Warm 5 Emerald fill and white on-primary glyph.
+    // Header add button: emerald fill and dark on-primary glyph.
     plusFill = DuagenAIGreenDark,
     plusIcon = DuagenAIGreenDarkOn,
-    // Selected state uses Dua Warm 5 dark soft green fill and mint ink text.
+    // Selected state: neutral charcoal fill and emerald text.
     navSelected = DuagenAIGreenDarkSoft,
     navSelectedContent = DuagenAIGreenDarkInk,
     chromeActive = DuagenAIChromeActiveDarkGlass,
@@ -201,9 +201,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     warningSoft = DuagenAIWarningDarkSoft,
     violet = DuagenAIVioletDark,
     actionBlack = DuagenAIActionBlackDark,
-    onAction = DuagenAIActionBlack,
+    onAction = DuagenAIOnActionDark,
     accent = DuagenAIGreenDark,
-    // Warm champagne hover accent in dark mode.
     accentHover = DuagenAIGreenDarkInk,
     accentSoft = DuagenAIBrandSoftDark,
     // Dark --action-primary-text.
@@ -219,7 +218,7 @@ val TeamilyDarkPalette = TeamilyPalette(
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
     tileMint = DuagenAITileMint,
-    tileInk = DuagenAIActionBlack,
+    tileInk = DuagenAIInk,
     tileBrown = Color(0xFF926343),
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
@@ -256,7 +255,7 @@ val TeamilyLightPalette = TeamilyPalette(
     listCanvas = DuagenAICanvas,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    // Muted surface (#E7E5DE) at 78%.
+    // Muted surface (#EFEBE1) at 78%.
     searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,
@@ -275,7 +274,7 @@ val TeamilyLightPalette = TeamilyPalette(
     borderStrong = DuagenAILineStrong,
     // Neutral filter-circle fill.
     chromeFill = DuagenAISurfaceLow,
-    // Light add button is Dua Warm 5 Emerald fill with white on-primary glyph.
+    // Light add button is a forest green fill with a cream on-primary glyph.
     plusFill = DuagenAIGreen,
     plusIcon = DuagenAIGreenOn,
     navSelected = DuagenAIGreenSoft,
@@ -302,7 +301,7 @@ val TeamilyLightPalette = TeamilyPalette(
     tileYellow = Color(0xFFF6C945),
     tileViolet = Color(0xFF9A7BFF),
     tileMint = DuagenAITileMint,
-    tileInk = DuagenAIActionBlack,
+    tileInk = DuagenAIInk,
     tileBrown = Color(0xFF926343),
     tileRed = Color(0xFFE5484D),
     tileBlue = Color(0xFF2F7FED),
@@ -320,7 +319,7 @@ data class FloatingChatTone(val fill: Color, val ink: Color)
  */
 object FloatingChatColors {
     val working = FloatingChatTone(DuagenAISurfaceDarkHighest, DuagenAIInkDark)
-    val needsYou = FloatingChatTone(DuagenAIGreen, DuagenAIGreenOn)
+    val needsYou = FloatingChatTone(DuagenAINeedsYou, DuagenAINeedsYouOn)
     val ready = FloatingChatTone(DuagenAISuccess, DuagenAIGreenOn)
     val failed = FloatingChatTone(DuagenAIError, DuagenAIErrorOn)
 
@@ -401,7 +400,7 @@ object TeamilyMotion {
  * Colours that have no slot on [TeamilyPalette].
  *
  * Screens and the cube read these names. Hex literals stay in this file:
- * the Dua Warm 5 palette and semantic colors stay in [TeamilyPalette]; product marks
+ * the palette and semantic colors stay in [TeamilyPalette]; product marks
  * (create tiles) stay here so a composable never
  * inlines `Color(0x...)`.
  */
@@ -412,8 +411,8 @@ object TeamilyMarks {
     /** Opaque black. Vector masks. */
     val ink = Color(0xFF000000)
 
-    val dimDark = Color(0xFF808084)
-    val hairlineDark = Color(0xFF343539)
+    val dimDark = DuagenAIInk2Dark
+    val hairlineDark = DuagenAISurfaceDarkHighest
 
     /** Create-tile product colours from the HTML set. */
     val tileWebsite = Color(0xFF4285F4)
@@ -429,7 +428,7 @@ object TeamilyMarks {
  * sphere, so it needs dedicated emerald/mint steps; they live here so
  * `core/ui` never inlines a hex.
  *
- * [pillEdge] is the expanded pill's 1dp border (#7A867E in both themes),
+ * [pillEdge] is the expanded pill's 1dp border (the theme's strong line),
  * meeting the WCAG 1.4.11 UI non-text floor.
  */
 data class DuaOrbPalette(
@@ -471,8 +470,8 @@ val DuaOrbDarkPalette = DuaOrbPalette(
     dotBack = DuagenAIOrbDotSoftDark,
     approvalAccent = DuagenAIGreenDarkInk,
     ringColor = DuagenAIGreenDarkInk,
-    pillSepRing = DuagenAIActionBlack,
-    badgeBorder = DuagenAIActionBlack,
+    pillSepRing = DuagenAILayerBaseDark,
+    badgeBorder = DuagenAILayerBaseDark,
     pillEdge = DuagenAILineStrongDark,
     ambientBaseAlpha = 0.30f,
 )

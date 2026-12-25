@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches TeamilyDarkPalette.bgCanvas (#17181A). -->
-    <color name="splash_background">#17181A</color>
-    <color name="dua_mark_fill">#F7F6F3</color>
+    <!-- Matches TeamilyDarkPalette.bgCanvas (#0E0F10). -->
+    <color name="splash_background">#0E0F10</color>
+    <color name="dua_mark_fill">#F4F2EE</color>
 </resources>
