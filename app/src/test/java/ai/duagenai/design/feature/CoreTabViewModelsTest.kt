@@ -3,6 +3,8 @@ package ai.duagenai.design.feature
 import androidx.lifecycle.SavedStateHandle
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentsDataSource
+import ai.duagenai.design.core.model.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentCatalogPage
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsRepository
@@ -20,6 +22,7 @@ import ai.duagenai.design.core.data.InMemoryAgentsDataSource
 import ai.duagenai.design.core.data.InMemoryConversationsDataSource
 import ai.duagenai.design.core.data.InMemorySkillsDataSource
 import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.SkillsRepository
@@ -45,8 +48,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -56,6 +61,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -482,6 +488,77 @@ class CoreTabViewModelsTest {
         assertEquals(null, vm.uiState.value.allTriggers)
         assertEquals(UiText.DynamicString("Trigger fetch failed"), vm.uiState.value.allTriggersError)
         assertTrue(cancelledAgents.containsAll(listOf("a1", "a3", "a4")))
+    }
+
+    /** A request on the network cannot be called back: it may fail after the newer one has answered. */
+    @Test
+    fun `a dropped agents request that fails late does not touch the newer answer`() = runTest(dispatcher) {
+        val writer = AgentCatalogItem(slug = "writer")
+        val coder = AgentCatalogItem(slug = "coder")
+        val source = object : AgentsDataSource by InMemoryAgentsDataSource(listOf(AgentItem(id = "a1", name = "A1"))) {
+            var held: CompletableDeferred<Unit>? = null
+
+            private suspend fun hold() {
+                held?.let { withContext(NonCancellable) { it.await() } }
+            }
+
+            override suspend fun fetchCatalog(
+                query: String,
+                category: String?,
+                limit: Int,
+                offset: Int
+            ): AgentCatalogPage {
+                hold()
+                return AgentCatalogPage(agents = listOf(writer, coder), total = 2)
+            }
+
+            override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem {
+                hold()
+                return AgentCatalogItem(slug = slug, systemPrompt = "You are $slug.")
+            }
+
+            override suspend fun fetchTeamTemplates(): List<TeamTemplate> {
+                hold()
+                return listOf(TeamTemplate(slug = "launch"))
+            }
+
+            override suspend fun fetchTriggers(agentId: String): List<AgentTriggerItem> {
+                hold()
+                return emptyList()
+            }
+        }
+        val vm = remember { AgentsViewModel(initialAgents = AgentsRepository(dataSource = source)) }
+        vm.retry()
+        advanceUntilIdle()
+
+        // Starts [first], drops it for [second], lets that one answer, and only then fails [first].
+        fun dropThenFail(first: () -> Unit, second: () -> Unit) {
+            val old = CompletableDeferred<Unit>()
+            source.held = old
+            first()
+            advanceUntilIdle()
+            source.held = null
+            second()
+            advanceUntilIdle()
+            old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
+            advanceUntilIdle()
+        }
+
+        dropThenFail(vm::loadReadyMade, vm::loadReadyMade)
+        assertEquals(listOf("writer", "coder"), vm.uiState.value.readyMade.items?.map { it.slug })
+        assertEquals(null, vm.uiState.value.readyMade.error)
+
+        dropThenFail({ vm.openReadyMadeDetail(writer) }, { vm.openReadyMadeDetail(coder) })
+        assertEquals("You are coder.", vm.uiState.value.readyMade.detail?.instructions)
+        assertEquals(null, vm.uiState.value.readyMade.detail?.error)
+
+        dropThenFail(vm::loadTeams, vm::loadTeams)
+        assertEquals(listOf("launch"), vm.uiState.value.teams.templates?.map { it.slug })
+        assertEquals(null, vm.uiState.value.teams.error)
+
+        dropThenFail(vm::loadAllTriggers, vm::loadAllTriggers)
+        assertEquals(emptyList<AgentTriggerItem>(), vm.uiState.value.allTriggers)
+        assertEquals(null, vm.uiState.value.allTriggersError)
     }
 
     // ------------------------------------------------------------------ Memory

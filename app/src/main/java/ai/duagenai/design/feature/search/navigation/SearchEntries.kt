@@ -39,6 +39,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -72,6 +73,8 @@ internal class RemoteChatSearch(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A dropped request that fails later throws its own error here, not a cancellation.
+                ensureActive()
                 val error = e as? ApiError
                 load = ListLoad.Failed(error?.userMessage.orEmpty(), error?.retryable ?: true)
             }

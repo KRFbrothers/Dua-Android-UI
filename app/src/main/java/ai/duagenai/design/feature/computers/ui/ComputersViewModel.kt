@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,8 @@ class ComputersViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A dropped request that fails later throws its own error here, not a cancellation.
+                ensureActive()
                 ComputersUiState.Error(safeMessage(e))
             }
         }
