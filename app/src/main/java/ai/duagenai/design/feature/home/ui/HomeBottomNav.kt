@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.glassRim
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
@@ -102,6 +103,7 @@ internal fun HomeBottomNav(
         Surface(
             shape = CircleShape,
             color = palette.bgGlass,
+            border = glassRim(),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
@@ -185,7 +187,7 @@ internal fun HomeBottomNav(
                 .frostedChromeShadow(CircleShape)
                 .clip(CircleShape)
                 .background(if (agentsActive) palette.dockActive else palette.bgGlass)
-                .then(if (agentsActive) selectedRing else Modifier)
+                .then(if (agentsActive) selectedRing else Modifier.border(glassRim(), CircleShape))
                 .clickable {
                     haptics.segmentTick()
                     onSelect(HomeTab.Chats)

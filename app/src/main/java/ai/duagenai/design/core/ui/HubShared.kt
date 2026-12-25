@@ -6,6 +6,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.glassRim
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
@@ -549,7 +550,7 @@ private fun HubChromeIconButton(
             enabled = onClick != null,
             shape = CircleShape,
             color = palette.bgGlass,
-            border = border,
+            border = border ?: glassRim(),
             shadowElevation = 0.dp,
             modifier = Modifier
                 .frostedChromeShadow(CircleShape)
@@ -600,6 +601,7 @@ private fun HubCollapsedPill(
     modifier: Modifier = Modifier,
 ) {
     val palette = teamilyPalette()
+    val edge = border ?: if (spec.useFrostedGlassChrome) glassRim() else null
     val baseModifier = modifier
         .width(spec.collapsedPillWidth)
         .height(spec.collapsedPillHeight)
@@ -624,7 +626,7 @@ private fun HubCollapsedPill(
                 onClick = onClick,
                 shape = CircleShape,
                 color = palette.bgGlass,
-                border = border,
+                border = edge,
                 shadowElevation = 0.dp,
                 modifier = baseModifier,
             ) {
@@ -635,7 +637,7 @@ private fun HubCollapsedPill(
         Surface(
             shape = CircleShape,
             color = palette.bgGlass,
-            border = border,
+            border = edge,
             shadowElevation = 0.dp,
             modifier = baseModifier,
         ) {

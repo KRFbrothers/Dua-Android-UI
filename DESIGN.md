@@ -42,7 +42,7 @@ In dark, the soft container and the inactive container are the same `#232629`. A
 ## Glass
 
 - **Hybrid Glass:** backdrop blur only on floating chrome and Everything Hub tiles. Chat threads and reading lists stay matte.
-- `Modifier.frostedGlass()` has a 1dp specular rim that is brightest at the top left and fades out: `rgba(255, 255, 255, 0.65)` in light, `rgba(255, 255, 255, 0.14)` in dark.
+- Floating glass chrome has a 1dp specular rim (`glassRim()`) that is brightest at the top left and fades out: `rgba(255, 255, 255, 0.65)` in light, `rgba(255, 255, 255, 0.14)` in dark.
 - With high-contrast text or reduced motion the glass uses its high-contrast fill and the rim becomes a plain hairline border.
 
 ## Type and touch

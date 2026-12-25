@@ -69,6 +69,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.glassRim
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -377,6 +378,7 @@ private fun MemoryDetailHeader(
             onClick = onBack,
             shape = CircleShape,
             color = palette.bgGlass,
+            border = glassRim(),
             modifier = Modifier
                 .size(sizes.touchTarget)
                 .frostedChromeShadow(CircleShape)
