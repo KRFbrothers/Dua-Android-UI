@@ -36,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -49,7 +51,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /* ============================================================================
- *  Quiet Luxury effects: resting glass shadow and press lift.
+ *  Botanical Glass / Smoked Obsidian Glass effects: resting glass shadow, specular rim and press lift.
  *  Every colour comes from [TeamilyPalette].
  * ==========================================================================*/
 
@@ -230,7 +232,7 @@ fun RowScope.DuaAnimatedVisibility(
 
 /**
  * Soft diffused ambient shadow for floating frosted glass chrome (top bar, composer,
- * bottom dock), tinted per theme (Quiet Luxury).
+ * bottom dock), tinted per theme (Botanical Glass / Smoked Obsidian Glass).
  *
  * The platform draws the shadow under the whole shape, not only around it, so a translucent fill
  * showed it as a patch inside the button. The canvas colour under the fill covers that part.
@@ -286,13 +288,24 @@ private fun rememberPreferOpaqueGlass(): Boolean {
  * over a blur of what [LocalGlassSource] scrolls behind it. Only the backdrop is blurred, never
  * this element's own text or icons. Without a source, or below Android 12, it uses the same fill
  * without the blur.
+ *
+ * A 1dp edge catches the light at the top left and fades out. When the glass is opaque it is a
+ * plain `outlineVariant` hairline instead.
  */
 @Composable
 fun Modifier.frostedGlass(
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape
 ): Modifier {
-    val fill = frostedGlassFill(teamilyPalette(), rememberPreferOpaqueGlass())
-    val source = LocalGlassSource.current ?: return this.background(fill, shape)
+    val preferOpaqueGlass = rememberPreferOpaqueGlass()
+    val fill = frostedGlassFill(teamilyPalette(), preferOpaqueGlass)
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val specular = if (dark) DuagenAIGlassRimDark else DuagenAIGlassRimLight
+    val rim = if (preferOpaqueGlass) {
+        SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
+    } else {
+        Brush.linearGradient(listOf(specular, specular.copy(alpha = 0f)))
+    }
+    val source = LocalGlassSource.current ?: return this.background(fill, shape).border(1.dp, rim, shape)
     return this.clip(shape).hazeEffect(
         state = source,
         style = HazeStyle(
@@ -302,5 +315,5 @@ fun Modifier.frostedGlass(
             noiseFactor = 0f,
             fallbackTint = HazeTint(fill)
         )
-    )
+    ).border(1.dp, rim, shape)
 }

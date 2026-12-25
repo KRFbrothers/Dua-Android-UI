@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Adaptive-icon background: Quiet Luxury light canvas (#FAF8F5). -->
-    <color name="ic_launcher_background">#FAF8F5</color>
-    <!-- The dot on the launcher icon: Quiet Luxury Deep Espresso (#1C1917). -->
-    <color name="ic_launcher_ink">#1C1917</color>
+    <!-- Adaptive-icon background: Botanical Glass canvas (#F3EFE6). -->
+    <color name="ic_launcher_background">#F3EFE6</color>
+    <!-- The dot on the launcher icon: Botanical Glass ink (#1F241F). -->
+    <color name="ic_launcher_ink">#1F241F</color>
 </resources>

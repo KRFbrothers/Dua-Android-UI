@@ -629,7 +629,7 @@ object DuaGenAITheme {
         // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
         // `buildDarkColorScheme` (ui/theme/Theme.kt).
         secondary = DuagenAIActionBlackDark,
-        onSecondary = DuagenAIActionBlack,
+        onSecondary = DuagenAIOnActionDark,
         secondaryContainer = DuagenAIChromeActiveDark,
         onSecondaryContainer = p.textPrimary,
         tertiary = DuagenAIInfoDark,
@@ -650,7 +650,7 @@ object DuaGenAITheme {
         onErrorContainer = DuagenAIErrorDarkInk,
         inverseSurface = p.textPrimary,
         inverseOnSurface = p.bgCanvas,
-        // M3 surface roles, darkest -> lightest from the warm-charcoal tokens.
+        // M3 surface roles, darkest -> lightest from the obsidian tokens.
         surfaceContainerLowest = p.bgCanvas,
         surfaceContainerLow = p.bgSurface,
         surfaceContainer = p.bgElevated,

@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
  * reads them.
  */
 object DuaBotArt {
-    val ink = Color(0xFF1C1917)
+    val ink = DuagenAIInk
     val head = Color(0xFFFFFFFF)
     val antenna = DuagenAIGreen
     val beret = Color(0xFFE8528E)
@@ -16,7 +16,7 @@ object DuaBotArt {
     val headset = Color(0xFF2EBE6E)
     val cup = Color(0xFFFFF3C4)
     val chartBar = Color(0xFFF28C28)
-    val shades = Color(0xFF1C1917)
+    val shades = DuagenAIInk
 
     /** Background tint per `AgentLook.BACKGROUNDS` key. */
     fun background(key: String): Color = when (key) {
@@ -25,6 +25,6 @@ object DuaBotArt {
         "cream" -> Color(0xFFFFF1D6)
         "lilac" -> Color(0xFFE9E3FA)
         "sky" -> Color(0xFFD9ECFB)
-        else -> Color(0xFFF6EFE7)
+        else -> DuagenAIGreenSoft
     }
 }
