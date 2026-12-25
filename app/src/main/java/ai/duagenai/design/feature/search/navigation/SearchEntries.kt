@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.search.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.listLoad
@@ -15,6 +16,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
@@ -97,6 +99,43 @@ internal fun searchLoad(sources: List<ListLoad>, failedText: String): ListLoad {
     }
 }
 
+/** Enough of a message for its row, with room for a chart block, which the row shows as its title. */
+private const val MESSAGE_CLEAN_LIMIT = 1_000
+private const val MESSAGE_ROW_LIMIT = 140
+
+/**
+ * The chats, then the messages in [threads]. Their grey line is plain text, as in the chat list, and
+ * is [chatMeta] when nothing is left to show. The text to find in the opened chat stays as it was sent.
+ */
+internal fun chatResults(
+    conversations: List<ConversationItem>,
+    threads: Map<String, List<SavedMessage>>,
+    chatMeta: String
+): List<SearchResult> {
+    val titles = conversations.associate { it.id to shownChatTitle(it) }
+    val chats = conversations.map {
+        val line = chatPreviewText(it.lastMessagePreview).ifBlank { chatMeta }
+        SearchResult(it.id, SearchKind.Chat, shownChatTitle(it), line)
+    }
+    val messages = threads.entries.flatMap { (threadId, saved) ->
+        val title = titles[threadId] ?: chatMeta
+        saved.mapIndexedNotNull { index, message ->
+            val text = message.text.trim()
+            if (text.isEmpty()) return@mapIndexedNotNull null
+            SearchResult(
+                id = "msg_${threadId}_$index",
+                kind = SearchKind.Chat,
+                title = title,
+                meta = chatPreviewText(text.take(MESSAGE_CLEAN_LIMIT)).take(MESSAGE_ROW_LIMIT).ifBlank { chatMeta },
+                scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+                conversationId = threadId,
+                highlightText = text.take(80)
+            )
+        }
+    }
+    return chats + messages
+}
+
 /** Registers the search entries (moved unchanged from MainTabEntries.kt). */
 internal fun EntryProviderScope<NavKey>.searchEntries(
     navigator: DuaNavigator,
@@ -134,25 +173,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
             ?.artifacts.orEmpty()
         val memories = memoryState.memories
         val results = remember(conversations, remoteAgents, artifacts, threads, tasks, memories, chatMeta, agentMeta, spaceMeta, stateLabels) {
-            val conversationTitles = conversations.associate { it.id to shownChatTitle(it) }
-            val messageHits = threads.entries.flatMap { (threadId, msgs) ->
-                val title = conversationTitles[threadId] ?: chatMeta
-                msgs.mapIndexedNotNull { idx, msg ->
-                    val text = msg.text.trim()
-                    if (text.isEmpty()) return@mapIndexedNotNull null
-                    SearchResult(
-                        id = "msg_${threadId}_$idx",
-                        kind = SearchKind.Chat,
-                        title = title,
-                        meta = text.take(140),
-                        scopes = setOf(SearchScope.Messages, SearchScope.Chats),
-                        conversationId = threadId,
-                        highlightText = text.take(80),
-                    )
-                }
-            }
-            conversations.map { SearchResult(it.id, SearchKind.Chat, shownChatTitle(it), it.lastMessagePreview.ifBlank { chatMeta }) } +
-                messageHits +
+            chatResults(conversations, threads, chatMeta) +
                 remoteAgents.map {
                     SearchResult(
                         id = it.id,

@@ -8810,35 +8810,22 @@
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/search/navigation/SearchEntries.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="51" column="66" source="standard:trailing-comma-on-declaration-site" />
-        <error line="109" column="42" source="standard:trailing-comma-on-declaration-site" />
-        <error line="136" column="22" source="standard:property-wrapping" />
-        <error line="136" column="121" source="standard:max-line-length" />
-        <error line="150" column="54" source="standard:trailing-comma-on-call-site" />
-        <error line="154" column="31" source="standard:function-literal" />
-        <error line="154" column="134" source="standard:function-literal" />
-        <error line="154" column="32" source="standard:wrapping" />
-        <error line="154" column="46" source="standard:argument-list-wrapping" />
-        <error line="154" column="53" source="standard:argument-list-wrapping" />
-        <error line="154" column="70" source="standard:argument-list-wrapping" />
-        <error line="154" column="90" source="standard:argument-list-wrapping" />
-        <error line="154" column="132" source="standard:argument-list-wrapping" />
-        <error line="154" column="120" source="standard:function-literal" />
-        <error line="154" column="131" source="standard:function-literal" />
-        <error line="154" column="121" source="standard:wrapping" />
-        <error line="154" column="121" source="standard:max-line-length" />
-        <error line="162" column="43" source="standard:trailing-comma-on-call-site" />
-        <error line="173" column="52" source="standard:trailing-comma-on-call-site" />
-        <error line="185" column="47" source="standard:trailing-comma-on-call-site" />
-        <error line="193" column="93" source="standard:trailing-comma-on-call-site" />
-        <error line="211" column="36" source="standard:trailing-comma-on-call-site" />
-        <error line="213" column="73" source="standard:trailing-comma-on-call-site" />
-        <error line="237" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="238" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="243" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="248" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="235" column="61" source="standard:trailing-comma-on-call-site" />
-        <error line="253" column="14" source="standard:trailing-comma-on-call-site" />
+        <error line="53" column="66" source="standard:trailing-comma-on-declaration-site" />
+        <error line="148" column="42" source="standard:trailing-comma-on-declaration-site" />
+        <error line="175" column="22" source="standard:property-wrapping" />
+        <error line="175" column="121" source="standard:max-line-length" />
+        <error line="183" column="43" source="standard:trailing-comma-on-call-site" />
+        <error line="194" column="52" source="standard:trailing-comma-on-call-site" />
+        <error line="206" column="47" source="standard:trailing-comma-on-call-site" />
+        <error line="214" column="93" source="standard:trailing-comma-on-call-site" />
+        <error line="232" column="36" source="standard:trailing-comma-on-call-site" />
+        <error line="234" column="73" source="standard:trailing-comma-on-call-site" />
+        <error line="258" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="259" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="264" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="269" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="256" column="61" source="standard:trailing-comma-on-call-site" />
+        <error line="274" column="14" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt">
         <error line="3" column="1" source="standard:import-ordering" />
