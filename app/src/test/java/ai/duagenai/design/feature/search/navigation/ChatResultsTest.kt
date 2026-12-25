@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.search.navigation
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The chat rows of Search show plain text, not the marks a reply is written with. */
@@ -25,14 +26,34 @@ class ChatResultsTest {
     }
 
     @Test
-    fun aMessageRowIsPlainButOpensTheChatAtTheSentText() {
+    fun aMessageRowIsPlainAndOpensTheChatAtItsMessage() {
         val threads = mapOf("c1" to listOf(message("  "), message("**Day 2** in Goa")))
         val row = chatResults(listOf(chat("hi")), threads, "Chat").last()
         assertEquals("msg_c1_1", row.id)
         assertEquals("Trip", row.title)
         assertEquals("Day 2 in Goa", row.meta)
-        assertEquals("**Day 2** in Goa", row.highlightText)
+        assertEquals("in Goa", row.highlightText)
         assertEquals("c1", row.conversationId)
+    }
+
+    @Test
+    fun aPreviewTheServerJoinedIntoOneLineHasNoMarksInside() {
+        val rows = chatResults(listOf(chat("**TL;DR:** A story. --- ### The sea Room # 5")), emptyMap(), "Chat")
+        assertEquals("TL;DR: A story. The sea Room # 5", rows.single().meta)
+    }
+
+    @Test
+    fun theTextToFindIsPlainAndStandsInTheMessage() {
+        listOf(
+            "**TL;DR:** Thanks! What shall we do today?\n\n---\n\nPick one:" to "Thanks! What shall we do today?",
+            "## Plan for the trip\n- Pune" to "Plan for the trip",
+            "Spending:\n```dua-chart\n{\"type\":\"bar\",\"title\":\"A long title\"}\n```" to "Spending:",
+            "hello" to "hello",
+            "***" to "***"
+        ).forEach { (sent, expected) ->
+            assertEquals(expected, textToFind(sent))
+            assertTrue(sent.contains(textToFind(sent)))
+        }
     }
 
     @Test
