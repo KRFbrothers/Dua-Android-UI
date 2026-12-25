@@ -7,7 +7,7 @@ import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
 import ai.duagenai.design.feature.artifacts.ui.ArtifactRevisionSheet
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
-import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.login.ui.SignInDialogFields
 import ai.duagenai.design.feature.settings.ui.ProfileFieldInput
 import ai.duagenai.design.feature.tasks.ui.DuaTasksScreen
@@ -200,7 +200,7 @@ class InputAccessibilityTest {
     fun loginTokenForm_exposesRequiredAndErrorSemanticsOnSubmitFailure() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                LoginScreen()
+                LoginRoute()
             }
         }
         compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()

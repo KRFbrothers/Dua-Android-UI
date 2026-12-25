@@ -37,7 +37,7 @@ Features, 114 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 6 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
 - 11 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
-- 2 in `feature/login/`: sign-in.
+- 3 in `feature/login/`: sign-in.
 - 1 in `feature/onboarding/`: onboarding.
 - Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 1 in `feature/skills/`.
 
@@ -175,7 +175,7 @@ Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has t
 
 ## Sign-in
 
-The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form. All sign-in callbacks across `DuaGenAINavHost` (`HomeEntries`, `AgentsEntries`, `ArtifactsEntries`, `MemoryEntries`, `ComputersEntries`, `CreateEntries`, and `TasksEntries`) route directly to `DuaNavKey.Login` with `singleTop = true`, and `LoginEntries` pops the back stack after authentication so the user returns to the calling screen. On the final step of `OnboardingScreen` (`feature/onboarding/ui/OnboardingScreen.kt`), a signed-out user sees a primary "Sign in" button (which sets `pendingNavTarget = DuaNavKey.Login` in `MainActivity` and marks onboarding done) and a secondary "Explore first" action, while an already signed-in user replaying onboarding sees the single "Get started" button.
+The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows the Dua app design (22 Dec 2026): the Dua mark, "Sign in to Dua" and its subtitle, a "Continue with Google" pill, a "Continue with Email" pill that opens `AccountSignInDialog`, and an "Advanced" row (`login_advanced_toggle`) that opens the developer token form. `LoginRoute` feeds it from `LoginViewModel` (`feature/login/ui/LoginViewModel.kt`), which calls the server and saves the session through `TokenStore`; its `LoginUiState` holds no password and only a masked token. Google's account sheet needs the Activity, so the route opens it and hands over only the result. All sign-in callbacks across `DuaGenAINavHost` (`HomeEntries`, `AgentsEntries`, `ArtifactsEntries`, `MemoryEntries`, `ComputersEntries`, `CreateEntries`, and `TasksEntries`) route directly to `DuaNavKey.Login` with `singleTop = true`, and `LoginEntries` pops the back stack after authentication so the user returns to the calling screen. On the final step of `OnboardingScreen` (`feature/onboarding/ui/OnboardingScreen.kt`), a signed-out user sees a primary "Sign in" button (which sets `pendingNavTarget = DuaNavKey.Login` in `MainActivity` and marks onboarding done) and a secondary "Explore first" action, while an already signed-in user replaying onboarding sees the single "Get started" button.
 
 ## How it is wired
 

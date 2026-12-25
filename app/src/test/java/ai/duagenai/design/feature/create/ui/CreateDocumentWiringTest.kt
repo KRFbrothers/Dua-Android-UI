@@ -13,7 +13,7 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.ui.QuickActionSheetContent
-import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
@@ -52,7 +52,7 @@ class CreateDocumentWiringTest {
         try {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
-                    LoginScreen(
+                    LoginRoute(
                         onAuthenticated = { authenticatedCount++ }
                     )
                 }
@@ -67,7 +67,10 @@ class CreateDocumentWiringTest {
             compose.onNodeWithTag("login_submit_button")
                 .performScrollTo()
                 .performClick()
-            compose.waitUntil(timeoutMillis = 5_000) { authenticatedCount == 1 }
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.waitForIdle()
+                authenticatedCount == 1
+            }
             compose.waitForIdle()
 
             val rootBounds =
@@ -88,7 +91,10 @@ class CreateDocumentWiringTest {
             compose.onNodeWithTag("login_clear_token_button")
                 .performScrollTo()
                 .performClick()
-            compose.waitUntil(timeoutMillis = 5_000) { TokenStore.token == null }
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.waitForIdle()
+                TokenStore.token == null && EncryptedTokenStore.readToken(context) == null
+            }
             compose.waitForIdle()
 
             assertNull(TokenStore.token)
@@ -103,7 +109,7 @@ class CreateDocumentWiringTest {
     fun loginScreenMasksTokenByDefaultAndTogglesPlaintext() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                LoginScreen()
+                LoginRoute()
             }
         }
 

@@ -65,7 +65,7 @@ import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.core.ui.SettingsRow
 import ai.duagenai.design.core.ui.DuaIcons
 
@@ -131,7 +131,7 @@ fun SettingsScreen(
     val scroll = rememberScrollState()
 
     if (showEmbeddedLogin) {
-        LoginScreen(
+        LoginRoute(
             accountDataSource = accountDataSource,
             onBack = { showEmbeddedLogin = false },
             onAuthenticated = { showEmbeddedLogin = false }

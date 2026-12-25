@@ -1,10 +1,16 @@
 package ai.duagenai.design.feature.login.ui
 
+import ai.duagenai.design.core.auth.GoogleIdTokenResult
+import ai.duagenai.design.core.auth.GoogleSignInException
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,6 +37,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,12 +61,53 @@ class LoginDuetTest {
         onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
         onGoogle: (((String?) -> Unit) -> Unit)? = null
     ) {
+        // Stands in for the view model: a call is busy until the test reports its result.
+        var work by remember { mutableStateOf<SignInWork?>(null) }
+        var error by remember { mutableStateOf<String?>(null) }
+        var info by remember { mutableStateOf<String?>(null) }
+        val started = { next: SignInWork ->
+            work = next
+            error = null
+            info = null
+        }
+        val finished = { failure: String? ->
+            work = null
+            error = failure
+        }
         DuaGenAITheme(darkTheme = darkTheme) {
             SignInDialogHost(
                 onDismiss = onDismiss,
-                onSubmit = onSubmit,
-                onResetPassword = onResetPassword,
-                onGoogle = onGoogle
+                onSubmit = { email, password ->
+                    started(SignInWork.Email)
+                    onSubmit(email, password, finished)
+                },
+                busy = work != null,
+                googleBusy = work == SignInWork.Google,
+                error = error,
+                infoMessage = info,
+                onEdited = {
+                    error = null
+                    info = null
+                },
+                onResetPassword = onResetPassword?.let { reset ->
+                    { email ->
+                        started(SignInWork.PasswordReset)
+                        reset(
+                            email,
+                            { message ->
+                                work = null
+                                info = message
+                            },
+                            finished
+                        )
+                    }
+                },
+                onGoogle = onGoogle?.let { google ->
+                    {
+                        started(SignInWork.Google)
+                        google(finished)
+                    }
+                }
             ) { _, title, text, confirmButton, dismissButton ->
                 Column {
                     title()
@@ -256,12 +304,10 @@ class LoginDuetTest {
 
     @Test
     fun loginScreen_googleButtonShowsInlineLoadingIndicatorWhileBusy() {
-        var finishGoogle: ((String?) -> Unit)? = null
+        val google = CompletableDeferred<GoogleIdTokenResult>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                LoginScreen(
-                    googleSignInAction = { onResult -> finishGoogle = onResult }
-                )
+                LoginRoute(requestGoogleToken = { google.await() })
             }
         }
         compose.waitForIdle()
@@ -276,7 +322,7 @@ class LoginDuetTest {
             .assertIsDisplayed()
             .assertContentDescriptionEquals("Signing in…")
 
-        compose.runOnUiThread { finishGoogle?.invoke(null) }
+        compose.runOnUiThread { google.completeExceptionally(GoogleSignInException.Cancelled()) }
         compose.waitForIdle()
 
         compose.onNodeWithTag("login_google_loading", useUnmergedTree = true).assertDoesNotExist()
@@ -318,7 +364,7 @@ class LoginDuetTest {
     @Test
     fun togglingTokenVisibilityPreservesEnteredTokenAndErrorState() {
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) { LoginScreen() }
+            DuaGenAITheme(darkTheme = false) { LoginRoute() }
         }
         compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
         compose.waitForIdle()

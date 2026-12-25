@@ -1,20 +1,15 @@
 package ai.duagenai.design.feature.login.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.auth.EncryptedTokenStore
+import ai.duagenai.design.core.auth.GoogleIdTokenResult
 import ai.duagenai.design.core.auth.GoogleSignIn
-import ai.duagenai.design.core.auth.GoogleSignInException
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.common.maskBearerToken
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
@@ -26,6 +21,8 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import android.app.Application
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -90,63 +88,134 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * Login screen UI that accepts a user bearer token, validates and normalises
- * it, and stores it encrypted (AndroidKeyStore AES-GCM, [EncryptedTokenStore]) via
- * [TokenStore.saveEncryptedToken] so that all future [JsonHttpClient] API
- * requests include `Authorization: Bearer <token>`.
+ * The sign-in screen: feeds [LoginScreen] and the email dialog from [LoginViewModel]. Google's account
+ * sheet needs the Activity, so [requestGoogleToken] runs here and only its result goes to the view model.
+ */
+@Composable
+fun LoginRoute(
+    modifier: Modifier = Modifier,
+    accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
+    onBack: () -> Unit = {},
+    onAuthenticated: () -> Unit = {},
+    requestGoogleToken: suspend (Context) -> GoogleIdTokenResult = GoogleSignIn::requestIdToken
+) {
+    val context = LocalContext.current
+    val viewModel: LoginViewModel = viewModel {
+        LoginViewModel(context.applicationContext as Application, accountDataSource)
+    }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnAuthenticated by rememberUpdatedState(onAuthenticated)
+    val tokenInputState = rememberTextFieldState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showEmailDialog by rememberSaveable { mutableStateOf(false) }
+    val clearedToastText = stringResource(R.string.login_token_cleared_toast)
+
+    LaunchedEffect(uiState.done) {
+        if (uiState.done) {
+            viewModel.doneTaken()
+            showEmailDialog = false
+            tokenInputState.clearText()
+            currentOnAuthenticated()
+        }
+    }
+    LaunchedEffect(uiState.tokenCleared) {
+        if (uiState.tokenCleared) {
+            viewModel.tokenClearedShown()
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(clearedToastText)
+            }
+        }
+    }
+    val signInWithGoogle: () -> Unit = {
+        if (viewModel.startGoogle()) {
+            scope.launch {
+                try {
+                    viewModel.signInWithGoogle(requestGoogleToken(context))
+                } catch (e: CancellationException) {
+                    viewModel.googleStopped(null)
+                    throw e
+                } catch (e: Exception) {
+                    viewModel.googleStopped(e)
+                }
+            }
+        }
+    }
+
+    LoginScreen(
+        // While the email dialog is open, its messages are shown there.
+        uiState = if (showEmailDialog) uiState.copy(error = null) else uiState,
+        modifier = modifier,
+        tokenInputState = tokenInputState,
+        snackbarHostState = snackbarHostState,
+        onBack = {
+            viewModel.leave()
+            onBack()
+        },
+        onGoogle = signInWithGoogle,
+        onEmail = {
+            viewModel.clearMessages()
+            showEmailDialog = true
+        },
+        onTokenEdited = viewModel::tokenEdited,
+        onSaveToken = viewModel::saveToken,
+        onClearToken = viewModel::clearToken
+    )
+
+    if (showEmailDialog) {
+        AccountSignInDialog(
+            uiState = uiState,
+            onDismiss = {
+                viewModel.clearMessages()
+                showEmailDialog = false
+                if (uiState.isSignedIn) onAuthenticated()
+            },
+            onSubmit = viewModel::signInWithEmail,
+            onResetPassword = viewModel::resetPassword,
+            onGoogle = signInWithGoogle,
+            onEdited = viewModel::clearMessages
+        )
+    }
+}
+
+/**
+ * The sign-in screen as it looks for [uiState]: Google, email, and the developer token under Advanced.
+ * It stores nothing and calls no server.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
-    accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
+    uiState: LoginUiState = LoginUiState(),
+    tokenInputState: TextFieldState = rememberTextFieldState(),
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onBack: () -> Unit = {},
-    onAuthenticated: () -> Unit = {},
-    googleSignInAction: (((String?) -> Unit) -> Unit)? = null
+    onGoogle: () -> Unit = {},
+    onEmail: () -> Unit = {},
+    onTokenEdited: () -> Unit = {},
+    onSaveToken: (String) -> Unit = {},
+    onClearToken: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val spacing = LocalDuaGenAISpacing.current
-    val sessionToken by TokenStore.state.collectAsStateWithLifecycle()
-    var fallbackPersistedToken by remember(sessionToken) { mutableStateOf<String?>(null) }
-    LaunchedEffect(context, sessionToken) {
-        if (sessionToken == null) {
-            fallbackPersistedToken = withContext(TokenStore.ioDispatcher) {
-                EncryptedTokenStore.readToken(context.applicationContext)
-            }
-        }
-    }
-    val storedEncryptedToken = sessionToken ?: fallbackPersistedToken
-
-    val tokenInputState = rememberTextFieldState()
+    val currentOnTokenEdited by rememberUpdatedState(onTokenEdited)
     var showTokenPlaintext by rememberSaveable { mutableStateOf(false) }
-    var validationError by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(tokenInputState) {
         snapshotFlow { tokenInputState.text.toString() }
             .drop(1)
-            .collect { validationError = null }
+            .collect { currentOnTokenEdited() }
     }
-    var showEmailDialog by rememberSaveable { mutableStateOf(false) }
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
-    var googleBusy by remember { mutableStateOf(false) }
-    var googleError by rememberSaveable { mutableStateOf<String?>(null) }
-    var tokenActionBusy by remember { mutableStateOf(false) }
-    val defaultGoogleSignIn = rememberGoogleSignIn(accountDataSource, onSignedIn = onAuthenticated)
-    val signInWithGoogle = googleSignInAction ?: defaultGoogleSignIn
-
-    val snackbarHostState = remember { SnackbarHostState() }
+    val googleBusy = uiState.work == SignInWork.Google
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
-
-    val emptyErrorText = stringResource(R.string.login_token_error_empty)
-    val invalidErrorText = stringResource(R.string.login_token_error_invalid)
-    val clearedToastText = stringResource(R.string.login_token_cleared_toast)
 
     Scaffold(
         modifier = modifier.testTag("login_screen"),
@@ -220,14 +289,7 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(spacing.s12),
                     ) {
                         DuaButton(
-                            onClick = {
-                                googleBusy = true
-                                googleError = null
-                                signInWithGoogle { failure ->
-                                    googleBusy = false
-                                    googleError = failure
-                                }
-                            },
+                            onClick = onGoogle,
                             enabled = !googleBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -259,7 +321,7 @@ fun LoginScreen(
                         }
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
-                            onClick = { showEmailDialog = true },
+                            onClick = onEmail,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
@@ -271,7 +333,7 @@ fun LoginScreen(
                                 textAlign = TextAlign.Center,
                             )
                         }
-                        val googleFailure = googleError
+                        val googleFailure = uiState.error?.asString()
                         if (googleFailure != null) {
                             DuaStatusMessage(
                                 text = googleFailure,
@@ -326,7 +388,7 @@ fun LoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("login_token_input"),
-                        errorText = validationError,
+                        errorText = uiState.tokenError?.asString(),
                         errorTestTag = "login_error_text",
                         isRequired = true,
                         textObfuscationMode = if (showTokenPlaintext) {
@@ -371,36 +433,8 @@ fun LoginScreen(
                     )
 
                     DuaButton(
-                        enabled = !tokenActionBusy,
-                        onClick = {
-                            if (tokenActionBusy) return@DuaButton
-                            val trimmed = tokenInputState.text.toString().trim()
-                            if (trimmed.isEmpty()) {
-                                validationError = emptyErrorText
-                                return@DuaButton
-                            }
-                            if (trimmed.any { it == '\r' || it == '\n' }) {
-                                validationError = invalidErrorText
-                                return@DuaButton
-                            }
-                            tokenActionBusy = true
-                            scope.launch {
-                                try {
-                                    val saved = TokenStore.saveEncryptedToken(context, trimmed)
-                                    if (saved == null) {
-                                        validationError = emptyErrorText
-                                    } else {
-                                        tokenInputState.clearText()
-                                        validationError = null
-                                        onAuthenticated()
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } finally {
-                                    tokenActionBusy = false
-                                }
-                            }
-                        },
+                        enabled = !uiState.tokenBusy,
+                        onClick = { onSaveToken(tokenInputState.text.toString()) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
@@ -435,7 +469,7 @@ fun LoginScreen(
                                     }
                                     if (clipText.isNotEmpty()) {
                                         tokenInputState.setTextAndPlaceCursorAtEnd(clipText)
-                                        validationError = null
+                                        onTokenEdited()
                                     }
                                 }
                             },
@@ -459,7 +493,7 @@ fun LoginScreen(
                             DuaTextButton(
                                 onClick = {
                                     tokenInputState.clearText()
-                                    validationError = null
+                                    onTokenEdited()
                                 },
                                 modifier = Modifier
                                     .sizeIn(minHeight = 48.dp)
@@ -499,13 +533,13 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         ) {
                             Icon(
-                                imageVector = if (storedEncryptedToken != null) {
+                                imageVector = if (uiState.tokenPreview != null) {
                                     DuaIcons.CheckCircle2
                                 } else {
                                     DuaIcons.Lock
                                 },
                                 contentDescription = null,
-                                tint = if (storedEncryptedToken != null) {
+                                tint = if (uiState.tokenPreview != null) {
                                     teamilyPalette().accentText
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -513,7 +547,7 @@ fun LoginScreen(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = if (storedEncryptedToken != null) {
+                                    text = if (uiState.tokenPreview != null) {
                                         stringResource(R.string.login_status_active)
                                     } else {
                                         stringResource(R.string.login_status_inactive)
@@ -529,11 +563,11 @@ fun LoginScreen(
                             }
                         }
 
-                        if (storedEncryptedToken != null) {
+                        if (uiState.tokenPreview != null) {
                             Text(
                                 text = stringResource(
                                     R.string.login_status_header_preview,
-                                    maskBearerToken(storedEncryptedToken),
+                                    uiState.tokenPreview
                                 ),
                                 style = DuaGenAITextStyles.meta,
                                 color = teamilyPalette().accentText,
@@ -542,22 +576,8 @@ fun LoginScreen(
 
                             DuaButton(
                                 variant = DuaButtonVariant.Outline,
-                                enabled = !tokenActionBusy,
-                                onClick = {
-                                    if (tokenActionBusy) return@DuaButton
-                                    tokenActionBusy = true
-                                    scope.launch {
-                                        try {
-                                            TokenStore.clearEncryptedToken(context)
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } finally {
-                                            tokenActionBusy = false
-                                        }
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar(clearedToastText)
-                                    }
-                                },
+                                enabled = !uiState.tokenBusy,
+                                onClick = onClearToken,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .sizeIn(minHeight = 48.dp)
@@ -580,120 +600,40 @@ fun LoginScreen(
             }
         }
     }
-
-    if (showEmailDialog) {
-        AccountSignInDialog(
-            accountDataSource = accountDataSource,
-            onDismiss = {
-                showEmailDialog = false
-                if (TokenStore.isSignedIn) {
-                    onAuthenticated()
-                }
-            },
-        )
-    }
 }
 
 /**
- * Google sign-in, shared by [LoginScreen] and [AccountSignInDialog]. The returned call reports
- * a failure message, or null when the user cancelled; [onSignedIn] runs on success.
- */
-@Composable
-private fun rememberGoogleSignIn(
-    accountDataSource: RemoteAccountDataSource,
-    onSignedIn: () -> Unit,
-): ((String?) -> Unit) -> Unit {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val noConnectionText = stringResource(R.string.sign_in_no_connection)
-    val googleFailedText = stringResource(R.string.sign_in_google_failed)
-    val googleNotConfiguredText = stringResource(R.string.sign_in_google_not_configured)
-    val googleNoAccountText = stringResource(R.string.sign_in_google_no_account)
-    return { onResult ->
-        scope.launch {
-            try {
-                val google = GoogleSignIn.requestIdToken(context)
-                val token = accountDataSource.googleSignIn(google.idToken, google.rawNonce)
-                TokenStore.saveEncryptedToken(context, token)
-                // Google sign-in: the Google picture becomes the profile photo and keeps
-                // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
-                val photoUrl = google.photoUrl
-                if (photoUrl != null) {
-                    val store = SettingsStore(context.applicationContext)
-                    GoogleSignIn.downloadPhoto(photoUrl)?.let {
-                        store.saveProfilePhoto(it)
-                        store.setGooglePhotoUrl(photoUrl)
-                    }
-                }
-                onSignedIn()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: GoogleSignInException.Cancelled) {
-                onResult(null)
-            } catch (e: GoogleSignInException.NoAccount) {
-                onResult(googleNoAccountText)
-            } catch (e: GoogleSignInException.NotConfigured) {
-                onResult(googleNotConfiguredText)
-            } catch (e: GoogleSignInException) {
-                onResult(googleFailedText)
-            } catch (e: ApiError) {
-                onResult(e.userMessage)
-            } catch (_: Exception) {
-                onResult(noConnectionText)
-            }
-        }
-    }
-}
-
-/**
- * THE sign-in: email and password against [RemoteAccountDataSource.emailLogin].
- *
- * Settings → Sign in is the one sign-in path. It closes itself after a
- * successful login.
+ * THE sign-in with email and password, with Google beside it. A refused password stays on screen
+ * with the reason; [LoginRoute] closes the dialog after a sign-in.
  */
 @Composable
 internal fun AccountSignInDialog(
-    accountDataSource: RemoteAccountDataSource,
+    uiState: LoginUiState,
     onDismiss: () -> Unit,
+    onSubmit: (email: String, password: String) -> Unit,
+    onResetPassword: (email: String) -> Unit,
+    onGoogle: () -> Unit,
+    onEdited: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val noConnectionText = stringResource(R.string.sign_in_no_connection)
-    val resetSentText = stringResource(R.string.sign_in_reset_sent)
-    val resetFailedText = stringResource(R.string.sign_in_reset_failed)
-    SignInDialog(
+    SignInDialogHost(
         onDismiss = onDismiss,
-        onGoogle = rememberGoogleSignIn(accountDataSource, onSignedIn = onDismiss),
-        onSubmit = { email, password, onResult ->
-            scope.launch {
-                try {
-                    val token = accountDataSource.emailLogin(email, password)
-                    TokenStore.saveEncryptedToken(context, token)
-                    onDismiss()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ApiError) {
-                    onResult(e.userMessage)
-                } catch (_: Exception) {
-                    onResult(noConnectionText)
-                }
-            }
-        },
-        onResetPassword = { email, onSuccess, onFailure ->
-            scope.launch {
-                try {
-                    accountDataSource.resetPassword(email)
-                    onSuccess(resetSentText)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ApiError) {
-                    onFailure(e.userMessage)
-                } catch (_: Exception) {
-                    onFailure(resetFailedText)
-                }
-            }
-        },
-    )
+        onSubmit = onSubmit,
+        busy = uiState.work != null,
+        googleBusy = uiState.work == SignInWork.Google,
+        error = uiState.error?.asString(),
+        infoMessage = uiState.info?.asString(),
+        onEdited = onEdited,
+        onResetPassword = onResetPassword,
+        onGoogle = onGoogle
+    ) { busy, title, text, confirmButton, dismissButton ->
+        DuaAlertDialog(
+            onDismissRequest = { if (!busy) onDismiss() },
+            title = title,
+            text = text,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton
+        )
+    }
 }
 
 private val SignInEmailPattern = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
@@ -703,13 +643,7 @@ internal fun isValidSignInEmail(email: String): Boolean {
     return trimmed.isNotEmpty() && SignInEmailPattern.matches(trimmed)
 }
 
-/**
- * Email and password for [RemoteAccountDataSource.emailLogin].
- *
- * [onSubmit] reports a failure message, or null once the call has succeeded.
- * The dialog closes itself only after success so a refused password stays on
- * screen with the reason.
- */
+/** The email and password fields, with Google and "Forgot password?" under them. */
 @Composable
 internal fun SignInDialogFields(
     email: String,
@@ -860,39 +794,21 @@ internal fun SignInDialogFields(
     }
 }
 
-@Composable
-internal fun SignInDialog(
-    onDismiss: () -> Unit,
-    onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
-    onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
-    /**
-     * Google sign-in reports a failure message, or null on success or when the
-     * user cancelled. Null hides the button.
-     */
-    onGoogle: (((String?) -> Unit) -> Unit)? = null,
-) {
-    SignInDialogHost(
-        onDismiss = onDismiss,
-        onSubmit = onSubmit,
-        onResetPassword = onResetPassword,
-        onGoogle = onGoogle
-    ) { busy, title, text, confirmButton, dismissButton ->
-        DuaAlertDialog(
-            onDismissRequest = { if (!busy) onDismiss() },
-            title = title,
-            text = text,
-            confirmButton = confirmButton,
-            dismissButton = dismissButton
-        )
-    }
-}
-
+/**
+ * The email dialog without its window. It checks the email's form itself; [busy], [error] and
+ * [infoMessage] come from the caller, and [onEdited] says that they are out of date.
+ */
 @Composable
 internal fun SignInDialogHost(
     onDismiss: () -> Unit,
-    onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit,
-    onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
-    onGoogle: (((String?) -> Unit) -> Unit)? = null,
+    onSubmit: (email: String, password: String) -> Unit,
+    busy: Boolean,
+    googleBusy: Boolean,
+    error: String?,
+    infoMessage: String?,
+    onEdited: () -> Unit,
+    onResetPassword: ((email: String) -> Unit)? = null,
+    onGoogle: (() -> Unit)? = null,
     container: @Composable (
         busy: Boolean,
         title: @Composable () -> Unit,
@@ -904,10 +820,6 @@ internal fun SignInDialogHost(
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var emailError by rememberSaveable { mutableStateOf<String?>(null) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-    var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var googleBusy by remember { mutableStateOf(false) }
     val invalidEmailText = stringResource(R.string.sign_in_email_invalid)
 
     val submitCredentials = {
@@ -915,18 +827,10 @@ internal fun SignInDialogHost(
             val trimmedEmail = email.trim()
             if (!isValidSignInEmail(trimmedEmail)) {
                 emailError = invalidEmailText
-                error = null
-                infoMessage = null
+                onEdited()
             } else {
-                busy = true
-                googleBusy = false
                 emailError = null
-                error = null
-                infoMessage = null
-                onSubmit(trimmedEmail, password) { failure ->
-                    busy = false
-                    error = failure
-                }
+                onSubmit(trimmedEmail, password)
             }
         }
     }
@@ -940,15 +844,13 @@ internal fun SignInDialogHost(
                 onEmailChange = {
                     email = it
                     emailError = null
-                    error = null
-                    infoMessage = null
+                    onEdited()
                 },
                 password = password,
                 onPasswordChange = {
                     password = it
                     emailError = null
-                    error = null
-                    infoMessage = null
+                    onEdited()
                 },
                 error = error,
                 infoMessage = infoMessage,
@@ -958,16 +860,8 @@ internal fun SignInDialogHost(
                 onSubmit = submitCredentials,
                 onGoogle = onGoogle?.let { googleAction ->
                     {
-                        busy = true
-                        googleBusy = true
                         emailError = null
-                        error = null
-                        infoMessage = null
-                        googleAction { failure ->
-                            busy = false
-                            googleBusy = false
-                            error = failure
-                        }
+                        googleAction()
                     }
                 },
                 onResetPassword = onResetPassword?.let { resetAction ->
@@ -975,28 +869,13 @@ internal fun SignInDialogHost(
                         val trimmedEmail = email.trim()
                         if (!isValidSignInEmail(trimmedEmail)) {
                             emailError = invalidEmailText
-                            error = null
-                            infoMessage = null
+                            onEdited()
                         } else {
-                            busy = true
-                            googleBusy = false
                             emailError = null
-                            error = null
-                            infoMessage = null
-                            resetAction(
-                                trimmedEmail,
-                                { successMessage ->
-                                    busy = false
-                                    infoMessage = successMessage
-                                },
-                                { failureMessage ->
-                                    busy = false
-                                    error = failureMessage
-                                }
-                            )
+                            resetAction(trimmedEmail)
                         }
                     }
-                },
+                }
             )
         },
         {
