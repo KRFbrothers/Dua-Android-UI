@@ -191,6 +191,8 @@ class QuickSkillsSheetTest {
         }
         waitForText("pdf-summarizer")
         compose.onNodeWithTag("skill_search_field").performTextInput("brain")
+        // The field hands its text over a moment later; only then does the search wait start.
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.query == "brain" }
         ShadowLooper.idleMainLooper(SKILL_SEARCH_DEBOUNCE_MS, TimeUnit.MILLISECONDS)
         compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.total == 1 }
 

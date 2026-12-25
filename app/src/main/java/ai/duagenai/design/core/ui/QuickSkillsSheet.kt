@@ -180,7 +180,7 @@ fun QuickSkillsSheet(
                         added = state.isAdded(skill.slug),
                         busy = skill.slug in state.busySlugs,
                         readOnly = isReadOnly,
-                        onToggle = { onToggle(skill.slug) },
+                        onToggle = { onToggle(skill.slug) }
                     )
                 }
                 if (state.loadingMore) {
