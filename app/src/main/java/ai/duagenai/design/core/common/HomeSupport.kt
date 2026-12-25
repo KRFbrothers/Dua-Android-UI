@@ -35,6 +35,9 @@ internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official 
 
 internal val ISO_FRACTIONAL_SECONDS_REGEX = Regex("\\.\\d+")
 private val PREVIEW_BLOCK_MARK_REGEX = Regex("^(#{1,6}|>)\\s+")
+
+/** Heading marks and dividers inside a line. A single # stays there: it can be plain text, as in "room # 5". */
+private val PREVIEW_INLINE_MARK_REGEX = Regex("(?<!\\S)(#{2,6}|-{3,})(?!\\S)\\s*")
 private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
 // Avoid ThreadLocal.withInitial (API 26) because minSdk is 24 without desugaring.
@@ -106,9 +109,13 @@ internal fun artifactTime(
 /** Ids of chats whose last send failed (see `ChatTranscriptStore.failedChats`). */
 internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
 
-/** The server preview is raw markdown; a list row shows it as one plain line. */
+/**
+ * The server preview is raw markdown; a list row shows it as one plain line. The server may already have
+ * joined the lines, so heading marks and dividers go from the middle too.
+ */
 internal fun chatPreviewText(raw: String): String {
     val noBlockMarks = replyChartsAsTitles(raw).lineSequence()
         .joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
+        .replace(PREVIEW_INLINE_MARK_REGEX, "")
     return stripChatMarkdown(noBlockMarks).replace("```", "").replace("**", "").trim()
 }

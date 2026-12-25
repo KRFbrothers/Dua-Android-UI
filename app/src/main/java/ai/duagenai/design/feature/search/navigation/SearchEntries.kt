@@ -102,10 +102,24 @@ internal fun searchLoad(sources: List<ListLoad>, failedText: String): ListLoad {
 /** Enough of a message for its row, with room for a chart block, which the row shows as its title. */
 private const val MESSAGE_CLEAN_LIMIT = 1_000
 private const val MESSAGE_ROW_LIMIT = 140
+private const val MESSAGE_FIND_LIMIT = 80
+
+/** What ends a stretch of plain text in a message: a line break or a formatting mark. */
+private val MESSAGE_MARKS = Regex("[*`#>|\\[\\]\\n\\r]+")
+
+/**
+ * The text that finds a message starting with [text] in its chat, and that the chat's search box shows:
+ * the longest stretch at its start without marks, exactly as it stands in the message.
+ */
+internal fun textToFind(text: String): String {
+    val start = text.substringBefore("```").ifBlank { text }.take(MESSAGE_ROW_LIMIT)
+    val stretch = start.split(MESSAGE_MARKS).map { it.trim() }.maxByOrNull { it.length }.orEmpty()
+    return stretch.ifEmpty { text }.take(MESSAGE_FIND_LIMIT)
+}
 
 /**
  * The chats, then the messages in [threads]. Their grey line is plain text, as in the chat list, and
- * is [chatMeta] when nothing is left to show. The text to find in the opened chat stays as it was sent.
+ * is [chatMeta] when nothing is left to show. The opened chat looks for [textToFind].
  */
 internal fun chatResults(
     conversations: List<ConversationItem>,
@@ -129,7 +143,7 @@ internal fun chatResults(
                 meta = chatPreviewText(text.take(MESSAGE_CLEAN_LIMIT)).take(MESSAGE_ROW_LIMIT).ifBlank { chatMeta },
                 scopes = setOf(SearchScope.Messages, SearchScope.Chats),
                 conversationId = threadId,
-                highlightText = text.take(80)
+                highlightText = textToFind(text)
             )
         }
     }
