@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
@@ -180,21 +179,18 @@ class QuickSkillsSheetTest {
         assertTrue(vm.uiState.value.isAdded("brainstorming"))
     }
 
-    /** A turned phone draws the sheet again: that is the same opening. A new opening starts empty. */
+    /**
+     * A turned phone draws the sheet again: that is the same opening. A new opening starts empty.
+     * Typing in the sheet is not done here: a text field in a sheet's window never goes idle under Robolectric.
+     */
     @Test
     fun `the search stays while the sheet is open and is gone the next time`() {
         val vm = viewModelOf(FakeCatalogSource())
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                QuickSkillsRoute(viewModel = vm, onDismiss = {})
-            }
-        }
-        waitForText("pdf-summarizer")
-        compose.onNodeWithTag("skill_search_field").performTextInput("brain")
-        // The field hands its text over a moment later; only then does the search wait start.
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.query == "brain" }
+        vm.open()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.total == 2 }
+        vm.onQueryChange("brain")
         ShadowLooper.idleMainLooper(SKILL_SEARCH_DEBOUNCE_MS, TimeUnit.MILLISECONDS)
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.total == 1 }
+        assertEquals(1, vm.uiState.value.total)
 
         vm.open()
         assertEquals("brain", vm.uiState.value.query)
