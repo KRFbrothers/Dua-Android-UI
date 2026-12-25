@@ -75,7 +75,7 @@ class FrostedChromeBaseTest {
             DuaGenAITheme(darkTheme = true) {
                 Box(
                     Modifier.fillMaxSize().background(TeamilyDarkPalette.bgCanvas),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     DuaMenuCircle(onClick = {})
                 }
@@ -83,7 +83,9 @@ class FrostedChromeBaseTest {
         }
         val pixels = screenPixels()
         val y = pixels.height / 2
+
         fun green(x: Int) = pixels.getPixel(x, y) shr 8 and 0xFF
+
         val canvas = green(2)
         val edge = (0 until pixels.width).first { green(it) > canvas + 2 }
         val rim = (edge..edge + 3).maxOf { green(it) }
