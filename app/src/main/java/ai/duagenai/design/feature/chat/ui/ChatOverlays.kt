@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.chat.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.shownChatTitle
-import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -26,7 +25,6 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.ui.QuickSkillsSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -832,7 +830,7 @@ internal fun ChatComposerSheetsHost(
     enabledSkillIds: Set<String>,
     onToggleSkill: (String) -> Unit,
     dynamicSkills: List<SkillItem>?,
-    skillsRepository: SkillsRepository?,
+    quickSkillsSheet: (@Composable (onDismiss: () -> Unit) -> Unit)?,
     attachments: ChatAttachmentLaunchers,
     onOpenCreate: ((String) -> Unit)?,
     onOpenVoiceLive: () -> Unit,
@@ -938,12 +936,7 @@ internal fun ChatComposerSheetsHost(
             skills = dynamicSkills ?: uiState.remoteSkills
         )
 
-        ComposerSheet.QuickSkills -> if (skillsRepository != null) {
-            QuickSkillsSheet(
-                repository = skillsRepository,
-                onDismiss = { onSheetChange(ComposerSheet.None) }
-            )
-        }
+        ComposerSheet.QuickSkills -> quickSkillsSheet?.invoke { onSheetChange(ComposerSheet.None) }
 
         ComposerSheet.Mcp -> ComposerMcpSheet(
             connectors = uiState.connectors.orEmpty(),

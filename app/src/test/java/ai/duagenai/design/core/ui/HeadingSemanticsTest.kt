@@ -2,8 +2,6 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatChannel
-import ai.duagenai.design.core.data.InMemorySkillsDataSource
-import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
@@ -141,10 +139,7 @@ class HeadingSemanticsTest {
         val title = compose.activity.getString(R.string.quick_skills_title)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                QuickSkillsSheet(
-                    repository = SkillsRepository(InMemorySkillsDataSource(seed = emptyList())),
-                    onDismiss = {}
-                )
+                QuickSkillsSheet(state = QuickSkillsUiState(), onDismiss = {})
             }
         }
         compose.waitForIdle()
