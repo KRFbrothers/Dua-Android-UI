@@ -9,6 +9,7 @@ import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.Monogram
 import ai.duagenai.design.core.data.isOfficialAgentId
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,13 +54,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.heightIn
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.FlowPage
@@ -254,7 +256,7 @@ internal fun ProfileListScreen(
 }
 
 /**
- * Me: the signed-in user's public profile (Dua Warm MeScreen). It opens on top
+ * Me: the signed-in user's public profile (Dua Warm MeScreen) and what the app can do. It opens on top
  * of another screen, so it has a Back button ([onBack]) and no dock.
  */
 @Composable
@@ -264,7 +266,6 @@ internal fun PublicProfileScreen(
     onBack: () -> Unit = {},
     displayName: String = "",
     username: String = "",
-    agents: List<AgentItem> = emptyList(),
     photoPath: String? = null,
     onEditProfile: () -> Unit = {},
     /** Opens the notifications inbox from the bell; null hides the bell. */
@@ -408,49 +409,76 @@ internal fun PublicProfileScreen(
                 }
             }
             Text(
-                text = stringResource(R.string.public_profile_agents_heading),
+                text = stringResource(R.string.public_profile_about_heading),
                 modifier = Modifier
                     .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd)
                     .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Spacer(Modifier.height(spacing.md))
-            if (agents.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.public_profile_no_agents),
-                    modifier = Modifier.padding(horizontal = spacing.lg),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                agents.forEach { agent -> PublicAgentRow(agent) }
-            }
+            Text(
+                text = stringResource(R.string.public_profile_about_intro),
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs),
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            aboutItems.forEach { item -> AboutRow(item) }
             Spacer(Modifier.navigationBarsPadding().height(spacing.lg))
         }
     }
 }
 
+private data class AboutItem(val icon: ImageVector, @param:StringRes val title: Int, @param:StringRes val body: Int)
+
+/** What the app can do today. A feature that goes away takes its line here with it. */
+private val aboutItems = listOf(
+    AboutItem(DuaIcons.MessageSquare, R.string.public_profile_about_chat, R.string.public_profile_about_chat_body),
+    AboutItem(DuaIcons.Mic, R.string.public_profile_about_voice, R.string.public_profile_about_voice_body),
+    AboutItem(DuaIcons.FileText, R.string.public_profile_about_make, R.string.public_profile_about_make_body),
+    AboutItem(DuaIcons.Brain, R.string.public_profile_about_memory, R.string.public_profile_about_memory_body),
+    AboutItem(DuaIcons.Calendar, R.string.public_profile_about_schedule, R.string.public_profile_about_schedule_body),
+    AboutItem(DuaIcons.Bot, R.string.public_profile_about_agents, R.string.public_profile_about_agents_body)
+)
+
+/** One line of "What you can do": it is read, not tapped. */
 @Composable
-private fun PublicAgentRow(agent: AgentItem) {
+private fun AboutRow(item: AboutItem) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = sizes.touchTarget)
-            .padding(horizontal = spacing.lg, vertical = spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = spacing.lg, vertical = spacing.smd)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        DuaAvatar(seed = agent.id, avatar = agent.avatarOrDefault, size = sizes.controlButton)
+        Box(
+            modifier = Modifier
+                .size(sizes.controlButton)
+                .background(palette.primarySoft, DuagenAIShapeTokens.iconTile),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                item.icon,
+                contentDescription = null,
+                tint = palette.accentText,
+                modifier = Modifier.size(sizes.iconBase)
+            )
+        }
         Spacer(Modifier.width(spacing.s12))
-        Text(
-            text = agent.name,
-            style = DuaGenAITextStyles.cardTitle.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(item.title),
+                style = DuaGenAITextStyles.cardTitle,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = stringResource(item.body),
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

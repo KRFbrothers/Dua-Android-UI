@@ -638,7 +638,6 @@ fun DuaGenAINavHost(
                                     )
                                     meEntries(
                                         navigator = navigator,
-                                        agentsViewModel = agentsViewModel,
                                         settingsViewModel = settingsViewModel
                                     )
                                     createEntries(

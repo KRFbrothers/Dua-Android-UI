@@ -143,7 +143,7 @@ Next Actions, Make, Search and Settings > Skills show loading, an error with Ret
 
 ## Sidebar and channels
 
-Me (`DuaNavKey.Me`) is not a tab: it has a Back button and no dock, and opens from the Sidebar (`DrawerDestination.Me`; the Sidebar rows are Make and Computers).
+Me (`DuaNavKey.Me`) is not a tab: it has a Back button and no dock, and opens from the Sidebar (`DrawerDestination.Me`; the Sidebar rows are Make and Computers). Under the name it says what the app can do, "What you can do" (`aboutItems` in `feature/me/ui/ProfileListScreen.kt`): six lines to read, not to tap, and no agents list.
 
 The Sidebar lies behind the app (owner decision 23 Dec 2026, Claude Duet): `SidebarHost` in `core/ui/SidebarDrawer.kt` slides the whole screen aside with the finger as a dimmed, slightly smaller card, from a swipe on either home or from a menu circle, and the visible strip of the screen, a swipe back or system Back closes it.
 
