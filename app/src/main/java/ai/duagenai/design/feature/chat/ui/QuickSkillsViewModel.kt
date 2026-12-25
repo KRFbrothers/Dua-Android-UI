@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,6 +99,8 @@ class QuickSkillsViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A dropped request that fails later throws its own error here, not a cancellation.
+                ensureActive()
                 nextOffset = null
                 _uiState.update {
                     it.copy(items = emptyList(), total = 0, hasMore = false, loading = false, error = loadError(e))
@@ -125,6 +128,7 @@ class QuickSkillsViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 _uiState.update { it.copy(loadingMore = false, moreError = loadError(e)) }
             }
         }
