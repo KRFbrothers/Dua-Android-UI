@@ -46,7 +46,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,7 +110,8 @@ fun LoginRoute(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnAuthenticated by rememberUpdatedState(onAuthenticated)
-    val tokenInputState = rememberTextFieldState()
+    // The token and the password are never put in the saved state, which Android keeps outside the app.
+    val tokenInputState = remember { TextFieldState() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showEmailDialog by rememberSaveable { mutableStateOf(false) }
@@ -194,7 +194,7 @@ fun LoginRoute(
 fun LoginScreen(
     modifier: Modifier = Modifier,
     uiState: LoginUiState = LoginUiState(),
-    tokenInputState: TextFieldState = rememberTextFieldState(),
+    tokenInputState: TextFieldState = remember { TextFieldState() },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onBack: () -> Unit = {},
     onGoogle: () -> Unit = {},
@@ -662,7 +662,7 @@ internal fun SignInDialogFields(
     val spacing = LocalDuaGenAISpacing.current
     var showPassword by rememberSaveable { mutableStateOf(false) }
     val passwordFocusRequester = remember { FocusRequester() }
-    val passwordState = rememberTextFieldState(initialText = password)
+    val passwordState = remember { TextFieldState(password) }
     val currentPassword by rememberUpdatedState(password)
     val currentOnPasswordChange by rememberUpdatedState(onPasswordChange)
     var lastEmittedPassword by remember { mutableStateOf(password) }
@@ -818,7 +818,7 @@ internal fun SignInDialogHost(
     ) -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var emailError by rememberSaveable { mutableStateOf<String?>(null) }
     val invalidEmailText = stringResource(R.string.sign_in_email_invalid)
 

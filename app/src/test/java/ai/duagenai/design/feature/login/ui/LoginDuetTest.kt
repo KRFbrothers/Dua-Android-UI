@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -393,5 +394,37 @@ class LoginDuetTest {
         compose.onNodeWithTag("login_error_text").assertIsDisplayed()
         val remaskedConfig = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
         assertEquals("\u2022".repeat(9), remaskedConfig[SemanticsProperties.EditableText].text)
+    }
+
+    @Test
+    fun theSavedStateKeepsTheEmailButNotThePassword() {
+        val restorer = StateRestorationTester(compose)
+        restorer.setContent { TestSignInDialogHost() }
+        compose.onNodeWithTag("sign_in_email_input").performTextInput("me@example.com")
+        compose.onNodeWithTag("sign_in_password_input").performTextInput("secret123")
+        compose.onNodeWithTag("sign_in_confirm").assertIsEnabled()
+
+        restorer.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithTag("sign_in_email_input").assertTextContains("me@example.com")
+        val password = compose.onNodeWithTag("sign_in_password_input").fetchSemanticsNode().config
+        assertEquals("", password[SemanticsProperties.EditableText].text)
+        compose.onNodeWithTag("sign_in_confirm").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theSavedStateDoesNotKeepTheToken() {
+        val restorer = StateRestorationTester(compose)
+        restorer.setContent {
+            DuaGenAITheme(darkTheme = false) { LoginRoute() }
+        }
+        compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("login_token_input").performScrollTo().performTextInput("token1234")
+
+        restorer.emulateSavedInstanceStateRestore()
+
+        // Advanced is still open, with an empty box.
+        val token = compose.onNodeWithTag("login_token_input").fetchSemanticsNode().config
+        assertEquals("", token[SemanticsProperties.EditableText].text)
     }
 }
