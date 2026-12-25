@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +75,7 @@ class LoginViewModel(private val app: Application, private val account: RemoteAc
 
     /** Google's sheet closed without an account; [cause] is null when the screen went away. */
     fun googleStopped(cause: Exception?) {
+        if (_uiState.value.work != SignInWork.Google) return
         val error = when (cause) {
             null, is GoogleSignInException.Cancelled -> null
             is GoogleSignInException.NoAccount -> R.string.sign_in_google_no_account
@@ -188,6 +190,8 @@ class LoginViewModel(private val app: Application, private val account: RemoteAc
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A call that fails after [leave] still throws its own error here, not a cancellation.
+                ensureActive()
                 val error = if (e is ApiError) UiText.DynamicString(e.userMessage) else UiText.StringResource(fallback)
                 _uiState.update { it.copy(work = null, error = error) }
             }
