@@ -6,7 +6,9 @@ import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.ui.UiText
@@ -48,6 +50,19 @@ data class ReadyMadeAgentsState(
     val detail: ReadyMadeDetail? = null,
 )
 
+/** The Agent Teams sub-tab. [templates] is null until the first load ends. */
+@Immutable
+data class AgentTeamsState(
+    val templates: List<TeamTemplate>? = null,
+    val error: UiText? = null,
+    /** True while a team is being made, so a second tap does nothing. */
+    val creating: Boolean = false,
+    /** Why the last Create failed, until the screen has shown it. */
+    val createError: UiText? = null,
+    /** The team that was just made, until the screen has taken it. */
+    val created: CreatedTeam? = null
+)
+
 /**
  * Agents tab state: the roster, the sub-tab, search/sort, refresh, and skills.
  * Filtering is derived in [AgentsViewModel], never stored
@@ -65,6 +80,7 @@ data class AgentsUiState(
     /** Agent id to the time of its newest chat, for [AgentsSort.Recent]. */
     val lastChatAt: Map<String, String> = emptyMap(),
     val readyMade: ReadyMadeAgentsState = ReadyMadeAgentsState(),
+    val teams: AgentTeamsState = AgentTeamsState(),
     val skillsState: SkillsUiState? = null,
     val skills: List<SkillItem>? = null,
     /** The agent whose schedules are open, or null. */

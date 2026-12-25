@@ -1,11 +1,9 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
-import ai.duagenai.design.core.data.AgentsDataSource
-import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.data.InMemoryAgentsDataSource
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
+import ai.duagenai.design.feature.agents.ui.AgentTeamsState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
@@ -31,30 +29,31 @@ class TeamTemplateCardDuetTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private class Source(private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource()) : AgentsDataSource by inner {
-        override suspend fun fetchTeamTemplates(): List<TeamTemplate> = listOf(
-            TeamTemplate(
-                slug = "launch-crew",
-                name = "Launch crew",
-                description = "Plan and ship a launch",
-                category = "marketing",
-                tags = listOf("launch"),
-                agents = listOf(TeamTemplateAgent("copy-writer", "Copy Writer"), TeamTemplateAgent("budget-coach", "Budget Coach")),
-            ),
-            TeamTemplate(
-                slug = "broken-team",
-                name = "Broken team",
-                agents = listOf(TeamTemplateAgent("gone", "Gone", available = false)),
-            ),
+    private val templates = listOf(
+        TeamTemplate(
+            slug = "launch-crew",
+            name = "Launch crew",
+            description = "Plan and ship a launch",
+            category = "marketing",
+            tags = listOf("launch"),
+            agents = listOf(
+                TeamTemplateAgent("copy-writer", "Copy Writer"),
+                TeamTemplateAgent("budget-coach", "Budget Coach")
+            )
+        ),
+        TeamTemplate(
+            slug = "broken-team",
+            name = "Broken team",
+            agents = listOf(TeamTemplateAgent("gone", "Gone", available = false))
         )
-    }
+    )
 
     @Test
     fun theRosterPillShowsTheAgentsInOrderAndCreateCalls() {
         val created = mutableListOf<String>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                TeamTemplatesList(repository = AgentsRepository(Source()), onCreate = { created += it.slug })
+                TeamTemplatesList(state = AgentTeamsState(templates = templates), onCreate = { created += it.slug })
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -80,7 +79,7 @@ class TeamTemplateCardDuetTest {
     fun theCategoryStripFiltersTheCards() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                TeamTemplatesList(repository = AgentsRepository(Source()), onCreate = {})
+                TeamTemplatesList(state = AgentTeamsState(templates = templates), onCreate = {})
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {

@@ -13,12 +13,11 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaProfileCard
-import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
-import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.feature.agents.ui.AgentTeamsState
+import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -88,6 +86,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ai.duagenai.design.core.ui.DuaButton
@@ -103,7 +102,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 /* ============================================================================
  *  Agent Teams templates and Create Agent. The ready-made agent catalog
  *  screen was removed (owner, 19 Dec 2026, Dua-Duet audit); Create Agent and
- *  the Agent Teams sub-tab stay. All calls go through [AgentsRepository].
+ *  the Agent Teams sub-tab stay. Loading and Create run in [AgentsViewModel].
  * ==========================================================================*/
 
 /**
@@ -164,31 +163,20 @@ internal fun teamTemplateMatches(template: TeamTemplate, query: String): Boolean
 /**
  * The Teams view: ready-made team templates as "Agent Teams" cards,
  * each with a Create pill. Shared by the Agents tab's Agent Teams sub-tab and
- * the catalog's Teams view. [query] filters the loaded templates.
+ * the catalog's Teams view. [query] filters the loaded templates of [state].
  */
 @Composable
 internal fun TeamTemplatesList(
-    repository: AgentsRepository,
+    state: AgentTeamsState,
     onCreate: (TeamTemplate) -> Unit,
     modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
     query: String = "",
     contentPadding: PaddingValues? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val loadFailed = stringResource(R.string.team_templates_load_failed)
-    var templates by remember { mutableStateOf<List<TeamTemplate>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(repository, attempt) {
-        error = null
-        try {
-            templates = repository.fetchTeamTemplates()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = (e as? ApiError)?.userMessage ?: loadFailed
-        }
-    }
+    val templates = state.templates
+    val error = state.error?.asString()
     // Dua-Duet `DepartmentFilterStrip`: "All teams" and one pill per category.
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     val categories = templates.orEmpty().map { it.category }.filter { it.isNotBlank() }.distinct()
@@ -213,7 +201,7 @@ internal fun TeamTemplatesList(
             }
         }
         when {
-            error != null -> item { AgentCatalogErrorRow(error.orEmpty(), onRetry = { attempt++ }) }
+            error != null -> item { AgentCatalogErrorRow(error, onRetry = onRetry) }
             shown == null -> item { AgentCatalogLoadingRow() }
             shown.isEmpty() -> item {
                 Text(
@@ -528,33 +516,46 @@ private fun TeamAgentStack(template: TeamTemplate) {
  */
 @Composable
 fun AgentTeamsPane(
-    repository: AgentsRepository,
+    viewModel: AgentsViewModel,
     query: String,
     onOpenChat: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
 ) {
-    var createFor by remember { mutableStateOf<TeamTemplate?>(null) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val teams = uiState.teams
+    var createSlug by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(viewModel) { viewModel.loadTeams() }
+    LaunchedEffect(teams.created) {
+        val team = teams.created ?: return@LaunchedEffect
+        viewModel.teamTaken()
+        // Create was closed while the team was being made: it is in the chat list, nothing jumps open.
+        if (createSlug == null) return@LaunchedEffect
+        createSlug = null
+        onOpenChat(team.conversationId, team.title)
+    }
     TeamTemplatesList(
-        repository = repository,
-        onCreate = { createFor = it },
+        state = teams,
+        onCreate = {
+            viewModel.teamErrorShown()
+            createSlug = it.slug
+        },
         modifier = modifier,
+        onRetry = viewModel::loadTeams,
         query = query,
         contentPadding = contentPadding,
     )
-    createFor?.let { template ->
+    teams.templates?.firstOrNull { it.slug == createSlug }?.let { template ->
         Dialog(
-            onDismissRequest = { createFor = null },
+            onDismissRequest = { createSlug = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             TeamCreatePane(
                 template = template,
-                repository = repository,
-                onBack = { createFor = null },
-                onCreated = { id, title ->
-                    createFor = null
-                    onOpenChat(id, title)
-                },
+                state = teams,
+                onBack = { createSlug = null },
+                onCreate = viewModel::createTeam,
+                onErrorShown = viewModel::teamErrorShown,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -569,18 +570,24 @@ fun AgentTeamsPane(
 @Composable
 internal fun TeamCreatePane(
     template: TeamTemplate,
-    repository: AgentsRepository,
+    state: AgentTeamsState,
     onBack: () -> Unit,
-    onCreated: (chatId: String, title: String) -> Unit,
+    onCreate: (TeamCreateRequest) -> Unit,
+    onErrorShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val failed = stringResource(R.string.team_create_failed)
     var title by rememberSaveable(template.slug) { mutableStateOf(template.name) }
-    var creating by remember { mutableStateOf(false) }
+    val creating = state.creating
     val request = teamCreateRequest(template, title)
+    val createError = state.createError?.asString()
+    LaunchedEffect(createError) {
+        if (createError != null) {
+            snackbar.showSnackbar(createError)
+            onErrorShown()
+        }
+    }
 
     BackHandler(onBack = onBack)
 
@@ -610,19 +617,7 @@ internal fun TeamCreatePane(
                         .semantics { heading() },
                 )
                 DuaButton(
-                    onClick = {
-                        val send = request ?: return@DuaButton
-                        creating = true
-                        scope.launch {
-                            val (team, result) = repository.createTeam(send)
-                            creating = false
-                            if (team != null) {
-                                onCreated(team.conversationId, team.title.ifBlank { send.title.orEmpty() })
-                            } else {
-                                snackbar.showSnackbar((result as? WriteResult.Failure)?.message ?: failed)
-                            }
-                        }
-                    },
+                    onClick = { request?.let(onCreate) },
                     enabled = request != null && !creating,
                     modifier = Modifier
                         .heightIn(min = MinTouchTarget)
