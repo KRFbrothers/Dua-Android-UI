@@ -31,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -175,6 +176,8 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A dropped request that fails later throws its own error here, not a cancellation.
+                ensureActive()
                 _uiState.update {
                     it.copy(
                         readyMade = it.readyMade.copy(
@@ -199,6 +202,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 ReadyMadeDetail(item, error = triggerErrorText(e, R.string.agents_ready_made_detail_load_failed))
             }
             _uiState.update {
@@ -264,6 +268,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 val error = triggerErrorText(e, R.string.team_templates_load_failed)
                 _uiState.update { it.copy(teams = it.teams.copy(error = error)) }
             }
@@ -478,6 +483,7 @@ class AgentsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 schedulePendingIds = null
                 _uiState.update {
                     it.copy(

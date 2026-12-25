@@ -5,8 +5,10 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.ListLoad
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -45,6 +47,23 @@ class RemoteChatSearchTest {
         search.search("old")
         advanceUntilIdle()
         search.search("new")
+        advanceUntilIdle()
+        assertEquals(ListLoad.Loaded, search.load)
+        assertEquals(listOf("new"), search.conversations.map { it.id })
+    }
+
+    /** A request on the network cannot be called back: it may fail after the newer one has answered. */
+    @Test
+    fun aDroppedSearchThatFailsLateDoesNotHideTheNewerOne() = runTest {
+        val old = CompletableDeferred<List<ConversationItem>>()
+        val search = RemoteChatSearch(this) { q ->
+            if (q == "old") withContext(NonCancellable) { old.await() } else listOf(chat("new"))
+        }
+        search.search("old")
+        advanceUntilIdle()
+        search.search("new")
+        advanceUntilIdle()
+        old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
         advanceUntilIdle()
         assertEquals(ListLoad.Loaded, search.load)
         assertEquals(listOf("new"), search.conversations.map { it.id })

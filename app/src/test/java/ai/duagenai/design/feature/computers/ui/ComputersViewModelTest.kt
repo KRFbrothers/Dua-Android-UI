@@ -10,14 +10,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,11 +45,13 @@ class ComputersViewModelTest {
         )
         var failList: Exception? = null
         var failPair: Exception? = null
+        var held: CompletableDeferred<Unit>? = null
         var lists = 0
         val removed = mutableListOf<String>()
 
         override suspend fun list(): List<ComputerItem> {
             lists += 1
+            held?.let { withContext(NonCancellable) { it.await() } }
             failList?.let { throw it }
             return computers.toList()
         }
@@ -102,6 +107,24 @@ class ComputersViewModelTest {
 
         source.failList = null
         vm.load()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is ComputersUiState.Success)
+    }
+
+    /** A request on the network cannot be called back: it may fail after the newer one has answered. */
+    @Test
+    fun aDroppedLoadThatFailsLateDoesNotHideTheNewerOne() = runTest(dispatcher) {
+        val old = CompletableDeferred<Unit>()
+        val source = FakeSource().apply { held = old }
+        val vm = viewModel(source)
+        vm.load()
+        advanceUntilIdle()
+        source.held = null
+        vm.load()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is ComputersUiState.Success)
+
+        old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
         advanceUntilIdle()
         assertTrue(vm.uiState.value is ComputersUiState.Success)
     }
