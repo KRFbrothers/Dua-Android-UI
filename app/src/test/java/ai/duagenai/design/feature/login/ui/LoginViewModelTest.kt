@@ -95,14 +95,18 @@ class LoginViewModelTest {
 
     @Test
     fun `going back ends the wait and no late message shows`() {
+        val asked = CountDownLatch(1)
         val answer = CountDownLatch(1)
         val answered = CountDownLatch(1)
         val vm = viewModelOf {
+            asked.countDown()
             answer.await(5, TimeUnit.SECONDS)
             answered.countDown()
             throw ApiError(status = 503, retryable = true, userMessage = "Too late.")
         }
         vm.signInWithEmail("owner@example.com", "hunter2")
+        // Back comes while the server is working: a call that has not started yet would never answer.
+        assertTrue(asked.await(5, TimeUnit.SECONDS))
 
         vm.leave()
         assertNull(vm.uiState.value.work)
