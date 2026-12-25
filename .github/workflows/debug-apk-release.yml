@@ -104,6 +104,11 @@ jobs:
       # Runs JVM unit tests in this read-only job as a release gate before
       # signing keys or write permissions are exposed.
       - name: Run unit tests
+        # Some tests open the whole app and fake only part of it. A closed local
+        # port keeps the rest away from the live services: it refuses at once.
+        env:
+          DUA_API_BASE_URL: https://127.0.0.1:9
+          DUA_ENGINE_BASE_URL: https://127.0.0.1:9
         run: ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
   build-and-publish:
