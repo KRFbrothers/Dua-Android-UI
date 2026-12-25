@@ -296,9 +296,9 @@ private fun HomeNoMatch(
 /**
  * The ONE filled card on Agent home: the official Dua AI agent.
  *
- * As the the Chats screen screen: a flat `cardHeroColor` tint with the 20dp
- * card corners, no shadow and no border, and the 0.97 press scale. At least
- * 75dp tall, 8dp from each screen edge. The 40dp avatar is the default mark
+ * A flat `cardHeroColor` tint with the card corners, a hairline border, no
+ * shadow, and the press scale. At least 75dp tall, on the same gutter as the
+ * search row above it. The 40dp avatar is the default mark
  * with the verified badge.
  */
 @Composable
@@ -600,8 +600,8 @@ internal fun AgentHomeList(
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
     val heroModifier = Modifier.padding(
-        start = spacing.smd,
-        end = spacing.smd,
+        start = spacing.homeGutter,
+        end = spacing.homeGutter,
         top = spacing.s12,
         bottom = spacing.xxs,
     )

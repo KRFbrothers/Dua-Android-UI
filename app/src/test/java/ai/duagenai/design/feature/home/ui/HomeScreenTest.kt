@@ -199,6 +199,16 @@ class HomeScreenTest {
     }
 
     @Test
+    fun theHeroCardStartsAndEndsWithTheSearchRow() {
+        home(dark = false)
+        val hero = compose.onNodeWithTag("home_hero_card").getUnclippedBoundsInRoot()
+        val filter = compose.onNodeWithContentDescription("Filter").getUnclippedBoundsInRoot()
+        val agents = compose.onNodeWithTag("chats_home_agents").getUnclippedBoundsInRoot()
+        assertEquals(filter.left.value, hero.left.value, 0.5f)
+        assertEquals(agents.right.value, hero.right.value, 0.5f)
+    }
+
+    @Test
     fun rendersInDarkMode() {
         home(dark = true)
         compose.onNodeWithTag("home_hero_card").assertIsDisplayed()

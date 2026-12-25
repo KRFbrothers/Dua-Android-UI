@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
@@ -38,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -283,14 +283,26 @@ private fun rememberPreferOpaqueGlass(): Boolean {
 }
 
 /**
+ * The edge of floating glass chrome: 1dp that catches the light at the top left and fades out. When
+ * the glass is opaque ([preferOpaqueGlass]) it is a plain `outlineVariant` hairline instead.
+ * [frostedGlass] draws it itself; glass on a plain [TeamilyPalette.bgGlass] fill passes it as its border.
+ */
+@Composable
+fun glassRim(preferOpaqueGlass: Boolean = rememberPreferOpaqueGlass()): BorderStroke {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    if (preferOpaqueGlass) return BorderStroke(1.dp, scheme.outlineVariant)
+    val specular = if (scheme.background.luminance() < 0.5f) DuagenAIGlassRimDark else DuagenAIGlassRimLight
+    return BorderStroke(1.dp, Brush.linearGradient(listOf(specular, specular.copy(alpha = 0f))))
+}
+
+/**
  * The fill of floating glass chrome: [TeamilyPalette.bgGlassSafe] by default, or
  * [TeamilyPalette.bgGlassA11y] when reduced motion or high-contrast text is active,
  * over a blur of what [LocalGlassSource] scrolls behind it. Only the backdrop is blurred, never
  * this element's own text or icons. Without a source, or below Android 12, it uses the same fill
  * without the blur.
  *
- * A 1dp edge catches the light at the top left and fades out. When the glass is opaque it is a
- * plain `outlineVariant` hairline instead.
+ * Its edge is [glassRim].
  */
 @Composable
 fun Modifier.frostedGlass(
@@ -298,14 +310,8 @@ fun Modifier.frostedGlass(
 ): Modifier {
     val preferOpaqueGlass = rememberPreferOpaqueGlass()
     val fill = frostedGlassFill(teamilyPalette(), preferOpaqueGlass)
-    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val specular = if (dark) DuagenAIGlassRimDark else DuagenAIGlassRimLight
-    val rim = if (preferOpaqueGlass) {
-        SolidColor(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant)
-    } else {
-        Brush.linearGradient(listOf(specular, specular.copy(alpha = 0f)))
-    }
-    val source = LocalGlassSource.current ?: return this.background(fill, shape).border(1.dp, rim, shape)
+    val rim = glassRim(preferOpaqueGlass)
+    val source = LocalGlassSource.current ?: return this.background(fill, shape).border(rim, shape)
     return this.clip(shape).hazeEffect(
         state = source,
         style = HazeStyle(
@@ -315,5 +321,5 @@ fun Modifier.frostedGlass(
             noiseFactor = 0f,
             fallbackTint = HazeTint(fill)
         )
-    ).border(1.dp, rim, shape)
+    ).border(rim, shape)
 }

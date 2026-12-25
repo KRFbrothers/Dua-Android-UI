@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.glassRim
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -172,6 +173,7 @@ fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: 
         onClick = onClick,
         shape = CircleShape,
         color = palette.bgGlass,
+        border = glassRim(),
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)
@@ -192,6 +194,7 @@ fun DuaTopBarCapsule(modifier: Modifier = Modifier, content: @Composable RowScop
     Surface(
         shape = CircleShape,
         color = palette.bgGlass,
+        border = glassRim(),
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)

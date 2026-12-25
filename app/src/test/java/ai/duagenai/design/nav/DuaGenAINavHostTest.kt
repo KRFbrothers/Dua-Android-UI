@@ -286,12 +286,6 @@ private const val CHATS_HEADER = "Chats \u00b7 0"
  */
 private const val GUTTER_DP = 16f
 
-/**
- * Teamily's pinned (hero) card is wider than the content above and below it:
- * 8dp from each screen edge, per the approved Penpot Chats board.
- */
-private const val HERO_EDGE_DP = 8f
-
 /** A section header's inner padding (`spacing.sm`) before its glyph. */
 private const val HEADER_INNER_DP = 6f
 
@@ -1828,12 +1822,10 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Agent home's content starts on ONE left edge, the 16dp home gutter, and
-     * the hero card sits 8dp from the edge, as in Teamily AI's Chats screen.
-     *
-     * The section header's glyph (its capsule's left edge plus the 6dp inner
-     * padding) and the empty state sit on the gutter. The hero card is the one
-     * element that is deliberately wider.
+     * Agent home's content starts on ONE left edge, the 16dp home gutter: the
+     * hero card (owner decision 25 Dec 2026, it used to be wider), the section
+     * header's glyph (its capsule's left edge plus the 6dp inner padding) and
+     * the empty state.
      */
     @Test
     fun agentHomeElementsShareOneLeftGutter() {
@@ -1849,16 +1841,13 @@ class DuaGenAINavHostTest {
         val heroLeft = compose
             .onNode(hasTestTag("home_hero_card") and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.left
-        assertTrue(
-            "hero card must start ${HERO_EDGE_DP}dp from the edge, was ${heroLeft / density}dp",
-            kotlin.math.abs(heroLeft - HERO_EDGE_DP * density) <= tolerance,
-        )
         val chatsGlyphLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
             .fetchSemanticsNode().boundsInRoot.left + HEADER_INNER_DP * density
         val emptyLeft = compose.onNodeWithTag("home_empty_chats_state")
             .fetchSemanticsNode().boundsInRoot.left
 
         for ((name, left) in listOf(
+            "hero card" to heroLeft,
             "Chats header glyph" to chatsGlyphLeft,
             "empty state" to emptyLeft,
         )) {

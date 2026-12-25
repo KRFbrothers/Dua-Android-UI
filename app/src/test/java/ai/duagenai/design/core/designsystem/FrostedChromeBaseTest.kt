@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.designsystem
 
+import ai.duagenai.design.core.ui.DuaMenuCircle
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.ViewGroup
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +39,14 @@ class FrostedChromeBaseTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private fun screenPixels(): Bitmap {
+        compose.waitForIdle()
+        return compose.runOnIdle {
+            val view = compose.activity.findViewById<ViewGroup>(android.R.id.content)
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
+    }
+
     private fun assertNothingShowsThrough(dark: Boolean, palette: TeamilyPalette) {
         compose.setContent {
             DuaGenAITheme(darkTheme = dark) {
@@ -45,11 +55,7 @@ class FrostedChromeBaseTest {
                 }
             }
         }
-        compose.waitForIdle()
-        val pixels = compose.runOnIdle {
-            val view = compose.activity.findViewById<ViewGroup>(android.R.id.content)
-            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
-        }
+        val pixels = screenPixels()
         assertEquals(Color.Red.toArgb(), pixels.getPixel(2, 2))
         val expected = palette.bgGlass.compositeOver(palette.bgCanvas).toArgb()
         val centre = pixels.getPixel(pixels.width / 2, pixels.height / 2)
@@ -61,6 +67,30 @@ class FrostedChromeBaseTest {
 
     @Test
     fun lightGlassCoversWhatIsUnderIt() = assertNothingShowsThrough(dark = false, palette = TeamilyLightPalette)
+
+    /** On the dark canvas the shadow is not visible, so a glass button without its rim melts into it. */
+    @Test
+    fun darkMenuCircleHasALighterEdge() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                Box(
+                    Modifier.fillMaxSize().background(TeamilyDarkPalette.bgCanvas),
+                    contentAlignment = Alignment.Center
+                ) {
+                    DuaMenuCircle(onClick = {})
+                }
+            }
+        }
+        val pixels = screenPixels()
+        val y = pixels.height / 2
+
+        fun green(x: Int) = pixels.getPixel(x, y) shr 8 and 0xFF
+
+        val canvas = green(2)
+        val edge = (0 until pixels.width).first { green(it) > canvas + 2 }
+        val rim = (edge..edge + 3).maxOf { green(it) }
+        assertTrue("rim $rim, fill ${green(edge + 6)}", rim >= green(edge + 6) + 8)
+    }
 
     @Test
     fun darkGlassCoversWhatIsUnderIt() = assertNothingShowsThrough(dark = true, palette = TeamilyDarkPalette)

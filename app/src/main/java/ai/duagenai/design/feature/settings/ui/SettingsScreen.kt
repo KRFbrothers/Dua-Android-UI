@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.glassRim
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -445,6 +446,7 @@ private fun SettingsHeaderCircle(icon: ImageVector, contentDescription: String, 
         onClick = onClick,
         shape = CircleShape,
         color = palette.bgGlass,
+        border = glassRim(),
         modifier = Modifier
             .size(sizes.touchTarget)
             .frostedChromeShadow(CircleShape)
