@@ -40,6 +40,9 @@ interface ConversationsDataSource : RemoteDataSource<ConversationItem> {
     suspend fun postConversationMessage(conversationId: String, content: String): SavedMessage? = null
     suspend fun rename(id: String, title: String): ConversationItem = ConversationItem(id = id, title = title)
     suspend fun clearMessages(conversationId: String) {}
+
+    /** Ends the reply that was sent with [runId] ([ReplyRun]) on the server (`POST /api/conversations/:id/stop`). */
+    suspend fun stopReply(conversationId: String, runId: String) {}
 }
 
 class InMemoryConversationsDataSource(
@@ -287,6 +290,17 @@ class RemoteConversationsDataSource(
                 "DELETE",
                 ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/messages"),
                 label = "Clear chat history",
+            )
+        }
+    }
+
+    override suspend fun stopReply(conversationId: String, runId: String) {
+        withContext(Dispatchers.IO) {
+            client.requestOrThrow(
+                "POST",
+                ApiConfig.url("/api/conversations/${encodePathSegment(conversationId)}/stop"),
+                JSONObject().put("runId", runId).toString(),
+                label = "Stop reply"
             )
         }
     }

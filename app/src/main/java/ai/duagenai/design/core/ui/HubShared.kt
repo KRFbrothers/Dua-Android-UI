@@ -603,7 +603,6 @@ private fun HubCollapsedPill(
     val baseModifier = modifier
         .width(spec.collapsedPillWidth)
         .height(spec.collapsedPillHeight)
-        .then(if (spec.useFrostedGlassChrome) Modifier.frostedChromeShadow(CircleShape) else Modifier)
         .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
         .graphicsLayer {
             val a = spec.pillAlpha(progressProvider())
@@ -612,6 +611,8 @@ private fun HubCollapsedPill(
             scaleX = s
             scaleY = s
         }
+        // Inside the layer, so the shadow and its base fade with the pill.
+        .then(if (spec.useFrostedGlassChrome) Modifier.frostedChromeShadow(CircleShape) else Modifier)
 
     if (onClick != null) {
         // Gate clickable pill on discrete threshold crossing so hidden pill never intercepts pointer events.

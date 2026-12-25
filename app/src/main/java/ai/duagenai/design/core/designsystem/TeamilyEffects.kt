@@ -231,6 +231,9 @@ fun RowScope.DuaAnimatedVisibility(
 /**
  * Soft diffused ambient shadow for floating frosted glass chrome (top bar, composer,
  * bottom dock), tinted per theme (Quiet Luxury).
+ *
+ * The platform draws the shadow under the whole shape, not only around it, so a translucent fill
+ * showed it as a patch inside the button. The canvas colour under the fill covers that part.
  */
 @Composable
 fun Modifier.frostedChromeShadow(
@@ -244,7 +247,7 @@ fun Modifier.frostedChromeShadow(
         shape = shape,
         ambientColor = tint,
         spotColor = tint
-    )
+    ).background(androidx.compose.material3.MaterialTheme.colorScheme.background, shape)
 }
 
 /**

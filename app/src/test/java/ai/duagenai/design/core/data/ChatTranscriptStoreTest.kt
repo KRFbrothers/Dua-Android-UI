@@ -2008,6 +2008,44 @@ class ChatTranscriptStoreTest {
         for (i in 2..3) assertFalse(sent[i].has("agentAuto"))
     }
 
+    /** Contract: Dua-Backend `API_CONTRACT.md`, "Stopping a reply". */
+    @Test
+    fun `runId goes with a real conversation only and stopReply posts the same id`() {
+        val calls = mutableListOf<Triple<String, String, String?>>()
+        val transport = HttpTransport { method, url, body, _ ->
+            calls += Triple(method, url, body)
+            if (url.endsWith("/stop")) "{\"stopped\":true}" else "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+        }
+        val client = JsonHttpClient(transport = transport, label = "Chat request")
+        val source = RemoteChatDataSource(client = client)
+        val conversation = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val run = ReplyRun("7c9e6679-7425-40de-944b-e07fc1f90ae7")
+        runBlocking {
+            for ((chatId, conversationId) in listOf(
+                AGENT_CHAT_ID to conversation,
+                "chat_1" to conversation,
+                AGENT_CHAT_ID to null
+            )) {
+                withContext(run) {
+                    source.streamMessage(
+                        chatId = chatId,
+                        text = "hi",
+                        skills = emptySet(),
+                        history = emptyList(),
+                        conversationId = conversationId
+                    )
+                }
+            }
+            RemoteConversationsDataSource(client).stopReply(conversation, run.id)
+        }
+
+        val bodies = calls.map { JSONObject(it.third!!) }
+        assertEquals(listOf(run.id, run.id, "", run.id), bodies.map { it.optString("runId") })
+        assertEquals("POST", calls.last().first)
+        assertTrue(calls.last().second.endsWith("/api/conversations/$conversation/stop"))
+        assertEquals(1, bodies.last().length())
+    }
+
     @Test
     fun `replyLanguage goes only on a Dua AI engine body and only when listed`() {
         val bodies = mutableListOf<String?>()
