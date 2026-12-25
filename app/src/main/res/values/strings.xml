@@ -548,7 +548,20 @@
     <string name="memory_copied_toast">Copied</string>
     <!-- Public profile, Skill config & CreateKind -->
     <string name="public_profile_edit_cd">Edit your profile</string>
-    <string name="public_profile_agents_heading">Agents</string>
+    <string name="public_profile_about_heading">What you can do</string>
+    <string name="public_profile_about_intro">Dua Gen AI is your personal AI assistant.</string>
+    <string name="public_profile_about_chat">Ask anything</string>
+    <string name="public_profile_about_chat_body">Chat with Dua. Work goes on when you leave the chat.</string>
+    <string name="public_profile_about_voice">Talk by voice</string>
+    <string name="public_profile_about_voice_body">Speak with Dua live, or dictate a message.</string>
+    <string name="public_profile_about_make">Make pages, docs and slides</string>
+    <string name="public_profile_about_make_body">Say the topic. The result is kept in Space.</string>
+    <string name="public_profile_about_memory">Keep memories</string>
+    <string name="public_profile_about_memory_body">Save what Dua should know about you.</string>
+    <string name="public_profile_about_schedule">Schedule work</string>
+    <string name="public_profile_about_schedule_body">Set a time and Dua runs the task then.</string>
+    <string name="public_profile_about_agents">Create your own agents</string>
+    <string name="public_profile_about_agents_body">Make a helper for one kind of work.</string>
     <string name="public_profile_share">Share</string>
     <string name="create_document_banao">Create</string>
     <string name="create_document_writing">Writing…</string>

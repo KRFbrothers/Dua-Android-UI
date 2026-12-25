@@ -21,6 +21,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 - Owner decision 23 Dec 2026: the hidden demo screens are deleted (agent Mail, Agent API, Live Sites, Connect App and New Group; Settings Connectors, Add connector, Channels, Language and Storage), with the demo parts (Link Previews and Message folding, the profile plan pill, the Me follower counts and post tabs, the Runtimes sandbox rows, the engine tool switches and MCP Servers in Settings > Skills, the MCP switch in the Connectors sheet, and the agent profile's Connectors row).
 - Owner decision 23 Dec 2026: ready-made agents are back as a list in the Agents tab, not as a screen: the "My agents" and "Ready-made" pills (`AgentsListPills` in `feature/agents/ui/ReadyMadeAgents.kt`), with no category strip, because most categories have one agent. My agents opens first, sorted by the newest chat. The old catalog screen stays deleted.
 - Owner decision 24 Dec 2026: leaving a chat never ends its work, only Stop does. The chat goes on as a floating card inside the app (`FloatingChats` in `feature/chat/ui/FloatingChats.kt`), in the look of the owner's reference screenshots: a solid state colour, a small copy of the chat, its name in a pill, and a tab on the right edge when hidden. Approvals are answered in the full chat, not on the card. It never draws over other apps.
+- Owner decision 25 Dec 2026: Me no longer lists the agents; "What you can do" takes their place and says what the app does. The agents stay in the Agents screen.
 
 ## Flags and tiles
 
