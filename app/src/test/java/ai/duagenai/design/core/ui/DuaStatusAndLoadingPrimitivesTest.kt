@@ -3,7 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.PagingState
-import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.voice.ui.VoiceLivePhase
 import ai.duagenai.design.feature.voice.ui.VoiceLiveScreen
 import ai.duagenai.design.feature.voice.ui.VoiceLiveUiState
@@ -196,7 +196,7 @@ class DuaStatusAndLoadingPrimitivesTest {
     @Test
     fun `LoginScreen validation error exposes Assertive live region`() {
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) { LoginScreen() }
+            DuaGenAITheme(darkTheme = false) { LoginRoute() }
         }
         compose.onNodeWithTag("login_advanced_toggle").performClick()
         compose.onNodeWithTag("login_submit_button").performClick()

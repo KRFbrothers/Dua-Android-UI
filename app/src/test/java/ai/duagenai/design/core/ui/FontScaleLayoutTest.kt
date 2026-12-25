@@ -6,7 +6,7 @@ import ai.duagenai.design.feature.agentprofile.ui.ConversationRow
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentOverviewScreen
 import ai.duagenai.design.feature.agentprofile.ui.rememberAgentColors
 import ai.duagenai.design.feature.home.ui.DuaAiHeroCard
-import ai.duagenai.design.feature.login.ui.LoginScreen
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -232,7 +232,7 @@ class FontScaleLayoutTest {
 
         compose.setContent {
             ScaledTheme(scale) {
-                LoginScreen(onAuthenticated = {})
+                LoginRoute(onAuthenticated = {})
             }
         }
         compose.waitForIdle()
