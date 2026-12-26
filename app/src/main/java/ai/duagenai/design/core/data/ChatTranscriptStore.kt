@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -738,6 +739,20 @@ class ChatTranscriptStore(
         }
     }
 
+    /** Marks [agentId]'s newest reply after the last user message with what wrote it; no such reply changes nothing. */
+    fun setAnsweredBy(chatId: String, agentId: String?, answeredBy: AnsweredBy) {
+        _threads.update { current ->
+            val existing = current[chatId].orEmpty()
+            val index = existing.indexOfLast { it.who == SavedMessage.AGENT && it.agentId == agentId }
+            if (index < 0 || index < existing.indexOfLast { it.who == SavedMessage.USER }) {
+                current
+            } else {
+                val updated = ArrayList(existing).apply { set(index, existing[index].copy(answeredBy = answeredBy)) }
+                current + (chatId to updated)
+            }
+        }
+    }
+
     private fun List<SavedMessage>.replaceLast(updated: SavedMessage): List<SavedMessage> =
         ArrayList<SavedMessage>(size).apply {
             addAll(this@replaceLast)
@@ -879,6 +894,16 @@ class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) :
 class AutoAgentTurn(val previousAgentId: String?, val onSelected: (agentId: String, agentName: String) -> Unit) :
     AbstractCoroutineContextElement(AutoAgentTurn) {
     companion object Key : CoroutineContext.Key<AutoAgentTurn>
+}
+
+/**
+ * The chat turn's listener for what wrote the reply (`answered_by`, Dua-Backend `API_CONTRACT.md` "Who answered"),
+ * carried in the coroutine context of the `streamMessage` call like [SpaceSaveSink]. An older server, an error or
+ * a stopped reply sends nothing. `agentId` is set only on a tagged reply (a group chat or an @mention).
+ */
+class AnsweredBySink(val onAnswered: (agentId: String?, answeredBy: AnsweredBy) -> Unit) :
+    AbstractCoroutineContextElement(AnsweredBySink) {
+    companion object Key : CoroutineContext.Key<AnsweredBySink>
 }
 
 /**
@@ -1310,6 +1335,7 @@ class RemoteChatDataSource(
         val spaceSink = coroutineContext[SpaceSaveSink]
         val replySink = coroutineContext[ReplySuggestionSink]
         val ruleSink = coroutineContext[ChannelRuleSink]
+        val answeredSink = coroutineContext[AnsweredBySink]
 
         // The server's own `event: error` (always the LAST event of a failed
         // reply) is kept by the parser and thrown after the stream ends, so the
@@ -1328,7 +1354,8 @@ class RemoteChatDataSource(
             },
             onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
             onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
-            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) }
+            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
+            onAnsweredBy = { agentId, answeredBy -> answeredSink?.onAnswered?.invoke(agentId, answeredBy) }
         )
 
         try {
@@ -1463,6 +1490,8 @@ class RemoteChatDataSource(
             }
             // Dua-Backend engine `canvasLinks`: the app opens `dua://canvas/<id>` itself (Duet inline link).
             payload.put("canvasLinks", true)
+            // Dua-Backend engine `answeredBy`: the label under the reply (`answered_by`); an older engine ignores it.
+            payload.put("answeredBy", true)
             // Dua-Backend engine `replyCharts`: the app draws a `dua-chart` fence itself (`ChatFence`).
             payload.put("replyCharts", true)
             // Dua-Backend engine `channelRules` (a `channel_rule_saved` event after a saved rule) and
@@ -1702,7 +1731,8 @@ internal class ChatStreamParser(
     private val onSpaceSaved: (SpaceSavedEvent) -> Unit = {},
     private val onReplySuggestions: (List<String>) -> Unit = {},
     private val onChannelRuleSaved: (rule: String) -> Unit = {},
-    private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> }
+    private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> },
+    private val onAnsweredBy: (agentId: String?, answeredBy: AnsweredBy) -> Unit = { _, _ -> }
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -1813,6 +1843,8 @@ internal class ChatStreamParser(
 
             "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
 
+            "answered_by" -> parseAnsweredBy(obj)?.let { onAnsweredBy(agentId, it) }
+
             "agent_done" -> onAgentDone(agentId, agentName)
 
             "done" -> {
@@ -1863,6 +1895,23 @@ internal class ChatStreamParser(
             if (replies.size == REPLY_SUGGESTIONS_MAX) break
         }
         return replies
+    }
+
+    /** Null for a kind this app does not know, or sub-agents without a name: no label is better than a wrong one. */
+    private fun parseAnsweredBy(obj: JSONObject): AnsweredBy? = when (obj.optString("kind")) {
+        "normal" -> AnsweredBy.Normal
+
+        "agent" -> AnsweredBy.Agent
+
+        "sub_agents" -> {
+            val raw = obj.optJSONArray("agents") ?: JSONArray()
+            (0 until raw.length())
+                .mapNotNull { (raw.opt(it) as? String)?.trim()?.take(ANSWERED_BY_NAME_MAX)?.ifEmpty { null } }
+                .takeIf { it.isNotEmpty() }
+                ?.let { AnsweredBy.SubAgents(it) }
+        }
+
+        else -> null
     }
 
     private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
@@ -1960,6 +2009,9 @@ internal class ChatStreamParser(
 
         /** Longest proposed memory fact kept; the engine's `remember` caps it at 200 too. */
         const val MEMORY_FACT_MAX = 200
+
+        /** Longest sub-agent name kept for the reply's label. */
+        const val ANSWERED_BY_NAME_MAX = 100
 
         /** Longest Space save title kept for the chat chip. */
         const val SPACE_SAVED_TITLE_MAX = 200

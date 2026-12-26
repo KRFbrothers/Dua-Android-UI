@@ -1273,6 +1273,14 @@
     <string name="chat_feedback_up_cd">Helpful</string>
     <string name="chat_feedback_down_cd">Not helpful</string>
     <string name="chat_feedback_regen_cd">Regenerate reply</string>
+    <string name="chat_answered_normal">Normal</string>
+    <string name="chat_answered_agent">Agent</string>
+    <plurals name="chat_answered_sub_agents">
+        <item quantity="one">%1$d sub-agent</item>
+        <item quantity="other">%1$d sub-agents</item>
+    </plurals>
+    <string name="chat_answered_show_names">Show sub-agent names</string>
+    <string name="chat_answered_hide_names">Hide sub-agent names</string>
     <string name="chat_feedback_saved">Feedback saved</string>
     <string name="chat_feedback_failed">Could not send feedback. Try again.</string>
     <string name="chat_task_history_title">Task history</string>

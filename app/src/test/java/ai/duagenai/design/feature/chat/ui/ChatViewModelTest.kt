@@ -4,6 +4,7 @@ import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentActionResult
 import ai.duagenai.design.core.data.AgentSuggestion
+import ai.duagenai.design.core.data.AnsweredBySink
 import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
@@ -25,6 +26,7 @@ import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -432,7 +434,8 @@ class ChatViewModelTest {
         private val spaceSaves: List<SpaceSavedEvent> = emptyList(),
         private val streamOverride: AgentStreamOverride? = null,
         /** The agent Dua AI chooses on each send (id to name); null or past the end is Dua AI itself. */
-        private val chosenAgents: List<Pair<String, String>?> = emptyList()
+        private val chosenAgents: List<Pair<String, String>?> = emptyList(),
+        private val answeredBy: AnsweredBy? = null
     ) : ChatDataSource {
         val autoTurns = mutableListOf<AutoAgentTurn?>()
         val histories = mutableListOf<List<String>>()
@@ -496,6 +499,8 @@ class ChatViewModelTest {
             // What RemoteChatDataSource does for a space_*_saved event of this reply.
             val sink = kotlin.coroutines.coroutineContext[SpaceSaveSink]
             spaceSaves.forEach { sink?.onSaved?.invoke(it) }
+            // What RemoteChatDataSource does for the answered_by event of this reply.
+            answeredBy?.let { kotlin.coroutines.coroutineContext[AnsweredBySink]?.onAnswered?.invoke(null, it) }
             if (streamOverride == null) onAgentDone(null, null)
             return "ok"
         }
@@ -3206,6 +3211,28 @@ class ChatViewModelTest {
 
         assertEquals("Limit poora ho gaya hai. Please try again tomorrow.", vm.uiState.value.errorMessage)
         assertNull("a resend cannot work before tomorrow", vm.uiState.value.failedPrompt)
+    }
+
+    @Test
+    fun `the label lands on the finished reply, also when Dua AI chose another agent`() = runTest(dispatcher) {
+        for (chosen in listOf(null, "writer" to "Writer")) {
+            val source = ModeRecordingSource(chosenAgents = listOf(chosen), answeredBy = AnsweredBy.Agent)
+            val vm = viewModel(source = source, chatId = AGENT_CHAT_ID)
+            vm.send("hi", emptySet())
+            advanceUntilIdle()
+            val reply = vm.uiState.value.messages.last()
+            assertEquals("ok", reply.text)
+            assertEquals(chosen?.first, reply.agentId)
+            assertEquals(AnsweredBy.Agent, reply.answeredBy)
+        }
+    }
+
+    @Test
+    fun `a server that does not say who answered leaves the reply without a label`() = runTest(dispatcher) {
+        val vm = viewModel(source = ModeRecordingSource(), chatId = AGENT_CHAT_ID)
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.messages.last().answeredBy)
     }
 }
 

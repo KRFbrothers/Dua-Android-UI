@@ -49,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.feature.chat.ui.ChatScreen
 
@@ -2234,6 +2235,71 @@ class ChatTranscriptStoreTest {
         )
         assertEquals("Gemini is busy.", error.userMessage)
         assertTrue(error.retryable)
+    }
+
+    /** Contract: Dua-Backend `API_CONTRACT.md`, "Who answered". */
+    @Test
+    fun `answered_by becomes the reply label and an unknown one stays silent`() {
+        val seen = mutableListOf<Pair<String?, AnsweredBy>>()
+        val parser = ChatStreamParser(onAnsweredBy = { agentId, answeredBy -> seen += agentId to answeredBy })
+        listOf(
+            "{\"type\":\"answered_by\",\"kind\":\"normal\"}",
+            "{\"type\":\"answered_by\",\"kind\":\"agent\",\"agentId\":\"writer\",\"agentName\":\"Writer\"}",
+            "{\"type\":\"answered_by\",\"kind\":\"sub_agents\",\"agents\":[\"Research\",\" Code \",\"\",7]}",
+            "{\"type\":\"answered_by\",\"kind\":\"sub_agents\",\"agents\":[]}",
+            "{\"type\":\"answered_by\",\"kind\":\"sub_agents\"}",
+            "{\"type\":\"answered_by\",\"kind\":\"robot\"}",
+            "{\"type\":\"answered_by\"}"
+        ).forEach { parser.accept("data: $it") }
+        assertEquals(
+            listOf(
+                null to AnsweredBy.Normal,
+                "writer" to AnsweredBy.Agent,
+                null to AnsweredBy.SubAgents(listOf("Research", "Code"))
+            ),
+            seen
+        )
+    }
+
+    @Test
+    fun `only the Dua AI engine body asks for answered_by and its event reaches the sink`() {
+        val bodies = mutableListOf<String?>()
+        val transport = HttpTransport { _, _, body, _ ->
+            bodies += body
+            "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\ndata: {\"type\":\"answered_by\",\"kind\":\"agent\"}\n\n"
+        }
+        val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+        val seen = mutableListOf<AnsweredBy>()
+        for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
+            runBlocking {
+                withContext(AnsweredBySink { _, answeredBy -> seen += answeredBy }) {
+                    source.streamMessage(chatId = chatId, text = "hi", skills = emptySet())
+                }
+            }
+        }
+        assertEquals(listOf(AnsweredBy.Agent, AnsweredBy.Agent), seen)
+        // An older dua-api answers 400 to an unknown field on /api/chat, so a normal chat never sends one.
+        assertEquals(listOf(true, false), bodies.map { JSONObject(it!!).has("answeredBy") })
+    }
+
+    @Test
+    fun `setAnsweredBy marks this turn's reply of that agent and survives the server id backfill`() {
+        val store = ChatTranscriptStore()
+        store.append("t", SavedMessage(SavedMessage.AGENT, "Old", "10:00"))
+        store.append("t", SavedMessage(SavedMessage.USER, "Next", "10:01"))
+        store.setAnsweredBy("t", null, AnsweredBy.Normal)
+        assertTrue("an older reply is never relabelled", store.threads.value["t"]!!.all { it.answeredBy == null })
+
+        store.appendOrUpdateStreaming("t", "writer", "Writer", "Draft", "10:01")
+        store.appendOrUpdateStreaming("t", "coder", "Coder", "Code", "10:01")
+        store.setAnsweredBy("t", "writer", AnsweredBy.Agent)
+        store.mergeServerMessageIds(
+            "t",
+            listOf(SavedMessage(SavedMessage.AGENT, "Draft", "10:01", agentId = "writer", serverId = "s-1"))
+        )
+        val rows = store.threads.value["t"]!!
+        assertEquals(listOf(null, null, AnsweredBy.Agent, null), rows.map { it.answeredBy })
+        assertEquals("s-1", rows[2].serverId)
     }
 }
 

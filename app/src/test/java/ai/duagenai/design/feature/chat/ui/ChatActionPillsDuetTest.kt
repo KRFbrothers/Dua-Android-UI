@@ -1,12 +1,15 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.SavedMessage
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -262,6 +265,83 @@ class ChatActionPillsDuetTest {
                     ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
+                )
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theLatestReplyShowsWhatWroteItAtTheRightEnd() {
+        showAnswered(AnsweredBy.Agent)
+        compose.onNodeWithTag("chat_answered_by").assertTextEquals("Agent").assertHasNoClickAction()
+        val label = compose.onNodeWithTag("chat_answered_by").fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val more = compose.onNodeWithTag("chat_message_more").fetchSemanticsNode().boundsInRoot
+        assertEquals("right edge", card.right, label.right, 1f)
+        assertEquals("same row as the icons", more.center.y, label.center.y, 1f)
+    }
+
+    @Test
+    fun subAgentsOpenTheirNamesOnATap() {
+        showAnswered(AnsweredBy.SubAgents(listOf("Research", "Code")))
+        compose.onNodeWithTag("chat_answered_by").assertTextEquals("2 sub-agents")
+        compose.onNodeWithText("Research").assertDoesNotExist()
+        compose.onNodeWithTag("chat_answered_by").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Research").assertExists()
+        compose.onNodeWithText("Code").assertExists()
+        compose.onNodeWithTag("chat_answered_by").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Research").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp")
+    fun onANarrowPhoneTheIconsStayOnOneLineAndTheWholeLabelStaysOnTheRight() {
+        showAnswered(AnsweredBy.SubAgents(listOf("Research", "Code")))
+        val tops = listOf(
+            "chat_feedback_copy",
+            "chat_feedback_up",
+            "chat_feedback_down",
+            "chat_feedback_regenerate",
+            "chat_message_more"
+        ).map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(tops.toString(), 1, tops.toSet().size)
+        val label = compose.onNodeWithTag("chat_answered_by").fetchSemanticsNode()
+        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals("right edge", card.right, label.boundsInRoot.right, 1f)
+        assertTrue("not cut", label.boundsInRoot.left >= card.left)
+        assertTrue("48dp target", label.size.height / compose.density.density >= 47.5f)
+    }
+
+    @Test
+    fun aReplyTheServerDidNotExplainHasNoLabel() {
+        showAnswered(null)
+        compose.onNodeWithTag("chat_answered_by").assertDoesNotExist()
+    }
+
+    private fun showAnswered(answeredBy: AnsweredBy?) {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(
+                        chatId = "dua-actions",
+                        chatTitle = "Dua AI",
+                        messages = listOf(
+                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                            SavedMessage(
+                                SavedMessage.AGENT,
+                                "Here is the plan.",
+                                "10:00",
+                                serverId = "m-1",
+                                answeredBy = answeredBy
+                            )
+                        ),
+                        isOfficialAgent = true
+                    ),
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState()
                 )
             }
         }

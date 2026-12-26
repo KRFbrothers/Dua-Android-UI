@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +60,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +81,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -625,6 +629,7 @@ internal fun AgentBubble(
                     onRegenerate = onRegenerate,
                     onMoreClick = onMoreClick,
                     onCopy = if (isLatest) onCopy else null,
+                    answeredBy = if (isLatest) msg.answeredBy else null
                 )
             }
             // The offline canned reply is not a real answer: say so.
@@ -641,7 +646,8 @@ internal fun AgentBubble(
  * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
  * copied), Helpful, Not helpful, Regenerate and More; an older one only [ChatMoreAction], here when
  * it has no name row to hold it. Colour marks a choice only. Save to Space, Save to Memory and
- * Create task live inside the More sheet.
+ * Create task live inside the More sheet. [answeredBy] is the label at the right end of the row
+ * (owner decision 27 Dec 2026): what wrote this reply, or nothing when the server did not say.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -653,8 +659,10 @@ private fun MessageFeedbackBar(
     onRegenerate: (() -> Unit)?,
     onMoreClick: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
+    answeredBy: AnsweredBy? = null
 ) {
     val scheme = MaterialTheme.colorScheme
+    var namesOpen by remember(answeredBy) { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     FlowRow {
         if (onCopy != null) {
@@ -697,6 +705,101 @@ private fun MessageFeedbackBar(
             )
         }
         if (onMoreClick != null) ChatMoreAction(pinned = pinned, onClick = onMoreClick)
+        if (answeredBy != null) {
+            // Fills what is left of the row; on a narrow phone it takes the next line, still at the right.
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                AnsweredByLabel(answeredBy, namesOpen, onToggleNames = { namesOpen = !namesOpen })
+            }
+        }
+    }
+    if (namesOpen && answeredBy is AnsweredBy.SubAgents) SubAgentNames(answeredBy.names)
+}
+
+/** "Normal" in quiet grey, "Agent" and "2 sub-agents" in the accent; the last one opens the names on a tap. */
+@Composable
+private fun AnsweredByLabel(answeredBy: AnsweredBy, namesOpen: Boolean, onToggleNames: () -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val names = (answeredBy as? AnsweredBy.SubAgents)?.names
+    val icon = when (answeredBy) {
+        AnsweredBy.Normal -> DuaIcons.MessageSquare
+        AnsweredBy.Agent -> DuaIcons.Sparkles
+        is AnsweredBy.SubAgents -> DuaIcons.Users
+    }
+    val text = when (answeredBy) {
+        AnsweredBy.Normal -> stringResource(R.string.chat_answered_normal)
+
+        AnsweredBy.Agent -> stringResource(R.string.chat_answered_agent)
+
+        is AnsweredBy.SubAgents -> {
+            val count = answeredBy.names.size
+            pluralStringResource(R.plurals.chat_answered_sub_agents, count, count)
+        }
+    }
+    val tint = if (answeredBy == AnsweredBy.Normal) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        teamilyPalette().accentText
+    }
+    val toggleLabel = stringResource(
+        if (namesOpen) R.string.chat_answered_hide_names else R.string.chat_answered_show_names
+    )
+    Row(
+        modifier = Modifier
+            // The row never breaks its own text, so FlowRow moves it down whole when it does not fit.
+            .width(IntrinsicSize.Max)
+            .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+            .then(
+                if (names == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClickLabel = toggleLabel, role = Role.Button, onClick = onToggleNames)
+                }
+            )
+            .semantics(mergeDescendants = true) {}
+            .testTag("chat_answered_by"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+        Text(text = text, style = DuaGenAITextStyles.meta, color = tint, maxLines = 1, softWrap = false)
+        if (names != null) {
+            Icon(
+                imageVector = if (namesOpen) DuaIcons.ChevronUp else DuaIcons.ChevronDown,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+/** The sub-agents that finished their part of this reply, one per line, under the action row. */
+@Composable
+private fun SubAgentNames(names: List<String>) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("chat_answered_by_names"),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+    ) {
+        HorizontalDivider(color = teamilyPalette().border)
+        names.forEach { name ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+            ) {
+                Icon(
+                    imageVector = DuaIcons.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = name,
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

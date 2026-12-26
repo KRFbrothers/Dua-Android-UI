@@ -25,7 +25,7 @@ sealed interface Message {
  *
  * [thinking] is Dua AI's streamed thought summary for this reply, shown in the
  * collapsed Thought card. It lives only while the app runs: it is not written
- * to the Parcel and the server does not store it.
+ * to the Parcel and the server does not store it. [answeredBy] is the same.
  */
 data class SavedMessage(
     val who: String,
@@ -38,6 +38,7 @@ data class SavedMessage(
     val audioPath: String? = null,
     val pinned: Boolean = false,
     val localId: String = java.util.UUID.randomUUID().toString(),
+    val answeredBy: AnsweredBy? = null
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -75,4 +76,18 @@ data class SavedMessage(
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
             }
     }
+}
+
+/**
+ * What wrote a finished reply, as the server says it (Dua-Backend `answered_by`): [Normal] is one plain model
+ * call, [Agent] an agent run, [SubAgents] several helpers whose results were merged. Null on [SavedMessage]
+ * means the server did not say, and the chat then shows no label.
+ */
+sealed interface AnsweredBy {
+    data object Normal : AnsweredBy
+
+    data object Agent : AnsweredBy
+
+    /** [names] of the helpers that finished; never empty. */
+    data class SubAgents(val names: List<String>) : AnsweredBy
 }
