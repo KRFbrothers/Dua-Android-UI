@@ -10,6 +10,7 @@ import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
+import ai.duagenai.design.core.data.AnsweredBySink
 import ai.duagenai.design.core.data.ChannelRuleSink
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatFilePayload
@@ -1209,10 +1210,15 @@ class ChatViewModel(
                 } else {
                     EmptyCoroutineContext
                 }
+                // What wrote this reply (`answered_by`), just before it ends; its last text is shown first.
+                val answeredSink = AnsweredBySink { agentId, answeredBy ->
+                    streamBuffer.flush(includeLiveThinking = true)
+                    transcriptStore.setAnsweredBy(chatId, agentId ?: chosenAgent?.first, answeredBy)
+                }
                 withContext(
                     ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink +
                         ruleSink +
-                        autoAgent + replyRun
+                        autoAgent + replyRun + answeredSink
                 ) {
                     actualSource.streamMessage(
                         // Every Dua AI thread goes to the engine, whose route id
