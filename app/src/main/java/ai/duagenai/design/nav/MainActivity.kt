@@ -46,6 +46,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
  */
 class MainActivity : ComponentActivity() {
     private var pendingNavTarget by mutableStateOf<DuaNavKey?>(null)
+    private var notificationNavConsumed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -53,7 +54,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Restore the saved sign-in and keep it in sync (survives restarts).
         TokenStore.persistTo(applicationContext)
-        pendingNavTarget = DuaNotificationManager.parseNotificationNavKey(intent)
+        notificationNavConsumed = savedInstanceState?.getBoolean(KEY_NOTIFICATION_NAV_CONSUMED) ?: false
+        if (!notificationNavConsumed) {
+            pendingNavTarget = DuaNotificationManager.parseNotificationNavKey(intent)
+        }
         // Schedule periodic notification sync safely (WorkManager may not be initialized in tests).
         runCatching { NotificationSyncWorker.schedule(applicationContext) }
         var keepSplashOnScreen = true
@@ -129,7 +133,10 @@ class MainActivity : ComponentActivity() {
                         RequestNotificationPermissionOnOpen(notificationPermission)
                         DuaGenAINavHost(
                             pendingNavTarget = pendingNavTarget,
-                            onConsumeNavTarget = { pendingNavTarget = null }
+                            onConsumeNavTarget = {
+                                pendingNavTarget = null
+                                notificationNavConsumed = true
+                            },
                         )
                     }
                 }
@@ -137,11 +144,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_NOTIFICATION_NAV_CONSUMED, notificationNavConsumed)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        notificationNavConsumed = false
         DuaNotificationManager.parseNotificationNavKey(intent)?.let { target ->
             pendingNavTarget = target
         }
+    }
+
+    companion object {
+        private const val KEY_NOTIFICATION_NAV_CONSUMED = "notification_nav_consumed"
     }
 }

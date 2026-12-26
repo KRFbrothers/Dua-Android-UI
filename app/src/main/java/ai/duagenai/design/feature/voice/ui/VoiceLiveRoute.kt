@@ -8,6 +8,9 @@ import ai.duagenai.design.core.ui.rememberAudioPermission
 import ai.duagenai.design.core.ui.rememberCameraPermission
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.nav.newDuaChatId
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,8 +79,12 @@ fun VoiceLiveRoute(
             vm.setCameraOn(true)
         }
     }
-    DisposableEffect(vm) {
-        onDispose { vm.stop() }
+    DisposableEffect(vm, context) {
+        onDispose {
+            if (shouldStopVoiceOnDispose(context)) {
+                vm.stop()
+            }
+        }
     }
 
     val leave = {
@@ -123,6 +130,22 @@ fun VoiceLiveRoute(
             onSignIn()
         }
     )
+}
+
+/**
+ * Returns false only when [context] belongs to an [Activity] being recreated for a
+ * configuration change (rotation, fold/unfold, window resize), so an active Live Voice
+ * session stays alive while [VoiceLiveViewModel.onCleared] handles final teardown.
+ */
+internal fun shouldStopVoiceOnDispose(context: Context): Boolean {
+    var current: Context? = context
+    while (current != null) {
+        if (current is Activity) {
+            return !current.isChangingConfigurations
+        }
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return true
 }
 
 /** Appends finalized voice transcript turns to [chatId] in [store] as [SavedMessage] entries. */

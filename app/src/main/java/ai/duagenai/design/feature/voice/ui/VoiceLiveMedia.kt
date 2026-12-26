@@ -12,6 +12,7 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
+import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -26,6 +27,8 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Size
+import android.view.Display
+import android.view.Surface
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
@@ -222,7 +225,8 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
             ?.toList()
             .orEmpty()
         val size = chooseCaptureSize(sizes, maxFrameDim) ?: return
-        val rotation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
+        val sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
+        val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         val mirror = facing == VoiceLiveCameraFacing.Front
 
         val handlerThread = HandlerThread("live-voice-camera").apply { start() }
@@ -239,6 +243,12 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                 val now = SystemClock.elapsedRealtime()
                 if (lastFrameAt != 0L && now - lastFrameAt < FRAME_INTERVAL_MS) return@setOnImageAvailableListener
                 lastFrameAt = now
+                val surfaceRotation = displayManager
+                    ?.getDisplay(Display.DEFAULT_DISPLAY)
+                    ?.rotation
+                    ?: Surface.ROTATION_0
+                val displayDegrees = surfaceRotationToDegrees(surfaceRotation)
+                val rotation = frameRotationDegrees(sensorOrientation, displayDegrees, facing)
                 val jpeg = runCatching { encodeFrame(image, rotation, mirror, maxFrameDim) }.getOrNull()
                     ?: return@setOnImageAvailableListener
                 onJpeg(jpeg)
@@ -332,6 +342,28 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
             return if (longSide <= maxFrameDim) 1f else maxFrameDim.toFloat() / longSide
         }
 
+        /** Maps [Surface] rotation constants (counter-clockwise UI rotation) to degrees. */
+        fun surfaceRotationToDegrees(surfaceRotation: Int): Int = when (surfaceRotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+
+        /** Clockwise rotation needed to make a raw Camera2 sensor frame upright for the current display rotation. */
+        fun frameRotationDegrees(
+            sensorOrientation: Int,
+            displayRotationDegrees: Int,
+            facing: VoiceLiveCameraFacing,
+        ): Int {
+            val raw = if (facing == VoiceLiveCameraFacing.Front) {
+                sensorOrientation + displayRotationDegrees
+            } else {
+                sensorOrientation - displayRotationDegrees
+            }
+            return ((raw % 360) + 360) % 360
+        }
+
         private fun encodeFrame(image: Image, rotation: Int, mirror: Boolean, maxFrameDim: Int): ByteArray? {
             val nv21 = yuv420ToNv21(image) ?: return null
             val raw = ByteArrayOutputStream()
@@ -341,8 +373,9 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
             val scale = scaleFor(bitmap.width, bitmap.height, maxFrameDim)
             val matrix = Matrix().apply {
-                postScale(if (mirror) -scale else scale, scale)
+                // Rotate upright first, then scale (and mirror horizontally along the upright X axis).
                 postRotate(rotation.toFloat())
+                postScale(if (mirror) -scale else scale, scale)
             }
             val upright = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
             if (upright !== bitmap) bitmap.recycle()
