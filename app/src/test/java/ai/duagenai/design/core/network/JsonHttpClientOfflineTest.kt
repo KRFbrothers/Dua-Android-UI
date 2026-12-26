@@ -90,6 +90,31 @@ class JsonHttpClientOfflineTest {
         assertTrue("Expected fast-fail without retry backoff, took ${elapsedMs}ms", elapsedMs < 2_000L)
     }
 
+    /** The daily token limit holds until tomorrow, so it is sent once; an ordinary 429 is still tried again. */
+    @Test
+    fun `a token limit 429 is not sent again but a rate limit 429 is`() = runBlocking {
+        for ((code, expectedCalls) in listOf("token_limit" to 1, "rate_limited" to 3)) {
+            var calls = 0
+            val client = JsonHttpClient(
+                transport = HttpTransport { _, _, _, _ ->
+                    calls++
+                    throw HttpStatusException(429, """{"error":"Limit reached.","code":"$code"}""")
+                },
+                label = "Chats",
+                retryPolicy = RetryPolicy(maxAttempts = 3, baseDelayMs = 0L)
+            )
+            try {
+                client.requestOrThrow("GET", "https://api.example/chats")
+                fail("Expected ApiError for $code")
+            } catch (e: ApiError) {
+                assertEquals("Limit reached.", e.userMessage)
+                assertEquals(code, e.code)
+                assertEquals(code != "token_limit", e.retryable)
+            }
+            assertEquals("calls for $code", expectedCalls, calls)
+        }
+    }
+
     /** Stop while the server is silent: the connection must close now, not at the next line. */
     @Test
     fun `cancelling a silent stream disconnects at once`() = runBlocking {
