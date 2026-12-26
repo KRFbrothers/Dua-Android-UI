@@ -145,12 +145,7 @@ data class ApiError(
          * @param serverCode the body's machine-readable `code`. [TOKEN_LIMIT_CODE] is never
          *   retryable, and its two-paragraph sentence is put on one line so it can be shown.
          */
-        fun forStatus(
-            code: Int,
-            label: String,
-            serverMessage: String? = null,
-            serverCode: String? = null
-        ): ApiError = ApiError(
+        fun forStatus(code: Int, label: String, serverMessage: String? = null, serverCode: String? = null) = ApiError(
             status = code,
             // 5xx, 408 (timeout) and 429 (rate limit) are worth another try; the daily limit is not.
             retryable = serverCode != TOKEN_LIMIT_CODE && (code >= 500 || code == 408 || code == 429),
@@ -213,6 +208,10 @@ data class ApiError(
             if (text.any { it == '\n' || it == '\r' }) return null
             return text
         }
+
+        /** [message] on one line when [code] is [TOKEN_LIMIT_CODE] (the server puts a blank line in it). */
+        internal fun oneLineLimitMessage(message: String?, code: String?): String? =
+            if (code == TOKEN_LIMIT_CODE) message?.replace(Regex("\\s+"), " ") else message
     }
 }
 
@@ -768,10 +767,6 @@ fun errorCodeOf(body: String?): String? {
 
 /** The `code` dua-backend sends when the owner's daily token limit is used up; it holds until tomorrow (IST). */
 const val TOKEN_LIMIT_CODE: String = "token_limit"
-
-/** [message] on one line when [code] is [TOKEN_LIMIT_CODE] (the server puts a blank line in it), else unchanged. */
-internal fun oneLineLimitMessage(message: String?, code: String?): String? =
-    if (code == TOKEN_LIMIT_CODE) message?.replace(Regex("\\s+"), " ") else message
 
 /** The `code` dua-backend sends with a 400 for a stale or tampered list cursor. */
 const val INVALID_CURSOR_CODE: String = "INVALID_CURSOR"

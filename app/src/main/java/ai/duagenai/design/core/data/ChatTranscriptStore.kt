@@ -10,7 +10,6 @@ import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.UrlConnectionTransport
-import ai.duagenai.design.core.network.oneLineLimitMessage
 import ai.duagenai.design.core.network.optNonBlankString
 import ai.duagenai.design.core.network.optTrimmedString
 import android.content.Context
@@ -1999,7 +1998,7 @@ internal fun streamErrorOf(event: JSONObject): ApiError {
         if (nested == null) event.optString("error") else null
     )
     val code = event.optNonBlankString("code")
-    val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(oneLineLimitMessage(it, code)) }
+    val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(ApiError.oneLineLimitMessage(it, code)) }
     val status = event.optInt("status", 0).takeIf { it in 400..599 }
     return if (status != null) {
         ApiError.forStatus(status, "Chat request", message, code)

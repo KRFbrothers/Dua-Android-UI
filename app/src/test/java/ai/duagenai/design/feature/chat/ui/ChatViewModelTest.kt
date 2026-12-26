@@ -24,7 +24,6 @@ import ai.duagenai.design.core.data.ReplyRun
 import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.data.streamErrorOf
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
@@ -55,7 +54,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -424,22 +422,6 @@ class ChatViewModelTest {
         broken.send("hi", emptySet())
         advanceUntilIdle()
         assertEquals("a raw exception is never shown", strings.replyFailed, broken.uiState.value.errorMessage)
-    }
-
-    @Test
-    fun `the daily token limit shows the server message and offers no Retry`() = runTest(dispatcher) {
-        val limit = JSONObject()
-            .put("type", "error")
-            .put("message", "Limit poora ho gaya hai.\n\nPlease try again tomorrow.")
-            .put("status", 429)
-            .put("code", "token_limit")
-        val vm = viewModel(source = FakeSource { throw streamErrorOf(limit) })
-
-        vm.send("hi", emptySet())
-        advanceUntilIdle()
-
-        assertEquals("Limit poora ho gaya hai. Please try again tomorrow.", vm.uiState.value.errorMessage)
-        assertNull("a resend cannot work before tomorrow", vm.uiState.value.failedPrompt)
     }
 
     /** Records the `agentMode` each send passes to the full streaming overload. */
@@ -3210,6 +3192,20 @@ class ChatViewModelTest {
         assertFalse(vm.uiState.value.isLoadingHistory)
         assertTrue(vm.uiState.value.historyLoadFailed)
         assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
+    }
+
+    @Test
+    fun `the daily token limit shows the server message and offers no Retry`() = runTest(dispatcher) {
+        val message = "Limit poora ho gaya hai.\n\nPlease try again tomorrow."
+        val vm = viewModel(
+            source = FakeSource { throw ApiError.forStatus(429, "Chat request", message, "token_limit") }
+        )
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+
+        assertEquals("Limit poora ho gaya hai. Please try again tomorrow.", vm.uiState.value.errorMessage)
+        assertNull("a resend cannot work before tomorrow", vm.uiState.value.failedPrompt)
     }
 }
 

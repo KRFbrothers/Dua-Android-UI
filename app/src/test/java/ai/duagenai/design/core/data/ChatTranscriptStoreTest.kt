@@ -297,48 +297,6 @@ class ChatTranscriptStoreTest {
         assertEquals("Chat request: the server is unavailable.", bare.userMessage)
     }
 
-    /**
-     * dua-api's daily token limit (`CHAT_TOKEN_LIMIT_MESSAGE` in `chat-token-limit.mjs`): the sentence has a
-     * blank line in it, and a resend cannot work before tomorrow. Checked as an SSE event and as a plain 429.
-     */
-    @Test
-    fun `the daily token limit keeps the server message and is not retryable`() {
-        val json = JSONObject()
-            .put("type", "error")
-            .put("error", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
-            .put("message", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
-            .put("status", 429)
-            .put("code", "token_limit")
-            .put("retryable", false)
-        val transports = listOf(
-            HttpTransport { _, _, _, _ -> "event: error\ndata: $json\n\n" },
-            HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) }
-        )
-        for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
-            for (transport in transports) {
-                val error = runCatching {
-                    runBlocking {
-                        RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
-                            .streamMessage(chatId = chatId, text = "hello", skills = emptySet())
-                    }
-                }.exceptionOrNull() as ApiError
-
-                assertEquals("Aaj ka chat limit poora ho gaya hai. Please try again tomorrow.", error.userMessage)
-                assertEquals("token_limit", error.code)
-                assertFalse(error.retryable)
-            }
-        }
-    }
-
-    @Test
-    fun `an ordinary 429 stays retryable`() {
-        val error = streamErrorOf(
-            JSONObject().put("message", "Gemini is busy.").put("status", 429).put("code", "rate_limited")
-        )
-        assertEquals("Gemini is busy.", error.userMessage)
-        assertTrue(error.retryable)
-    }
-
     /** Photos, PDFs and videos go as top-level `attachments`, filtered to what each process accepts. */
     @Test
     fun `files are sent as attachments within each target's limits`() {
@@ -2234,6 +2192,48 @@ class ChatTranscriptStoreTest {
             val label = ai.duagenai.design.core.common.nowLabel()
             assertTrue("unexpected clock label: $label", pattern.matches(label))
         }
+    }
+
+    /**
+     * dua-api's daily token limit (`CHAT_TOKEN_LIMIT_MESSAGE` in `chat-token-limit.mjs`): the sentence has a
+     * blank line in it, and a resend cannot work before tomorrow. Checked as an SSE event and as a plain 429.
+     */
+    @Test
+    fun `the daily token limit keeps the server message and is not retryable`() {
+        val json = JSONObject()
+            .put("type", "error")
+            .put("error", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
+            .put("message", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
+            .put("status", 429)
+            .put("code", "token_limit")
+            .put("retryable", false)
+        val transports = listOf(
+            HttpTransport { _, _, _, _ -> "event: error\ndata: $json\n\n" },
+            HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) }
+        )
+        for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
+            for (transport in transports) {
+                val error = runCatching {
+                    runBlocking {
+                        RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+                            .streamMessage(chatId = chatId, text = "hello", skills = emptySet())
+                    }
+                }.exceptionOrNull() as ApiError
+
+                assertEquals("Aaj ka chat limit poora ho gaya hai. Please try again tomorrow.", error.userMessage)
+                assertEquals("token_limit", error.code)
+                assertFalse(error.retryable)
+            }
+        }
+    }
+
+    @Test
+    fun `an ordinary 429 stays retryable`() {
+        val error = streamErrorOf(
+            JSONObject().put("message", "Gemini is busy.").put("status", 429).put("code", "rate_limited")
+        )
+        assertEquals("Gemini is busy.", error.userMessage)
+        assertTrue(error.retryable)
     }
 }
 
