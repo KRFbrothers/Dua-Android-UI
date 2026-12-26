@@ -200,7 +200,7 @@ private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
 internal fun ChatEmptyCard(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    suggestions: List<RuleSuggestion> = emptyList(),
+    suggestions: List<RuleSuggestion> = emptyList()
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -217,17 +217,19 @@ internal fun ChatEmptyCard(
             RuleSuggestionKind.RetryTask -> Triple(
                 stringResource(R.string.chat_rule_retry_label, suggestion.title),
                 stringResource(R.string.chat_rule_retry_prompt, suggestion.title),
-                DuaIcons.RotateCcw,
+                DuaIcons.RotateCcw
             )
+
             RuleSuggestionKind.StartTask -> Triple(
                 stringResource(R.string.chat_rule_start_label, suggestion.title),
                 stringResource(R.string.chat_rule_start_prompt, suggestion.title),
-                DuaIcons.Play,
+                DuaIcons.Play
             )
+
             RuleSuggestionKind.TodayAction -> Triple(
                 stringResource(R.string.chat_rule_today_label, suggestion.title),
                 stringResource(R.string.chat_rule_today_prompt, suggestion.title),
-                DuaIcons.ListChecks,
+                DuaIcons.ListChecks
             )
         }
     }

@@ -69,9 +69,9 @@ class ChatEmptyCardDuetTest {
                     snackbarHostState = SnackbarHostState(),
                     ruleSuggestions = listOf(
                         RuleSuggestion(RuleSuggestionKind.RetryTask, "Weekly report"),
-                        RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank"),
+                        RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank")
                     ),
-                    onSend = { sentText = draft.text.toString() },
+                    onSend = { sentText = draft.text.toString() }
                 )
             }
         }

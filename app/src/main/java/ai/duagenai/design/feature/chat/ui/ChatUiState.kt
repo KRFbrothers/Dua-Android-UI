@@ -347,7 +347,7 @@ const val RULE_SUGGESTIONS_MAX = 3
 internal fun ruleSuggestions(
     tasks: List<DuaTask>,
     todayActions: List<String>,
-    max: Int = RULE_SUGGESTIONS_MAX,
+    max: Int = RULE_SUGGESTIONS_MAX
 ): List<RuleSuggestion> {
     val newest = tasks.sortedByDescending { it.createdAtMs }
     val candidates = newest

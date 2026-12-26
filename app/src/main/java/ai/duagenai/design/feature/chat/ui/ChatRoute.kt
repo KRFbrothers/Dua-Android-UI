@@ -90,7 +90,7 @@ fun ChatRoute(
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Rule-based suggestions for the empty chat card; the caller fills them only for Dua AI chats. */
-    ruleSuggestions: List<RuleSuggestion> = emptyList(),
+    ruleSuggestions: List<RuleSuggestion> = emptyList()
 ) {
     val strings = ChatStrings(
         timeout = stringResource(R.string.chat_request_timeout),
