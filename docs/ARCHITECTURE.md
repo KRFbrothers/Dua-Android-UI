@@ -10,6 +10,113 @@ How to read the labels:
 
 ---
 
+## 0. Complete App Architecture Diagrams (Current)
+
+These diagrams reflect the current layered structure under `app/src/main/java/ai/duagenai/design/` (`screens/`, `data/`, and `duaavatar/` from the older audit below have already been migrated into `core/` and `feature/`).
+
+### 0.1 High-level app architecture
+
+```mermaid
+flowchart TB
+    subgraph App["App Shell & Navigation"]
+        A["DuaGenAIApplication"] --> DI["DefaultAppContainer (core/di/AppContainer.kt)"]
+        MA["MainActivity"] --> NH["DuaGenAINavHost (nav/DuaGenAINavHost.kt)"]
+        NK["DuaNavKeys (nav/DuaNavKeys.kt)"] --> NH
+    end
+
+    subgraph UI["Shared Design & UI"]
+        DS["core/designsystem/ (Dua Warm tokens, Theme, Type, Shapes)"]
+        CUI["core/ui/ (ChatBar, Dock, Sidebar, Controls, TouchTargets)"]
+    end
+
+    subgraph Features["Feature Modules (feature/*)"]
+        F1["home, chat, voice"]
+        F2["agents, agentcatalog, agentprofile, create, schedule"]
+        F3["artifacts, memory, tasks, nextactions"]
+        F4["search, notifications, computers, make, me, settings, login, onboarding"]
+    end
+
+    subgraph Core["Shared Core Layers"]
+        CD["core/data/ (Repositories & API Clients)"]
+        CM["core/model/ (Data Classes)"]
+        CC["core/common/ (Helpers & DuaFeatures)"]
+        CN["core/network/ (JsonHttpClient, ApiConfig, NetworkMonitor, LiveWebSocket)"]
+        CA["core/auth/ (TokenStore, SessionStore, GoogleSignIn)"]
+        NOTIF["core/notifications/ (DuaNotificationManager, NotificationSyncWorker)"]
+    end
+
+    subgraph Backend["External Services (KRFbrothers/Dua-Backend)"]
+        NODE["Node API (POST /api/chat, /api/agent/chat, REST APIs)"]
+        PY["Python Engine (Agent action approvals only)"]
+        SUPA["Supabase Realtime"]
+    end
+
+    DI --> CD
+    DI --> CA
+    DI --> CN
+    DI --> NOTIF
+    NH --> Features
+    Features --> CUI
+    CUI --> DS
+    Features --> CD
+    Features --> CC
+    CD --> CM
+    CD --> CN
+    CN --> CA
+    CN --> NODE
+    CN --> PY
+    CN --> SUPA
+```
+
+### 0.2 Chat feature breakdown (`feature/chat/ui/`)
+
+```mermaid
+flowchart LR
+    CR["ChatRoute"] -->|"collectAsStateWithLifecycle()"| CS["ChatScreen (stateless Compose)"]
+    CS -->|"User actions"| CVM["ChatViewModel (public facade)"]
+    CVM -->|"StateFlow / Channel"| CR
+
+    CVM --> SB["ChatStreamBuffer"]
+    CVM --> TP["ChatTaskPlans"]
+    CVM --> VN["ChatVoiceNotes"]
+    CVM --> MA["ChatMessageActions"]
+    CVM --> MEM["ChatMemory (PR #682)"]
+
+    SB --> TS["ChatTranscriptStore"]
+    TP --> TASKS["DuaTasksClient"]
+    VN --> FILES["RemoteFilesDataSource"]
+    MA --> CONV["ConversationsDataSource"]
+    MA --> ART["ArtifactsDataSource"]
+    MEM --> MREPO["MemoryRepository"]
+```
+
+### 0.3 Streaming reply data flow (UDF)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Screen as ChatScreen
+    participant VM as ChatViewModel
+    participant Buf as ChatStreamBuffer
+    participant Store as ChatTranscriptStore
+    participant API as Dua-Backend (SSE)
+
+    User->>Screen: Tap Send
+    Screen->>VM: send(text, skills)
+    VM->>API: POST /api/chat or /api/agent/chat (X-Dua-Native: 1)
+    loop SSE delta events
+        API-->>VM: delta / thinking chunk
+        VM->>Buf: bufferTextChunk / appendThinking
+        Buf-->>Store: flush (ordered, frame-paced)
+        Store-->>VM: threads StateFlow update
+        VM-->>Screen: ChatUiState emitted
+    end
+    API-->>VM: stream complete
+    VM->>Buf: flush(includeLiveThinking)
+```
+
+---
+
 ## 1. The app today (audit)
 
 ### 1.1 The basics
