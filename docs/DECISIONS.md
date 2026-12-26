@@ -25,9 +25,9 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Flags and tiles
 
-`core/common/DuaFeatures.kt` still hides three parts, `mentionPickerEverywhere`, `agentKindBadge` and `ruleSuggestions`.
+`core/common/DuaFeatures.kt` still hides two parts, `mentionPickerEverywhere` and `agentKindBadge`.
 
-`FACT:` `DuaFeatures.ruleSuggestions` defaults to `false` (`core/common/DuaFeatures.kt`, owner pick 26 Dec 2026: "Naye chat card mein"). When it is on, an empty Dua AI chat's `ChatEmptyCard` (`feature/chat/ui/ChatCards.kt`) shows up to three rule-based pills in place of its four starters: Retry for a failed or timed-out task, Start for a waiting task, then today's open Next Actions (`ruleSuggestions` in `feature/chat/ui/ChatUiState.kt`, fed by `TaskAttention.tasks` and the loaded `mem_next_actions` page in `feature/chat/navigation/ChatEntries.kt`). Making the pills calls no model and no server; a tap sends the pill's prompt like any message. With nothing to suggest, the four starters stay. No screen, tab or new card is added.
+`FACT:` `DuaFeatures.ruleSuggestions` defaults to `true` (`core/common/DuaFeatures.kt`, owner pick 26 Dec 2026: "Naye chat card mein", turned on at his "Switch PR banao" the same day). An empty Dua AI chat's `ChatEmptyCard` (`feature/chat/ui/ChatCards.kt`) shows up to three rule-based pills in place of its four starters: Retry for a failed or timed-out task, Start for a waiting task, then today's open Next Actions (`ruleSuggestions` in `feature/chat/ui/ChatUiState.kt`, fed by `TaskAttention.tasks` and the loaded `mem_next_actions` page in `feature/chat/navigation/ChatEntries.kt`). Making the pills calls no model and no server; a tap sends the pill's prompt like any message. With nothing to suggest, the four starters stay. No screen, tab or new card is added.
 
 `FACT:` `DuaFeatures.websiteTile` defaults to `true` (`core/common/DuaFeatures.kt`); the Website tile in `QuickActionSheetContent` (`core/ui/QuickActionSheetContent.kt`) uses that flag, and `createWebsite` in `ArtifactsRepository` (`core/data/ArtifactsRepository.kt`) makes one private page.
 

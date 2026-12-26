@@ -11,7 +11,7 @@ import androidx.annotation.VisibleForTesting
  *  demo parts were deleted instead (owner, 23 Dec 2026), so they have no flag.
  *
  *  Each flag is `false` in the app, except [websiteTile], [slidesTile],
- *  and [agentTeamsTab], which are on. Unit tests that still exercise a hidden
+ *  [agentTeamsTab] and [ruleSuggestions], which are on. Unit tests that still exercise a hidden
  *  part call [showAllForTests] in `@Before` and [resetForTests] in `@After`.
  * ==========================================================================*/
 object DuaFeatures {
@@ -41,9 +41,10 @@ object DuaFeatures {
 
     /**
      * Rule-based suggestions on an empty Dua AI chat: failed or timed-out tasks, waiting tasks and
-     * today's open Next Actions take the place of the fixed starter pills. No model call. Off by default.
+     * today's open Next Actions take the place of the fixed starter pills. No model call. On since
+     * the owner's "Switch PR banao" (26 Dec 2026); off brings the four fixed starters back.
      */
-    var ruleSuggestions: Boolean = false
+    var ruleSuggestions: Boolean = true
         private set
 
     /** Shows every hidden part, so tests written for those screens keep testing them. */
@@ -64,6 +65,7 @@ object DuaFeatures {
         websiteTile = true
         slidesTile = true
         agentTeamsTab = true
+        ruleSuggestions = true
     }
 
     /** Hides or shows only the Agent Teams tab. [resetForTests] turns it back on. */
@@ -84,7 +86,7 @@ object DuaFeatures {
         websiteTile = shown
     }
 
-    /** Shows or hides only the rule-based suggestions. [resetForTests] hides them. */
+    /** Shows or hides only the rule-based suggestions. [resetForTests] turns them back on. */
     @VisibleForTesting
     fun setRuleSuggestionsForTests(shown: Boolean) {
         ruleSuggestions = shown

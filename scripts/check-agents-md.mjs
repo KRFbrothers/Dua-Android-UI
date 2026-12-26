@@ -1806,7 +1806,7 @@ claim("1", "Tasks quick-add opens the Duet CreateTaskBottomSheet look", () => {
   };
 });
 
-claim("6.19", "the hidden demo screens are deleted and only three parts stay hidden", () => {
+claim("6.19", "the hidden demo screens are deleted and only two parts stay hidden", () => {
   const base = "app/src/main/java/ai/duagenai/design/";
   const features = read(base + "core/common/DuaFeatures.kt");
   const keys = read(base + "nav/DuaNavKeys.kt");
@@ -1814,7 +1814,7 @@ claim("6.19", "the hidden demo screens are deleted and only three parts stay hid
   const sections = read(base + "feature/settings/ui/SettingsSections.kt");
   const settings = walkFiles(base + "feature/settings/ui", { exts: [".kt"] }).map(read).join("\n");
   const hidden = (features.match(/var \w+: Boolean = false/g) || []).map((m) => m.split(/[ :]/)[1]).sort().join(",");
-  const ok = hidden === "agentKindBadge,mentionPickerEverywhere,ruleSuggestions"
+  const ok = hidden === "agentKindBadge,mentionPickerEverywhere"
     && !/AgentConnectApp|AgentNewGroup|STORAGE|CONNECTORS|CHANNELS|LANGUAGE|LIVE_SITES|MAIL/.test(keys)
     && !/fun DuaAgent(Mail|Api|LiveSites|ConnectApp|NewGroup)Screen\(/.test(agent)
     && !/fun (ConnectorsScreen|AddConnectorScreen|ChannelsScreen|LanguageScreen)\(/.test(sections)
@@ -1822,26 +1822,26 @@ claim("6.19", "the hidden demo screens are deleted and only three parts stay hid
     && readRules().includes("the hidden demo screens are deleted (agent Mail, Agent API, Live Sites, Connect App and New Group;");
   return {
     ok,
-    expected: "no demo screens or their nav keys; only mentionPickerEverywhere, agentKindBadge and ruleSuggestions default to false",
+    expected: "no demo screens or their nav keys; only mentionPickerEverywhere and agentKindBadge default to false",
     actual: ok ? "holds" : "a demo screen is back, or the hidden flags drifted (" + hidden + ")",
   };
 });
 
-claim("6.19", "rule-based suggestions are off by default and only reach an empty Dua AI chat", () => {
+claim("6.19", "rule-based suggestions are on and only reach an empty Dua AI chat", () => {
   const base = "app/src/main/java/ai/duagenai/design/";
   const features = read(base + "core/common/DuaFeatures.kt");
   const entries = read(base + "feature/chat/navigation/ChatEntries.kt");
   const cards = read(base + "feature/chat/ui/ChatCards.kt");
   const state = read(base + "feature/chat/ui/ChatUiState.kt");
-  const ok = features.includes("var ruleSuggestions: Boolean = false")
+  const ok = features.includes("var ruleSuggestions: Boolean = true")
     && entries.includes("!DuaFeatures.ruleSuggestions || !isDuaAiConversation")
     && cards.includes("ruled.ifEmpty { starters }")
     && state.includes("const val RULE_SUGGESTIONS_MAX = 3")
     && !/generate|stream|Client\(/.test(state.slice(state.indexOf("internal fun ruleSuggestions(")))
-    && readRules().includes("`DuaFeatures.ruleSuggestions` defaults to `false`");
+    && readRules().includes("`DuaFeatures.ruleSuggestions` defaults to `true`");
   return {
     ok,
-    expected: "ruleSuggestions false, gated on Dua AI chats in ChatEntries, starters kept when empty, max 3, no model or network call",
+    expected: "ruleSuggestions true, gated on Dua AI chats in ChatEntries, starters kept when empty, max 3, no model or network call",
     actual: ok ? "holds" : "rule-based suggestions drifted from docs/DECISIONS.md",
   };
 });
