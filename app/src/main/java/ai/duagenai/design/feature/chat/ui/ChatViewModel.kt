@@ -1655,16 +1655,13 @@ class ChatViewModel(
     }
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
-    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) =
-        messageActions.togglePinMessage(msg, pinFailedMsg)
+    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) = messageActions.togglePinMessage(msg, pinFailedMsg)
 
     /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
-    fun clearChatHistory(clearFailedMsg: String = "") =
-        messageActions.clearChatHistory(clearFailedMsg)
+    fun clearChatHistory(clearFailedMsg: String = "") = messageActions.clearChatHistory(clearFailedMsg)
 
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
-    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) =
-        messageActions.deleteMessage(msg, deleteFailedMsg)
+    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) = messageActions.deleteMessage(msg, deleteFailedMsg)
 
     /** Saves one or more messages into Space as a document artifact (`POST /api/artifacts`). */
     fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) =
