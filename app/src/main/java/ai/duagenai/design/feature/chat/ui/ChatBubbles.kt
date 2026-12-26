@@ -629,7 +629,7 @@ internal fun AgentBubble(
                     onRegenerate = onRegenerate,
                     onMoreClick = onMoreClick,
                     onCopy = if (isLatest) onCopy else null,
-                    answeredBy = if (isLatest) msg.answeredBy else null,
+                    answeredBy = if (isLatest) msg.answeredBy else null
                 )
             }
             // The offline canned reply is not a real answer: say so.
@@ -659,7 +659,7 @@ private fun MessageFeedbackBar(
     onRegenerate: (() -> Unit)?,
     onMoreClick: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
-    answeredBy: AnsweredBy? = null,
+    answeredBy: AnsweredBy? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     var namesOpen by remember(answeredBy) { mutableStateOf(false) }

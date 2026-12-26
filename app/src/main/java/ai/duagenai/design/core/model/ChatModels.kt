@@ -38,7 +38,7 @@ data class SavedMessage(
     val audioPath: String? = null,
     val pinned: Boolean = false,
     val localId: String = java.util.UUID.randomUUID().toString(),
-    val answeredBy: AnsweredBy? = null,
+    val answeredBy: AnsweredBy? = null
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
