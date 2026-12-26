@@ -337,13 +337,13 @@ class ChatViewModel(
                 agentName = agentName,
                 delta = delta,
                 timeProvider = ::nowLabel,
-                thinking = initialThinking,
+                thinking = initialThinking
             )
         },
         onFlushReplyThinking = { delta, agentId ->
             transcriptStore.appendThinking(chatId, delta, agentId)
         },
-        onTranscriptUpdated = ::syncMessages,
+        onTranscriptUpdated = ::syncMessages
     )
 
     private fun isReplyBubbleStarted(): Boolean = streamBuffer.replyBubbleStarted
