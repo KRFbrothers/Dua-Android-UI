@@ -392,6 +392,8 @@ fun ChatScreen(
     onStartPlan: (String) -> Unit = {},
     onCancelPlan: (String) -> Unit = {},
     onOpenTasks: (() -> Unit)? = null,
+    /** Rule-based suggestions for the empty chat card (`DuaFeatures.ruleSuggestions`); empty keeps the fixed starters. */
+    ruleSuggestions: List<RuleSuggestion> = emptyList(),
     /** Opens a canvas card under Dua AI's reply: the artifact in Space, or Memory. Null draws the cards without a tap. */
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Sends one of Dua AI's quick replies (Duet touch guide 8-9) as the user's next message. */
@@ -904,6 +906,7 @@ fun ChatScreen(
                                 )
 
                                 else -> ChatEmptyCard(
+                                    suggestions = ruleSuggestions,
                                     onPick = { prompt ->
                                         if (!agentTyping) {
                                             draftState.edit { replace(0, length, prompt) }

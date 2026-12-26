@@ -327,3 +327,38 @@ sealed interface ChatUiEvent {
  * without depending on `feature/chat`.
  */
 typealias ChatAttachment = ai.duagenai.design.core.data.ChatAttachment
+
+/** Why a rule-based suggestion is on the empty Dua AI chat card ([ruleSuggestions]). */
+enum class RuleSuggestionKind { RetryTask, StartTask, TodayAction }
+
+/** One rule-based suggestion: its rule and the task or next action title it names. */
+@Immutable
+data class RuleSuggestion(val kind: RuleSuggestionKind, val title: String)
+
+/** Most rule-based suggestions on the empty chat card. */
+const val RULE_SUGGESTIONS_MAX = 3
+
+/**
+ * Suggestions from simple rules on the owner's own data, with no model call
+ * (`DuaFeatures.ruleSuggestions`): first a failed or timed-out task (Retry), then a
+ * waiting task (Start), each newest first, then today's open Next Actions in page order.
+ * Blank and repeated titles are skipped; at most [max] come back.
+ */
+internal fun ruleSuggestions(
+    tasks: List<DuaTask>,
+    todayActions: List<String>,
+    max: Int = RULE_SUGGESTIONS_MAX,
+): List<RuleSuggestion> {
+    val newest = tasks.sortedByDescending { it.createdAtMs }
+    val candidates = newest
+        .filter { it.state == DuaTaskState.Failed || it.state == DuaTaskState.TimedOut }
+        .map { RuleSuggestion(RuleSuggestionKind.RetryTask, it.title) } +
+        newest.filter { it.state == DuaTaskState.Queued }
+            .map { RuleSuggestion(RuleSuggestionKind.StartTask, it.title) } +
+        todayActions.map { RuleSuggestion(RuleSuggestionKind.TodayAction, it) }
+    val seen = mutableSetOf<String>()
+    return candidates
+        .map { it.copy(title = it.title.trim()) }
+        .filter { it.title.isNotEmpty() && seen.add(it.title.lowercase(Locale.ROOT)) }
+        .take(max.coerceAtLeast(0))
+}

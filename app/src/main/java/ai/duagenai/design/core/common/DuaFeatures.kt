@@ -39,6 +39,13 @@ object DuaFeatures {
     var slidesTile: Boolean = true
         private set
 
+    /**
+     * Rule-based suggestions on an empty Dua AI chat: failed or timed-out tasks, waiting tasks and
+     * today's open Next Actions take the place of the fixed starter pills. No model call. Off by default.
+     */
+    var ruleSuggestions: Boolean = false
+        private set
+
     /** Shows every hidden part, so tests written for those screens keep testing them. */
     @VisibleForTesting
     fun showAllForTests() {
@@ -77,6 +84,12 @@ object DuaFeatures {
         websiteTile = shown
     }
 
+    /** Shows or hides only the rule-based suggestions. [resetForTests] hides them. */
+    @VisibleForTesting
+    fun setRuleSuggestionsForTests(shown: Boolean) {
+        ruleSuggestions = shown
+    }
+
     /** Hides or shows only the Slides tile. [resetForTests] turns it back on. */
     @VisibleForTesting
     fun setSlidesTileForTests(shown: Boolean) {
@@ -87,5 +100,6 @@ object DuaFeatures {
         mentionPickerEverywhere = shown
         agentTeamsTab = shown
         agentKindBadge = shown
+        ruleSuggestions = shown
     }
 }

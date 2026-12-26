@@ -192,23 +192,46 @@ private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
  * An empty thread, as Dua-Duet `EmptyChannelCard`: a muted 22dp card with the Clay sparkle
  * and "No messages yet" (the thread's name stays in the top bar only), a hint, then outlined prompt pills ("Ask for next steps →" and the
  * three starters) that send on a tap. Duet's Thinking High / Low pill is not ported.
+ * When [suggestions] is not empty (rule-based, `DuaFeatures.ruleSuggestions`), they take the
+ * place of those four pills, in the same look; a tap sends the suggestion's prompt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatEmptyCard(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    suggestions: List<RuleSuggestion> = emptyList(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val nextSteps = stringResource(R.string.chat_next_steps_prompt)
-    val prompts = listOf(
+    val starters = listOf(
         Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
         Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), DuaIcons.Calendar),
         Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), DuaIcons.SquarePen),
         Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), DuaIcons.Lightbulb),
     )
+    val ruled = suggestions.map { suggestion ->
+        when (suggestion.kind) {
+            RuleSuggestionKind.RetryTask -> Triple(
+                stringResource(R.string.chat_rule_retry_label, suggestion.title),
+                stringResource(R.string.chat_rule_retry_prompt, suggestion.title),
+                DuaIcons.RotateCcw,
+            )
+            RuleSuggestionKind.StartTask -> Triple(
+                stringResource(R.string.chat_rule_start_label, suggestion.title),
+                stringResource(R.string.chat_rule_start_prompt, suggestion.title),
+                DuaIcons.Play,
+            )
+            RuleSuggestionKind.TodayAction -> Triple(
+                stringResource(R.string.chat_rule_today_label, suggestion.title),
+                stringResource(R.string.chat_rule_today_prompt, suggestion.title),
+                DuaIcons.ListChecks,
+            )
+        }
+    }
+    val prompts = ruled.ifEmpty { starters }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -270,6 +293,7 @@ internal fun ChatEmptyCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

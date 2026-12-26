@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
@@ -24,9 +25,12 @@ import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.LocalOpenChannel
+import ai.duagenai.design.feature.chat.ui.ruleSuggestions
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.feature.nextactions.ui.NextActionDue
+import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
@@ -113,15 +117,31 @@ internal fun ChatThread(
     // An agent the owner made shows its own face and name here; Dua AI's chats keep the Dua mark.
     val threadAgent = remoteAgents.firstOrNull { it.id == chatId || it.id == conversationAgentId }
         ?.takeUnless { it.isOfficial || isOfficialAgentId(it.id) }
+    // A new Dua thread from Dua home is a Dua AI chat
+    // from its first message, before the list knows its agent.
+    val isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId)
+    // Rule-based suggestions for an empty Dua AI chat, from tasks and Next Actions already loaded: no model call.
+    val ruleTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
+    val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
+    val nextActionsBody = memoryState.nextActionsPage?.body.orEmpty()
+    val emptyChatSuggestions = remember(isDuaAiConversation, ruleTasks, nextActionsBody) {
+        if (!DuaFeatures.ruleSuggestions || !isDuaAiConversation) {
+            emptyList()
+        } else {
+            val todayActions = nextActionsFromMemoryBody(nextActionsBody)
+                .filter { it.due == NextActionDue.Today && !it.done }
+                .map { it.title }
+            ruleSuggestions(ruleTasks, todayActions)
+        }
+    }
     CompositionLocalProvider(LocalOpenChannel provides openChannel, LocalThreadAgent provides threadAgent) {
         ChatRoute(
             chatId = chatId,
             initialMessage = key.initialMessage?.ifBlank { null },
             isNewThread = key.isNew,
             onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
-            // A new Dua thread from Dua home is a Dua AI chat
-            // from its first message, before the list knows its agent.
-            isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId),
+            isDuaAiConversation = isDuaAiConversation,
+            ruleSuggestions = emptyChatSuggestions,
             chatTitle = shownTitle,
             isGroup = isGroupChatId(chatId),
             onBack = navigator::popBack,
