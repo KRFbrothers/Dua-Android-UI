@@ -153,6 +153,13 @@
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
     <string name="chat_next_steps">Ask for next steps →</string>
     <string name="chat_next_steps_prompt">Summarize my priorities and suggest next steps.</string>
+    <!-- Rule-based suggestions on an empty Dua AI chat (DuaFeatures.ruleSuggestions); %1$s = a task or next action title. -->
+    <string name="chat_rule_retry_label">Retry: %1$s</string>
+    <string name="chat_rule_retry_prompt">My task \"%1$s\" did not finish. Help me find out why and try it again.</string>
+    <string name="chat_rule_start_label">Start: %1$s</string>
+    <string name="chat_rule_start_prompt">Help me start my waiting task \"%1$s\".</string>
+    <string name="chat_rule_today_label">Today: %1$s</string>
+    <string name="chat_rule_today_prompt">Help me with this next action for today: %1$s</string>
     <!-- Dua AI suggests one of your agents under its reply; %1$s = the agent name. -->
     <string name="chat_agent_suggestion_ask">Ask @%1$s</string>
     <!-- Dua AI's remember tool proposes a fact; nothing is saved until Save. -->

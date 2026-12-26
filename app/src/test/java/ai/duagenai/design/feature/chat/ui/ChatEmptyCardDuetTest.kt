@@ -58,6 +58,35 @@ class ChatEmptyCardDuetTest {
     }
 
     @Test
+    fun ruleSuggestionsTakeThePlaceOfTheStartersAndSendTheirPrompt() {
+        val draft = TextFieldState()
+        var sentText = ""
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                ChatScreen(
+                    uiState = ChatUiState(chatId = "dua-empty", chatTitle = "Dua Gen AI"),
+                    draftState = draft,
+                    snackbarHostState = SnackbarHostState(),
+                    ruleSuggestions = listOf(
+                        RuleSuggestion(RuleSuggestionKind.RetryTask, "Weekly report"),
+                        RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank")
+                    ),
+                    onSend = { sentText = draft.text.toString() }
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Retry: Weekly report", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Today: Call the bank", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Ask for next steps →", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("chat_empty_prompt_2").assertDoesNotExist()
+
+        compose.onNodeWithTag("chat_empty_prompt_0").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertEquals("My task \"Weekly report\" did not finish. Help me find out why and try it again.", sentText)
+    }
+
+    @Test
     fun aSavedThreadShowsLoadingThenAnErrorWithRetryInsteadOfTheCard() {
         var state by mutableStateOf(
             ChatUiState(chatId = "dua-saved", chatTitle = "Trip planner", isLoadingHistory = true),
