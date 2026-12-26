@@ -579,7 +579,10 @@ class ChatViewModel(
      */
     internal suspend fun awaitWork() {
         while (true) {
-            val running = listOfNotNull(voiceNotes.activeJob, replyJob, postStreamBackfillJob).firstOrNull { it.isActive }
+            val running =
+                listOfNotNull(voiceNotes.activeJob, replyJob, postStreamBackfillJob).firstOrNull {
+                    it.isActive
+                }
             if (running != null) {
                 running.join()
                 continue
