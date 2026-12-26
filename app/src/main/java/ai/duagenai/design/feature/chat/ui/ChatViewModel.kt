@@ -20,7 +20,6 @@ import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.DuaTasksClient
-import ai.duagenai.design.core.data.MemoryPageRules
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
@@ -340,6 +339,19 @@ class ChatViewModel(
             pendingAttachments.clear()
             setChips(emptyList())
         }
+    )
+
+    /** Memory-card saving/dismissing, Space save chips, and composer memory attachment. */
+    private val chatMemory = ChatMemory(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        saveMemory = saveMemory,
+        memoryRepository = memoryRepository,
+        strings = strings,
+        sessionToken = sessionToken,
+        currentState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) },
+        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) }
     )
 
     /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
@@ -699,86 +711,13 @@ class ChatViewModel(
     }
 
     /** "Save to Memory?" card: saves [fact] through `POST /api/memories`, then drops the card. */
-    fun saveMemoryFact(fact: String) {
-        if (fact !in _uiState.value.pendingMemoryFacts || fact in _uiState.value.savingMemoryFacts) return
-        _uiState.update { it.copy(savingMemoryFacts = it.savingMemoryFacts + fact) }
-        viewModelScope.launch {
-            val saved = try {
-                saveToMemory(fact)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-            _uiState.update { state ->
-                state.copy(
-                    pendingMemoryFacts = if (saved) state.pendingMemoryFacts - fact else state.pendingMemoryFacts,
-                    savingMemoryFacts = state.savingMemoryFacts - fact
-                )
-            }
-            val message = if (saved) strings.memorySaved else strings.memorySaveFailed
-            if (message.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(message))
-        }
-    }
-
-    /** Saves [text], then tells the shared Memory list to reload, so the new memory shows there at once. */
-    private suspend fun saveToMemory(text: String) {
-        withContext(ioDispatcher) { saveMemory(text) }
-        SpaceSaveEvents.emit(SpaceSavedEvent(SpaceSavedEvent.Target.Memory, id = ""))
-    }
+    fun saveMemoryFact(fact: String) = chatMemory.saveMemoryFact(fact)
 
     /** "Save to Memory" action from a reply's More sheet: saves [text] through `POST /api/memories`. */
-    fun saveMessageToMemory(text: String) {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        if (sessionToken() == null) {
-            if (strings.signInRequired.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(strings.signInRequired))
-            return
-        }
-        viewModelScope.launch {
-            val saved = try {
-                saveToMemory(trimmed)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-            val message = if (saved) strings.memorySaved else strings.memorySaveFailed
-            if (message.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(message))
-        }
-    }
-
-    /**
-     * Dua AI already saved something to Space in this reply: show its "Saved to
-     * Artifacts/Memory" chip once (by id). A "Save to Memory?" card for the same
-     * fact is dropped, so one save never asks twice.
-     */
-    private fun addSpaceSave(saved: SpaceSavedEvent) {
-        // The newest canvas becomes the chat's context header.
-        if (saved.target == SpaceSavedEvent.Target.Artifact) _uiState.update { it.copy(contextCanvas = saved) }
-        _uiState.update { state ->
-            if (state.spaceSaves.any { it.target == saved.target && it.id == saved.id }) {
-                state
-            } else {
-                val title = saved.title.trim()
-                state.copy(
-                    spaceSaves = state.spaceSaves + saved,
-                    pendingMemoryFacts = if (saved.target == SpaceSavedEvent.Target.Memory && title.isNotEmpty()) {
-                        state.pendingMemoryFacts.filterNot { it.trim().equals(title, ignoreCase = true) }
-                    } else {
-                        state.pendingMemoryFacts
-                    }
-                )
-            }
-        }
-    }
+    fun saveMessageToMemory(text: String) = chatMemory.saveMessageToMemory(text)
 
     /** "Save to Memory?" card: Not now. Nothing is saved. */
-    fun dismissMemoryFact(fact: String) {
-        _uiState.update { it.copy(pendingMemoryFacts = it.pendingMemoryFacts - fact) }
-    }
+    fun dismissMemoryFact(fact: String) = chatMemory.dismissMemoryFact(fact)
 
     fun selectMode(mode: String) {
         if (mode !in ChatModes.all) return
@@ -837,31 +776,13 @@ class ChatViewModel(
     }
 
     /** Ensures loaded memories are populated when the user opens Attach Memory. */
-    fun loadAvailableMemories() {
-        val repo = memoryRepository ?: return
-        if (sessionToken() == null) return
-        viewModelScope.launch {
-            runCatching { repo.load(showLoading = false) }
-        }
-    }
+    fun loadAvailableMemories() = chatMemory.loadAvailableMemories()
 
     /** Attaches or updates [memory] in the pending composer memory list. */
-    fun attachMemory(memory: MemoryItem) {
-        _uiState.update { state ->
-            if (state.attachedMemories.any { it.id == memory.id } || state.attachedMemories.size >= 10) {
-                state
-            } else {
-                state.copy(attachedMemories = state.attachedMemories + memory)
-            }
-        }
-    }
+    fun attachMemory(memory: MemoryItem) = chatMemory.attachMemory(memory)
 
     /** Removes an attached memory pill by id before sending. */
-    fun detachMemory(memoryId: String) {
-        _uiState.update { state ->
-            state.copy(attachedMemories = state.attachedMemories.filterNot { it.id == memoryId })
-        }
-    }
+    fun detachMemory(memoryId: String) = chatMemory.detachMemory(memoryId)
 
     /** Rewrites [draft] with global memories (`POST /api/memories/enhance-prompt`). */
     fun enhancePrompt(
@@ -1289,7 +1210,8 @@ class ChatViewModel(
                     EmptyCoroutineContext
                 }
                 withContext(
-                    ioDispatcher + SpaceSaveSink { saved -> if (official) addSpaceSave(saved) } + replySink + ruleSink +
+                    ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink +
+                        ruleSink +
                         autoAgent + replyRun
                 ) {
                     actualSource.streamMessage(
@@ -1762,40 +1684,4 @@ internal class SavedValues(private val handle: SavedStateHandle?) {
     operator fun <T> set(key: String, value: T?) {
         if (handle != null) handle[key] = value else local[key] = value
     }
-}
-
-/** Dua-Backend's limits: a memory's title and summary (`artifacts-memories.mjs`). */
-private const val MEMORY_TITLE_MAX = 200
-private const val MEMORY_SUMMARY_MAX = 2000
-
-/**
- * The memory row a confirmed "Save to Memory?" fact becomes: the same shape as
- * Dua-Backend's auto-extracted memories (`mem_` id, category `fact`, global). Title
- * and summary are plain text, and the only parts Dua reads back in a chat. A longer or formatted
- * text, such as a whole reply, is also kept as it was written on the memory's page.
- */
-internal fun memoryItemFromFact(fact: String): MemoryItem {
-    val full = fact.trim()
-    val plain = chatPreviewText(full).ifBlank { full }
-    val title = plain.take(MEMORY_TITLE_MAX)
-    return MemoryItem(
-        id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
-        title = title,
-        summary = plain.take(MEMORY_SUMMARY_MAX),
-        timestamp = "Just now",
-        category = "fact",
-        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else ""
-    )
-}
-
-internal fun formatAttachedMemories(memories: List<MemoryItem>): String? {
-    if (memories.isEmpty()) return null
-    return memories.joinToString("\n") { item ->
-        val detail = item.summary.ifBlank { item.body }.trim().take(200)
-        if (detail.isNotBlank() && !detail.equals(item.title, ignoreCase = true)) {
-            "- [${item.category}] ${item.title}: $detail"
-        } else {
-            "- [${item.category}] ${item.title}"
-        }
-    }.take(2800).takeIf { it.isNotBlank() }
 }
