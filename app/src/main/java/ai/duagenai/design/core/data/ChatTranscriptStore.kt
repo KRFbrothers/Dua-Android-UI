@@ -1987,7 +1987,8 @@ internal fun parseAgentReply(body: String): String {
  * `apps/api/src/core/sse.mjs`, `providers.mjs`; engine: `chat/routes.py`).
  * `error` is accepted as a fallback key, as a string or as an object with its
  * own `message`. The message goes through [safeChatErrorMessage]; an unsafe or
- * missing one falls back to the curated sentence for the status.
+ * missing one falls back to the curated sentence for the status. The `code`
+ * goes along, so a `token_limit` error is not retryable.
  */
 internal fun streamErrorOf(event: JSONObject): ApiError {
     val nested = event.optJSONObject("error")?.optString("message")
@@ -1996,10 +1997,11 @@ internal fun streamErrorOf(event: JSONObject): ApiError {
         nested,
         if (nested == null) event.optString("error") else null
     )
-    val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(it) }
+    val code = event.optNonBlankString("code")
+    val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(ApiError.oneLineLimitMessage(it, code)) }
     val status = event.optInt("status", 0).takeIf { it in 400..599 }
     return if (status != null) {
-        ApiError.forStatus(status, "Chat request", message)
+        ApiError.forStatus(status, "Chat request", message, code)
     } else {
         ApiError.forMalformedResponse("Chat request", message)
     }
@@ -2054,7 +2056,7 @@ internal fun safeChatErrorMessage(raw: String?): String? {
  */
 internal fun ApiError.scrubbedForChat(): ApiError {
     if (safeChatErrorMessage(userMessage) == userMessage) return this
-    val curated = status?.let { ApiError.forStatus(it, "Chat request").userMessage }
+    val curated = status?.let { ApiError.forStatus(it, "Chat request", serverCode = code).userMessage }
         ?: if (timedOut) {
             ApiError.forReadTimeout("Chat request").userMessage
         } else {

@@ -3193,6 +3193,20 @@ class ChatViewModelTest {
         assertTrue(vm.uiState.value.historyLoadFailed)
         assertTrue(vm.uiState.value.pinnedMessages.isEmpty())
     }
+
+    @Test
+    fun `the daily token limit shows the server message and offers no Retry`() = runTest(dispatcher) {
+        val message = "Limit poora ho gaya hai.\n\nPlease try again tomorrow."
+        val vm = viewModel(
+            source = FakeSource { throw ApiError.forStatus(429, "Chat request", message, "token_limit") }
+        )
+
+        vm.send("hi", emptySet())
+        advanceUntilIdle()
+
+        assertEquals("Limit poora ho gaya hai. Please try again tomorrow.", vm.uiState.value.errorMessage)
+        assertNull("a resend cannot work before tomorrow", vm.uiState.value.failedPrompt)
+    }
 }
 
 private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
