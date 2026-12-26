@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
             DuaGenAITheme(darkTheme = isDark) {
                 when (onboardingDone) {
                     null -> Unit
+
                     false -> OnboardingScreen(
                         isSignedIn = sessionKey != null,
                         onDone = { scope.launch { settings.setOnboardingDone() } },
@@ -136,7 +137,7 @@ class MainActivity : ComponentActivity() {
                             onConsumeNavTarget = {
                                 pendingNavTarget = null
                                 notificationNavConsumed = true
-                            },
+                            }
                         )
                     }
                 }

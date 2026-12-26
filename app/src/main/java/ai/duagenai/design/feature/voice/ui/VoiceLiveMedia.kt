@@ -59,7 +59,7 @@ class AudioRecordMic : VoiceLiveMic {
             val minBuffer = AudioRecord.getMinBufferSize(
                 sampleRate,
                 AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
+                AudioFormat.ENCODING_PCM_16BIT
             )
             val record = runCatching {
                 AudioRecord(
@@ -67,7 +67,7 @@ class AudioRecordMic : VoiceLiveMic {
                     sampleRate,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
-                    max(minBuffer, chunkBytes * 4),
+                    max(minBuffer, chunkBytes * 4)
                 )
             }.getOrNull()
             if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
@@ -111,6 +111,7 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
     }
 
     @Volatile private var player: Player? = null
+
     @Volatile private var muted = false
 
     @Synchronized
@@ -119,7 +120,7 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
         val minBuffer = AudioTrack.getMinBufferSize(
             sampleRate,
             AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
+            AudioFormat.ENCODING_PCM_16BIT
         )
         val created = runCatching {
             AudioTrack.Builder()
@@ -127,14 +128,14 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build(),
+                        .build()
                 )
                 .setAudioFormat(
                     AudioFormat.Builder()
                         .setSampleRate(sampleRate)
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build(),
+                        .build()
                 )
                 .setBufferSizeInBytes(max(minBuffer, sampleRate / 5 * 2))
                 .setTransferMode(AudioTrack.MODE_STREAM)
@@ -201,6 +202,7 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var reader: ImageReader? = null
+
     @Volatile private var lastFrameAt = 0L
 
     // The caller (VoiceLiveRoute) only turns the camera on once CAMERA is granted.
@@ -258,26 +260,30 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
         }, cameraHandler)
 
         runCatching {
-            manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
-                override fun onOpened(camera: CameraDevice) {
-                    synchronized(this@Camera2FrameSource) {
-                        if (reader !== imageReader) {
-                            camera.close()
-                            return
+            manager.openCamera(
+                cameraId,
+                object : CameraDevice.StateCallback() {
+                    override fun onOpened(camera: CameraDevice) {
+                        synchronized(this@Camera2FrameSource) {
+                            if (reader !== imageReader) {
+                                camera.close()
+                                return
+                            }
+                            device = camera
+                            startSession(camera, imageReader, cameraHandler)
                         }
-                        device = camera
-                        startSession(camera, imageReader, cameraHandler)
                     }
-                }
 
-                override fun onDisconnected(camera: CameraDevice) {
-                    camera.close()
-                }
+                    override fun onDisconnected(camera: CameraDevice) {
+                        camera.close()
+                    }
 
-                override fun onError(camera: CameraDevice, error: Int) {
-                    camera.close()
-                }
-            }, cameraHandler)
+                    override fun onError(camera: CameraDevice, error: Int) {
+                        camera.close()
+                    }
+                },
+                cameraHandler
+            )
         }
     }
 
@@ -307,7 +313,7 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                         captureSession.close()
                     }
                 },
-                cameraHandler,
+                cameraHandler
             )
         }
     }
@@ -354,7 +360,7 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
         fun frameRotationDegrees(
             sensorOrientation: Int,
             displayRotationDegrees: Int,
-            facing: VoiceLiveCameraFacing,
+            facing: VoiceLiveCameraFacing
         ): Int {
             val raw = if (facing == VoiceLiveCameraFacing.Front) {
                 sensorOrientation + displayRotationDegrees
@@ -467,7 +473,9 @@ class AudioNoteRecorder(private val cacheDir: java.io.File) {
             if (file != null && file.exists()) {
                 val bytes = file.readBytes()
                 if (bytes.isNotEmpty()) file to bytes else null
-            } else null
+            } else {
+                null
+            }
         } catch (_: Exception) {
             runCatching { active.release() }
             null
@@ -502,7 +510,7 @@ class AudioNotePlayer {
                 AudioAttributes.Builder()
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build(),
+                    .build()
             )
             mp.setDataSource(source)
             mp.setOnPreparedListener { it.start() }
