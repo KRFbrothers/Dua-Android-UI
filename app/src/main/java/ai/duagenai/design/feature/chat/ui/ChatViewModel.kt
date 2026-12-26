@@ -291,8 +291,22 @@ class ChatViewModel(
     /** The reply the server is writing, as its conversation id and its [ReplyRun] id, so Stop can end it there. */
     private var serverRun: Pair<String, String>? = null
 
-    /** A voice note being uploaded; its turn is sent when it ends. */
-    private var voiceNoteJob: Job? = null
+    /** Voice note upload, transcription, metadata caching, and playback resolution. */
+    private val voiceNotes = ChatVoiceNotes(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        filesDataSource = filesDataSource,
+        strings = strings,
+        sessionToken = sessionToken,
+        isStreaming = { _uiState.value.isStreaming },
+        isVoiceNoteUploading = { _uiState.value.voiceNoteUploading },
+        isTranscribing = { path -> path in _uiState.value.transcribingAudioPaths },
+        updateState = { transform -> _uiState.update(transform) },
+        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+        onLaunchVoiceReply = { turnText, skills, userAudioPath ->
+            launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
+        }
+    )
 
     /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
     private var postStreamBackfillJob: Job? = null
@@ -473,7 +487,6 @@ class ChatViewModel(
     private var lastTurnActions: List<String> = emptyList()
     private var lastTurnMemory: String? = null
     private var lastTurnReplacing: SavedMessage? = null
-    private val uploadedAudioMeta = HashMap<String, Triple<String, String, Long>>()
 
     /**
      * Sends [text] (already the composer's draft) as a new user turn, merging any
@@ -566,7 +579,7 @@ class ChatViewModel(
      */
     internal suspend fun awaitWork() {
         while (true) {
-            val running = listOfNotNull(voiceNoteJob, replyJob, postStreamBackfillJob).firstOrNull { it.isActive }
+            val running = listOfNotNull(voiceNotes.activeJob, replyJob, postStreamBackfillJob).firstOrNull { it.isActive }
             if (running != null) {
                 running.join()
                 continue
@@ -1583,102 +1596,15 @@ class ChatViewModel(
         bytes: ByteArray,
         skills: Set<String>,
         transcribeFailedMsg: String
-    ): Boolean {
-        if (_uiState.value.isStreaming || _uiState.value.voiceNoteUploading) {
-            val busyMsg = strings.voiceNoteBusy.ifEmpty { transcribeFailedMsg }
-            if (busyMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(busyMsg))
-            return false
-        }
-        if (bytes.isEmpty()) {
-            if (transcribeFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(transcribeFailedMsg))
-            return false
-        }
-        if (sessionToken() == null) {
-            launchReply("[Voice note]", recordUser = true, skills = skills, userAudioPath = localPath)
-            return true
-        }
-        _uiState.update { it.copy(voiceNoteUploading = true) }
-        voiceNoteJob = viewModelScope.launch {
-            var transcript = ""
-            try {
-                val signed = withContext(ioDispatcher) {
-                    val s = filesDataSource.signUpload(fileName, "audio/mp4", bytes.size.toLong())
-                    filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
-                    s
-                }
-                uploadedAudioMeta[localPath] = Triple(signed.path, signed.mimeType, bytes.size.toLong())
-                transcript = runCatching {
-                    withContext(ioDispatcher) {
-                        filesDataSource.transcribeAudio(signed.path, fileName, signed.mimeType, bytes.size.toLong())
-                    }
-                }.getOrDefault("")
-                if (transcript.isNotBlank()) {
-                    _uiState.update { it.copy(audioTranscripts = it.audioTranscripts + (localPath to transcript)) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (transcribeFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(transcribeFailedMsg))
-            } finally {
-                _uiState.update { it.copy(voiceNoteUploading = false) }
-            }
-            val turnText = if (transcript.isNotBlank()) "[Voice note]\n$transcript" else "[Voice note]"
-            launchReply(turnText, recordUser = true, skills = skills, userAudioPath = localPath)
-        }
-        return true
-    }
+    ): Boolean = voiceNotes.sendVoiceNote(localPath, fileName, bytes, skills, transcribeFailedMsg)
 
     /** Calls `POST /api/files/transcribe` for a previously recorded voice note. */
-    fun transcribeVoiceNote(audioPath: String, failedMessage: String) {
-        if (audioPath in _uiState.value.transcribingAudioPaths || sessionToken() == null) return
-        _uiState.update { it.copy(transcribingAudioPaths = it.transcribingAudioPaths + audioPath) }
-        viewModelScope.launch {
-            try {
-                val meta = uploadedAudioMeta[audioPath] ?: run {
-                    val file = java.io.File(audioPath)
-                    val bytes = withContext(ioDispatcher) { if (file.exists()) file.readBytes() else null }
-                        ?: throw ApiError.forMalformedResponse("Audio transcription")
-                    val signed = withContext(ioDispatcher) {
-                        val s =
-                            filesDataSource.signUpload(
-                                file.name.ifBlank { "voice_note.m4a" },
-                                "audio/mp4",
-                                bytes.size.toLong()
-                            )
-                        filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
-                        s
-                    }
-                    Triple(signed.path, signed.mimeType, bytes.size.toLong()).also {
-                        uploadedAudioMeta[audioPath] = it
-                    }
-                }
-                val transcript = withContext(ioDispatcher) {
-                    filesDataSource.transcribeAudio(meta.first, "voice_note.m4a", meta.second, meta.third)
-                }
-                if (transcript.isNotBlank()) {
-                    _uiState.update { it.copy(audioTranscripts = it.audioTranscripts + (audioPath to transcript)) }
-                } else {
-                    _events.trySend(ChatUiEvent.ShowSnackbar(failedMessage))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMessage
-                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
-            } finally {
-                _uiState.update { it.copy(transcribingAudioPaths = it.transcribingAudioPaths - audioPath) }
-            }
-        }
-    }
+    fun transcribeVoiceNote(audioPath: String, failedMessage: String) =
+        voiceNotes.transcribeVoiceNote(audioPath, failedMessage)
 
     /** Resolves a local file path or a remote signed audio URL for MediaPlayer playback. */
-    suspend fun resolvePlayableAudioSource(audioPath: String): String? {
-        val local = java.io.File(audioPath)
-        if (local.exists() && local.length() > 0L) return local.absolutePath
-        val bucketPath = uploadedAudioMeta[audioPath]?.first ?: audioPath
-        if (sessionToken() == null || !bucketPath.contains('/')) return null
-        return runCatching { withContext(ioDispatcher) { filesDataSource.signedDownloadUrl(bucketPath) } }.getOrNull()
-    }
+    suspend fun resolvePlayableAudioSource(audioPath: String): String? =
+        voiceNotes.resolvePlayableAudioSource(audioPath)
 
     internal fun activeServerConversationId(): String? =
         serverConversationId(chatId) ?: savedConversationId ?: conversationId
