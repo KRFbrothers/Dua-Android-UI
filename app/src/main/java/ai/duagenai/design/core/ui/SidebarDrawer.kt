@@ -476,7 +476,7 @@ fun SidebarDrawer(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                DuaIcons.SquarePen,
+                                DuaIcons.MessageSquare,
                                 contentDescription = null,
                                 modifier = Modifier.size(sizes.iconBase),
                             )
