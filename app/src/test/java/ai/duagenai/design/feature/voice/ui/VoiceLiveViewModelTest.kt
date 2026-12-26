@@ -10,6 +10,7 @@ import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import ai.duagenai.design.feature.voice.data.VoiceLiveVideoFormat
 import android.util.Base64
+import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -520,5 +521,37 @@ class VoiceLiveViewModelTest {
         advanceUntilIdle()
 
         assertTrue(handoffs.isEmpty())
+    }
+
+    @Test
+    fun `surfaceRotationToDegrees maps Surface rotation constants`() {
+        assertEquals(0, Camera2FrameSource.surfaceRotationToDegrees(Surface.ROTATION_0))
+        assertEquals(90, Camera2FrameSource.surfaceRotationToDegrees(Surface.ROTATION_90))
+        assertEquals(180, Camera2FrameSource.surfaceRotationToDegrees(Surface.ROTATION_180))
+        assertEquals(270, Camera2FrameSource.surfaceRotationToDegrees(Surface.ROTATION_270))
+    }
+
+    @Test
+    fun `frameRotationDegrees accounts for display rotation for front and back cameras`() {
+        val back = VoiceLiveCameraFacing.Back
+        val front = VoiceLiveCameraFacing.Front
+
+        // Phone back camera (sensorOrientation = 90)
+        assertEquals(90, Camera2FrameSource.frameRotationDegrees(90, 0, back))
+        assertEquals(0, Camera2FrameSource.frameRotationDegrees(90, 90, back))
+        assertEquals(270, Camera2FrameSource.frameRotationDegrees(90, 180, back))
+        assertEquals(180, Camera2FrameSource.frameRotationDegrees(90, 270, back))
+
+        // Phone front camera (sensorOrientation = 270)
+        assertEquals(270, Camera2FrameSource.frameRotationDegrees(270, 0, front))
+        assertEquals(0, Camera2FrameSource.frameRotationDegrees(270, 90, front))
+        assertEquals(90, Camera2FrameSource.frameRotationDegrees(270, 180, front))
+        assertEquals(180, Camera2FrameSource.frameRotationDegrees(270, 270, front))
+
+        // Natural-landscape tablet back camera (sensorOrientation = 0)
+        assertEquals(0, Camera2FrameSource.frameRotationDegrees(0, 0, back))
+        assertEquals(270, Camera2FrameSource.frameRotationDegrees(0, 90, back))
+        assertEquals(180, Camera2FrameSource.frameRotationDegrees(0, 180, back))
+        assertEquals(90, Camera2FrameSource.frameRotationDegrees(0, 270, back))
     }
 }

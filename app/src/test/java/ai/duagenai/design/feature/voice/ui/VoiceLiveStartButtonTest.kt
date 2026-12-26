@@ -11,6 +11,7 @@ import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import android.Manifest
 import android.app.Application
+import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -329,5 +330,20 @@ class VoiceLiveStartButtonTest {
         assertEquals("2:00 PM", saved[0].time)
         assertEquals(SavedMessage.AGENT, saved[1].who)
         assertEquals("Design review at 3 PM.", saved[1].text)
+    }
+
+    @Test
+    fun `shouldStopVoiceOnDispose keeps call alive only during configuration changes`() {
+        val changingActivity = object : ComponentActivity() {
+            override fun isChangingConfigurations(): Boolean = true
+        }
+        val finishingActivity = object : ComponentActivity() {
+            override fun isChangingConfigurations(): Boolean = false
+        }
+
+        assertEquals(false, shouldStopVoiceOnDispose(changingActivity))
+        assertEquals(false, shouldStopVoiceOnDispose(ContextWrapper(changingActivity)))
+        assertEquals(true, shouldStopVoiceOnDispose(finishingActivity))
+        assertEquals(true, shouldStopVoiceOnDispose(ApplicationProvider.getApplicationContext<Application>()))
     }
 }
