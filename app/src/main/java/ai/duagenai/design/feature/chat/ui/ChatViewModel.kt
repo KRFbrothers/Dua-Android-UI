@@ -1210,7 +1210,8 @@ class ChatViewModel(
                     EmptyCoroutineContext
                 }
                 withContext(
-                    ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink + ruleSink +
+                    ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink +
+                        ruleSink +
                         autoAgent + replyRun
                 ) {
                     actualSource.streamMessage(
