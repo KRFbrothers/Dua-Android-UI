@@ -142,12 +142,20 @@ data class ApiError(
          *   because it is the message the backend wrote for this exact failure
          *   ("Sign in from Profile to use Artifacts."); the curated sentence is
          *   the fallback for a body-less failure.
+         * @param serverCode the body's machine-readable `code`. [TOKEN_LIMIT_CODE] is never
+         *   retryable, and its two-paragraph sentence is put on one line so it can be shown.
          */
-        fun forStatus(code: Int, label: String, serverMessage: String? = null): ApiError = ApiError(
+        fun forStatus(
+            code: Int,
+            label: String,
+            serverMessage: String? = null,
+            serverCode: String? = null
+        ): ApiError = ApiError(
             status = code,
-            // 5xx, 408 (timeout) and 429 (rate limit) are worth another try.
-            retryable = code >= 500 || code == 408 || code == 429,
-            userMessage = safeServerMessage(serverMessage) ?: when {
+            // 5xx, 408 (timeout) and 429 (rate limit) are worth another try; the daily limit is not.
+            retryable = serverCode != TOKEN_LIMIT_CODE && (code >= 500 || code == 408 || code == 429),
+            userMessage = safeServerMessage(oneLineLimitMessage(serverMessage, serverCode)) ?: when {
+                serverCode == TOKEN_LIMIT_CODE -> "$label: today's usage limit is reached. Try again tomorrow."
                 code == 401 || code == 403 -> "$label: sign-in required."
                 code == 404 -> "$label: not found."
                 code == 408 -> "$label: the response took too long."
@@ -155,6 +163,7 @@ data class ApiError(
                 code >= 500 -> "$label: the server is unavailable."
                 else -> "$label could not be completed. Try again."
             },
+            code = serverCode
         )
 
         /** Builds the error for a request that never reached the server. */
@@ -526,8 +535,7 @@ class JsonHttpClient(
                 // A cancelled coroutine is not a failed request. Never retry it.
                 throw e
             } catch (e: HttpStatusException) {
-                val error =
-                    ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
+                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body), errorCodeOf(e.body))
                 lastError = error
                 // A 4xx is not retryable: retrying a 401 or a 422 just burns the
                 // user's battery and delays the honest message.
@@ -595,8 +603,7 @@ class JsonHttpClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpStatusException) {
-                val error =
-                    ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body)).copy(code = errorCodeOf(e.body))
+                val error = ApiError.forStatus(e.code, effectiveLabel, errorMessageOf(e.body), errorCodeOf(e.body))
                 lastError = error
                 if (!error.retryable || receivedAnyLine || attempt == attempts) throw error
             } catch (e: IOException) {
@@ -758,6 +765,13 @@ fun errorCodeOf(body: String?): String? {
         org.json.JSONObject(text).optString("code", "").takeIf { it.isNotBlank() }
     }.getOrNull()
 }
+
+/** The `code` dua-backend sends when the owner's daily token limit is used up; it holds until tomorrow (IST). */
+const val TOKEN_LIMIT_CODE: String = "token_limit"
+
+/** [message] on one line when [code] is [TOKEN_LIMIT_CODE] (the server puts a blank line in it), else unchanged. */
+internal fun oneLineLimitMessage(message: String?, code: String?): String? =
+    if (code == TOKEN_LIMIT_CODE) message?.replace(Regex("\\s+"), " ") else message
 
 /** The `code` dua-backend sends with a 400 for a stale or tampered list cursor. */
 const val INVALID_CURSOR_CODE: String = "INVALID_CURSOR"

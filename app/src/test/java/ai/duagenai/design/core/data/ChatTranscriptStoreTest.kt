@@ -312,7 +312,7 @@ class ChatTranscriptStoreTest {
             .put("retryable", false)
         val transports = listOf(
             HttpTransport { _, _, _, _ -> "event: error\ndata: $json\n\n" },
-            HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) },
+            HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) }
         )
         for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
             for (transport in transports) {
