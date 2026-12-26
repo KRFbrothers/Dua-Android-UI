@@ -25,7 +25,6 @@ import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.PendingAgentApproval
-import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteFilesDataSource
@@ -46,7 +45,6 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.MemoryItem
@@ -305,6 +303,42 @@ class ChatViewModel(
         showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
         onLaunchVoiceReply = { turnText, skills, userAudioPath ->
             launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
+        }
+    )
+
+    /** Per-message and thread actions: feedback, pin, clear, delete, save to Space, and forward. */
+    private val messageActions = ChatMessageActions(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        chatId = chatId,
+        chatTitle = chatTitle,
+        isOfficialAgent = isOfficialAgent,
+        transcriptStore = transcriptStore,
+        filesDataSource = filesDataSource,
+        artifactsDataSource = artifactsDataSource,
+        strings = strings,
+        sessionToken = sessionToken,
+        conversations = ::conversations,
+        activeServerConversationId = ::activeServerConversationId,
+        lookupDuaAiConversation = { duaAiConversation(create = false) },
+        currentState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) },
+        syncMessages = ::syncMessages,
+        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+        onCancelRealtimeWork = {
+            postStreamBackfillJob?.cancel()
+            postStreamBackfillJob = null
+            realtimeRefreshJob?.cancel()
+            realtimeRefreshJob = null
+            pendingRealtimeRefresh = false
+            pendingRealtimeConversationId = null
+        },
+        onResetClearedThread = {
+            // Stop a reply still streaming, so it cannot write into the cleared thread.
+            replyJob?.cancel()
+            postStreamBackfillJob?.cancel()
+            pendingAttachments.clear()
+            setChips(emptyList())
         }
     )
 
@@ -1474,58 +1508,8 @@ class ChatViewModel(
     }
 
     /** Submits thumbs up/down (or clears) for one persisted assistant message (`POST /api/messages/:id/feedback`). */
-    fun submitFeedback(message: SavedMessage, targetRating: String) {
-        val messageId = message.serverId?.takeIf { it.isNotBlank() } ?: return
-        if (messageId in _uiState.value.feedbackBusyIds) return
-        val currentRating = _uiState.value.feedbackRatings[messageId]
-        val nextRating = if (currentRating == targetRating) null else targetRating
-        val wireKind = when (nextRating) {
-            "up" -> "thumbs_up"
-            "down" -> "thumbs_down"
-            else -> "thumbs_cleared"
-        }
-        _uiState.update { state ->
-            val nextMap = if (nextRating ==
-                null
-            ) {
-                state.feedbackRatings - messageId
-            } else {
-                state.feedbackRatings + (messageId to nextRating)
-            }
-            state.copy(
-                feedbackRatings = nextMap,
-                feedbackBusyIds = state.feedbackBusyIds + messageId
-            )
-        }
-        viewModelScope.launch {
-            try {
-                withContext(ioDispatcher) {
-                    conversations().submitMessageFeedback(messageId, wireKind)
-                }
-                if (strings.feedbackSaved.isNotEmpty() && nextRating != null) {
-                    _events.trySend(ChatUiEvent.ShowSnackbar(strings.feedbackSaved))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update { state ->
-                    val reverted = if (currentRating ==
-                        null
-                    ) {
-                        state.feedbackRatings - messageId
-                    } else {
-                        state.feedbackRatings + (messageId to currentRating)
-                    }
-                    state.copy(feedbackRatings = reverted)
-                }
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
-                    ?: strings.feedbackFailed.ifEmpty { strings.replyFailed }
-                _events.trySend(ChatUiEvent.ShowSnackbar(msg))
-            } finally {
-                _uiState.update { state -> state.copy(feedbackBusyIds = state.feedbackBusyIds - messageId) }
-            }
-        }
-    }
+    fun submitFeedback(message: SavedMessage, targetRating: String) =
+        messageActions.submitFeedback(message, targetRating)
 
     /** Takes the regenerated reply out of the thread; found by its local id, since a refresh may have given it a server id. */
     private fun removeReplaced(replaced: SavedMessage) {
@@ -1671,201 +1655,20 @@ class ChatViewModel(
     }
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
-    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) {
-        val convId = activeServerConversationId()
-        val msgId = msg.serverId
-        if (convId.isNullOrBlank() || msgId.isNullOrBlank()) {
-            if (pinFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(pinFailedMsg))
-            return
-        }
-        val targetPinned = !msg.pinned && _uiState.value.pinnedMessages.none { it.serverId == msgId }
-        _uiState.update { it.copy(pinBusyIds = it.pinBusyIds + msgId) }
-        viewModelScope.launch {
-            try {
-                withContext(ioDispatcher) { conversations().pinMessage(convId, msgId, targetPinned) }
-                transcriptStore.setMessagePinned(chatId, msgId, targetPinned)
-                syncMessages()
-                _uiState.update { state ->
-                    val nextPins = if (targetPinned) {
-                        listOf(msg.copy(pinned = true)) + state.pinnedMessages.filterNot { it.serverId == msgId }
-                    } else {
-                        state.pinnedMessages.filterNot { it.serverId == msgId }
-                    }
-                    state.copy(pinnedMessages = nextPins)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: pinFailedMsg
-                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
-            } finally {
-                _uiState.update { it.copy(pinBusyIds = it.pinBusyIds - msgId) }
-            }
-        }
-    }
+    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) = messageActions.togglePinMessage(msg, pinFailedMsg)
 
     /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
-    fun clearChatHistory(clearFailedMsg: String = "") {
-        postStreamBackfillJob?.cancel()
-        postStreamBackfillJob = null
-        realtimeRefreshJob?.cancel()
-        realtimeRefreshJob = null
-        pendingRealtimeRefresh = false
-        pendingRealtimeConversationId = null
-        if (sessionToken() == null) {
-            // Stop a reply still streaming, so it cannot write into the cleared thread.
-            replyJob?.cancel()
-            pendingAttachments.clear()
-            setChips(emptyList())
-            transcriptStore.clear(chatId)
-            _uiState.update { it.copy(pinnedMessages = emptyList()) }
-            syncMessages()
-            return
-        }
-        viewModelScope.launch {
-            try {
-                val convId = activeServerConversationId()
-                    ?: if (isOfficialAgent) duaAiConversation(create = false) else null
-                if (convId.isNullOrBlank()) {
-                    if (clearFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(clearFailedMsg))
-                    return@launch
-                }
-                withContext(ioDispatcher) { conversations().clearMessages(convId) }
-                // Stop a reply still streaming, so it cannot write into the cleared thread.
-                replyJob?.cancel()
-                postStreamBackfillJob?.cancel()
-                pendingAttachments.clear()
-                setChips(emptyList())
-                transcriptStore.clear(chatId)
-                _uiState.update { it.copy(pinnedMessages = emptyList(), historyLoadFailed = false) }
-                syncMessages()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: clearFailedMsg
-                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
-            }
-        }
-    }
+    fun clearChatHistory(clearFailedMsg: String = "") = messageActions.clearChatHistory(clearFailedMsg)
 
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
-    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) {
-        if (sessionToken() == null) {
-            transcriptStore.removeMessage(chatId, msg)
-            syncMessages()
-            return
-        }
-        val convId = activeServerConversationId()
-        if (convId.isNullOrBlank()) {
-            if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
-            return
-        }
-        viewModelScope.launch {
-            try {
-                var msgId = msg.serverId?.takeIf { it.isNotBlank() }
-                if (msgId == null) {
-                    val threadBefore = transcriptStore.threads.value[chatId].orEmpty()
-                    val indexBefore = threadBefore.indexOfFirst { it == msg }
-                    val remote = withContext(ioDispatcher) { conversations().fetchMessages(convId) }
-                    transcriptStore.mergeServerMessageIds(chatId, remote)
-                    syncMessages()
-                    val updatedThread = transcriptStore.threads.value[chatId].orEmpty()
-                    msgId = if (indexBefore in updatedThread.indices) {
-                        updatedThread[indexBefore].serverId?.takeIf { it.isNotBlank() }
-                    } else {
-                        null
-                    } ?: updatedThread.firstOrNull { row ->
-                        !row.serverId.isNullOrBlank() &&
-                            row.who == msg.who &&
-                            row.text.trim() == msg.text.trim()
-                    }?.serverId
-                }
-                if (msgId.isNullOrBlank()) {
-                    if (deleteFailedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(deleteFailedMsg))
-                    return@launch
-                }
-                withContext(ioDispatcher) { conversations().deleteMessage(convId, msgId) }
-                transcriptStore.removeMessage(chatId, msg.copy(serverId = msgId))
-                _uiState.update { state ->
-                    state.copy(pinnedMessages = state.pinnedMessages.filterNot { it.serverId == msgId })
-                }
-                syncMessages()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: deleteFailedMsg
-                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
-            }
-        }
-    }
+    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) = messageActions.deleteMessage(msg, deleteFailedMsg)
 
     /** Saves one or more messages into Space as a document artifact (`POST /api/artifacts`). */
-    fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) {
-        val content = msgs.joinToString("\n\n") { it.text.trim() }.trim()
-        if (content.isEmpty()) return
-        val source = artifactsDataSource ?: if (sessionToken() != null) RemoteArtifactsDataSource() else null
-        if (source == null) {
-            if (failedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
-            return
-        }
-        val title = content.lineSequence().firstOrNull()?.trim().orEmpty()
-            .removePrefix("#").trim().take(60).ifBlank { chatTitle }
-        viewModelScope.launch {
-            try {
-                val bytes = content.toByteArray()
-                var filePath: String? = null
-                var mimeType: String? = null
-                if (artifactsDataSource == null && sessionToken() != null) {
-                    val safeName = title.lowercase()
-                        .replace(Regex("[^a-z0-9]+"), "-")
-                        .trim('-')
-                        .ifBlank { "chat-note" } + ".md"
-                    val signed = withContext(ioDispatcher) {
-                        val s = filesDataSource.signUpload(safeName, "text/markdown", bytes.size.toLong())
-                        filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
-                        s
-                    }
-                    filePath = signed.path
-                    mimeType = signed.mimeType.ifBlank { "text/markdown" }
-                }
-                val item = ArtifactItem(
-                    id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
-                    title = title,
-                    type = "Document",
-                    timestamp = "Just now",
-                    sizeBytes = bytes.size.toLong(),
-                    kind = "document",
-                    source = "chat",
-                    conversationId = activeServerConversationId(),
-                    filePath = filePath,
-                    mimeType = mimeType,
-                    preview = content.take(280)
-                )
-                withContext(ioDispatcher) { source.add(item) }
-                if (savedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(savedMsg))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
-                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
-            }
-        }
-    }
+    fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) =
+        messageActions.saveMessagesToSpace(msgs, savedMsg, failedMsg)
 
     /** Loads target conversations for the Forward picker (`GET /api/conversations`). */
-    fun loadForwardTargets() {
-        val activeId = activeServerConversationId()
-        viewModelScope.launch {
-            try {
-                val targets = withContext(ioDispatcher) { conversations().fetch(null) }
-                    .filter { serverConversationId(it.id) != activeId && it.id != chatId }
-                _uiState.update { it.copy(forwardTargets = targets) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-            }
-        }
-    }
+    fun loadForwardTargets() = messageActions.loadForwardTargets()
 
     /** Forwards selected message text into [targetConversationId] (`POST /api/conversations/:id/messages`). */
     fun forwardMessages(
@@ -1874,37 +1677,7 @@ class ChatViewModel(
         sentMsg: String,
         failedMsg: String,
         oneByOne: Boolean = false
-    ) {
-        val parts = if (oneByOne && msgs.size > 1) {
-            msgs.map { it.text.trim().take(4_000) }.filter { it.isNotEmpty() }
-        } else {
-            listOfNotNull(msgs.joinToString("\n\n") { it.text.trim() }.trim().take(4_000).takeIf { it.isNotEmpty() })
-        }
-        if (parts.isEmpty()) return
-        viewModelScope.launch {
-            try {
-                var allPosted = true
-                withContext(ioDispatcher) {
-                    for (content in parts) {
-                        if (conversations().postConversationMessage(targetConversationId, content) == null) {
-                            allPosted = false
-                            break
-                        }
-                    }
-                }
-                if (allPosted) {
-                    if (sentMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(sentMsg))
-                } else {
-                    if (failedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val err = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
-                if (err.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(err))
-            }
-        }
-    }
+    ) = messageActions.forwardMessages(targetConversationId, msgs, sentMsg, failedMsg, oneByOne)
 
     companion object {
         private const val KEY_SAVED_CONVERSATION_ID = "chat_saved_conversation_id"
