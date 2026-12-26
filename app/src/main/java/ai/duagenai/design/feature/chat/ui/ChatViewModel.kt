@@ -75,7 +75,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -302,21 +301,52 @@ class ChatViewModel(
     /** Decoupled message feedback lookup triggered after history loads. */
     private var feedbackJob: Job? = null
 
-    /** True once Dua AI's reply bubble has started; later thoughts go onto that bubble, not the live card. */
-    private var replyBubbleStarted = false
     private var started = false
 
-    /** Synchronizes stream delta buffering and ordered flushes across IO and Main threads. */
-    private val streamBufferLock = Any()
-    private val pendingText = StringBuilder()
-    private var pendingTextAgentId: String? = null
-    private var pendingTextAgentName: String? = null
-    private var pendingInitialThinking: String = ""
-    private val pendingLiveThinking = StringBuilder()
-    private val pendingReplyThinking = StringBuilder()
-    private var pendingReplyThinkingAgentId: String? = null
-    private var streamFlushJob: Job? = null
-    private var hasFlushedCurrentTurn = false
+    /** Coalesces and flushes live SSE text and thought-summary deltas in strict order. */
+    private val streamBuffer = ChatStreamBuffer(
+        scope = viewModelScope,
+        isStreaming = { _uiState.value.isStreaming },
+        liveCardText = { _uiState.value.liveCardText },
+        onStartReplyBubble = { bufferedLive ->
+            var thoughts = ""
+            _uiState.update { state ->
+                val combinedThinking = if (bufferedLive.isEmpty()) {
+                    state.liveThinking
+                } else {
+                    state.liveThinking + bufferedLive
+                }
+                thoughts = thoughtCardText(state.liveSteps, combinedThinking)
+                state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
+            }
+            thoughts
+        },
+        onFlushLiveThinking = { chunk ->
+            _uiState.update { state ->
+                if (state.isStreaming && !isReplyBubbleStarted()) {
+                    state.copy(liveThinking = state.liveThinking + chunk)
+                } else {
+                    state
+                }
+            }
+        },
+        onFlushText = { agentId, agentName, delta, initialThinking ->
+            transcriptStore.appendOrUpdateStreaming(
+                chatId = chatId,
+                agentId = agentId,
+                agentName = agentName,
+                delta = delta,
+                timeProvider = ::nowLabel,
+                thinking = initialThinking
+            )
+        },
+        onFlushReplyThinking = { delta, agentId ->
+            transcriptStore.appendThinking(chatId, delta, agentId)
+        },
+        onTranscriptUpdated = ::syncMessages
+    )
+
+    private fun isReplyBubbleStarted(): Boolean = streamBuffer.replyBubbleStarted
 
     init {
         // Mirror the store: a write from elsewhere (the agent profile's "Clear
@@ -345,7 +375,7 @@ class ChatViewModel(
                 val isThisThread = clearedId == chatId ||
                     (clearedConversation != null && clearedConversation == activeServerConversationId())
                 if (isThisThread && _uiState.value.isStreaming) {
-                    resetStreamBuffers()
+                    streamBuffer.reset()
                     replyJob?.cancel()
                     replyJob = null
                     setStreaming(false)
@@ -497,7 +527,7 @@ class ChatViewModel(
      * re-sent. The server is told too: closing the connection does not end its work.
      */
     fun onStop() {
-        flushPendingStreamDeltas(includeLiveThinking = false)
+        streamBuffer.flush(includeLiveThinking = false)
         val run = serverRun
         serverRun = null
         replyJob?.cancel()
@@ -887,181 +917,6 @@ class ChatViewModel(
         }
     }
 
-    /**
-     * A Dua AI thought-summary chunk: buffered and flushed on a frame-paced cadence to the live
-     * Thought card while no answer text has arrived, then to the reply bubble's own card.
-     */
-    private fun appendThinking(delta: String, agentId: String?) {
-        if (delta.isEmpty()) return
-        var flushNow = false
-        synchronized(streamBufferLock) {
-            if (!replyBubbleStarted && _uiState.value.isStreaming) {
-                pendingLiveThinking.append(delta)
-            } else {
-                if (pendingReplyThinking.isNotEmpty() && pendingReplyThinkingAgentId != agentId) {
-                    flushPendingStreamDeltasLocked(includeLiveThinking = true)
-                }
-                pendingReplyThinkingAgentId = agentId
-                pendingReplyThinking.append(delta)
-            }
-            if (!hasFlushedCurrentTurn) {
-                hasFlushedCurrentTurn = true
-                flushNow = true
-            } else {
-                scheduleStreamFlushLocked()
-            }
-        }
-        if (flushNow) {
-            flushPendingStreamDeltas(includeLiveThinking = true)
-        }
-    }
-
-    /**
-     * Buffers an incoming answer chunk and flushes immediately on the first chunk of a turn,
-     * on agent switches, or on the next frame-paced tick.
-     */
-    private fun bufferTextChunk(rawAgentId: String?, targetAgentId: String?, targetAgentName: String?, delta: String) {
-        var flushNow = false
-        synchronized(streamBufferLock) {
-            if (pendingText.isNotEmpty() && pendingTextAgentId != targetAgentId) {
-                flushPendingStreamDeltasLocked(includeLiveThinking = true)
-            }
-            var thoughts = ""
-            if (rawAgentId == null && !replyBubbleStarted) {
-                val bufferedLive = if (pendingLiveThinking.isNotEmpty()) {
-                    pendingLiveThinking.toString().also { pendingLiveThinking.setLength(0) }
-                } else {
-                    ""
-                }
-                replyBubbleStarted = true
-                _uiState.update { state ->
-                    val combinedThinking = if (bufferedLive.isEmpty()) {
-                        state.liveThinking
-                    } else {
-                        state.liveThinking +
-                            bufferedLive
-                    }
-                    thoughts = thoughtCardText(state.liveSteps, combinedThinking)
-                    state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
-                }
-            } else if (rawAgentId == null) {
-                thoughts = _uiState.value.liveCardText
-            }
-            if (pendingText.isEmpty()) {
-                pendingTextAgentId = targetAgentId
-                pendingTextAgentName = targetAgentName
-                pendingInitialThinking = thoughts
-            } else if (thoughts.isNotEmpty() && pendingInitialThinking.isEmpty()) {
-                pendingInitialThinking = thoughts
-            }
-            if (delta.isNotEmpty()) {
-                pendingText.append(delta)
-            }
-            if (!hasFlushedCurrentTurn) {
-                hasFlushedCurrentTurn = true
-                flushNow = true
-            } else {
-                scheduleStreamFlushLocked()
-            }
-        }
-        if (flushNow) {
-            flushPendingStreamDeltas(includeLiveThinking = true)
-        }
-    }
-
-    private fun scheduleStreamFlushLocked() {
-        if (streamFlushJob?.isActive == true) return
-        streamFlushJob = viewModelScope.launch {
-            delay(STREAM_FLUSH_INTERVAL_MS)
-            flushPendingStreamDeltas(includeLiveThinking = true)
-        }
-    }
-
-    private fun resetStreamBuffers() {
-        synchronized(streamBufferLock) {
-            streamFlushJob?.cancel()
-            streamFlushJob = null
-            pendingText.setLength(0)
-            pendingTextAgentId = null
-            pendingTextAgentName = null
-            pendingInitialThinking = ""
-            pendingLiveThinking.setLength(0)
-            pendingReplyThinking.setLength(0)
-            pendingReplyThinkingAgentId = null
-            hasFlushedCurrentTurn = false
-        }
-    }
-
-    /** Flushes any buffered text and thinking deltas in strict order. */
-    private fun flushPendingStreamDeltas(includeLiveThinking: Boolean = true) {
-        synchronized(streamBufferLock) {
-            flushPendingStreamDeltasLocked(includeLiveThinking)
-        }
-    }
-
-    private fun flushPendingStreamDeltasLocked(includeLiveThinking: Boolean) {
-        streamFlushJob?.cancel()
-        streamFlushJob = null
-
-        val liveThinkingChunk = if (pendingLiveThinking.isNotEmpty()) {
-            pendingLiveThinking.toString().also { pendingLiveThinking.setLength(0) }
-        } else {
-            ""
-        }
-        val textChunk = if (pendingText.isNotEmpty()) {
-            pendingText.toString().also { pendingText.setLength(0) }
-        } else {
-            ""
-        }
-        val textAgentId = pendingTextAgentId
-        val textAgentName = pendingTextAgentName
-        val initialThinking = pendingInitialThinking
-        if (textChunk.isNotEmpty()) {
-            pendingTextAgentId = null
-            pendingTextAgentName = null
-            pendingInitialThinking = ""
-        }
-        val replyThinkingChunk = if (pendingReplyThinking.isNotEmpty()) {
-            pendingReplyThinking.toString().also { pendingReplyThinking.setLength(0) }
-        } else {
-            ""
-        }
-        val replyThinkingAgentId = pendingReplyThinkingAgentId
-        if (replyThinkingChunk.isNotEmpty()) {
-            pendingReplyThinkingAgentId = null
-        }
-
-        if (includeLiveThinking && liveThinkingChunk.isNotEmpty()) {
-            _uiState.update { state ->
-                if (state.isStreaming && !replyBubbleStarted) {
-                    state.copy(liveThinking = state.liveThinking + liveThinkingChunk)
-                } else {
-                    state
-                }
-            }
-        }
-
-        var updatedTranscript = false
-        if (textChunk.isNotEmpty()) {
-            transcriptStore.appendOrUpdateStreaming(
-                chatId = chatId,
-                agentId = textAgentId,
-                agentName = textAgentName,
-                delta = textChunk,
-                timeProvider = ::nowLabel,
-                thinking = initialThinking
-            )
-            updatedTranscript = true
-        }
-        if (replyThinkingChunk.isNotEmpty()) {
-            transcriptStore.appendThinking(chatId, replyThinkingChunk, replyThinkingAgentId)
-            updatedTranscript = true
-        }
-        if (updatedTranscript) {
-            syncMessages()
-        }
-    }
-
     /** One entry per step id: a later event (e.g. its `done` label) replaces the earlier one in place. */
     private fun upsertStep(steps: List<ChatProgressEvent>, event: ChatProgressEvent): List<ChatProgressEvent> {
         val index = steps.indexOfFirst { it.step == event.step }
@@ -1325,8 +1180,7 @@ class ChatViewModel(
         // A refresh started before this turn must not land after it and merge stale rows.
         realtimeRefreshJob?.cancel()
         realtimeRefreshJob = null
-        replyBubbleStarted = false
-        resetStreamBuffers()
+        streamBuffer.beginTurn()
         replyJob = viewModelScope.launch {
             var postedLiveUpdate = false
             var cancelledByUser = false
@@ -1423,13 +1277,13 @@ class ChatViewModel(
                         },
                         // Thought summaries: Dua AI's own run only (agentId null), also when a chosen agent answers.
                         onThinking = { agentId, _, delta ->
-                            if (official && agentId == null) appendThinking(delta, chosenAgent?.first)
+                            if (official && agentId == null) streamBuffer.appendThinking(delta, chosenAgent?.first)
                         },
                         onChunk = { agentId, agentName, delta ->
                             toReplace?.let(::removeReplaced)
                             toReplace = null
                             streamedAny = true
-                            bufferTextChunk(
+                            streamBuffer.bufferTextChunk(
                                 rawAgentId = agentId,
                                 targetAgentId = agentId ?: chosenAgent?.first,
                                 targetAgentName = if (agentId == null) chosenAgent?.second else agentName,
@@ -1437,7 +1291,7 @@ class ChatViewModel(
                             )
                         },
                         // agent_done is emitted per agent; flush any buffered text for that agent while streaming stays active.
-                        onAgentDone = { _, _ -> flushPendingStreamDeltas(includeLiveThinking = true) },
+                        onAgentDone = { _, _ -> streamBuffer.flush(includeLiveThinking = true) },
                         onProgress = { progress ->
                             val isTeamProgress = progress.step.startsWith("team:")
                             val teamStatus = if (isTeamProgress) {
@@ -1540,7 +1394,7 @@ class ChatViewModel(
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
                 if (serverRun === stoppable) serverRun = null
-                flushPendingStreamDeltas(includeLiveThinking = !cancelledByUser && !failedRun)
+                streamBuffer.flush(includeLiveThinking = !cancelledByUser && !failedRun)
                 setStreaming(false)
                 if (postedLiveUpdate) {
                     val doneLabel = when {
@@ -2360,9 +2214,6 @@ private class SavedValues(private val handle: SavedStateHandle?) {
         if (handle != null) handle[key] = value else local[key] = value
     }
 }
-
-/** Frame-paced flush interval for coalescing live SSE text and thinking deltas (32–50 ms target). */
-internal const val STREAM_FLUSH_INTERVAL_MS = 40L
 
 /** Dua-Backend's limits: a memory's title and summary (`artifacts-memories.mjs`), a task's prompt (`tasks.mjs`). */
 private const val MEMORY_TITLE_MAX = 200
