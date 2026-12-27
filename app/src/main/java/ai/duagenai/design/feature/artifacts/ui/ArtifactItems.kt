@@ -24,6 +24,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -323,12 +324,14 @@ internal fun ArtifactCard(
                 Surface(
                     onClick = onToggleBookmark,
                     shape = CircleShape,
-                    color = palette.bgGlassSafe,
+                    color = Color.Transparent,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(spacing.md)
                         .size(MinTouchTarget)
                         .frostedChromeShadow(CircleShape)
+                        .frostedGlass(CircleShape)
                         .semantics {
                             contentDescription = if (bookmarked) removeBookmarkCd else addBookmarkCd
                         },

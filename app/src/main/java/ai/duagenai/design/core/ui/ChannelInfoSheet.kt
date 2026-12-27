@@ -7,7 +7,10 @@ import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -57,6 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -258,6 +264,7 @@ fun ChannelInfoContent(
     val resolvedTasks = remember(tasks) { hubResolvedTasks(tasks.orEmpty()) }
     var importantExpanded by remember { mutableStateOf(true) }
 
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -268,6 +275,7 @@ fun ChannelInfoContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .hazeSource(glassSource)
                 .verticalScroll(scrollState)
                 .padding(
                     start = spacing.s20,
@@ -564,22 +572,24 @@ fun ChannelInfoContent(
 
         // Fixed top chrome + single shared-element morphing hero Orb
         val headerSpec = rememberChannelInfoHeaderSpec()
-        HubMorphHeader(
-            title = channelTitle,
-            progressProvider = headerProgressProvider,
-            spec = headerSpec,
-            onBack = onBack,
-            onOpenSearch = onOpenSearch,
-            backContentDescription = stringResource(R.string.channel_hub_back_cd),
-            searchContentDescription = stringResource(R.string.channel_hub_search_cd),
-            heroTestTag = "channel_info_hero",
-            titleTestTag = "channel_info_title",
-            backTestTag = "channel_hub_back",
-            searchTestTag = "channel_hub_search",
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
+        CompositionLocalProvider(LocalGlassSource provides glassSource) {
+            HubMorphHeader(
+                title = channelTitle,
+                progressProvider = headerProgressProvider,
+                spec = headerSpec,
+                onBack = onBack,
+                onOpenSearch = onOpenSearch,
+                backContentDescription = stringResource(R.string.channel_hub_back_cd),
+                searchContentDescription = stringResource(R.string.channel_hub_search_cd),
+                heroTestTag = "channel_info_hero",
+                titleTestTag = "channel_info_title",
+                backTestTag = "channel_hub_back",
+                searchTestTag = "channel_hub_search",
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
 
-        // Bottom floating frosted "Ask about <channel>" composer pill with soft scrim and 1dp borderStrong outline
+        // Bottom floating frosted "Ask about <channel>" composer pill with soft scrim and specular glass rim
         val bottomScrim = remember(palette.bgCanvas) {
             Brush.verticalGradient(
                 0.0f to Color.Transparent,
@@ -587,24 +597,27 @@ fun ChannelInfoContent(
                 1.0f to palette.bgCanvas.copy(alpha = 0.84f),
             )
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(bottomScrim)
-                .navigationBarsPadding()
-                .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md),
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = palette.bgGlass,
-                border = BorderStroke(1.dp, palette.borderStrong),
+        CompositionLocalProvider(LocalGlassSource provides glassSource) {
+            Box(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = sizes.touchTarget)
-                    .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
-                    .testTag("channel_hub_ask_composer"),
+                    .background(bottomScrim)
+                    .navigationBarsPadding()
+                    .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md),
             ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    shadowElevation = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = sizes.touchTarget)
+                        .frostedChromeShadow(CircleShape)
+                        .frostedGlass(CircleShape)
+                        .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
+                        .testTag("channel_hub_ask_composer"),
+                ) {
                 Row(
                     modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.smd),
                     verticalAlignment = Alignment.CenterVertically,
@@ -626,6 +639,7 @@ fun ChannelInfoContent(
                     )
                 }
             }
+        }
         }
     }
 

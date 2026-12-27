@@ -6,6 +6,7 @@ import ai.duagenai.design.core.data.taskNeedsOwner
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -60,6 +61,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +87,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 
 /** Maps a live artifact to the Everything Hub's preview card, with the Channel Hub's tag and meta. */
@@ -184,6 +188,7 @@ internal fun EverythingHubScreen(
         }
     }
 
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -197,6 +202,7 @@ internal fun EverythingHubScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .hazeSource(glassSource)
                 .testTag("everything_hub_scroll")
                 .verticalScroll(scrollState)
                 .navigationBarsPadding()
@@ -452,18 +458,20 @@ internal fun EverythingHubScreen(
         // Top floating scrim + Back/Search circles + shared-element morphing Orb/Title -> frosted pill
         val hubScope = rememberCoroutineScope()
         val headerSpec = rememberEverythingHubHeaderSpec()
-        HubMorphHeader(
-            title = stringResource(R.string.everything_hub_title),
-            progressProvider = headerProgressProvider,
-            spec = headerSpec,
-            onBack = onBack,
-            onOpenSearch = onOpenSearch,
-            backContentDescription = stringResource(R.string.everything_hub_back_cd),
-            searchContentDescription = stringResource(R.string.everything_hub_search_cd),
-            onCollapsedPillClick = { hubScope.launch { scrollState.animateScrollTo(0) } },
-            pillTestTag = "everything_hub_collapsed_pill",
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+        CompositionLocalProvider(LocalGlassSource provides glassSource) {
+            HubMorphHeader(
+                title = stringResource(R.string.everything_hub_title),
+                progressProvider = headerProgressProvider,
+                spec = headerSpec,
+                onBack = onBack,
+                onOpenSearch = onOpenSearch,
+                backContentDescription = stringResource(R.string.everything_hub_back_cd),
+                searchContentDescription = stringResource(R.string.everything_hub_search_cd),
+                onCollapsedPillClick = { hubScope.launch { scrollState.animateScrollTo(0) } },
+                pillTestTag = "everything_hub_collapsed_pill",
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
 
         // Bottom frosted "Ask about Everything" composer, then the dock, laid out as on Dua home
         val bottomScrim = remember(palette.bgCanvas) {
@@ -473,23 +481,25 @@ internal fun EverythingHubScreen(
                 1f to palette.bgCanvas.copy(alpha = 0.82f)
             )
         }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(bottomScrim)
-                .padding(top = spacing.s12)
-        ) {
-            DuaHomeComposer(
-                onSend = onAsk,
-                onAttach = onAttach,
-                onOpenVoiceLive = onOpenVoiceLive,
-                snackbarHostState = snackbarHostState,
-                modifier = Modifier.testTag("everything_hub_composer"),
-                placeholder = stringResource(R.string.everything_hub_ask_hint)
-            )
-            Spacer(Modifier.height(4.dp))
-            bottomBar()
+        CompositionLocalProvider(LocalGlassSource provides glassSource) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(bottomScrim)
+                    .padding(top = spacing.s12)
+            ) {
+                DuaHomeComposer(
+                    onSend = onAsk,
+                    onAttach = onAttach,
+                    onOpenVoiceLive = onOpenVoiceLive,
+                    snackbarHostState = snackbarHostState,
+                    modifier = Modifier.testTag("everything_hub_composer"),
+                    placeholder = stringResource(R.string.everything_hub_ask_hint)
+                )
+                Spacer(Modifier.height(4.dp))
+                bottomBar()
+            }
         }
         SnackbarHost(
             hostState = snackbarHostState,

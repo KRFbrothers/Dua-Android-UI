@@ -7,6 +7,8 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -67,6 +69,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import ai.duagenai.design.core.ui.DuaIcons
 import kotlinx.coroutines.launch
 
@@ -126,10 +129,12 @@ internal fun TaskDetailSheet(
                 Surface(
                     onClick = onDismiss,
                     shape = CircleShape,
-                    color = palette.bgGlass,
-                    border = BorderStroke(sizes.strokeThin, palette.border),
+                    color = Color.Transparent,
+                    shadowElevation = 0.dp,
                     modifier = Modifier
                         .size(sizes.touchTarget)
+                        .frostedChromeShadow(CircleShape)
+                        .frostedGlass(CircleShape)
                         .testTag("task_view_back_button")
                         .semantics { contentDescription = backCd },
                 ) {

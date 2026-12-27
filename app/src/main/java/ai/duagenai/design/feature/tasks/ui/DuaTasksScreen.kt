@@ -21,6 +21,7 @@ import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
@@ -29,6 +30,8 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.ui.DuaIconButton
@@ -370,10 +373,12 @@ fun DuaTasksScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .frostedChromeShadow(CircleShape)
+                    .frostedGlass(CircleShape),
                 shape = CircleShape,
-                color = teamilyPalette().bgGlass,
-                border = BorderStroke(1.dp, scheme.outline)
+                color = Color.Transparent,
+                shadowElevation = 0.dp
             ) {
                 Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
