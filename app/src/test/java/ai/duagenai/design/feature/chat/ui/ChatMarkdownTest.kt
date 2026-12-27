@@ -194,6 +194,46 @@ class ChatMarkdownTest {
     }
 
     @Test
+    fun `the source list at the end leaves the text with its number name and link`() {
+        val raw = "It is an app [1].\n\nSources:\n[1] github.com\nhttps://a.b/long\n\n[2]\nhttps://c.d/x"
+        val (reply, sources) = splitReplySources(raw)
+        assertEquals("It is an app [1].", reply)
+        assertEquals(
+            listOf(ReplySource("1", "github.com", "https://a.b/long"), ReplySource("2", "c.d", "https://c.d/x")),
+            sources
+        )
+    }
+
+    @Test
+    fun `a source list that is unfinished or not safe to open stays text`() {
+        listOf(
+            "No list here",
+            "Hi\n\nSources:\n",
+            "Hi\n\nSources:\n[1] github.com",
+            "Hi\n\nSources:\n[1] github.com\nhttp://a.b/c",
+            "Hi\n\nSources:\nmy own notes",
+            "Hi\n\nSources:\n[1] a.b\nhttps://a.b/c\n\nMore text after it"
+        ).forEach { raw -> assertEquals(raw to emptyList<ReplySource>(), splitReplySources(raw)) }
+    }
+
+    @Test
+    fun `a source shows as a chip without its link and a tap opens the page`() {
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = true) {
+                ChatMarkdown(
+                    raw = "It is an app.\n\nSources:\n[1] github.com\nhttps://a.b/long",
+                    urlOpener = UrlOpener(UrlLauncher { opened += it })
+                )
+            }
+        }
+        compose.onNodeWithText("It is an app.").assertIsDisplayed()
+        compose.onNodeWithText("https://a.b/long", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("chat_source").assertContentDescriptionEquals("Source 1, github.com").performClick()
+        compose.runOnIdle { assertEquals(listOf("https://a.b/long"), opened) }
+    }
+
+    @Test
     fun `code block header shows fence language and copies snippet with timed confirmation`() {
         val snippet = "fun greet() = println(\"hi\")"
         compose.setContent {
