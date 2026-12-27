@@ -2940,32 +2940,32 @@
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/ui/DuaTopBar.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="52" column="1" source="standard:kdoc" />
-        <error line="72" column="45" source="standard:trailing-comma-on-declaration-site" />
-        <error line="85" column="24" source="standard:multiline-if-else" />
-        <error line="85" column="32" source="standard:trailing-comma-on-call-site" />
-        <error line="87" column="49" source="standard:trailing-comma-on-call-site" />
-        <error line="103" column="34" source="standard:trailing-comma-on-call-site" />
-        <error line="106" column="34" source="standard:trailing-comma-on-call-site" />
-        <error line="127" column="54" source="standard:trailing-comma-on-declaration-site" />
-        <error line="136" column="49" source="standard:trailing-comma-on-call-site" />
-        <error line="143" column="92" source="standard:trailing-comma-on-call-site" />
-        <error line="156" column="94" source="standard:trailing-comma-on-call-site" />
-        <error line="181" column="55" source="standard:trailing-comma-on-call-site" />
-        <error line="184" column="33" source="standard:argument-list-wrapping" />
-        <error line="184" column="61" source="standard:argument-list-wrapping" />
-        <error line="184" column="82" source="standard:argument-list-wrapping" />
-        <error line="184" column="122" source="standard:argument-list-wrapping" />
-        <error line="184" column="107" source="standard:argument-list-wrapping" />
-        <error line="184" column="121" source="standard:argument-list-wrapping" />
-        <error line="184" column="121" source="standard:max-line-length" />
-        <error line="201" column="47" source="standard:trailing-comma-on-call-site" />
-        <error line="206" column="30" source="standard:trailing-comma-on-call-site" />
-        <error line="217" column="36" source="standard:trailing-comma-on-declaration-site" />
-        <error line="225" column="44" source="standard:trailing-comma-on-call-site" />
-        <error line="240" column="44" source="standard:trailing-comma-on-call-site" />
-        <error line="246" column="108" source="standard:trailing-comma-on-call-site" />
-        <error line="248" column="40" source="standard:trailing-comma-on-call-site" />
+        <error line="51" column="1" source="standard:kdoc" />
+        <error line="71" column="45" source="standard:trailing-comma-on-declaration-site" />
+        <error line="84" column="24" source="standard:multiline-if-else" />
+        <error line="84" column="32" source="standard:trailing-comma-on-call-site" />
+        <error line="86" column="49" source="standard:trailing-comma-on-call-site" />
+        <error line="102" column="34" source="standard:trailing-comma-on-call-site" />
+        <error line="105" column="34" source="standard:trailing-comma-on-call-site" />
+        <error line="126" column="54" source="standard:trailing-comma-on-declaration-site" />
+        <error line="135" column="49" source="standard:trailing-comma-on-call-site" />
+        <error line="142" column="92" source="standard:trailing-comma-on-call-site" />
+        <error line="155" column="94" source="standard:trailing-comma-on-call-site" />
+        <error line="180" column="55" source="standard:trailing-comma-on-call-site" />
+        <error line="183" column="33" source="standard:argument-list-wrapping" />
+        <error line="183" column="61" source="standard:argument-list-wrapping" />
+        <error line="183" column="82" source="standard:argument-list-wrapping" />
+        <error line="183" column="122" source="standard:argument-list-wrapping" />
+        <error line="183" column="107" source="standard:argument-list-wrapping" />
+        <error line="183" column="121" source="standard:argument-list-wrapping" />
+        <error line="183" column="121" source="standard:max-line-length" />
+        <error line="199" column="47" source="standard:trailing-comma-on-call-site" />
+        <error line="204" column="30" source="standard:trailing-comma-on-call-site" />
+        <error line="215" column="36" source="standard:trailing-comma-on-declaration-site" />
+        <error line="223" column="44" source="standard:trailing-comma-on-call-site" />
+        <error line="238" column="44" source="standard:trailing-comma-on-call-site" />
+        <error line="244" column="108" source="standard:trailing-comma-on-call-site" />
+        <error line="246" column="40" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/core/ui/DuaWaveFoldOrb.kt">
         <error line="3" column="1" source="standard:import-ordering" />
