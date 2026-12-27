@@ -585,7 +585,7 @@ fun ChannelInfoContent(
                 titleTestTag = "channel_info_title",
                 backTestTag = "channel_hub_back",
                 searchTestTag = "channel_hub_search",
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
 
@@ -604,7 +604,7 @@ fun ChannelInfoContent(
                     .fillMaxWidth()
                     .background(bottomScrim)
                     .navigationBarsPadding()
-                    .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md),
+                    .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md)
             ) {
                 Surface(
                     shape = CircleShape,
@@ -616,30 +616,30 @@ fun ChannelInfoContent(
                         .frostedChromeShadow(CircleShape)
                         .frostedGlass(CircleShape)
                         .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
-                        .testTag("channel_hub_ask_composer"),
+                        .testTag("channel_hub_ask_composer")
                 ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.smd),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                ) {
-                    DuaWaveFoldOrb(
-                        orbSize = MiniOrbSize,
-                        state = DuaSmartOrbState.IDLE,
-                        showAmbientHalo = false,
-                        isCompact = true,
-                    )
-                    Text(
-                        text = stringResource(R.string.channel_hub_ask_hint, channelTitle),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = palette.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.smd),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd)
+                    ) {
+                        DuaWaveFoldOrb(
+                            orbSize = MiniOrbSize,
+                            state = DuaSmartOrbState.IDLE,
+                            showAmbientHalo = false,
+                            isCompact = true
+                        )
+                        Text(
+                            text = stringResource(R.string.channel_hub_ask_hint, channelTitle),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
-        }
         }
     }
 

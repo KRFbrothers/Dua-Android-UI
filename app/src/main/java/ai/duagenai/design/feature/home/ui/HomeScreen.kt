@@ -80,11 +80,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -467,7 +467,7 @@ fun HomeScreen(
                                 selected = HomeTab.Chats,
                                 onSelect = onSelectTab,
                                 hasUnreadSpace = hasUnreadSpace,
-                                hasTasksAttention = hasTasksAttention,
+                                hasTasksAttention = hasTasksAttention
                             )
                         }
                     }
