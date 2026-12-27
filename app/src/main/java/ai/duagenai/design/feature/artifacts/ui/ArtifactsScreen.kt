@@ -615,262 +615,262 @@ fun ArtifactsScreen(
                 .padding(inner)
                 .nestedScroll(dockScrollConnection)
         ) {
-        SpaceShell(
-            pane = ArtifactPane.Artifact,
-            onSelectPane = onSelectPane,
-            onNew = { newItemOpen = true },
-            onOpenNotifications = onOpenNotifications,
-            onOpenDrawer = onOpenDrawer,
-            isUploading = uiState.isUploading,
-            query = query,
-            onQueryChange = onQueryChange,
-            searchHint = stringResource(R.string.artifacts_search_hint),
-            filterActive = uiState.activeFilterCount > 0,
-            filterCount = uiState.activeFilterCount,
-            memoryUnreadCount = memoryUnreadCount,
-            onOpenFilter = { sheetOpen = true },
-            filterCd = stringResource(R.string.filter),
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize(),
-            viewToggle = {
-                DuaSegmentedControl(
-                    segments = listOf(
-                        DuaSegment(
-                            label = stringResource(R.string.artifacts_view_list),
-                            icon = DuaIcons.List
+            SpaceShell(
+                pane = ArtifactPane.Artifact,
+                onSelectPane = onSelectPane,
+                onNew = { newItemOpen = true },
+                onOpenNotifications = onOpenNotifications,
+                onOpenDrawer = onOpenDrawer,
+                isUploading = uiState.isUploading,
+                query = query,
+                onQueryChange = onQueryChange,
+                searchHint = stringResource(R.string.artifacts_search_hint),
+                filterActive = uiState.activeFilterCount > 0,
+                filterCount = uiState.activeFilterCount,
+                memoryUnreadCount = memoryUnreadCount,
+                onOpenFilter = { sheetOpen = true },
+                filterCd = stringResource(R.string.filter),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+                viewToggle = {
+                    DuaSegmentedControl(
+                        segments = listOf(
+                            DuaSegment(
+                                label = stringResource(R.string.artifacts_view_list),
+                                icon = DuaIcons.List
+                            ),
+                            DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = DuaIcons.LayoutGrid)
                         ),
-                        DuaSegment(label = stringResource(R.string.artifacts_view_grid), icon = DuaIcons.LayoutGrid)
-                    ),
-                    selectedIndex = viewMode.ordinal,
-                    onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
-                    role = Role.RadioButton
-                )
-            }
-        ) {
-            when (val s = state) {
-                is ArtifactsUiState.Loading -> {
-                    SpaceListSkeleton(modifier = Modifier.fillMaxSize())
+                        selectedIndex = viewMode.ordinal,
+                        onSelect = { onViewModeChange(ArtifactViewMode.entries[it]) },
+                        role = Role.RadioButton
+                    )
                 }
-
-                is ArtifactsUiState.Error -> {
-                    ScrollableCentered {
-                        ArtifactsError(
-                            message = s.message,
-                            onRetry = onRetry,
-                            // A 401/403 is not retryable: the honest
-                            // action is to sign in, not to tap Retry
-                            // forever. The repository already decided
-                            // this via ApiError.retryable; the screen
-                            // just has to read it instead of always
-                            // offering Retry.
-                            retryable = s.retryable,
-                            onSignIn = onSignIn,
-                            ownerOnly = s.ownerOnly,
-                            modifier = Modifier.padding(horizontal = spacing.gutter)
-                        )
+            ) {
+                when (val s = state) {
+                    is ArtifactsUiState.Loading -> {
+                        SpaceListSkeleton(modifier = Modifier.fillMaxSize())
                     }
-                }
 
-                is ArtifactsUiState.Loaded -> {
-                    when {
-                        // A fresh account: the reference's empty state.
-                        s.artifacts.isEmpty() -> ScrollableCentered {
-                            DuaEmptyState(
-                                title = stringResource(R.string.artifacts_empty_title),
-                                body = stringResource(R.string.artifacts_empty_body),
-                                modifier = Modifier.padding(horizontal = spacing.gutter),
-                                icon = {
-                                    ArtifactsGlyph(
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                },
-                                actionLabel = stringResource(R.string.space_make_title),
-                                onAction = onNew,
-                                secondaryActionLabel = startUpload?.let {
-                                    stringResource(R.string.artifacts_upload_cd)
-                                },
-                                onSecondaryAction = { startUpload?.invoke() }
-                            )
-                        }
-
-                        // The filter or the search hid everything. An
-                        // explicit panel with a way out — never a blank
-                        // area that looks like a broken list.
-                        visible.isEmpty() -> ScrollableCentered {
-                            ArtifactsNoMatch(
-                                filter = filter,
-                                query = query,
-                                onClear = {
-                                    onFilterChange(ArtifactFilter.All)
-                                    onSourceFilterChange(ArtifactSourceFilter.All)
-                                    onQueryChange("")
-                                },
+                    is ArtifactsUiState.Error -> {
+                        ScrollableCentered {
+                            ArtifactsError(
+                                message = s.message,
+                                onRetry = onRetry,
+                                // A 401/403 is not retryable: the honest
+                                // action is to sign in, not to tap Retry
+                                // forever. The repository already decided
+                                // this via ApiError.retryable; the screen
+                                // just has to read it instead of always
+                                // offering Retry.
+                                retryable = s.retryable,
+                                onSignIn = onSignIn,
+                                ownerOnly = s.ownerOnly,
                                 modifier = Modifier.padding(horizontal = spacing.gutter)
                             )
                         }
+                    }
 
-                        viewMode == ArtifactViewMode.Grid -> LazyVerticalGrid(
-                            // 160dp keeps 2 columns at 390dp.
-                            columns = GridCells.Adaptive(160.dp),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .hazeSource(glassSource),
-                            contentPadding = PaddingValues(
-                                start = spacing.gutter,
-                                end = spacing.gutter,
-                                top = spacing.smd,
-                                bottom = listBottomPadding
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-                            verticalArrangement = Arrangement.spacedBy(spacing.s12)
-                        ) {
-                            items(visible, key = { it.id }) { artifact ->
-                                SwipeToDeleteArtifactCard(
-                                    artifact = artifact,
-                                    bookmarked = artifact.id in bookmarkedIds,
-                                    onToggleBookmark = { onToggleBookmark(artifact.id) },
-                                    menuOpen = menuFor?.id == artifact.id,
-                                    onLongPress = { menuFor = artifact },
-                                    onMenuDismiss = { menuFor = null },
-                                    onOpen = {
-                                        menuFor = null
-                                        revisionSubjectId = artifact.id
+                    is ArtifactsUiState.Loaded -> {
+                        when {
+                            // A fresh account: the reference's empty state.
+                            s.artifacts.isEmpty() -> ScrollableCentered {
+                                DuaEmptyState(
+                                    title = stringResource(R.string.artifacts_empty_title),
+                                    body = stringResource(R.string.artifacts_empty_body),
+                                    modifier = Modifier.padding(horizontal = spacing.gutter),
+                                    icon = {
+                                        ArtifactsGlyph(
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(28.dp)
+                                        )
                                     },
-                                    onRename = {
-                                        menuFor = null
-                                        renameId = artifact.id
+                                    actionLabel = stringResource(R.string.space_make_title),
+                                    onAction = onNew,
+                                    secondaryActionLabel = startUpload?.let {
+                                        stringResource(R.string.artifacts_upload_cd)
                                     },
-                                    onOpenInNewTab = {
-                                        menuFor = null
-                                        // The SHARED helper: it no-ops on
-                                        // a null/blank URL and reports
-                                        // whether it opened anything.
-                                        urlOpener.open(artifact.url)
-                                    },
-                                    onRevise = {
-                                        menuFor = null
-                                        revisionSubjectId = artifact.id
-                                    },
-                                    onShare = {
-                                        menuFor = null
-                                        shareArtifact(artifact)
-                                    },
-                                    onDownload = {
-                                        menuFor = null
-                                        downloadArtifact(artifact)
-                                    },
-                                    onDelete = {
-                                        menuFor = null
-                                        pendingDeleteId = artifact.id
-                                    },
-                                    onSwipeDelete = { pendingDeleteId = artifact.id }
+                                    onSecondaryAction = { startUpload?.invoke() }
                                 )
                             }
-                            item(key = "artifacts_paging_footer", span = { GridItemSpan(maxLineSpan) }) {
-                                SpacePagingFooter(
-                                    paging = uiState.paging,
-                                    loadedCount = all.size,
-                                    onLoadMore = onLoadMore,
-                                    onRetry = onRetryLoadMore
-                                )
-                            }
-                        }
 
-                        else -> LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .hazeSource(glassSource),
-                            contentPadding = PaddingValues(
-                                start = spacing.gutter,
-                                end = spacing.gutter,
-                                top = spacing.smd,
-                                bottom = listBottomPadding
-                            ),
-                            verticalArrangement = Arrangement.Top
-                        ) {
-                            items(visible, key = { it.id }) { artifact ->
-                                SwipeToDeleteArtifactRow(
-                                    artifact = artifact,
-                                    bookmarked = artifact.id in bookmarkedIds,
-                                    onToggleBookmark = { onToggleBookmark(artifact.id) },
-                                    menuOpen = menuFor?.id == artifact.id,
-                                    onLongPress = { menuFor = artifact },
-                                    onMenuDismiss = { menuFor = null },
-                                    onOpen = {
-                                        menuFor = null
-                                        revisionSubjectId = artifact.id
+                            // The filter or the search hid everything. An
+                            // explicit panel with a way out — never a blank
+                            // area that looks like a broken list.
+                            visible.isEmpty() -> ScrollableCentered {
+                                ArtifactsNoMatch(
+                                    filter = filter,
+                                    query = query,
+                                    onClear = {
+                                        onFilterChange(ArtifactFilter.All)
+                                        onSourceFilterChange(ArtifactSourceFilter.All)
+                                        onQueryChange("")
                                     },
-                                    onRename = {
-                                        menuFor = null
-                                        renameId = artifact.id
-                                    },
-                                    onOpenInNewTab = {
-                                        menuFor = null
-                                        urlOpener.open(artifact.url)
-                                    },
-                                    onRevise = {
-                                        menuFor = null
-                                        revisionSubjectId = artifact.id
-                                    },
-                                    onShare = {
-                                        menuFor = null
-                                        shareArtifact(artifact)
-                                    },
-                                    onDownload = {
-                                        menuFor = null
-                                        downloadArtifact(artifact)
-                                    },
-                                    onDelete = {
-                                        menuFor = null
-                                        pendingDeleteId = artifact.id
-                                    },
-                                    onSwipeDelete = { pendingDeleteId = artifact.id }
+                                    modifier = Modifier.padding(horizontal = spacing.gutter)
                                 )
                             }
-                            item(key = "artifacts_paging_footer") {
-                                SpacePagingFooter(
-                                    paging = uiState.paging,
-                                    loadedCount = all.size,
-                                    onLoadMore = onLoadMore,
-                                    onRetry = onRetryLoadMore
-                                )
+
+                            viewMode == ArtifactViewMode.Grid -> LazyVerticalGrid(
+                                // 160dp keeps 2 columns at 390dp.
+                                columns = GridCells.Adaptive(160.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hazeSource(glassSource),
+                                contentPadding = PaddingValues(
+                                    start = spacing.gutter,
+                                    end = spacing.gutter,
+                                    top = spacing.smd,
+                                    bottom = listBottomPadding
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+                                verticalArrangement = Arrangement.spacedBy(spacing.s12)
+                            ) {
+                                items(visible, key = { it.id }) { artifact ->
+                                    SwipeToDeleteArtifactCard(
+                                        artifact = artifact,
+                                        bookmarked = artifact.id in bookmarkedIds,
+                                        onToggleBookmark = { onToggleBookmark(artifact.id) },
+                                        menuOpen = menuFor?.id == artifact.id,
+                                        onLongPress = { menuFor = artifact },
+                                        onMenuDismiss = { menuFor = null },
+                                        onOpen = {
+                                            menuFor = null
+                                            revisionSubjectId = artifact.id
+                                        },
+                                        onRename = {
+                                            menuFor = null
+                                            renameId = artifact.id
+                                        },
+                                        onOpenInNewTab = {
+                                            menuFor = null
+                                            // The SHARED helper: it no-ops on
+                                            // a null/blank URL and reports
+                                            // whether it opened anything.
+                                            urlOpener.open(artifact.url)
+                                        },
+                                        onRevise = {
+                                            menuFor = null
+                                            revisionSubjectId = artifact.id
+                                        },
+                                        onShare = {
+                                            menuFor = null
+                                            shareArtifact(artifact)
+                                        },
+                                        onDownload = {
+                                            menuFor = null
+                                            downloadArtifact(artifact)
+                                        },
+                                        onDelete = {
+                                            menuFor = null
+                                            pendingDeleteId = artifact.id
+                                        },
+                                        onSwipeDelete = { pendingDeleteId = artifact.id }
+                                    )
+                                }
+                                item(key = "artifacts_paging_footer", span = { GridItemSpan(maxLineSpan) }) {
+                                    SpacePagingFooter(
+                                        paging = uiState.paging,
+                                        loadedCount = all.size,
+                                        onLoadMore = onLoadMore,
+                                        onRetry = onRetryLoadMore
+                                    )
+                                }
+                            }
+
+                            else -> LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hazeSource(glassSource),
+                                contentPadding = PaddingValues(
+                                    start = spacing.gutter,
+                                    end = spacing.gutter,
+                                    top = spacing.smd,
+                                    bottom = listBottomPadding
+                                ),
+                                verticalArrangement = Arrangement.Top
+                            ) {
+                                items(visible, key = { it.id }) { artifact ->
+                                    SwipeToDeleteArtifactRow(
+                                        artifact = artifact,
+                                        bookmarked = artifact.id in bookmarkedIds,
+                                        onToggleBookmark = { onToggleBookmark(artifact.id) },
+                                        menuOpen = menuFor?.id == artifact.id,
+                                        onLongPress = { menuFor = artifact },
+                                        onMenuDismiss = { menuFor = null },
+                                        onOpen = {
+                                            menuFor = null
+                                            revisionSubjectId = artifact.id
+                                        },
+                                        onRename = {
+                                            menuFor = null
+                                            renameId = artifact.id
+                                        },
+                                        onOpenInNewTab = {
+                                            menuFor = null
+                                            urlOpener.open(artifact.url)
+                                        },
+                                        onRevise = {
+                                            menuFor = null
+                                            revisionSubjectId = artifact.id
+                                        },
+                                        onShare = {
+                                            menuFor = null
+                                            shareArtifact(artifact)
+                                        },
+                                        onDownload = {
+                                            menuFor = null
+                                            downloadArtifact(artifact)
+                                        },
+                                        onDelete = {
+                                            menuFor = null
+                                            pendingDeleteId = artifact.id
+                                        },
+                                        onSwipeDelete = { pendingDeleteId = artifact.id }
+                                    )
+                                }
+                                item(key = "artifacts_paging_footer") {
+                                    SpacePagingFooter(
+                                        paging = uiState.paging,
+                                        loadedCount = all.size,
+                                        onLoadMore = onLoadMore,
+                                        onRetry = onRetryLoadMore
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        // Subtle bottom scrim + floating frosted dock hiding on scroll down (matches HomeScreen).
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(104.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, palette.listCanvas.copy(alpha = 0.92f))
+            // Subtle bottom scrim + floating frosted dock hiding on scroll down (matches HomeScreen).
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, palette.listCanvas.copy(alpha = 0.92f))
+                        )
                     )
-                )
-        )
-        DuaAnimatedVisibility(
-            visible = dockVisible,
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-            CompositionLocalProvider(LocalGlassSource provides glassSource) {
-                bottomBar()
+            )
+            DuaAnimatedVisibility(
+                visible = dockVisible,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                    bottomBar()
+                }
             }
-        }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 96.dp)
-        )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 96.dp)
+            )
         }
     }
 

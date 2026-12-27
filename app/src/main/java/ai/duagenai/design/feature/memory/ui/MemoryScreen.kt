@@ -508,41 +508,41 @@ fun MemoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner)
-                .nestedScroll(dockScrollConnection),
+                .nestedScroll(dockScrollConnection)
         ) {
-        SpaceShell(
-            pane = ArtifactPane.Memory,
-            onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
-            onNew = { newItemOpen = true },
-            onOpenDrawer = onOpenDrawer,
-            onOpenNotifications = onOpenNotifications,
-            query = query,
-            onQueryChange = onQueryChange,
-            searchHint = stringResource(R.string.memory_search_placeholder),
-            filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
-            onOpenFilter = { filterOpen = true },
-            filterCd = stringResource(R.string.memory_filters_cd),
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize(),
-            viewToggle = {
-                DuaSegmentedControl(
-                    segments = listOf(
-                        DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
-                        DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
-                    ),
-                    selectedIndex = if (overview) 1 else 0,
-                    onSelect = { overview = it == 1 },
-                    role = Role.RadioButton,
-                )
-            },
-            subHeaderExtra = {
-                if (uiState.unreadCount > 0) {
-                    MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
-                }
-            },
-        ) {
-            when (val s = state) {
+            SpaceShell(
+                pane = ArtifactPane.Memory,
+                onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
+                onNew = { newItemOpen = true },
+                onOpenDrawer = onOpenDrawer,
+                onOpenNotifications = onOpenNotifications,
+                query = query,
+                onQueryChange = onQueryChange,
+                searchHint = stringResource(R.string.memory_search_placeholder),
+                filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
+                onOpenFilter = { filterOpen = true },
+                filterCd = stringResource(R.string.memory_filters_cd),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+                viewToggle = {
+                    DuaSegmentedControl(
+                        segments = listOf(
+                            DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
+                            DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
+                        ),
+                        selectedIndex = if (overview) 1 else 0,
+                        onSelect = { overview = it == 1 },
+                        role = Role.RadioButton,
+                    )
+                },
+                subHeaderExtra = {
+                    if (uiState.unreadCount > 0) {
+                        MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
+                    }
+                },
+            ) {
+                when (val s = state) {
                     is MemoryUiState.Loading -> {
                         SpaceListSkeleton(modifier = Modifier.fillMaxSize())
                     }
@@ -587,8 +587,8 @@ fun MemoryScreen(
                                     start = spacing.gutter,
                                     end = spacing.gutter,
                                     top = spacing.gutter,
-                                    bottom = listBottomPadding,
-                                ),
+                                    bottom = listBottomPadding
+                                )
                             ) {
                                 item(key = "memory_overview") {
                                     MemoryOverview(
@@ -623,7 +623,7 @@ fun MemoryScreen(
                                     start = spacing.gutter,
                                     end = spacing.gutter,
                                     top = spacing.lg,
-                                    bottom = listBottomPadding,
+                                    bottom = listBottomPadding
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
                             ) {
@@ -714,15 +714,15 @@ fun MemoryScreen(
                     .height(104.dp)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, palette.memoryCanvas.copy(alpha = 0.92f)),
-                        ),
-                    ),
+                            colors = listOf(Color.Transparent, palette.memoryCanvas.copy(alpha = 0.92f))
+                        )
+                    )
             )
             DuaAnimatedVisibility(
                 visible = dockVisible,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     bottomBar()
@@ -733,10 +733,10 @@ fun MemoryScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp),
+                    .padding(bottom = 96.dp)
             )
         }
-        }
+    }
 
     // The filter sheet: the category chips and, when memories have topics, the
     // topic chips. A chip applies at once.
