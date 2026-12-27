@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,7 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.glassRim
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -440,16 +441,15 @@ fun SettingsScreen(
 /** A 48dp frosted sage glass circle in the Settings top row (Dua Warm 5). */
 @Composable
 private fun SettingsHeaderCircle(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tag: String) {
-    val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = palette.bgGlass,
-        border = glassRim(),
+        color = Color.Transparent,
         modifier = Modifier
             .size(sizes.touchTarget)
             .frostedChromeShadow(CircleShape)
+            .frostedGlass(CircleShape)
             .testTag(tag)
             .semantics { this.contentDescription = contentDescription }
     ) {

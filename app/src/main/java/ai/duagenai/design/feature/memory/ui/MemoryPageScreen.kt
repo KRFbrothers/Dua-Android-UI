@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +70,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.glassRim
+import ai.duagenai.design.core.designsystem.frostedGlass
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -367,7 +368,6 @@ private fun MemoryDetailHeader(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -377,11 +377,11 @@ private fun MemoryDetailHeader(
         Surface(
             onClick = onBack,
             shape = CircleShape,
-            color = palette.bgGlass,
-            border = glassRim(),
+            color = Color.Transparent,
             modifier = Modifier
                 .size(sizes.touchTarget)
                 .frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
                 .testTag("memory_back_button")
                 .semantics { contentDescription = backContentDescription },
         ) {

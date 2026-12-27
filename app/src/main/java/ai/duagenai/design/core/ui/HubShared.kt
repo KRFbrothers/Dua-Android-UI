@@ -6,7 +6,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.glassRim
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
@@ -549,11 +549,12 @@ private fun HubChromeIconButton(
             onClick = { onClick?.invoke() },
             enabled = onClick != null,
             shape = CircleShape,
-            color = palette.bgGlass,
-            border = border ?: glassRim(),
+            color = Color.Transparent,
+            border = border,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
                 .size(sizes.touchTarget)
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         ) {
@@ -601,7 +602,7 @@ private fun HubCollapsedPill(
     modifier: Modifier = Modifier,
 ) {
     val palette = teamilyPalette()
-    val edge = border ?: if (spec.useFrostedGlassChrome) glassRim() else null
+    val fill = if (spec.useFrostedGlassChrome) Color.Transparent else palette.bgGlass
     val baseModifier = modifier
         .width(spec.collapsedPillWidth)
         .height(spec.collapsedPillHeight)
@@ -614,7 +615,13 @@ private fun HubCollapsedPill(
             scaleY = s
         }
         // Inside the layer, so the shadow and its base fade with the pill.
-        .then(if (spec.useFrostedGlassChrome) Modifier.frostedChromeShadow(CircleShape) else Modifier)
+        .then(
+            if (spec.useFrostedGlassChrome) {
+                Modifier.frostedChromeShadow(CircleShape).frostedGlass(CircleShape)
+            } else {
+                Modifier
+            }
+        )
 
     if (onClick != null) {
         // Gate clickable pill on discrete threshold crossing so hidden pill never intercepts pointer events.
@@ -625,8 +632,8 @@ private fun HubCollapsedPill(
             Surface(
                 onClick = onClick,
                 shape = CircleShape,
-                color = palette.bgGlass,
-                border = edge,
+                color = fill,
+                border = border,
                 shadowElevation = 0.dp,
                 modifier = baseModifier,
             ) {
@@ -636,8 +643,8 @@ private fun HubCollapsedPill(
     } else {
         Surface(
             shape = CircleShape,
-            color = palette.bgGlass,
-            border = edge,
+            color = fill,
+            border = border,
             shadowElevation = 0.dp,
             modifier = baseModifier,
         ) {
