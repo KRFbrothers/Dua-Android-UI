@@ -12,9 +12,11 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -110,14 +112,13 @@ class HeadingSemanticsTest {
     }
 
     @Test
-    fun quickActionSheetContentExposesHeadingOnTitleAndSections() {
-        val headings = listOf(
-            compose.activity.getString(R.string.quick_actions_title),
-            compose.activity.getString(R.string.quick_actions_agent_tools),
-            compose.activity.getString(R.string.quick_actions_frequently_used),
+    fun quickActionSheetContentNamesItsPaneAndExposesAHeadingOnEveryPage() {
+        val title = compose.activity.getString(R.string.quick_actions_title)
+        val back = compose.activity.getString(R.string.back)
+        val pages = listOf(
             compose.activity.getString(R.string.quick_actions_create),
             compose.activity.getString(R.string.quick_actions_automate),
-            compose.activity.getString(R.string.quick_actions_context)
+            compose.activity.getString(R.string.quick_actions_memory)
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -129,8 +130,14 @@ class HeadingSemanticsTest {
             }
         }
         compose.waitForIdle()
-        headings.forEach { label ->
-            compose.onNodeWithText(label).assert(isHeadingMatcher)
+        pages.forEach { page ->
+            compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+            compose.onNodeWithContentDescription(page).performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, page)).assertExists()
+            compose.onNode(hasText(page) and isHeadingMatcher).assertExists()
+            compose.onNodeWithContentDescription(back).performClick()
+            compose.waitForIdle()
         }
     }
 
