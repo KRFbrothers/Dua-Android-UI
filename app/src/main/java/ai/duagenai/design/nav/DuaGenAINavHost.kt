@@ -51,6 +51,7 @@ import ai.duagenai.design.feature.chat.navigation.ChatThread
 import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.FloatingChats
+import ai.duagenai.design.feature.chat.ui.clearSentPhotos
 import ai.duagenai.design.feature.chat.ui.withConversationTitles
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.computers.navigation.computersEntries
@@ -136,7 +137,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -260,6 +263,7 @@ fun DuaGenAINavHost(
             transcriptStore.clearAllDrafts()
             chatSessions.endAll()
             savedMainChannel.value = ""
+            withContext(Dispatchers.IO) { clearSentPhotos(context.cacheDir) }
         }
         previousSessionKey = sessionKey
         if (sessionKey == null) {

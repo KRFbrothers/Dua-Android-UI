@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-219 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+220 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 2 in `core/auth/`: the session token and its encrypted store.
@@ -18,9 +18,9 @@ Shared code:
 - 34 in `core/ui/`: composables that more than one feature uses.
 - 5 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt` and the entries they share.
 
-Features, 121 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 122 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
-- 20 in `feature/chat/`: the chat thread.
+- 21 in `feature/chat/`: the chat thread.
 - 4 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
@@ -75,7 +75,7 @@ Every chat screen uses the same ChatTopBar (Back, name pill, Search, More), for 
 
 In a chat with an agent the owner made, the name pill and the replies show that agent's own avatar and the empty composer says "Message <agent>" (`LocalThreadAgent` and `ThreadMark` in `core/ui/AgentProfileShared.kt`); Dua AI's chats keep the Dua mark and "Ask Dua...". A chat with no name of its own is saved as "Dua" (`DUA_THREAD_TITLE`, which Home uses to find unnamed chats) but every screen shows it as "Dua Gen AI" (`shownChatTitle` in `core/common/HomeSupport.kt`).
 
-The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner decision 20 Dec 2026): a user message is Duet `UserChatBubble` (the soft green fill, a capsule for one line under `USER_PILL_MAX_CHARS`, else a 20dp card, no sent tick; a failed send gets a red border and "Not sent · Tap to retry") and a reply is Duet `AssistantChatCard` (a white 20dp card with a hairline) under the agent's mark and name (`UserBubble` and `AgentBubble` in `feature/chat/ui/ChatBubbles.kt`).
+The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner decision 20 Dec 2026): a user message is Duet `UserChatBubble` (the soft green fill, a capsule for one line under `USER_PILL_MAX_CHARS`, else a 20dp card, no sent tick; a failed send gets a red border and "Not sent · Tap to retry"; a sent photo shows as a 200dp picture, and a video, a PDF or a photo this phone no longer has as an icon and its name, `SentAttachmentView` in `feature/chat/ui/SentAttachments.kt`: the server saves only the text, so the last 100 photos stay in the app's cache until sign-out) and a reply is Duet `AssistantChatCard` (a white 20dp card with a hairline) under the agent's mark and name (`UserBubble` and `AgentBubble` in `feature/chat/ui/ChatBubbles.kt`).
 
 While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small spinner and the status in the shimmer, `DuaTextShimmer`, with no card), and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
