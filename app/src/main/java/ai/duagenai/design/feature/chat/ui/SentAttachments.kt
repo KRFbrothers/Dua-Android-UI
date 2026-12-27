@@ -183,7 +183,11 @@ internal fun forgetSentPhotos(cacheDir: File, chatId: String, lines: Set<String>
         if (!chats.exists()) continue
         val ids = chats.readLines()
         val left = ids - photoChatId(chatId)
-        if (left.isEmpty()) deleteSentPhoto(photo) else if (left != ids) chats.writeText(left.joinToString("\n"))
+        if (left.isEmpty()) {
+            deleteSentPhoto(photo)
+        } else if (left != ids) {
+            chats.writeText(left.joinToString("\n"))
+        }
     }
 }
 
