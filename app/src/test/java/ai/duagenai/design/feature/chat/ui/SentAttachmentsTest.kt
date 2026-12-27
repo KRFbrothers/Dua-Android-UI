@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.common.chatPreviewText
+import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.SavedMessage
 import android.graphics.Bitmap
@@ -14,6 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -127,6 +133,48 @@ class SentAttachmentsTest {
         assertEquals(Offset(800f, 1600f), big.moved(center, Offset(9000f, 9000f), 1f, view).offset)
         assertEquals(PhotoZoom(), big.moved(center, Offset(50f, 50f), 0.01f, view))
         assertEquals(Offset(200f, 400f), PhotoZoom().moved(Offset.Zero, Offset.Zero, 2f, view).offset)
+    }
+
+    private fun photos(): Int =
+        File(compose.activity.cacheDir, "sent_photos").listFiles().orEmpty().count { it.extension == "jpg" }
+
+    @Test
+    fun `a photo goes with the last chat that shows it`() {
+        val dir = compose.activity.cacheDir
+        val second = "[Attached photo: b.jpg (image/jpeg, 1 KB)]"
+        keepSentPhoto(dir, line, jpeg(8))
+        keepSentPhoto(dir, second, jpeg(64))
+        noteSentPhotoChats(dir, mapOf("one" to setOf(line, second), "two" to setOf(line)))
+        forgetSentPhotos(dir, "one")
+        assertEquals(1, photos())
+        forgetSentPhotos(dir, "two")
+        assertEquals(0, photos())
+    }
+
+    @Test
+    fun `deleting a message or its chat deletes the photo`() {
+        val dir = compose.activity.cacheDir
+        val store = ChatTranscriptStore()
+        val scope = CoroutineScope(Dispatchers.IO)
+        val id = "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b"
+        val message = SavedMessage(SavedMessage.USER, "$line\n\nYeh kya hai?", "9:00")
+        val second = SavedMessage(SavedMessage.USER, "[Attached photo: b.jpg (image/jpeg, 1 KB)]", "9:01")
+        keepSentPhoto(dir, line, jpeg(8))
+        keepSentPhoto(dir, second.text, jpeg(64))
+        store.append("dua-$id", message)
+        store.append("dua-$id", second)
+        scope.launch { trackSentPhotos(dir, store) }
+        try {
+            compose.waitUntil(10_000) {
+                File(dir, "sent_photos").listFiles().orEmpty().count { it.extension == "chats" && it.length() > 0 } == 2
+            }
+            store.removeMessage("dua-$id", message)
+            compose.waitUntil(10_000) { photos() == 1 }
+            store.clear(id)
+            compose.waitUntil(10_000) { photos() == 0 }
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

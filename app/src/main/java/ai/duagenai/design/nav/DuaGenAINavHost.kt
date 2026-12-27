@@ -52,6 +52,7 @@ import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.FloatingChats
 import ai.duagenai.design.feature.chat.ui.clearSentPhotos
+import ai.duagenai.design.feature.chat.ui.trackSentPhotos
 import ai.duagenai.design.feature.chat.ui.withConversationTitles
 import ai.duagenai.design.feature.code.navigation.codeEntries
 import ai.duagenai.design.feature.computers.navigation.computersEntries
@@ -243,6 +244,7 @@ fun DuaGenAINavHost(
     LaunchedEffect(transcriptStore, chatSessions) {
         transcriptStore.threadClearEvents.collect { chatSessions.forget(it) }
     }
+    LaunchedEffect(transcriptStore) { trackSentPhotos(context.cacheDir, transcriptStore) }
     LaunchedEffect(settings, accountDataSource) {
         settingsViewModel.bind(
             settings = settings,

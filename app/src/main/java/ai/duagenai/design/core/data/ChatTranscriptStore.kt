@@ -262,6 +262,11 @@ class ChatTranscriptStore(
     /** Emits a `chatId` when that thread was cleared or its chat deleted. */
     val threadClearEvents: SharedFlow<String> = _threadClearEvents.asSharedFlow()
 
+    private val _removedMessages = MutableSharedFlow<Pair<String, SavedMessage>>(extraBufferCapacity = 64)
+
+    /** Emits a `chatId` and the message that was taken out of its thread. */
+    val removedMessages: SharedFlow<Pair<String, SavedMessage>> = _removedMessages.asSharedFlow()
+
     private val persistedTimestamps = HashMap<String, Long>()
     private val modifiedDraftChatIds = HashSet<String>()
     private val lastTimestamp = AtomicLong(0L)
@@ -647,6 +652,7 @@ class ChatTranscriptStore(
             }
             if (updated.size == existing.size) current else current + (chatId to updated)
         }
+        _removedMessages.tryEmit(chatId to target)
     }
 
     /** Marks one server message [messageId] in [chatId] as pinned/unpinned. */
