@@ -38,21 +38,21 @@ val DuagenAICanvas         = Color(0xFFF3EFE6)
 val DuagenAISurface        = Color(0xFFFAF8F3)
 val DuagenAISurfaceLow     = Color(0xFFEFEBE1)
 val DuagenAILayerBase      = Color(0xFFEFEBE1)
-/** Frosted floating composer/dock: Creamy Travertine (#FAF8F3) at 85%. */
-val DuagenAIGlass          = Color(0xD9FAF8F3)
-/** Reduced-blur fallback glass: #FAF8F3 at 92%. */
-val DuagenAIGlassSafe      = Color(0xEBFAF8F3)
+/** Frosted floating composer/dock: Creamy Travertine (#FAF8F3) at 72%. */
+val DuagenAIGlass          = Color(0xB8FAF8F3)
+/** Reduced-blur fallback glass: #FAF8F3 at 88% (keeps >= 4.5:1 AA contrast over worst-case ink). */
+val DuagenAIGlassSafe      = Color(0xE0FAF8F3)
 /** High-contrast / reduced-transparency glass: #FAF8F3 at 96%. */
 val DuagenAIGlassA11y      = Color(0xF5FAF8F3)
-/** Selected chrome pill overlay on light glass (Earthy Sage at 80%). */
-val DuagenAIChromeActive   = Color(0xCCE1EAE3)
+/** Selected chrome pill overlay on light glass (Earthy Sage at 72%). */
+val DuagenAIChromeActive   = Color(0xB8E1EAE3)
 
 /** Soft diffused floating chrome shadow (light): rgba(31,36,31,0.30). */
 val DuagenAIChromeShadowLight = Color(0x4D1F241F)
 
-/** Top-left specular rim of [frostedGlass], fading to transparent: white at 65% (light) and 14% (dark). */
-val DuagenAIGlassRimLight = Color(0xA6FFFFFF)
-val DuagenAIGlassRimDark = Color(0x24FFFFFF)
+/** Top-left specular rim of [frostedGlass], fading to transparent: white at 72% (light) and 20% (dark). */
+val DuagenAIGlassRimLight = Color(0xB8FFFFFF)
+val DuagenAIGlassRimDark = Color(0x33FFFFFF)
 
 // Light orb tokens (Botanical Glass forest green)
 val DuagenAIOrbBright      = Color(0xFF52C488)
@@ -118,11 +118,11 @@ val DuagenAIBrandSoftDark = Color(0xFF232629)
 val DuagenAISurfaceDarkCard = Color(0xFF181A1C)
 val DuagenAILayerBaseDark = Color(0xFF0E0F10)
 
-/** Frosted dark floating chrome: #181A1C at 78%. */
-val DuagenAIGlassDark = Color(0xC7181A1C)
+/** Frosted dark floating chrome: #181A1C at 68%. */
+val DuagenAIGlassDark = Color(0xAD181A1C)
 
-/** Dark glass that content scrolls behind: #181A1C at 96%, so muted text keeps its contrast. */
-val DuagenAIGlassSafeDark = Color(0xF5181A1C)
+/** Dark glass that content scrolls behind: #181A1C at 88%, so muted text keeps >= 4.5:1 AA contrast. */
+val DuagenAIGlassSafeDark = Color(0xE0181A1C)
 
 /** High-contrast / reduced-transparency dark glass: the same #181A1C, fully opaque. */
 val DuagenAIGlassA11yDark = Color(0xFF181A1C)
@@ -131,8 +131,8 @@ val DuagenAISurfaceDarkHighest = Color(0xFF2A2D31)
 val DuagenAISurfaceDarkMuted = Color(0xFF232629)
 val DuagenAIChromeActiveDark = Color(0xFF232629)
 
-/** Selected chrome pill overlay on dark glass (#232629 at 88%). */
-val DuagenAIChromeActiveDarkGlass = Color(0xE0232629)
+/** Selected chrome pill overlay on dark glass (#232629 at 80%). */
+val DuagenAIChromeActiveDarkGlass = Color(0xCC232629)
 
 /** Soft floating chrome shadow (dark): rgba(0,0,0,0.50). */
 val DuagenAIChromeShadowDark  = Color(0x80000000)

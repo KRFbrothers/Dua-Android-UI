@@ -57,9 +57,9 @@ class DuaDuetSchemeTest {
 
     @Test
     fun searchFill_matchesDuaDuetSearchField() {
-        // Search field fill: muted surface at 78% (#EFEBE1 light, #232629 dark).
-        assertEquals(Color(0xFFEFEBE1).copy(alpha = 0.78f), TeamilyLightPalette.searchFill)
-        assertEquals(Color(0xFF232629).copy(alpha = 0.78f), TeamilyDarkPalette.searchFill)
+        // Search field fill: muted surface at 65% (#EFEBE1 light, #232629 dark).
+        assertEquals(Color(0xFFEFEBE1).copy(alpha = 0.65f), TeamilyLightPalette.searchFill)
+        assertEquals(Color(0xFF232629).copy(alpha = 0.65f), TeamilyDarkPalette.searchFill)
     }
 
     @Test
