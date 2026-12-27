@@ -41,6 +41,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -150,6 +152,12 @@ internal fun SentPhotoViewer(
     val shareFailed = stringResource(R.string.agent_share_failed)
     val saved = stringResource(R.string.chat_photo_saved)
     val saveFailed = stringResource(R.string.chat_photo_save_failed)
+    // The photo opens from a row of the chat list. A reply can scroll that row away, which would close the photo.
+    val row = LocalPinnableContainer.current
+    DisposableEffect(row) {
+        val pin = row?.pin()
+        onDispose { pin?.release() }
+    }
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)

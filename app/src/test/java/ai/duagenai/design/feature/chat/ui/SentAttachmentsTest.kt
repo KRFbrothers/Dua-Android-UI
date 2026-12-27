@@ -8,6 +8,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -173,6 +178,31 @@ class SentAttachmentsTest {
         compose.onNodeWithContentDescription("Close photo").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("chat_photo_viewer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an open photo stays open while a reply scrolls its message away`() {
+        keepSentPhoto(compose.activity.cacheDir, line, jpeg(64))
+        val list = LazyListState()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                LazyColumn(state = list) {
+                    item { UserBubble(SavedMessage(SavedMessage.USER, line, "9:00")) }
+                    items(20) { Spacer(Modifier.height(600.dp)) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_sent_photo").performClick()
+        compose.waitForIdle()
+        compose.runOnIdle { list.requestScrollToItem(15) }
+        compose.waitForIdle()
+        assertEquals(15, list.firstVisibleItemIndex)
+        compose.onNodeWithTag("chat_photo_viewer").assertExists()
+        compose.onNodeWithContentDescription("Close photo").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_photo_viewer").assertDoesNotExist()
+        compose.onNodeWithTag("chat_sent_photo").assertDoesNotExist()
     }
 
     @Test
