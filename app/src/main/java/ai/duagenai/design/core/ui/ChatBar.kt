@@ -101,8 +101,8 @@ import androidx.compose.ui.unit.dp
 /**
  * The chat composer ("Dua app design (Dua Warm)"): one frosted capsule holding `+` ·
  * the field (growing to 7 lines) · optional prompt-enhance wand · Dictate ·
- * Voice / Send / Stop. Send is the green accent circle; Voice and Stop are
- * action-ink circles.
+ * Voice / Send / Stop. Send is the primary accent circle
+ * (`MaterialTheme.colorScheme.primary`); Voice and Stop are action-ink circles.
  *
  * The agent-mode chip and the Prompts chip sit in a row above the capsule, only
  * while the field holds text; an empty composer is the capsule alone. Every
@@ -554,7 +554,7 @@ fun ChatBar(
                         .fillMaxWidth()
                         .padding(4.dp)
                         .heightIn(min = 50.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     ComposerIconButton(
                         icon = DuaIcons.Plus,
