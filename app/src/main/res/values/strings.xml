@@ -280,6 +280,11 @@
     <string name="chat_sent_photo_cd">Sent photo, %1$s</string>
     <string name="chat_photo_open_label">Open photo</string>
     <string name="chat_photo_close_cd">Close photo</string>
+    <string name="chat_photo_position">%1$d / %2$d</string>
+    <string name="chat_photo_save_cd">Save photo</string>
+    <string name="chat_photo_saved">Saved to your gallery</string>
+    <string name="chat_photo_save_failed">Could not save the photo. Try again.</string>
+    <string name="chat_photo_share_cd">Share photo</string>
     <string name="chat_attachment_camera_chip">camera_photo</string>
     <string name="chat_attachment_read_failed">Couldn\'t attach that file</string>
     <string name="chat_attachment_too_large">Files over 3 MB can\'t be attached</string>
