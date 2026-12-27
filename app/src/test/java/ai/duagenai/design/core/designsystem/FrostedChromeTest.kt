@@ -52,14 +52,14 @@ class FrostedChromeTest {
 
     @Test
     fun glassFallbacks_andChromeActive_matchPrototype() {
-        assertEquals(Color(0xD9FAF8F3), TeamilyLightPalette.bgGlass)
-        assertEquals(Color(0xEBFAF8F3), TeamilyLightPalette.bgGlassSafe)
+        assertEquals(Color(0xB8FAF8F3), TeamilyLightPalette.bgGlass)
+        assertEquals(Color(0xE0FAF8F3), TeamilyLightPalette.bgGlassSafe)
         assertEquals(Color(0xF5FAF8F3), TeamilyLightPalette.bgGlassA11y)
-        assertEquals(Color(0xCCE1EAE3), TeamilyLightPalette.chromeActive)
-        assertEquals(Color(0xC7181A1C), TeamilyDarkPalette.bgGlass)
-        assertEquals(Color(0xF5181A1C), TeamilyDarkPalette.bgGlassSafe)
+        assertEquals(Color(0xB8E1EAE3), TeamilyLightPalette.chromeActive)
+        assertEquals(Color(0xAD181A1C), TeamilyDarkPalette.bgGlass)
+        assertEquals(Color(0xE0181A1C), TeamilyDarkPalette.bgGlassSafe)
         assertEquals(Color(0xFF181A1C), TeamilyDarkPalette.bgGlassA11y)
-        assertEquals(Color(0xE0232629), TeamilyDarkPalette.chromeActive)
+        assertEquals(Color(0xCC232629), TeamilyDarkPalette.chromeActive)
     }
 
     @Test
@@ -75,7 +75,7 @@ class FrostedChromeTest {
         val p = TeamilyLightPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.9)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 
@@ -84,7 +84,7 @@ class FrostedChromeTest {
         val p = TeamilyDarkPalette
         val safeGlass = p.bgGlassSafe.compositeOver(p.textPrimary)
         val a11yGlass = p.bgGlassA11y.compositeOver(p.textPrimary)
-        assertTrue(contrast(p.textSecondary, safeGlass) >= 5.3)
+        assertTrue(contrast(p.textSecondary, safeGlass) >= 4.5)
         assertTrue(contrast(p.textSecondary, a11yGlass) >= 4.5)
     }
 

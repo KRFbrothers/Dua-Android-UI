@@ -31,7 +31,7 @@ data class TeamilyPalette(
     val bgLayerBase: Color,
     /** Translucent fill of the floating Dua AI composer. */
     val bgGlass: Color,
-    /** Reduced-blur fallback fill for floating chrome (92% opacity). */
+    /** Reduced-blur fallback fill for floating chrome (88% opacity). */
     val bgGlassSafe: Color,
     /** Reduced-transparency / accessibility fill for floating chrome (96% opacity). */
     val bgGlassA11y: Color,
@@ -170,8 +170,8 @@ val TeamilyDarkPalette = TeamilyPalette(
     listCanvas = DuagenAILayerBaseDark,
     listCard = DuagenAISurfaceDarkCard,
     listCardEdge = DuagenAISurfaceDarkHighest,
-    // Dua-Duet DuaSearchField: DarkSurfaceMuted at 78%.
-    searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.78f),
+    // Dua-Duet DuaSearchField: DarkSurfaceMuted at 65%.
+    searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.65f),
     tabIndicator = DuagenAIGreenDarkInk,
     stackMore = DuagenAISurfaceDarkHighest,
     stackMoreInk = DuagenAIInkDark,
@@ -255,8 +255,8 @@ val TeamilyLightPalette = TeamilyPalette(
     listCanvas = DuagenAICanvas,
     listCard = DuagenAISurface,
     listCardEdge = DuagenAILine,
-    // Muted surface (#EFEBE1) at 78%.
-    searchFill = DuagenAIHeroCard.copy(alpha = 0.78f),
+    // Muted surface (#EFEBE1) at 65%.
+    searchFill = DuagenAIHeroCard.copy(alpha = 0.65f),
     tabIndicator = DuagenAIGreen,
     stackMore = DuagenAIInk2,
     stackMoreInk = Color(0xFFFFFFFF),

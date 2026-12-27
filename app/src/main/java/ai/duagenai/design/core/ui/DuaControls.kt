@@ -113,7 +113,7 @@ import androidx.compose.ui.semantics.selected
 
 /**
  * The search pill of the Dua Warm design: `searchFill` (the muted surface at
- * 78%), the 1dp `border` hairline ([outlined] swaps in the surface and the strong
+ * 65%), the 1dp `border` hairline ([outlined] swaps in the surface and the strong
  * border, for the Agent chats top bar), an 18dp search glyph, body-md
  * text, and a clear button once there is a query. At least 48dp tall.
  */

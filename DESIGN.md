@@ -9,7 +9,7 @@ This file holds the palette and the core rules. The rules for single components 
 | Role | Value |
 | --- | --- |
 | Canvas | `#F3EFE6` Oat Beige |
-| Elevated and frosted surface | `#FAF8F3` Creamy Travertine; glass at 85%, safe 92%, high contrast 96% |
+| Elevated and frosted surface | `#FAF8F3` Creamy Travertine; glass at 72%, safe 88%, high contrast 96% |
 | Surface container | `#EFEBE1` |
 | Hairline border | `#E2DDD2` |
 | Strong border | `#717973` |
@@ -27,7 +27,7 @@ Dark surfaces are neutral, with no green wash. Green is a micro-accent of about 
 | --- | --- |
 | Canvas | `#0E0F10` |
 | Elevated card | `#181A1C` |
-| Frosted glass | `#181A1C` at 78%, safe 96%, high contrast 100% |
+| Frosted glass | `#181A1C` at 68%, safe 88%, high contrast 100% |
 | User bubble, soft and inactive container | `#232629` |
 | Active high-contrast tile and action | `#F4F2EE` with `#111314` ink |
 | Micro-accent (primary) | `#52C488` with `#0E0F10` on-primary |
@@ -42,7 +42,7 @@ In dark, the soft container and the inactive container are the same `#232629`. A
 ## Glass
 
 - **Hybrid Glass:** backdrop blur only on floating chrome and Everything Hub tiles. Chat threads and reading lists stay matte.
-- Floating glass chrome has a 1dp specular rim (`glassRim()`) that is brightest at the top left and fades out: `rgba(255, 255, 255, 0.65)` in light, `rgba(255, 255, 255, 0.14)` in dark.
+- Floating glass chrome has a 1dp specular rim (`glassRim()`) that is brightest at the top left and fades out: `rgba(255, 255, 255, 0.72)` in light, `rgba(255, 255, 255, 0.20)` in dark.
 - With high-contrast text or reduced motion the glass uses its high-contrast fill and the rim becomes a plain hairline border.
 
 ## Type and touch
