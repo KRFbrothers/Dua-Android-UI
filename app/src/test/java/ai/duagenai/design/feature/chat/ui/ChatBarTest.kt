@@ -111,6 +111,19 @@ class ChatBarTest {
         assertEquals("", text)
     }
 
+    /** A draft of several lines grows upwards: Send stays at the bottom of the capsule. */
+    @Test
+    fun sendStaysAtTheBottomOfATallDraft() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) { ChatBar(state = rememberTextFieldState("1\n2\n3\n4")) }
+        }
+        compose.waitForIdle()
+        val capsule = compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val send = compose.onNodeWithContentDescription("Send message").getUnclippedBoundsInRoot()
+        assertTrue((capsule.bottom - capsule.top).value > 80f)
+        assertEquals(4f, (capsule.bottom - send.bottom).value, 0.5f)
+    }
+
     @Test
     fun tappingUpperCapsuleArea_focusesTextFieldWithoutTriggeringPhantomButtons() {
         var attachCount = 0

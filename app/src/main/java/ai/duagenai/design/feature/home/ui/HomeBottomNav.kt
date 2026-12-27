@@ -4,7 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.designsystem.glassRim
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -89,34 +88,33 @@ internal fun HomeBottomNav(
     val palette = teamilyPalette()
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
 
-    val scheme = MaterialTheme.colorScheme
     val haptics = rememberDuaHaptics()
     val selectedRing = Modifier.border(sizes.strokeThin, palette.borderStrong, CircleShape)
     Row(
+        // One tab list for TalkBack: the three tabs in the pill and the Agents chats circle.
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.s12),
+            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.s12)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             shape = CircleShape,
-            color = palette.bgGlass,
-            border = glassRim(),
+            color = Color.Transparent,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .weight(1f)
                 .height(sizes.dockHeight)
-                .frostedChromeShadow(CircleShape),
+                .frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
         ) {
             Row(
-                // One tab list for TalkBack: the Agents chats circle joins it below.
                 // Concentric 6dp inset inside the outer pill so the active capsule shares its curve.
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp)
-                    .selectableGroup(),
+                    .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
@@ -179,16 +177,23 @@ internal fun HomeBottomNav(
 
         val agentsActive = selected == HomeTab.Chats
         val agentsLabel = stringResource(HomeTab.Chats.labelRes)
+        val agentsInteraction = remember { MutableInteractionSource() }
         // A Box, not Surface(onClick): Surface would stamp Role.Button on the
         // node, and Agents chats is one of the dock's tabs.
         Box(
             modifier = Modifier
                 .size(sizes.dockHeight)
+                .teamilyPressScale(agentsInteraction, rememberReduceMotion())
                 .frostedChromeShadow(CircleShape)
                 .clip(CircleShape)
-                .background(if (agentsActive) palette.dockActive else palette.bgGlass)
-                .then(if (agentsActive) selectedRing else Modifier.border(glassRim(), CircleShape))
-                .clickable {
+                .then(
+                    if (agentsActive) {
+                        Modifier.background(palette.dockActive).then(selectedRing)
+                    } else {
+                        Modifier.frostedGlass(CircleShape)
+                    }
+                )
+                .clickable(interactionSource = agentsInteraction, indication = LocalIndication.current) {
                     haptics.segmentTick()
                     onSelect(HomeTab.Chats)
                 }
