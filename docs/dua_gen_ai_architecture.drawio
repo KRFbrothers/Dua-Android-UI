@@ -1,4 +1,45 @@
 <mxfile host="app.diagrams.net" agent="DuaGenAI-ArchAudit" version="24.0.0">
+<diagram id="page-overview" name="0. Overview (3-Layer)">
+<mxGraphModel dx="1000" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="780" pageHeight="690" background="#FFFFFF" adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="Dua Gen AI — 3-Layer Android Architecture (Actual Code)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#14452F;" vertex="1" parent="1">
+      <mxGeometry x="40" y="16" width="680" height="32" as="geometry"/>
+    </mxCell>
+    <mxCell id="ui" value="UI Layer" style="swimlane;startSize=28;rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=15;fontStyle=1;fillColor=#EFF6F1;strokeColor=#14452F;fontColor=#14452F;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="64" width="680" height="122" as="geometry"/>
+    </mxCell>
+    <mxCell id="ui_body" value="&lt;b&gt;MainActivity + Jetpack Compose M3 + Navigation 3&lt;/b&gt;  (No Fragments, No XML UI)&lt;br&gt;&lt;br&gt;• 23 Feature modules (120 files) · *Route + stateless *Screen · 26 DuaNavKeys (5 stubs)&lt;br&gt;• Renders UI State &amp;amp; sends user clicks/inputs (Events) to ViewModel" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontSize=13;fillColor=#FFFFFF;strokeColor=#7AB08D;fontColor=#0F172A;" vertex="1" parent="ui">
+      <mxGeometry x="18" y="38" width="644" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="vm" value="ViewModel Layer" style="swimlane;startSize=28;rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=15;fontStyle=1;fillColor=#F0F6FF;strokeColor=#2563EB;fontColor=#1E3A8A;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="242" width="680" height="142" as="geometry"/>
+    </mxCell>
+    <mxCell id="vm_body" value="&lt;b&gt;Jetpack ViewModels (Manual DI via AppContainer)&lt;/b&gt;  (No Hilt, No Koin)&lt;br&gt;&lt;br&gt;• Exposes UI state via &lt;b&gt;StateFlow&lt;/b&gt; + one-time events via &lt;b&gt;Channel&lt;/b&gt;&lt;br&gt;• ChatSessions keeps active ChatViewModels alive across screens (FloatingChats)&lt;br&gt;• Handles business/UI logic &amp;amp; survives rotation (SavedStateHandle)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;fontSize=13;fillColor=#FFFFFF;strokeColor=#93B5E8;fontColor=#0F172A;" vertex="1" parent="vm">
+      <mxGeometry x="18" y="38" width="644" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="data" value="Data Layer (Session-Scoped Repositories)" style="swimlane;startSize=28;rounded=1;arcSize=8;html=1;whiteSpace=wrap;fontSize=15;fontStyle=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontColor=#5B21B6;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="440" width="680" height="202" as="geometry"/>
+    </mxCell>
+    <mxCell id="data_note" value="Keyed on &lt;b&gt;TokenStore.sessionKey&lt;/b&gt; (survives JWT refresh, resets on sign-out / switch)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;fontColor=#5B21B6;" vertex="1" parent="data">
+      <mxGeometry x="18" y="34" width="644" height="22" as="geometry"/>
+    </mxCell>
+    <mxCell id="local" value="&lt;b&gt;Local Data Source&lt;/b&gt;  (No Room / No SQLite)&lt;br&gt;&lt;br&gt;• AndroidKeyStore (AES-256-GCM) → dua_token_store&lt;br&gt;• DataStore: dua_settings (+ fallback session.pb)&lt;br&gt;• Prefs: dua_chat_drafts (50 LRU) · dua_local_ui_state&lt;br&gt;• filesDir/profile · cacheDir · LruCache(48)" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fontSize=12;fillColor=#FFFFFF;strokeColor=#B7A4EB;fontColor=#0F172A;" vertex="1" parent="data">
+      <mxGeometry x="18" y="66" width="312" height="118" as="geometry"/>
+    </mxCell>
+    <mxCell id="remote" value="&lt;b&gt;Remote Data Source&lt;/b&gt;  (No Retrofit / No Firebase)&lt;br&gt;&lt;br&gt;• JsonHttpClient (HttpURLConnection, X-Dua-Native: 1)&lt;br&gt;• RfcLiveSocket (custom RFC 6455 WSS)&lt;br&gt;• Node API (REST + SSE) · Python Engine (approvals)&lt;br&gt;• Supabase Realtime · Gemini Live · Google Sign-In" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fontSize=12;fillColor=#FFFFFF;strokeColor=#B7A4EB;fontColor=#0F172A;" vertex="1" parent="data">
+      <mxGeometry x="350" y="66" width="312" height="118" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" value="User Events ▲   ▼ UI State" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#14452F;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=12;fontStyle=1;fontColor=#14452F;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" parent="1" source="ui" target="vm">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" value="Data Requests ▼   ▲ Flow / Coroutines" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2563EB;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=12;fontStyle=1;fontColor=#1E3A8A;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" parent="1" source="vm" target="data">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
+</diagram>
 <diagram id="page-arch" name="1. System Architecture">
 <mxGraphModel dx="1420" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1220" background="#FFFFFF" adaptiveColors="auto">
 <root>
