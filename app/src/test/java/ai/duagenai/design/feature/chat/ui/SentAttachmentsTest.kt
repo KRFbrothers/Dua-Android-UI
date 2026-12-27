@@ -7,8 +7,10 @@ import ai.duagenai.design.core.model.SavedMessage
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -109,6 +111,48 @@ class SentAttachmentsTest {
         assertEquals(DpSize(260.dp, 260.dp), sentPhotoSize(64, 64))
         assertEquals(DpSize(96.dp, 320.dp), sentPhotoSize(100, 1600))
         assertEquals(DpSize(200.dp, 200.dp), sentPhotoSize(-1, -1))
+    }
+
+    /** Keeps [count] photos, sends them in one message and returns where each one is drawn. */
+    private fun showPhotos(count: Int): List<Rect> {
+        val lines = (1..count).map { "[Attached photo: p$it.jpg (image/jpeg, 1 KB)]" }
+        lines.forEach { keepSentPhoto(compose.activity.cacheDir, it, jpeg(64)) }
+        show(lines.joinToString("\n\n"))
+        return compose.onAllNodesWithTag("chat_sent_photo").fetchSemanticsNodes().map { it.boundsInRoot }
+    }
+
+    @Test
+    fun `two photos sit side by side`() {
+        val (first, second) = showPhotos(2)
+        compose.onNodeWithTag("chat_photo_grid").assertExists()
+        assertEquals(first.top, second.top, 1f)
+        assertTrue(first.right < second.left)
+    }
+
+    @Test
+    fun `three photos are one tall and two beside it`() {
+        val (first, second, third) = showPhotos(3)
+        assertTrue(first.right < second.left)
+        assertEquals(second.left, third.left, 1f)
+        assertTrue(second.bottom < third.top)
+        assertEquals(first.bottom, third.bottom, 1f)
+    }
+
+    @Test
+    fun `five photos are two above three`() {
+        val cells = showPhotos(5)
+        assertEquals(5, cells.size)
+        assertEquals(listOf(2, 3), cells.groupBy { it.top }.values.map { it.size })
+        assertEquals(listOf(listOf(2), listOf(2, 2), listOf(3, 3, 1)), listOf(2, 4, 7).map(::sentPhotoRows))
+    }
+
+    @Test
+    fun `one photo makes no grid and a lost one shows its name`() {
+        keepSentPhoto(compose.activity.cacheDir, line, jpeg(64))
+        show("$line\n\n[Attached photo: lost.jpg (image/jpeg, 1 KB)]")
+        compose.onNodeWithTag("chat_photo_grid").assertDoesNotExist()
+        compose.onNodeWithTag("chat_sent_photo").assertExists()
+        compose.onNodeWithText("lost.jpg").assertExists()
     }
 
     @Test

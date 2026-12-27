@@ -17,12 +17,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -234,13 +238,66 @@ internal fun sentPhotoSize(width: Int, height: Int): DpSize {
     )
 }
 
+/** How many photos sit in each row of a message with [count] photos; three have their own layout. */
+internal fun sentPhotoRows(count: Int): List<Int> = when (count) {
+    2 -> listOf(2)
+    4 -> listOf(2, 2)
+    5 -> listOf(2, 3)
+    else -> List((count + 2) / 3) { row -> minOf(3, count - row * 3) }
+}
+
+/** Everything a sent message carries: two or more photos share a grid, and the rest follow one by one. */
+@Composable
+internal fun SentAttachmentList(
+    attachments: List<SentAttachment>,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
+) {
+    val cacheDir = LocalContext.current.cacheDir
+    val (photos, others) = remember(attachments, cacheDir) {
+        attachments.partition { it.kind == "photo" && sentPhotoFile(cacheDir, it.line).exists() }
+    }
+    if (photos.size < 2) {
+        attachments.forEach { SentAttachmentView(it, onClick = onClick, onLongClick = onLongClick) }
+        return
+    }
+    val gap = Arrangement.spacedBy(4.dp)
+    val grid = Modifier.widthIn(max = SENT_PHOTO_MAX.width).fillMaxWidth().testTag("chat_photo_grid")
+    if (photos.size == 3) {
+        Row(grid.aspectRatio(1f), horizontalArrangement = gap) {
+            SentAttachmentView(photos[0], Modifier.weight(1f).fillMaxHeight(), true, onClick, onLongClick)
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                SentAttachmentView(photos[1], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
+                SentAttachmentView(photos[2], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
+            }
+        }
+    } else {
+        Column(grid, verticalArrangement = gap) {
+            var next = 0
+            for (inRow in sentPhotoRows(photos.size)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
+                    for (photo in photos.subList(next, next + inRow)) {
+                        val shape = Modifier.weight(1f).aspectRatio(if (photos.size == 2) 0.75f else 1f)
+                        SentAttachmentView(photo, shape, true, onClick, onLongClick)
+                    }
+                }
+                next += inRow
+            }
+        }
+    }
+    others.forEach { SentAttachmentView(it, onClick = onClick, onLongClick = onLongClick) }
+}
+
 /**
  * The photo itself when this phone still has it, else an icon and the file's name. A tap opens the photo, or runs
- * [onClick] when it is set, as while messages are being selected.
+ * [onClick] when it is set, as while messages are being selected. [inGrid], it fills the place [modifier] gives
+ * it; alone, it keeps its own shape.
  */
 @Composable
 internal fun SentAttachmentView(
     attachment: SentAttachment,
+    modifier: Modifier = Modifier,
+    inGrid: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -264,12 +321,11 @@ internal fun SentAttachmentView(
         }
         unreadable = image == null
     }
-    if (file != null && !unreadable) {
+    if (file != null && (inGrid || !unreadable)) {
         val label = stringResource(R.string.chat_sent_photo_cd, attachment.name)
         val longClickLabel = stringResource(R.string.chat_message_options_long_click_label)
         Box(
-            Modifier
-                .size(photoSize)
+            (if (inGrid) modifier else modifier.size(photoSize))
                 .clip(TeamilyShapes.md)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
@@ -290,7 +346,7 @@ internal fun SentAttachmentView(
         return
     }
     Row(
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
+        modifier = modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
