@@ -21,8 +21,24 @@ import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
@@ -199,6 +215,26 @@ fun DuaTasksScreen(
             draftState.clearText()
         }
     }
+    var dockVisible by remember { mutableStateOf(true) }
+    val dockScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -8f) dockVisible = false
+                else if (available.y > 8f) dockVisible = true
+                return Offset.Zero
+            }
+        }
+    }
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomPadding = (if (bottomBar != null) 168.dp else 88.dp) + navBarBottom
+    val bottomScrim = remember(scheme.background) {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.35f to scheme.background.copy(alpha = 0.30f),
+            1f to scheme.background.copy(alpha = 0.92f)
+        )
+    }
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             TasksTopBar(
@@ -232,7 +268,8 @@ fun DuaTasksScreen(
                         )
                 )
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(dockScrollConnection)) {
+                Box(Modifier.fillMaxSize().hazeSource(glassSource)) {
                 when (load) {
                     TasksLoad.Loading -> DuaLoadingIndicator(
                         contentDescription = stringResource(R.string.everything_hub_tasks_loading),
@@ -334,8 +371,10 @@ fun DuaTasksScreen(
                                 Modifier.fillMaxSize().testTag("tasks_list"),
                                 verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.xs),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = LocalDuaGenAISpacing.current.homeGutter,
-                                    vertical = LocalDuaGenAISpacing.current.smd
+                                    start = LocalDuaGenAISpacing.current.homeGutter,
+                                    end = LocalDuaGenAISpacing.current.homeGutter,
+                                    top = LocalDuaGenAISpacing.current.smd,
+                                    bottom = listBottomPadding
                                 )
                             ) {
                                 sections.forEach { section ->
@@ -368,18 +407,28 @@ fun DuaTasksScreen(
                         }
                     }
                 }
-            }
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .frostedChromeShadow(CircleShape)
-                    .frostedGlass(CircleShape),
-                shape = CircleShape,
-                color = Color.Transparent,
-                shadowElevation = 0.dp
-            ) {
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(bottomScrim)
+                        .padding(top = LocalDuaGenAISpacing.current.s12)
+                ) {
+                    CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (bottomBar == null || !dockVisible) Modifier.navigationBarsPadding() else Modifier
+                                )
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .frostedChromeShadow(CircleShape)
+                                .frostedGlass(CircleShape),
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            shadowElevation = 0.dp
+                        ) {
                 Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
@@ -445,9 +494,28 @@ fun DuaTasksScreen(
                     }
                 }
             }
-            bottomBar?.invoke()
+            }
+                    bottomBar?.let { bar ->
+                        DuaAnimatedVisibility(
+                            visible = dockVisible,
+                            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+                        ) {
+                            CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                                bar()
+                            }
+                        }
+                    }
+                }
+            }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
+        SnackbarHost(
+            snackbar,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (bottomBar != null) 164.dp else 88.dp)
+        )
         if (newTaskOpen) {
             DuaSheet(
                 onDismissRequest = { newTaskOpen = false },

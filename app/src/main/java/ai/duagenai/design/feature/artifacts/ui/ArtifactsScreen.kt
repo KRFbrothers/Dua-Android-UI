@@ -32,7 +32,12 @@ import androidx.core.net.toUri
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,14 +62,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
@@ -564,13 +585,31 @@ fun ArtifactsScreen(
         )
     }
 
+    var dockVisible by remember { mutableStateOf(true) }
+    val dockScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -8f) dockVisible = false
+                else if (available.y > 8f) dockVisible = true
+                return Offset.Zero
+            }
+        }
+    }
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomPadding = 104.dp + navBarBottom
+
     Scaffold(
         modifier = modifier,
         containerColor = palette.listCanvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { inner ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .nestedScroll(dockScrollConnection)
+        ) {
         SpaceShell(
             pane = ArtifactPane.Artifact,
             onSelectPane = onSelectPane,
@@ -588,9 +627,7 @@ fun ArtifactsScreen(
             filterCd = stringResource(R.string.filter),
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+            modifier = Modifier.fillMaxSize(),
             viewToggle = {
                 DuaSegmentedControl(
                     segments = listOf(
@@ -672,12 +709,14 @@ fun ArtifactsScreen(
                         viewMode == ArtifactViewMode.Grid -> LazyVerticalGrid(
                             // 160dp keeps 2 columns at 390dp.
                             columns = GridCells.Adaptive(160.dp),
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .hazeSource(glassSource),
                             contentPadding = PaddingValues(
                                 start = spacing.gutter,
                                 end = spacing.gutter,
                                 top = spacing.smd,
-                                bottom = spacing.lg
+                                bottom = listBottomPadding
                             ),
                             horizontalArrangement = Arrangement.spacedBy(spacing.s12),
                             verticalArrangement = Arrangement.spacedBy(spacing.s12)
@@ -735,12 +774,14 @@ fun ArtifactsScreen(
                         }
 
                         else -> LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .hazeSource(glassSource),
                             contentPadding = PaddingValues(
                                 start = spacing.gutter,
                                 end = spacing.gutter,
                                 top = spacing.smd,
-                                bottom = spacing.lg
+                                bottom = listBottomPadding
                             ),
                             verticalArrangement = Arrangement.Top
                         ) {
@@ -795,6 +836,36 @@ fun ArtifactsScreen(
                     }
                 }
             }
+        }
+        // Subtle bottom scrim + floating frosted dock hiding on scroll down (matches HomeScreen).
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(104.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, palette.listCanvas.copy(alpha = 0.92f))
+                    )
+                )
+        )
+        DuaAnimatedVisibility(
+            visible = dockVisible,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                bottomBar()
+            }
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 96.dp)
+        )
         }
     }
 
