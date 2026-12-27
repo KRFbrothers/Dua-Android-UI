@@ -2131,6 +2131,8 @@ class DuaGenAINavHostTest {
         openAgentThread()
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
+        compose.onNode(hasText("Create") and hasContentDescription("Create")).performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Explore more").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Agents, currentKey())
@@ -4235,25 +4237,42 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Quick Actions").assertExists()
-        compose.onNodeWithText("Agent tools").assertExists()
-        // The sheet's Skills row opens the empty state when no skills are installed.
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Quick Actions")).assertExists()
+        // The sheet's Skills tile opens the empty state when no skills are installed.
         compose.onNode(hasText(SKILLS_LABEL) and hasContentDescription(SKILLS_LABEL)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("No skills yet").assertExists()
     }
 
-    /** Quick Actions sheet displays all 5 sections and Context/Automate respond cleanly. */
+    /** Quick Actions shows every tile, and Memory and Automate work from inside their tiles. */
     @Test
     fun quickActionsSheet_contextMemoryAttachesChipAndAutomatePrefillsDraft() {
         openAgentThread()
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
 
-        listOf("Agent tools", "Frequently used", "Create", "Automate", "Context").forEach { section ->
-            compose.onNodeWithText(section).assertExists()
+        listOf(
+            "Voice call",
+            "Camera",
+            "Photos",
+            "Videos",
+            "Files",
+            "Create",
+            "Automate",
+            "Skills",
+            "Connectors",
+            "Memory",
+            "Voice note"
+        ).forEach { tile ->
+            compose.onNode(hasText(tile) and hasContentDescription(tile)).assertExists()
         }
 
+        compose.onNode(hasText("Memory") and hasContentDescription("Memory"))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Recall") and hasContentDescription("Recall")).assertExists()
+        compose.onNode(hasText("Attach memory") and hasContentDescription("Attach memory")).assertExists()
         compose.onNode(hasText("Memory") and hasContentDescription("Memory"))
             .performScrollTo()
             .performClick()
@@ -4261,6 +4280,10 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription("Remove Memory").assertExists()
 
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Automate") and hasContentDescription("Automate"))
+            .performScrollTo()
+            .performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Daily work brief") and hasContentDescription("Daily work brief"))
             .performScrollTo()

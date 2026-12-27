@@ -241,16 +241,18 @@
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
     <string name="quick_actions_close_cd">Close quick actions</string>
-    <string name="quick_actions_agent_tools">Agent tools</string>
     <string name="quick_actions_skills">Skills</string>
+    <string name="quick_actions_skills_summary">Turn on or off</string>
     <string name="quick_actions_connectors">Connectors</string>
-    <string name="quick_actions_frequently_used">Frequently used</string>
-    <string name="quick_actions_upload">Upload</string>
+    <string name="quick_actions_connectors_summary">Your apps</string>
+    <string name="quick_actions_upload">Files</string>
     <string name="quick_actions_photos">Photos</string>
     <string name="quick_actions_camera">Camera</string>
     <string name="quick_actions_videos">Videos</string>
     <string name="quick_actions_voice_call">Voice call</string>
+    <string name="quick_actions_voice_call_summary">Talk to Dua</string>
     <string name="quick_actions_create">Create</string>
+    <string name="quick_actions_create_summary">Image, document, slides</string>
     <string name="quick_actions_explore_more">Explore more</string>
     <string name="quick_actions_website">Website</string>
     <string name="quick_actions_document">Document</string>
@@ -259,13 +261,14 @@
     <string name="quick_actions_video">Video</string>
     <string name="quick_actions_build">Build</string>
     <string name="quick_actions_automate">Automate</string>
+    <string name="quick_actions_automate_summary">Reminder, daily brief</string>
     <string name="quick_actions_all_automations">All automations</string>
     <string name="quick_actions_meeting_reminder">Meeting reminder</string>
     <string name="quick_actions_daily_brief">Daily work brief</string>
     <string name="quick_actions_expert_research">Expert group research</string>
-    <string name="quick_actions_drive_goal">Drive a goal (deck…)</string>
-    <string name="quick_actions_context">Context</string>
+    <string name="quick_actions_drive_goal">Drive a goal</string>
     <string name="quick_actions_memory">Memory</string>
+    <string name="quick_actions_memory_summary">Use what Dua knows</string>
     <string name="quick_actions_recall">Recall</string>
     <string name="quick_actions_prompt_meeting_reminder">Set up a meeting reminder for </string>
     <string name="quick_actions_prompt_daily_brief">Prepare my daily work brief</string>
@@ -1343,6 +1346,7 @@
     <string name="automations_run_retry">Retry</string>
     <string name="automations_runs_retry_cd">Retry loading workflow runs</string>
     <string name="quick_actions_voice_note">Voice note</string>
+    <string name="quick_actions_voice_note_summary">Record and send</string>
     <string name="voice_note_recording">Recording\u2026 %1$s</string>
     <string name="voice_note_send_cd">Send voice note</string>
     <string name="voice_note_cancel_cd">Cancel recording</string>

@@ -1,7 +1,9 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SkillItem
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -25,12 +27,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,14 +87,8 @@ val ADK_BUILT_IN_TOOLS: List<String> = listOf(
 enum class ComposerSheet { None, Plus, Skills, Mcp, QuickSkills, AgentMode }
 
 /**
- * The Quick Action sheet (`QuickActionSheet`). Matches the 5-section layout:
- * Sticky header with centered title + close button.
- * Body:
- * 1. Agent tools (Skills, Connectors)
- * 2. Frequently used (Upload, Photos, Camera, Videos, Voice call)
- * 3. Create (Website, Document, Slides, Spreadsheet, Image, Video (Pro), Music, 3D model)
- * 4. Automate (Meeting reminder, Daily work brief, Expert group research, Drive a goal)
- * 5. Context (Memory, Recall)
+ * The Quick Action sheet: [QuickActionSheetContent] on a floating surface, 8dp off the screen's edges, so the
+ * sheet itself is transparent and has no handle of its own.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,25 +115,35 @@ fun QuickActionSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Color.Transparent,
+        dragHandle = null
     ) {
-        QuickActionSheetContent(
-            onOpenSkills = onOpenSkills,
-            onOpenMcp = onOpenMcp,
-            onDismiss = onDismiss,
-            onOpenCreate = onOpenCreate,
-            onUpload = onUpload,
-            onPhotos = onPhotos,
-            onCamera = onCamera,
-            onVideos = onVideos,
-            onVoiceCall = onVoiceCall,
-            onVoiceNote = onVoiceNote,
-            onAutomate = onAutomate,
-            onContext = onContext,
-            onAttachMemory = onAttachMemory,
-            onExploreMore = onExploreMore,
-            onAllAutomations = onAllAutomations,
-        )
+        Surface(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+            shape = TeamilyShapes.hero,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            QuickActionSheetContent(
+                onOpenSkills = onOpenSkills,
+                onOpenMcp = onOpenMcp,
+                onDismiss = onDismiss,
+                onOpenCreate = onOpenCreate,
+                onUpload = onUpload,
+                onPhotos = onPhotos,
+                onCamera = onCamera,
+                onVideos = onVideos,
+                onVoiceCall = onVoiceCall,
+                onVoiceNote = onVoiceNote,
+                onAutomate = onAutomate,
+                onContext = onContext,
+                onAttachMemory = onAttachMemory,
+                onExploreMore = onExploreMore,
+                onAllAutomations = onAllAutomations
+            )
+        }
     }
 }
 

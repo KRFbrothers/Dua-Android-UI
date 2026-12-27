@@ -322,6 +322,7 @@ class CreateDocumentWiringTest {
                 }
             }
 
+            compose.onNodeWithContentDescription("Create").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
             compose.onNodeWithText("Document").assertExists()
             compose.onNodeWithContentDescription("Slides").assertExists()
@@ -351,6 +352,7 @@ class CreateDocumentWiringTest {
                 }
             }
 
+            compose.onNodeWithContentDescription("Create").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Slides").performScrollTo().assertExists()
             compose.onNodeWithContentDescription("Slides").performClick()
             assertEquals("slides", opened)
@@ -375,6 +377,7 @@ class CreateDocumentWiringTest {
                 }
             }
 
+            compose.onNodeWithContentDescription("Create").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Website").performScrollTo().assertExists()
             compose.onNodeWithContentDescription("Slides").assertDoesNotExist()
             compose.onNodeWithText("Slides").assertDoesNotExist()
@@ -460,7 +463,7 @@ class CreateDocumentWiringTest {
     }
 
     @Test
-    fun quickActionSheetHidesContextSectionWhenContextAndAttachMemoryAreNull() {
+    fun quickActionSheetHidesTheMemoryTileWhenContextAndAttachMemoryAreNull() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 QuickActionSheetContent(
@@ -474,7 +477,7 @@ class CreateDocumentWiringTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Context").assertDoesNotExist()
+        compose.onNodeWithText("Voice note").assertExists()
         compose.onNodeWithText("Memory").assertDoesNotExist()
         compose.onNodeWithText("Recall").assertDoesNotExist()
         compose.onNodeWithText("Attach memory").assertDoesNotExist()
@@ -496,8 +499,8 @@ class CreateDocumentWiringTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Context").performScrollTo().assertExists()
-        compose.onNodeWithText("Memory").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Memory").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Memory").assertDoesNotExist()
         compose.onNodeWithText("Recall").assertDoesNotExist()
         compose.onNodeWithText("Attach memory").performScrollTo().assertExists().performClick()
         assertTrue(attached)
@@ -516,6 +519,7 @@ class CreateDocumentWiringTest {
         }
         compose.waitForIdle()
 
+        compose.onNodeWithContentDescription("Create").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Video").performScrollTo().assertExists()
         compose.onNodeWithText("Pro").assertDoesNotExist()
     }
