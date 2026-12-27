@@ -82,7 +82,7 @@ internal fun keepSentPhoto(cacheDir: File, line: String, jpeg: ByteArray): Strin
     var ownLine = line
     while (true) {
         val kept = sentPhotoFile(cacheDir, ownLine)
-        if (!kept.exists() || kept.length() == jpeg.size.toLong() && kept.readBytes().contentEquals(jpeg)) break
+        if (!kept.exists() || (kept.length() == jpeg.size.toLong() && kept.readBytes().contentEquals(jpeg))) break
         number++
         ownLine = line.removeSuffix("]") + " #$number]"
     }

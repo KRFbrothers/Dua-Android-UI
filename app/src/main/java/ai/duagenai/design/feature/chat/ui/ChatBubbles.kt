@@ -951,14 +951,14 @@ internal fun UserBubble(
                         }
                     }
                 }
-                attachments.forEach { SentAttachmentView(it) }
-                if (text.isNotBlank()) {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                    attachments.forEach { SentAttachmentView(it) }
+                    if (text.isNotBlank()) {
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
                     Text(
                         text = audioTranscript,
