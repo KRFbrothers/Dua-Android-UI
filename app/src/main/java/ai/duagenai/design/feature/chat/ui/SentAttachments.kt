@@ -258,17 +258,17 @@ internal fun SentAttachmentList(
         attachments.partition { it.kind == "photo" && sentPhotoFile(cacheDir, it.line).exists() }
     }
     if (photos.size < 2) {
-        attachments.forEach { SentAttachmentView(it, onClick, onLongClick) }
+        attachments.forEach { SentAttachmentView(it, onClick = onClick, onLongClick = onLongClick) }
         return
     }
     val gap = Arrangement.spacedBy(4.dp)
     val grid = Modifier.widthIn(max = SENT_PHOTO_MAX.width).fillMaxWidth().testTag("chat_photo_grid")
     if (photos.size == 3) {
         Row(grid.aspectRatio(1f), horizontalArrangement = gap) {
-            SentAttachmentView(photos[0], onClick, onLongClick, Modifier.weight(1f).fillMaxHeight())
+            SentAttachmentView(photos[0], Modifier.weight(1f).fillMaxHeight(), true, onClick, onLongClick)
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                SentAttachmentView(photos[1], onClick, onLongClick, Modifier.weight(1f).fillMaxWidth())
-                SentAttachmentView(photos[2], onClick, onLongClick, Modifier.weight(1f).fillMaxWidth())
+                SentAttachmentView(photos[1], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
+                SentAttachmentView(photos[2], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
             }
         }
     } else {
@@ -278,27 +278,28 @@ internal fun SentAttachmentList(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
                     for (photo in photos.subList(next, next + inRow)) {
                         val shape = Modifier.weight(1f).aspectRatio(if (photos.size == 2) 0.75f else 1f)
-                        SentAttachmentView(photo, onClick, onLongClick, shape)
+                        SentAttachmentView(photo, shape, true, onClick, onLongClick)
                     }
                 }
                 next += inRow
             }
         }
     }
-    others.forEach { SentAttachmentView(it, onClick, onLongClick) }
+    others.forEach { SentAttachmentView(it, onClick = onClick, onLongClick = onLongClick) }
 }
 
 /**
  * The photo itself when this phone still has it, else an icon and the file's name. A tap opens the photo, or runs
- * [onClick] when it is set, as while messages are being selected. [cell] is its place in a grid; alone, it keeps
- * its own shape.
+ * [onClick] when it is set, as while messages are being selected. [inGrid], it fills the place [modifier] gives
+ * it; alone, it keeps its own shape.
  */
 @Composable
 internal fun SentAttachmentView(
     attachment: SentAttachment,
+    modifier: Modifier = Modifier,
+    inGrid: Boolean = false,
     onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
-    cell: Modifier? = null
+    onLongClick: (() -> Unit)? = null
 ) {
     val cacheDir = LocalContext.current.cacheDir
     val file = remember(attachment, cacheDir) {
@@ -320,11 +321,11 @@ internal fun SentAttachmentView(
         }
         unreadable = image == null
     }
-    if (file != null && (cell != null || !unreadable)) {
+    if (file != null && (inGrid || !unreadable)) {
         val label = stringResource(R.string.chat_sent_photo_cd, attachment.name)
         val longClickLabel = stringResource(R.string.chat_message_options_long_click_label)
         Box(
-            (cell ?: Modifier.size(photoSize))
+            (if (inGrid) modifier else modifier.size(photoSize))
                 .clip(TeamilyShapes.md)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
@@ -345,7 +346,7 @@ internal fun SentAttachmentView(
         return
     }
     Row(
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
+        modifier = modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
