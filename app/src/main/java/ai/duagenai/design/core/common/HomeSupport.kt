@@ -40,7 +40,7 @@ private val PREVIEW_BLOCK_MARK_REGEX = Regex("^(#{1,6}|>)\\s+")
 private val PREVIEW_INLINE_MARK_REGEX = Regex("(?<!\\S)(#{2,6}|-{3,})(?!\\S)\\s*")
 
 /** The line a sent photo, video or file leaves in the message text; a row shows only the name. */
-private val PREVIEW_ATTACHED_REGEX = Regex("\\[Attached (?:photo|video|file): ([^\\]]+?)(?: \\([^()]*\\))?(?: #\\d+)?\\]")
+private val PREVIEW_ATTACHED_REGEX = Regex("\\[Attached \\w+: ([^\\]]+?)(?: \\([^()]*\\))?(?: #\\d+)?\\]")
 private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
 // Avoid ThreadLocal.withInitial (API 26) because minSdk is 24 without desugaring.
