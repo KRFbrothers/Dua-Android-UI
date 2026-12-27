@@ -19,6 +19,24 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -464,48 +482,67 @@ fun MemoryScreen(
     val unfiltered = query.isEmpty() && category == MemoryCategory.All &&
         uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates
 
+    var dockVisible by remember { mutableStateOf(true) }
+    val dockScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -8f) {
+                    dockVisible = false
+                } else if (available.y > 8f) {
+                    dockVisible = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomPadding = 104.dp + navBarBottom
+
     Scaffold(
         modifier = modifier,
         containerColor = palette.memoryCanvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = bottomBar,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
-        SpaceShell(
-            pane = ArtifactPane.Memory,
-            onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
-            onNew = { newItemOpen = true },
-            onOpenDrawer = onOpenDrawer,
-            onOpenNotifications = onOpenNotifications,
-            query = query,
-            onQueryChange = onQueryChange,
-            searchHint = stringResource(R.string.memory_search_placeholder),
-            filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
-            onOpenFilter = { filterOpen = true },
-            filterCd = stringResource(R.string.memory_filters_cd),
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner),
-            viewToggle = {
-                DuaSegmentedControl(
-                    segments = listOf(
-                        DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
-                        DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
-                    ),
-                    selectedIndex = if (overview) 1 else 0,
-                    onSelect = { overview = it == 1 },
-                    role = Role.RadioButton,
-                )
-            },
-            subHeaderExtra = {
-                if (uiState.unreadCount > 0) {
-                    MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
-                }
-            },
+                .padding(inner)
+                .nestedScroll(dockScrollConnection)
         ) {
-            when (val s = state) {
+            SpaceShell(
+                pane = ArtifactPane.Memory,
+                onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
+                onNew = { newItemOpen = true },
+                onOpenDrawer = onOpenDrawer,
+                onOpenNotifications = onOpenNotifications,
+                query = query,
+                onQueryChange = onQueryChange,
+                searchHint = stringResource(R.string.memory_search_placeholder),
+                filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
+                onOpenFilter = { filterOpen = true },
+                filterCd = stringResource(R.string.memory_filters_cd),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+                viewToggle = {
+                    DuaSegmentedControl(
+                        segments = listOf(
+                            DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
+                            DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
+                        ),
+                        selectedIndex = if (overview) 1 else 0,
+                        onSelect = { overview = it == 1 },
+                        role = Role.RadioButton,
+                    )
+                },
+                subHeaderExtra = {
+                    if (uiState.unreadCount > 0) {
+                        MemoryUnreadHeader(unreadCount = uiState.unreadCount, onMarkAllRead = onMarkAllRead)
+                    }
+                },
+            ) {
+                when (val s = state) {
                     is MemoryUiState.Loading -> {
                         SpaceListSkeleton(modifier = Modifier.fillMaxSize())
                     }
@@ -543,8 +580,15 @@ fun MemoryScreen(
 
                             // Overview: counts, Reorganize, the generated pages and the graph.
                             overview -> LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(spacing.gutter),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hazeSource(glassSource),
+                                contentPadding = PaddingValues(
+                                    start = spacing.gutter,
+                                    end = spacing.gutter,
+                                    top = spacing.gutter,
+                                    bottom = listBottomPadding
+                                )
                             ) {
                                 item(key = "memory_overview") {
                                     MemoryOverview(
@@ -572,12 +616,14 @@ fun MemoryScreen(
                             }
 
                             else -> LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hazeSource(glassSource),
                                 contentPadding = PaddingValues(
                                     start = spacing.gutter,
                                     end = spacing.gutter,
                                     top = spacing.lg,
-                                    bottom = spacing.lg,
+                                    bottom = listBottomPadding
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
                             ) {
@@ -660,7 +706,37 @@ fun MemoryScreen(
                     }
                 }
             }
+            // Subtle bottom scrim + floating frosted dock hiding on scroll down (matches HomeScreen).
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, palette.memoryCanvas.copy(alpha = 0.92f))
+                        )
+                    )
+            )
+            DuaAnimatedVisibility(
+                visible = dockVisible,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                    bottomBar()
+                }
+            }
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 96.dp)
+            )
         }
+    }
 
     // The filter sheet: the category chips and, when memories have topics, the
     // topic chips. A chip applies at once.

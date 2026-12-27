@@ -18,6 +18,7 @@ package ai.duagenai.design.feature.home.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
@@ -62,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +83,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
 
 /* ============================================================================
@@ -401,6 +405,7 @@ fun HomeScreen(
                         }
                     }
                 }
+                val glassSource = LocalGlassSource.current ?: rememberHazeState()
                 Box(
                     Modifier
                         .weight(1f)
@@ -413,6 +418,7 @@ fun HomeScreen(
                         onRefresh = onRefresh,
                         modifier = Modifier
                             .fillMaxSize()
+                            .hazeSource(glassSource)
                             .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
@@ -456,12 +462,14 @@ fun HomeScreen(
                             androidx.compose.animation.fadeOut(),
                         modifier = Modifier.align(Alignment.BottomCenter),
                     ) {
-                        HomeBottomNav(
-                            selected = HomeTab.Chats,
-                            onSelect = onSelectTab,
-                            hasUnreadSpace = hasUnreadSpace,
-                            hasTasksAttention = hasTasksAttention,
-                        )
+                        CompositionLocalProvider(LocalGlassSource provides glassSource) {
+                            HomeBottomNav(
+                                selected = HomeTab.Chats,
+                                onSelect = onSelectTab,
+                                hasUnreadSpace = hasUnreadSpace,
+                                hasTasksAttention = hasTasksAttention
+                            )
+                        }
                     }
                 }
             }

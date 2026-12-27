@@ -91,7 +91,7 @@ An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`): a muted 22dp ca
 
 ## All tasks
 
-There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with the hub lit, and Back returns to the hub; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
+There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with the hub lit, and Back returns to the hub; the add box and the dock float over the list, and the dock hides on a scroll down and returns on a scroll up or when the list gives way to a message; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
 
 Under it `TasksFilterHeader` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`), the Today chip and the search toggle; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The status chips, the sort menu and the scope menu are removed (owner decision 22 Dec 2026).
 
@@ -123,7 +123,7 @@ The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` ca
 
 ## Space
 
-Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt`, whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (upload, new memory page, Make with Dua), with no search circle and no collapsing title (Dua app design, 22 Dec 2026).
+Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt`, whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (upload, new memory page, Make with Dua), with no search circle and no collapsing title (Dua app design, 22 Dec 2026). The dock floats over both lists, blurs them, and hides on a scroll down and returns on a scroll up, as in Agents chats.
 
 Artifact rows and grid cards follow Dua-Duet `ArtifactListRow` (a plain row with a hairline under it) and `ArtifactGridCard` (a muted 22dp card with a 120dp top, the type tile and a bookmark circle). Every canvas row shows when it was made (`artifactTime` in `core/common/HomeSupport.kt`, from `createdAt`), never the stored "Just now" label.
 

@@ -4,12 +4,19 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -162,5 +169,34 @@ class TaskFiltersTest {
         assertEquals(1, added.size)
         assertEquals(TASK_PROMPT_MAX, added.single().length)
         assertEquals("a".repeat(TASK_PROMPT_MAX), added.single())
+    }
+
+    /** Only the list scrolls, so a dock it hid must return when an error or an empty result replaces it. */
+    @Test
+    fun theDockComesBackWhenTheListGoes() {
+        var load by mutableStateOf<TasksLoad>(
+            TasksLoad.Loaded(List(40) { task("n$it", DuaTaskState.Queued, it.toLong()) })
+        )
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksScreen(
+                    load = load,
+                    filter = TasksFilter.All,
+                    onFilterChange = {},
+                    onRetry = {},
+                    onAdd = {},
+                    bottomBar = { Text("Dock") }
+                )
+            }
+        }
+        compose.onNodeWithText("Dock").assertIsDisplayed()
+
+        compose.onNodeWithTag("tasks_list").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Dock").assertDoesNotExist()
+
+        load = TasksLoad.Failed("No connection")
+        compose.waitForIdle()
+        compose.onNodeWithText("Dock").assertIsDisplayed()
     }
 }
