@@ -71,6 +71,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -537,6 +538,34 @@ fun ChatScreen(
     // scrolled up stays there until they send, retry, regenerate, create a task, or tap the
     // scroll-down button.
     var followBottom by remember(chatId) { mutableStateOf(true) }
+    val currentOnRateFeedback by rememberUpdatedState(onRateFeedback)
+    val currentOnRegenerateMessage by rememberUpdatedState(onRegenerateMessage)
+    val currentCopyMessagesText by rememberUpdatedState(copyMessagesText)
+    val currentOnResolveAudioSource by rememberUpdatedState(onResolveAudioSource)
+    val currentOnTranscribeVoiceNote by rememberUpdatedState(onTranscribeVoiceNote)
+    val currentRetry by rememberUpdatedState(retry)
+    val rowActions = remember(chatId, voiceNote) {
+        ChatMessageRowActions(
+            onToggleSelected = { index ->
+                selectedIndices = if (index in selectedIndices) selectedIndices - index else selectedIndices + index
+            },
+            onOpenActions = { msg -> actionMessage = msg },
+            onRateFeedback = { msg, rating -> currentOnRateFeedback(msg, rating) },
+            onRegenerate = { msg ->
+                followBottom = true
+                currentOnRegenerateMessage(msg)
+            },
+            onCopyMessage = { msg -> currentCopyMessagesText(listOf(msg)) },
+            onToggleAudio = { path -> voiceNote.toggleAudio(path, currentOnResolveAudioSource) },
+            onTranscribeAudio = { path ->
+                currentOnTranscribeVoiceNote(path, voiceNote.voiceTranscribeFailedMsg)
+            },
+            onRetry = {
+                followBottom = true
+                currentRetry()
+            }
+        )
+    }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect {
             if (it is DragInteraction.Start) followBottom = false
@@ -919,37 +948,35 @@ fun ChatScreen(
                         }
                     }
                     itemsIndexed(messages, key = { _, m -> m.localId }) { index, msg ->
-                        val isSelected = index in selectedIndices
-                        val toggleSelected = {
-                            selectedIndices = if (isSelected) selectedIndices - index else selectedIndices + index
-                        }
+                        val previous = messages.getOrNull(index - 1)
+                        val msgAgentName = agentNames[msg.agentId] ?: msg.agentName
+                        val prevAgentName = previous?.let { agentNames[it.agentId] ?: it.agentName }
+                        // Teamily shows the avatar and name once per run of messages from the same agent.
+                        val continues = previous != null &&
+                            previous.who == SavedMessage.AGENT &&
+                            prevAgentName == msgAgentName
+                        val isLatest = index == messages.lastIndex
+                        val msgId = msg.serverId
+                        val audioPath = msg.audioPath
                         ChatMessageRow(
                             msg = msg,
-                            previous = messages.getOrNull(index - 1),
-                            chatTitle = chatTitle,
-                            agentNames = agentNames,
-                            isLatest = index == messages.lastIndex,
-                            isSearchMatch = index == focusedMatchIndex,
-                            selectionActive = selectedIndices.isNotEmpty(),
-                            isSelected = isSelected,
-                            uiState = uiState,
-                            voiceNote = voiceNote,
-                            retryOnBubble = retryOnBubble,
-                            lastUserMessage = lastUserMessage,
-                            onToggleSelected = toggleSelected,
-                            onOpenActions = { actionMessage = it },
-                            onRateFeedback = onRateFeedback,
-                            onRegenerate = {
-                                followBottom = true
-                                onRegenerateMessage(it)
-                            },
-                            onCopyMessage = { copyMessagesText(listOf(it)) },
-                            onResolveAudioSource = onResolveAudioSource,
-                            onTranscribeVoiceNote = onTranscribeVoiceNote,
-                            onRetry = {
-                                followBottom = true
-                                retry()
-                            }
+                            state = ChatMessageRowState(
+                                index = index,
+                                isLatest = isLatest,
+                                isStreamingLatest = isLatest && uiState.isStreaming,
+                                isSearchMatch = index == focusedMatchIndex,
+                                selectionActive = selectedIndices.isNotEmpty(),
+                                isSelected = index in selectedIndices,
+                                showHeader = msg.who == SavedMessage.AGENT && !continues,
+                                senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
+                                showRetry = retryOnBubble && msg === lastUserMessage,
+                                feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
+                                feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
+                                isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
+                                audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
+                                transcribingAudio = audioPath != null && audioPath in uiState.transcribingAudioPaths
+                            ),
+                            actions = rowActions
                         )
                     }
                     chatTrailingItems(

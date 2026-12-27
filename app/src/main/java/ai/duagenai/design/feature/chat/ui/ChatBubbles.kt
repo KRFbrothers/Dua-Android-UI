@@ -1002,72 +1002,112 @@ internal fun UserBubble(
     }
 }
 
+@androidx.compose.runtime.Immutable
+internal data class ChatMessageRowState(
+    val index: Int,
+    val isLatest: Boolean,
+    val isStreamingLatest: Boolean,
+    val isSearchMatch: Boolean,
+    val selectionActive: Boolean,
+    val isSelected: Boolean,
+    val showHeader: Boolean,
+    val senderTitle: String,
+    val showRetry: Boolean,
+    val feedbackRating: String?,
+    val feedbackBusy: Boolean,
+    val isPlayingAudio: Boolean,
+    val audioTranscript: String?,
+    val transcribingAudio: Boolean
+)
+
+@androidx.compose.runtime.Immutable
+internal class ChatMessageRowActions(
+    val onToggleSelected: (Int) -> Unit,
+    val onOpenActions: (SavedMessage) -> Unit,
+    val onRateFeedback: (SavedMessage, String) -> Unit,
+    val onRegenerate: (SavedMessage) -> Unit,
+    val onCopyMessage: (SavedMessage) -> Unit,
+    val onToggleAudio: (String) -> Unit,
+    val onTranscribeAudio: (String) -> Unit,
+    val onRetry: () -> Unit
+)
+
+/** Optional test-only observer invoked whenever [ChatMessageRow] composes or recomposes for a message `localId`. */
+internal val LocalChatMessageRowObserver =
+    androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 @Composable
-internal fun ChatMessageRow(
-    msg: SavedMessage,
-    previous: SavedMessage?,
-    chatTitle: String,
-    agentNames: Map<String, String>,
-    isLatest: Boolean,
-    isSearchMatch: Boolean,
-    selectionActive: Boolean,
-    isSelected: Boolean,
-    uiState: ChatUiState,
-    voiceNote: ChatVoiceNoteController,
-    retryOnBubble: Boolean,
-    lastUserMessage: SavedMessage?,
-    onToggleSelected: () -> Unit,
-    onOpenActions: (SavedMessage) -> Unit,
-    onRateFeedback: (SavedMessage, String) -> Unit,
-    onRegenerate: (SavedMessage) -> Unit,
-    onCopyMessage: (SavedMessage) -> Unit,
-    onResolveAudioSource: suspend (String) -> String?,
-    onTranscribeVoiceNote: (String, String) -> Unit,
-    onRetry: () -> Unit,
-) {
-    val nameOf = { m: SavedMessage -> agentNames[m.agentId] ?: m.agentName }
+internal fun ChatMessageRow(msg: SavedMessage, state: ChatMessageRowState, actions: ChatMessageRowActions) {
+    LocalChatMessageRowObserver.current?.invoke(msg.localId)
     when (msg.who) {
         SavedMessage.AGENT -> {
-            // Teamily shows the avatar and name once per run of messages from the same agent.
-            val continues = previous != null &&
-                previous.who == SavedMessage.AGENT &&
-                nameOf(previous) == nameOf(msg)
             val msgId = msg.serverId
             AgentBubble(
-                msg,
-                nameOf(msg)?.takeIf { it.isNotBlank() } ?: chatTitle,
-                isLatest = isLatest && !uiState.isStreaming,
-                showHeader = !continues,
-                searchHighlighted = isSearchMatch,
-                selected = isSelected,
-                feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
-                feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
-                onFeedback = if (!msgId.isNullOrBlank()) { rating -> onRateFeedback(msg, rating) } else null,
-                onRegenerate = if (isLatest && !uiState.isStreaming && msg.text != AGENT_REPLY) {
-                    { onRegenerate(msg) }
-                } else null,
-                onMoreClick = { if (selectionActive) onToggleSelected() else onOpenActions(msg) },
-                onRowClick = if (selectionActive) onToggleSelected else null,
-                onCopy = if (selectionActive) null else { { onCopyMessage(msg) } },
+                msg = msg,
+                title = state.senderTitle,
+                isLatest = state.isLatest && !state.isStreamingLatest,
+                showHeader = state.showHeader,
+                searchHighlighted = state.isSearchMatch,
+                selected = state.isSelected,
+                feedbackRating = state.feedbackRating,
+                feedbackBusy = state.feedbackBusy,
+                onFeedback = if (!msgId.isNullOrBlank()) {
+                    { rating -> actions.onRateFeedback(msg, rating) }
+                } else {
+                    null
+                },
+                onRegenerate = if (state.isLatest && !state.isStreamingLatest && msg.text != AGENT_REPLY) {
+                    { actions.onRegenerate(msg) }
+                } else {
+                    null
+                },
+                onMoreClick = {
+                    if (state.selectionActive) {
+                        actions.onToggleSelected(state.index)
+                    } else {
+                        actions.onOpenActions(msg)
+                    }
+                },
+                onRowClick = if (state.selectionActive) {
+                    { actions.onToggleSelected(state.index) }
+                } else {
+                    null
+                },
+                onCopy = if (state.selectionActive) {
+                    null
+                } else {
+                    { actions.onCopyMessage(msg) }
+                }
             )
         }
+
         else -> UserBubble(
             msg = msg,
-            isLatest = isLatest,
-            searchHighlighted = isSearchMatch,
-            selected = isSelected,
-            isPlayingAudio = msg.audioPath != null && voiceNote.playingAudioPath == msg.audioPath,
-            audioTranscript = msg.audioPath?.let { uiState.audioTranscripts[it] },
-            transcribingAudio = msg.audioPath != null && msg.audioPath in uiState.transcribingAudioPaths,
+            isLatest = state.isLatest,
+            searchHighlighted = state.isSearchMatch,
+            selected = state.isSelected,
+            isPlayingAudio = state.isPlayingAudio,
+            audioTranscript = state.audioTranscript,
+            transcribingAudio = state.transcribingAudio,
             onToggleAudio = msg.audioPath?.let { path ->
-                { voiceNote.toggleAudio(path, onResolveAudioSource) }
+                { actions.onToggleAudio(path) }
             },
             onTranscribeAudio = msg.audioPath?.let { path ->
-                { onTranscribeVoiceNote(path, voiceNote.voiceTranscribeFailedMsg) }
+                { actions.onTranscribeAudio(path) }
             },
-            onMoreClick = { if (selectionActive) onToggleSelected() else onOpenActions(msg) },
-            onRowClick = if (selectionActive) onToggleSelected else null,
-            onRetry = if (retryOnBubble && msg === lastUserMessage) onRetry else null,
+            onMoreClick = {
+                if (state.selectionActive) {
+                    actions.onToggleSelected(state.index)
+                } else {
+                    actions.onOpenActions(msg)
+                }
+            },
+            onRowClick = if (state.selectionActive) {
+                { actions.onToggleSelected(state.index) }
+            } else {
+                null
+            },
+            onRetry = if (state.showRetry) actions.onRetry else null
         )
     }
 }

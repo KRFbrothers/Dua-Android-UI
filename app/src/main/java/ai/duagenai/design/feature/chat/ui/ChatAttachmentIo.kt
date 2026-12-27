@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -556,129 +558,161 @@ internal fun rememberChatAttachmentLaunchers(
     )
 }
 
+@Stable
 internal class ChatVoiceNoteController(
     val recorder: AudioNoteRecorder,
     val player: AudioNotePlayer,
-    val recordingVoiceNote: Boolean,
-    val pendingVoiceNote: Pair<java.io.File, ByteArray>?,
-    val recordingSeconds: Int,
-    val playingAudioPath: String?,
-    val voiceRecordFailedMsg: String,
-    val voiceTranscribeFailedMsg: String,
-    val voiceNoteBusyMsg: String,
-    val startRecording: () -> Unit,
-    val cancelRecording: () -> Unit,
-    val stopAndSend: (isBusy: Boolean, onSent: (java.io.File, ByteArray) -> Unit) -> Unit,
-    val toggleAudio: (path: String, resolveSource: suspend (String) -> String?) -> Unit
-)
+    private val context: Context,
+    private val scope: CoroutineScope,
+    voiceRecordFailedMsg: String,
+    voiceTranscribeFailedMsg: String,
+    voiceNoteBusyMsg: String,
+    onShowSnackbar: (String) -> Unit,
+    requestRecordAudioPermission: () -> Unit
+) {
+    var recordingVoiceNote by mutableStateOf(false)
+        internal set
+    var pendingVoiceNote by mutableStateOf<Pair<File, ByteArray>?>(null)
+        internal set
+    var recordingSeconds by mutableIntStateOf(0)
+        internal set
+    var playingAudioPath by mutableStateOf<String?>(null)
+        internal set
 
-@Composable
-internal fun rememberChatVoiceNoteController(onShowSnackbar: (String) -> Unit): ChatVoiceNoteController {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val voiceNoteRecorder = remember(context) {
-        val cacheDir = context.cacheDir ?: java.io.File(System.getProperty("java.io.tmpdir") ?: ".")
-        AudioNoteRecorder(cacheDir)
-    }
-    val audioNotePlayer = remember { AudioNotePlayer() }
-    var recordingVoiceNote by remember { mutableStateOf(false) }
-    var pendingVoiceNote by remember { mutableStateOf<Pair<java.io.File, ByteArray>?>(null) }
-    var recordingSeconds by remember { mutableIntStateOf(0) }
-    var playingAudioPath by remember { mutableStateOf<String?>(null) }
-    val voiceRecordFailedMsg = stringResource(R.string.voice_note_record_failed)
-    val voiceTranscribeFailedMsg = stringResource(R.string.voice_note_transcribe_failed)
-    val voiceNoteBusyMsg = stringResource(R.string.voice_note_busy)
+    var voiceRecordFailedMsg: String = voiceRecordFailedMsg
+        internal set
+    var voiceTranscribeFailedMsg: String = voiceTranscribeFailedMsg
+        internal set
+    var voiceNoteBusyMsg: String = voiceNoteBusyMsg
+        internal set
+    internal var onShowSnackbar: (String) -> Unit = onShowSnackbar
+    internal var requestRecordAudioPermission: () -> Unit = requestRecordAudioPermission
 
-    DisposableEffect(Unit) {
-        onDispose {
-            voiceNoteRecorder.cancel()
-            pendingVoiceNote?.first?.delete()
-            pendingVoiceNote = null
-            audioNotePlayer.stop()
+    val startRecording: () -> Unit = {
+        pendingVoiceNote?.first?.delete()
+        pendingVoiceNote = null
+        val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            if (recorder.start(context)) {
+                recordingVoiceNote = true
+            } else {
+                this.onShowSnackbar(this.voiceRecordFailedMsg)
+            }
+        } else {
+            this.requestRecordAudioPermission()
         }
     }
-    LaunchedEffect(recordingVoiceNote) {
-        if (recordingVoiceNote) {
-            recordingSeconds = 0
-            while (true) {
-                kotlinx.coroutines.delay(1_000L)
-                recordingSeconds += 1
+
+    val cancelRecording: () -> Unit = {
+        recordingVoiceNote = false
+        recorder.cancel()
+        pendingVoiceNote?.first?.delete()
+        pendingVoiceNote = null
+    }
+
+    val stopAndSend: (isBusy: Boolean, onSent: (File, ByteArray) -> Unit) -> Unit = { isBusy, onSent ->
+        val recorded = if (recordingVoiceNote) {
+            recordingVoiceNote = false
+            recorder.stop()
+        } else {
+            pendingVoiceNote
+        }
+        if (recorded == null) {
+            this.onShowSnackbar(this.voiceRecordFailedMsg)
+        } else if (isBusy) {
+            pendingVoiceNote = recorded
+            this.onShowSnackbar(this.voiceNoteBusyMsg)
+        } else {
+            pendingVoiceNote = null
+            val (file, bytes) = recorded
+            onSent(file, bytes)
+        }
+    }
+
+    val toggleAudio: (path: String, resolveSource: suspend (String) -> String?) -> Unit = { path, resolveSource ->
+        if (playingAudioPath == path) {
+            player.stop()
+            playingAudioPath = null
+        } else {
+            scope.launch {
+                val source = resolveSource(path)
+                if (source != null) {
+                    playingAudioPath = path
+                    player.play(source) {
+                        if (playingAudioPath == path) playingAudioPath = null
+                    }
+                }
             }
         }
     }
-    val voiceNotePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted && voiceNoteRecorder.start(context)) {
+
+    internal fun onPermissionResult(granted: Boolean) {
+        if (granted && recorder.start(context)) {
             recordingVoiceNote = true
         } else {
             onShowSnackbar(voiceRecordFailedMsg)
         }
     }
-    return ChatVoiceNoteController(
-        recorder = voiceNoteRecorder,
-        player = audioNotePlayer,
-        recordingVoiceNote = recordingVoiceNote,
-        pendingVoiceNote = pendingVoiceNote,
-        recordingSeconds = recordingSeconds,
-        playingAudioPath = playingAudioPath,
-        voiceRecordFailedMsg = voiceRecordFailedMsg,
-        voiceTranscribeFailedMsg = voiceTranscribeFailedMsg,
-        voiceNoteBusyMsg = voiceNoteBusyMsg,
-        startRecording = {
-            pendingVoiceNote?.first?.delete()
-            pendingVoiceNote = null
-            val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                if (voiceNoteRecorder.start(context)) {
-                    recordingVoiceNote = true
-                } else {
-                    onShowSnackbar(voiceRecordFailedMsg)
-                }
-            } else {
-                voiceNotePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
-        },
-        cancelRecording = {
-            recordingVoiceNote = false
-            voiceNoteRecorder.cancel()
-            pendingVoiceNote?.first?.delete()
-            pendingVoiceNote = null
-        },
-        stopAndSend = { isBusy, onSent ->
-            val recorded = if (recordingVoiceNote) {
-                recordingVoiceNote = false
-                voiceNoteRecorder.stop()
-            } else {
-                pendingVoiceNote
-            }
-            if (recorded == null) {
-                onShowSnackbar(voiceRecordFailedMsg)
-            } else if (isBusy) {
-                pendingVoiceNote = recorded
-                onShowSnackbar(voiceNoteBusyMsg)
-            } else {
-                pendingVoiceNote = null
-                val (file, bytes) = recorded
-                onSent(file, bytes)
-            }
-        },
-        toggleAudio = { path, resolveSource ->
-            if (playingAudioPath == path) {
-                audioNotePlayer.stop()
-                playingAudioPath = null
-            } else {
-                scope.launch {
-                    val source = resolveSource(path)
-                    if (source != null) {
-                        playingAudioPath = path
-                        audioNotePlayer.play(source) {
-                            if (playingAudioPath == path) playingAudioPath = null
-                        }
-                    }
-                }
+
+    internal fun dispose() {
+        recorder.cancel()
+        pendingVoiceNote?.first?.delete()
+        pendingVoiceNote = null
+        player.stop()
+    }
+}
+
+@Composable
+internal fun rememberChatVoiceNoteController(onShowSnackbar: (String) -> Unit): ChatVoiceNoteController {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val voiceRecordFailedMsg = stringResource(R.string.voice_note_record_failed)
+    val voiceTranscribeFailedMsg = stringResource(R.string.voice_note_transcribe_failed)
+    val voiceNoteBusyMsg = stringResource(R.string.voice_note_busy)
+
+    val controller = remember(context, scope) {
+        val cacheDir = context.cacheDir ?: File(System.getProperty("java.io.tmpdir") ?: ".")
+        ChatVoiceNoteController(
+            recorder = AudioNoteRecorder(cacheDir),
+            player = AudioNotePlayer(),
+            context = context,
+            scope = scope,
+            voiceRecordFailedMsg = voiceRecordFailedMsg,
+            voiceTranscribeFailedMsg = voiceTranscribeFailedMsg,
+            voiceNoteBusyMsg = voiceNoteBusyMsg,
+            onShowSnackbar = onShowSnackbar,
+            requestRecordAudioPermission = {}
+        )
+    }
+
+    val voiceNotePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        controller.onPermissionResult(granted)
+    }
+
+    controller.voiceRecordFailedMsg = voiceRecordFailedMsg
+    controller.voiceTranscribeFailedMsg = voiceTranscribeFailedMsg
+    controller.voiceNoteBusyMsg = voiceNoteBusyMsg
+    controller.onShowSnackbar = onShowSnackbar
+    controller.requestRecordAudioPermission = {
+        voiceNotePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    DisposableEffect(controller) {
+        onDispose {
+            controller.dispose()
+        }
+    }
+    LaunchedEffect(controller, controller.recordingVoiceNote) {
+        if (controller.recordingVoiceNote) {
+            controller.recordingSeconds = 0
+            while (true) {
+                kotlinx.coroutines.delay(1_000L)
+                controller.recordingSeconds += 1
             }
         }
-    )
+    }
+    return controller
 }
