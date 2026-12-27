@@ -951,7 +951,7 @@ internal fun UserBubble(
                         }
                     }
                 }
-                    attachments.forEach { SentAttachmentView(it) }
+                    attachments.forEach { SentAttachmentView(it, onRowClick, onMoreClick) }
                     if (text.isNotBlank()) {
                         Text(
                             text = text,

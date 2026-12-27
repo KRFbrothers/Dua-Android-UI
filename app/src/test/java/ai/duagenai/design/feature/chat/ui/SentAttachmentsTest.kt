@@ -5,10 +5,13 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.SavedMessage
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
 import org.junit.After
@@ -39,9 +42,11 @@ class SentAttachmentsTest {
         Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it)
     }.toByteArray()
 
-    private fun show(text: String) {
+    private fun show(text: String, onRowClick: (() -> Unit)? = null) {
         compose.setContent {
-            DuaGenAITheme(darkTheme = false) { UserBubble(SavedMessage(SavedMessage.USER, text, "9:00")) }
+            DuaGenAITheme(darkTheme = false) {
+                UserBubble(SavedMessage(SavedMessage.USER, text, "9:00"), onRowClick = onRowClick)
+            }
         }
         compose.waitForIdle()
     }
@@ -87,6 +92,41 @@ class SentAttachmentsTest {
         compose.onNodeWithText("328823.jpg").assertExists()
         compose.onNodeWithTag("chat_sent_photo").assertDoesNotExist()
         compose.onNodeWithText("[Attached", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a tap opens the photo and Close goes back to the chat`() {
+        keepSentPhoto(compose.activity.cacheDir, line, jpeg(64))
+        show(line)
+        compose.onNodeWithTag("chat_sent_photo").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_photo_viewer").assertExists()
+        compose.onNodeWithText("328823.jpg").assertExists()
+        compose.onNodeWithContentDescription("Close photo").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_photo_viewer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `while messages are being selected a tap selects and opens nothing`() {
+        var taps = 0
+        keepSentPhoto(compose.activity.cacheDir, line, jpeg(64))
+        show(line, onRowClick = { taps++ })
+        compose.onNodeWithTag("chat_sent_photo").performClick()
+        compose.waitForIdle()
+        assertEquals(1, taps)
+        compose.onNodeWithTag("chat_photo_viewer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `zoom stays between the whole photo and five times and never leaves the view`() {
+        val view = Size(400f, 800f)
+        val center = Offset(200f, 400f)
+        val big = PhotoZoom().moved(center, Offset.Zero, 9f, view)
+        assertEquals(5f, big.scale)
+        assertEquals(Offset(800f, 1600f), big.moved(center, Offset(9000f, 9000f), 1f, view).offset)
+        assertEquals(PhotoZoom(), big.moved(center, Offset(50f, 50f), 0.01f, view))
+        assertEquals(Offset(200f, 400f), PhotoZoom().moved(Offset.Zero, Offset.Zero, 2f, view).offset)
     }
 
     @Test
