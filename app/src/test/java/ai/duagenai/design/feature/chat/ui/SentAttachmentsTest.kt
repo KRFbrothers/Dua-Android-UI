@@ -227,6 +227,7 @@ class SentAttachmentsTest {
         val message = SavedMessage(SavedMessage.USER, line, "9:00")
         keepSentPhoto(dir, line, jpeg(8))
         store.append("one", message)
+
         fun chats() = File(dir, "sent_photos").listFiles().orEmpty().filter { it.extension == "chats" }
             .flatMap { it.readLines() }
         scope.launch { trackSentPhotos(dir, store) }
