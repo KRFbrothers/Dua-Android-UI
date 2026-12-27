@@ -1,10 +1,13 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,7 +61,13 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A photo, video or file a sent message names; [line] is its "[Attached photo: ...]" line in the text. */
@@ -119,12 +128,84 @@ internal fun keepSentPhoto(cacheDir: File, line: String, jpeg: ByteArray): Strin
         val file = sentPhotoFile(cacheDir, ownLine)
         file.parentFile?.mkdirs()
         file.writeBytes(jpeg)
-        file.parentFile?.listFiles().orEmpty()
+        file.parentFile?.listFiles { kept -> kept.extension == "jpg" }.orEmpty()
             .sortedByDescending { it.lastModified() }
             .drop(MAX_SENT_PHOTOS)
-            .forEach { it.delete() }
+            .forEach(::deleteSentPhoto)
     }
     return ownLine
+}
+
+/** Beside a kept photo: the ids of the chats that show it, one per line. */
+private fun photoChatsFile(photo: File): File = File(photo.parentFile, photo.nameWithoutExtension + ".chats")
+
+private fun deleteSentPhoto(photo: File) {
+    photo.delete()
+    photoChatsFile(photo).delete()
+}
+
+/** One id for a chat, however it was opened: "dua-<id>" and "<id>" are the same conversation. */
+private fun photoChatId(chatId: String): String = serverConversationId(chatId) ?: chatId
+
+/** The photo lines in each open thread, by chat id. */
+internal fun sentPhotoLines(threads: Map<String, List<SavedMessage>>): Map<String, Set<String>> {
+    val found = mutableMapOf<String, Set<String>>()
+    for ((chatId, messages) in threads) {
+        val lines = messages
+            .filter { it.who == SavedMessage.USER && it.text.startsWith("[Attached photo") }
+            .flatMap { splitSentAttachments(it.text).first }
+            .filter { it.kind == "photo" }
+            .map { it.line }
+        if (lines.isNotEmpty()) found[photoChatId(chatId)] = found[photoChatId(chatId)].orEmpty() + lines
+    }
+    return found
+}
+
+/** Writes down which chats show each kept photo, so a chat deleted later, even unopened, takes its photos along. */
+internal fun noteSentPhotoChats(cacheDir: File, linesByChat: Map<String, Set<String>>) {
+    for ((chatId, lines) in linesByChat) {
+        for (line in lines) {
+            val photo = sentPhotoFile(cacheDir, line)
+            if (!photo.exists()) continue
+            val chats = photoChatsFile(photo)
+            val ids = if (chats.exists()) chats.readLines() else emptyList()
+            if (chatId !in ids) chats.writeText((ids + chatId).joinToString("\n"))
+        }
+    }
+}
+
+/** Takes [chatId] off its photos, or only off those in [lines], and deletes a photo that no chat shows any more. */
+internal fun forgetSentPhotos(cacheDir: File, chatId: String, lines: Set<String>? = null) {
+    val photos = lines?.map { sentPhotoFile(cacheDir, it) }
+        ?: File(cacheDir, SENT_PHOTO_DIR).listFiles { kept -> kept.extension == "jpg" }.orEmpty().toList()
+    for (photo in photos) {
+        val chats = photoChatsFile(photo)
+        if (!chats.exists()) continue
+        val ids = chats.readLines()
+        val left = ids - photoChatId(chatId)
+        if (left.isEmpty()) deleteSentPhoto(photo) else if (left != ids) chats.writeText(left.joinToString("\n"))
+    }
+}
+
+/** Keeps the photos in step with the chats while the app runs: a deleted message or chat loses its photos too. */
+internal suspend fun trackSentPhotos(cacheDir: File, store: ChatTranscriptStore) = withContext(Dispatchers.IO) {
+    // One at a time: noting and forgetting write the same files.
+    val mutex = Mutex()
+    launch(start = CoroutineStart.UNDISPATCHED) {
+        store.threadClearEvents.collect { chatId ->
+            mutex.withLock { runCatching { forgetSentPhotos(cacheDir, chatId) } }
+        }
+    }
+    launch(start = CoroutineStart.UNDISPATCHED) {
+        store.removedMessages.collect { (chatId, message) ->
+            val removed = sentPhotoLines(mapOf(chatId to listOf(message))).values.flatten().toSet()
+            val stillShown = sentPhotoLines(store.threads.value)[photoChatId(chatId)].orEmpty()
+            mutex.withLock { runCatching { forgetSentPhotos(cacheDir, chatId, removed - stillShown) } }
+        }
+    }
+    store.threads.map(::sentPhotoLines).distinctUntilChanged().collect { lines ->
+        mutex.withLock { runCatching { noteSentPhotoChats(cacheDir, lines) } }
+    }
 }
 
 /** Removes every kept photo, for sign-out. */
