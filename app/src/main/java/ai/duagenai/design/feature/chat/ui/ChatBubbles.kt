@@ -893,7 +893,9 @@ internal fun UserBubble(
             }
         }
         // Dua Warm 5 (`08-chat-active`): user-bubble fill, capsule for one short line, else 20dp card.
-        val shortPill = msg.text.length < USER_PILL_MAX_CHARS && '\n' !in msg.text && msg.audioPath == null
+        val (attachments, text) = remember(msg.text) { splitSentAttachments(msg.text) }
+        val shortPill = attachments.isEmpty() && text.length < USER_PILL_MAX_CHARS && '\n' !in text &&
+            msg.audioPath == null
         Column(horizontalAlignment = Alignment.End) {
         Surface(
             shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
@@ -949,11 +951,14 @@ internal fun UserBubble(
                         }
                     }
                 }
-                Text(
-                    text = msg.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+                    attachments.forEach { SentAttachmentView(it) }
+                    if (text.isNotBlank()) {
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
                     Text(
                         text = audioTranscript,

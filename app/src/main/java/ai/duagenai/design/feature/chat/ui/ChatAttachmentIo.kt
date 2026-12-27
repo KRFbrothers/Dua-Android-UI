@@ -139,7 +139,7 @@ internal fun readChatAttachmentFromUri(
         sizeBytes?.let { add(formatAttachmentSize(it)) }
     }
     val metaSuffix = if (metaParts.isNotEmpty()) " (${metaParts.joinToString(", ")})" else ""
-    val promptBlock = if (!textSnippet.isNullOrBlank()) {
+    var promptBlock = if (!textSnippet.isNullOrBlank()) {
         "[Attached file: $safeName$metaSuffix]\n```\n$textSnippet\n```"
     } else {
         val kind = when {
@@ -163,6 +163,7 @@ internal fun readChatAttachmentFromUri(
 
         isImage -> readScaledJpeg(resolver, uri)?.let { bytes ->
             previewImage = decodeAttachmentThumbnail(bytes)
+            promptBlock = keepSentPhoto(context.cacheDir, promptBlock, bytes)
             ChatFilePayload(
                 name = safeName.substringBeforeLast('.', safeName) + ".jpg",
                 mimeType = "image/jpeg",
