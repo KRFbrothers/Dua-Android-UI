@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.glassRim
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -172,11 +171,11 @@ fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: 
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = palette.bgGlass,
-        border = glassRim(),
+        color = Color.Transparent,
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)
+            .frostedGlass(CircleShape)
             .size(sizes.touchTarget)
             .semantics { contentDescription = menuCd },
     ) {
@@ -189,15 +188,14 @@ fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: 
 /** The glass capsule at the end of a dock tab's top bar; holds [DuaTopBarCapsuleButton]s. */
 @Composable
 fun DuaTopBarCapsule(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     Surface(
         shape = CircleShape,
-        color = palette.bgGlass,
-        border = glassRim(),
+        color = Color.Transparent,
         shadowElevation = 0.dp,
         modifier = modifier
             .frostedChromeShadow(CircleShape)
+            .frostedGlass(CircleShape)
             .heightIn(min = sizes.touchTarget),
     ) {
         Row(

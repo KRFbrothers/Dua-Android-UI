@@ -285,7 +285,7 @@ private fun rememberPreferOpaqueGlass(): Boolean {
 /**
  * The edge of floating glass chrome: 1dp that catches the light at the top left and fades out. When
  * the glass is opaque ([preferOpaqueGlass]) it is a plain `outlineVariant` hairline instead.
- * [frostedGlass] draws it itself; glass on a plain [TeamilyPalette.bgGlass] fill passes it as its border.
+ * [frostedGlass] draws it itself.
  */
 @Composable
 fun glassRim(preferOpaqueGlass: Boolean = rememberPreferOpaqueGlass()): BorderStroke {
