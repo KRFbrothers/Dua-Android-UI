@@ -267,6 +267,16 @@ class ChatTranscriptStore(
     /** Emits a `chatId` and the message that was taken out of its thread. */
     val removedMessages: SharedFlow<Pair<String, SavedMessage>> = _removedMessages.asSharedFlow()
 
+    private val _forwardedTexts = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 64)
+
+    /** Emits a conversation's id and the text that was just forwarded into it. */
+    val forwardedTexts: SharedFlow<Pair<String, String>> = _forwardedTexts.asSharedFlow()
+
+    /** Says that [text] was forwarded into [conversationId]. */
+    fun noteForwarded(conversationId: String, text: String) {
+        _forwardedTexts.tryEmit(conversationId to text)
+    }
+
     private val persistedTimestamps = HashMap<String, Long>()
     private val modifiedDraftChatIds = HashSet<String>()
     private val lastTimestamp = AtomicLong(0L)

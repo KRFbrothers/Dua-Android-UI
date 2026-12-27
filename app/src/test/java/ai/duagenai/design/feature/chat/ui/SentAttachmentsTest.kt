@@ -4,7 +4,9 @@ import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.SavedMessage
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -15,8 +17,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -26,11 +31,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -166,6 +173,73 @@ class SentAttachmentsTest {
         compose.onNodeWithContentDescription("Close photo").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("chat_photo_viewer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a swipe shows the next photo of the message`() {
+        showPhotos(3)
+        compose.onAllNodesWithTag("chat_sent_photo")[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2 / 3").assertExists()
+        compose.onNodeWithTag("chat_photo_viewer").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithText("3 / 3").assertExists()
+        compose.onNodeWithText("p3.jpg").assertExists()
+    }
+
+    @Test
+    fun `Share hands the photo to the share sheet`() {
+        keepSentPhoto(compose.activity.cacheDir, line, jpeg(64))
+        show(line)
+        compose.onNodeWithTag("chat_sent_photo").performClick()
+        compose.onNodeWithContentDescription("Share photo").performClick()
+        compose.waitForIdle()
+        val chooser = shadowOf(compose.activity).nextStartedActivity
+        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
+        val uri = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
+        assertEquals("image/jpeg", send.type)
+        assertEquals("content", uri.scheme)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun `Save writes the photo to the gallery`() {
+        val photo = File(compose.activity.cacheDir, "save.jpg").apply { writeBytes(jpeg(64)) }
+        assertTrue(savePhotoToGallery(compose.activity.contentResolver, photo, "328823.png"))
+        assertFalse(savePhotoToGallery(compose.activity.contentResolver, File("missing.jpg"), "missing.jpg"))
+    }
+
+    @Test
+    fun `messages forwarded as one text show their photos and keep their words`() {
+        val second = "[Attached photo: b.jpg (image/jpeg, 1 KB)]"
+        val (found, text) = splitSentAttachments("$line\n\nPehli\n\n$second\n\nDoosri")
+        assertEquals(listOf(line, second), found.map { it.line })
+        assertEquals("Pehli\n\nDoosri", text)
+        val code = "$line\n\n```\n$second\n```"
+        assertEquals("```\n$second\n```", splitSentAttachments(code).second)
+    }
+
+    @Test
+    fun `a forwarded photo stays when the first message is deleted`() {
+        val dir = compose.activity.cacheDir
+        val store = ChatTranscriptStore()
+        val scope = CoroutineScope(Dispatchers.IO)
+        val message = SavedMessage(SavedMessage.USER, line, "9:00")
+        keepSentPhoto(dir, line, jpeg(8))
+        store.append("one", message)
+        fun chats() = File(dir, "sent_photos").listFiles().orEmpty().filter { it.extension == "chats" }
+            .flatMap { it.readLines() }
+        scope.launch { trackSentPhotos(dir, store) }
+        try {
+            compose.waitUntil(10_000) { chats() == listOf("one") }
+            store.noteForwarded("two", line)
+            compose.waitUntil(10_000) { chats() == listOf("one", "two") }
+            store.removeMessage("one", message)
+            compose.waitUntil(10_000) { chats() == listOf("two") }
+            assertEquals(1, photos())
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

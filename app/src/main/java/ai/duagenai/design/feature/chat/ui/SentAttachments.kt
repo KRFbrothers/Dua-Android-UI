@@ -4,8 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaIcons
@@ -13,8 +11,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,17 +20,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,29 +35,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineStart
@@ -83,26 +64,30 @@ internal data class SentAttachment(val line: String, val kind: String, val name:
 private val ATTACHED_LINE = Regex("""^\[Attached (photo|video|file): (.+?)(?: \([^()]*\))?(?: #\d+)?\]$""")
 
 /**
- * Takes the attachment lines that [readChatAttachmentFromUri] puts at the start of a message off its text.
- * A text file keeps its line, because its content follows it.
+ * Takes the attachment lines that [readChatAttachmentFromUri] writes off a message's text, wherever they stand:
+ * messages forwarded together are one text. A text file keeps its line, because its content follows it.
  */
 internal fun splitSentAttachments(text: String): Pair<List<SentAttachment>, String> {
     val lines = text.lines()
     val found = mutableListOf<SentAttachment>()
-    var next = 0
-    while (next < lines.size) {
-        val match = ATTACHED_LINE.find(lines[next]) ?: break
-        if (lines.getOrNull(next + 1)?.startsWith("```") == true) break
-        found += SentAttachment(lines[next], match.groupValues[1], match.groupValues[2])
-        next++
-        while (next < lines.size && lines[next].isBlank()) next++
+    val rest = mutableListOf<String>()
+    var inCode = false
+    lines.forEachIndexed { index, line ->
+        if (line.startsWith("```")) inCode = !inCode
+        val match = if (inCode) null else ATTACHED_LINE.find(line)
+        if (match == null || lines.getOrNull(index + 1)?.startsWith("```") == true) {
+            // The blank line that followed an attachment goes with it.
+            if (line.isNotBlank() || rest.lastOrNull()?.isNotBlank() == true || inCode) rest += line
+        } else {
+            found += SentAttachment(line, match.groupValues[1], match.groupValues[2])
+        }
     }
     if (found.isEmpty()) return found to text
-    return found to lines.drop(next).joinToString("\n")
+    return found to rest.joinToString("\n").trimEnd()
 }
 
 /** Photos the owner attached, kept only on this phone: the server saves a message's text, not its photo. */
-private const val SENT_PHOTO_DIR = "sent_photos"
+internal const val SENT_PHOTO_DIR = "sent_photos"
 private const val MAX_SENT_PHOTOS = 100
 
 /** Long edge of the photo in a message, in pixels. */
@@ -112,12 +97,7 @@ private const val SENT_PHOTO_EDGE_PX = 640
 private val SENT_PHOTO_MAX = DpSize(260.dp, 320.dp)
 private val SENT_PHOTO_MIN_SIDE = 96.dp
 
-/** Long edge of the opened photo: the kept file is never larger. */
-private const val OPEN_PHOTO_EDGE_PX = 1600
-private const val MAX_PHOTO_ZOOM = 5f
-private const val DOUBLE_TAP_ZOOM = 2.5f
-
-private fun sentPhotoFile(cacheDir: File, line: String): File {
+internal fun sentPhotoFile(cacheDir: File, line: String): File {
     val digest = MessageDigest.getInstance("SHA-256").digest(line.toByteArray())
     return File(File(cacheDir, SENT_PHOTO_DIR), digest.joinToString("") { "%02x".format(it) } + ".jpg")
 }
@@ -163,7 +143,7 @@ internal fun sentPhotoLines(threads: Map<String, List<SavedMessage>>): Map<Strin
     val found = mutableMapOf<String, Set<String>>()
     for ((chatId, messages) in threads) {
         val lines = messages
-            .filter { it.who == SavedMessage.USER && it.text.startsWith("[Attached photo") }
+            .filter { it.who == SavedMessage.USER && "[Attached photo" in it.text }
             .flatMap { splitSentAttachments(it.text).first }
             .filter { it.kind == "photo" }
             .map { it.line }
@@ -218,6 +198,14 @@ internal suspend fun trackSentPhotos(cacheDir: File, store: ChatTranscriptStore)
             mutex.withLock { runCatching { forgetSentPhotos(cacheDir, chatId, removed - stillShown) } }
         }
     }
+    launch(start = CoroutineStart.UNDISPATCHED) {
+        // The other chat may stay unopened, so it is written down now that it shows the photo too.
+        store.forwardedTexts.collect { (chatId, text) ->
+            val message = SavedMessage(SavedMessage.USER, text, "")
+            val lines = sentPhotoLines(mapOf(chatId to listOf(message)))
+            mutex.withLock { runCatching { noteSentPhotoChats(cacheDir, lines) } }
+        }
+    }
     store.threads.map(::sentPhotoLines).distinctUntilChanged().collect { lines ->
         mutex.withLock { runCatching { noteSentPhotoChats(cacheDir, lines) } }
     }
@@ -265,10 +253,10 @@ internal fun SentAttachmentList(
     val grid = Modifier.widthIn(max = SENT_PHOTO_MAX.width).fillMaxWidth().testTag("chat_photo_grid")
     if (photos.size == 3) {
         Row(grid.aspectRatio(1f), horizontalArrangement = gap) {
-            SentAttachmentView(photos[0], Modifier.weight(1f).fillMaxHeight(), true, onClick, onLongClick)
+            SentAttachmentView(photos[0], Modifier.weight(1f).fillMaxHeight(), photos, onClick, onLongClick)
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                SentAttachmentView(photos[1], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
-                SentAttachmentView(photos[2], Modifier.weight(1f).fillMaxWidth(), true, onClick, onLongClick)
+                SentAttachmentView(photos[1], Modifier.weight(1f).fillMaxWidth(), photos, onClick, onLongClick)
+                SentAttachmentView(photos[2], Modifier.weight(1f).fillMaxWidth(), photos, onClick, onLongClick)
             }
         }
     } else {
@@ -278,7 +266,7 @@ internal fun SentAttachmentList(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
                     for (photo in photos.subList(next, next + inRow)) {
                         val shape = Modifier.weight(1f).aspectRatio(if (photos.size == 2) 0.75f else 1f)
-                        SentAttachmentView(photo, shape, true, onClick, onLongClick)
+                        SentAttachmentView(photo, shape, photos, onClick, onLongClick)
                     }
                 }
                 next += inRow
@@ -290,14 +278,14 @@ internal fun SentAttachmentList(
 
 /**
  * The photo itself when this phone still has it, else an icon and the file's name. A tap opens the photo, or runs
- * [onClick] when it is set, as while messages are being selected. [inGrid], it fills the place [modifier] gives
- * it; alone, it keeps its own shape.
+ * [onClick] when it is set, as while messages are being selected. In a [grid] it fills the place [modifier]
+ * gives it and opens with the others beside it; alone, it keeps its own shape.
  */
 @Composable
 internal fun SentAttachmentView(
     attachment: SentAttachment,
     modifier: Modifier = Modifier,
-    inGrid: Boolean = false,
+    grid: List<SentAttachment> = emptyList(),
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
@@ -321,11 +309,11 @@ internal fun SentAttachmentView(
         }
         unreadable = image == null
     }
-    if (file != null && (inGrid || !unreadable)) {
+    if (file != null && (grid.isNotEmpty() || !unreadable)) {
         val label = stringResource(R.string.chat_sent_photo_cd, attachment.name)
         val longClickLabel = stringResource(R.string.chat_message_options_long_click_label)
         Box(
-            (if (inGrid) modifier else modifier.size(photoSize))
+            (if (grid.isNotEmpty()) modifier else modifier.size(photoSize))
                 .clip(TeamilyShapes.md)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
@@ -342,7 +330,9 @@ internal fun SentAttachmentView(
                 Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }
-        if (open) SentPhotoViewer(file, attachment.name, preview = image, onClose = { open = false })
+        if (open) {
+            SentPhotoViewer(grid.ifEmpty { listOf(attachment) }, attachment, image, onClose = { open = false })
+        }
         return
     }
     Row(
@@ -367,121 +357,5 @@ internal fun SentAttachmentView(
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis
         )
-    }
-}
-
-/** How far the opened photo is zoomed and moved; at [scale] 1 the whole photo shows. */
-internal data class PhotoZoom(val scale: Float = 1f, val offset: Offset = Offset.Zero) {
-
-    /** Zooms by [zoom] around [centroid] and moves by [pan], without letting the photo leave a view of [size]. */
-    fun moved(centroid: Offset, pan: Offset, zoom: Float, size: Size): PhotoZoom {
-        val next = (scale * zoom).coerceIn(1f, MAX_PHOTO_ZOOM)
-        val fromCenter = centroid - Offset(size.width / 2, size.height / 2)
-        val raw = (offset - fromCenter) * (next / scale) + fromCenter + pan
-        val maxX = size.width * (next - 1) / 2
-        val maxY = size.height * (next - 1) / 2
-        return PhotoZoom(next, Offset(raw.x.coerceIn(-maxX, maxX), raw.y.coerceIn(-maxY, maxY)))
-    }
-}
-
-/** One photo on the whole screen, always on the dark canvas so its own colours stand out. */
-@Composable
-private fun SentPhotoViewer(file: File, name: String, preview: ImageBitmap?, onClose: () -> Unit) {
-    var image by remember(file) { mutableStateOf(preview) }
-    var zoom by remember(file) { mutableStateOf(PhotoZoom()) }
-    LaunchedEffect(file) {
-        val full = withContext(Dispatchers.IO) {
-            runCatching { decodeAttachmentThumbnail(file.readBytes(), OPEN_PHOTO_EDGE_PX) }.getOrNull()
-        }
-        if (full != null) image = full
-    }
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        val view = LocalView.current
-        SideEffect {
-            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
-            }
-        }
-        // Only the colours: DuaGenAITheme would also leave the chat's status bar with light icons after closing.
-        MaterialTheme(colorScheme = DuaGenAITheme.darkScheme(TeamilyDarkPalette)) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .testTag("chat_photo_viewer")
-            ) {
-                image?.let { bitmap ->
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = stringResource(R.string.chat_sent_photo_cd, name),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(file) {
-                                detectTapGestures(onDoubleTap = { tap ->
-                                    zoom = if (zoom.scale > 1f) {
-                                        PhotoZoom()
-                                    } else {
-                                        zoom.moved(tap, Offset.Zero, DOUBLE_TAP_ZOOM, size.toSize())
-                                    }
-                                })
-                            }
-                            .pointerInput(file) {
-                                detectTransformGestures { centroid, pan, change, _ ->
-                                    zoom = zoom.moved(centroid, pan, change, size.toSize())
-                                }
-                            }
-                            .graphicsLayer {
-                                scaleX = zoom.scale
-                                scaleY = zoom.scale
-                                translationX = zoom.offset.x
-                                translationY = zoom.offset.y
-                            }
-                            .safeDrawingPadding()
-                            .padding(top = 72.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .safeDrawingPadding()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Icon(
-                            imageVector = DuaIcons.X,
-                            contentDescription = stringResource(R.string.chat_photo_close_cd),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    if (zoom.scale == 1f) {
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 12.dp, end = 60.dp)
-                        )
-                    }
-                }
-            }
-        }
     }
 }

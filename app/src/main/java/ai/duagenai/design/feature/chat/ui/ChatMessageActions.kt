@@ -302,6 +302,7 @@ internal class ChatMessageActions(
                             allPosted = false
                             break
                         }
+                        transcriptStore.noteForwarded(targetConversationId, content)
                     }
                 }
                 if (allPosted) {
