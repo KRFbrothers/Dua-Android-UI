@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.DuaIcons
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -53,6 +54,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
@@ -100,6 +103,10 @@ private const val MAX_SENT_PHOTOS = 100
 
 /** Long edge of the photo in a message, in pixels. */
 private const val SENT_PHOTO_EDGE_PX = 640
+
+/** The largest a photo gets in a message, and the shortest side of a very long or wide one. */
+private val SENT_PHOTO_MAX = DpSize(260.dp, 320.dp)
+private val SENT_PHOTO_MIN_SIDE = 96.dp
 
 /** Long edge of the opened photo: the kept file is never larger. */
 private const val OPEN_PHOTO_EDGE_PX = 1600
@@ -217,6 +224,16 @@ internal fun clearSentPhotos(cacheDir: File) {
     File(cacheDir, SENT_PHOTO_DIR).deleteRecursively()
 }
 
+/** The photo's own shape, as large as [SENT_PHOTO_MAX] allows; only a very long or wide photo is cropped. */
+internal fun sentPhotoSize(width: Int, height: Int): DpSize {
+    if (width <= 0 || height <= 0) return DpSize(200.dp, 200.dp)
+    val scale = minOf(SENT_PHOTO_MAX.width.value / width, SENT_PHOTO_MAX.height.value / height)
+    return DpSize(
+        (width * scale).dp.coerceAtLeast(SENT_PHOTO_MIN_SIDE),
+        (height * scale).dp.coerceAtLeast(SENT_PHOTO_MIN_SIDE)
+    )
+}
+
 /**
  * The photo itself when this phone still has it, else an icon and the file's name. A tap opens the photo, or runs
  * [onClick] when it is set, as while messages are being selected.
@@ -230,6 +247,12 @@ internal fun SentAttachmentView(
     val cacheDir = LocalContext.current.cacheDir
     val file = remember(attachment, cacheDir) {
         sentPhotoFile(cacheDir, attachment.line).takeIf { attachment.kind == "photo" && it.exists() }
+    }
+    // Only the file's header is read here, so the photo has its place before it loads and the list does not jump.
+    val photoSize = remember(file) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        if (file != null) BitmapFactory.decodeFile(file.path, bounds)
+        sentPhotoSize(bounds.outWidth, bounds.outHeight)
     }
     var image by remember(file) { mutableStateOf<ImageBitmap?>(null) }
     var unreadable by remember(file) { mutableStateOf(false) }
@@ -246,7 +269,7 @@ internal fun SentAttachmentView(
         val longClickLabel = stringResource(R.string.chat_message_options_long_click_label)
         Box(
             Modifier
-                .size(200.dp)
+                .size(photoSize)
                 .clip(TeamilyShapes.md)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .combinedClickable(
@@ -267,7 +290,7 @@ internal fun SentAttachmentView(
         return
     }
     Row(
-        modifier = Modifier.testTag("chat_sent_file"),
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

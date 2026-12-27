@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -98,6 +100,15 @@ class SentAttachmentsTest {
         compose.onNodeWithText("328823.jpg").assertExists()
         compose.onNodeWithTag("chat_sent_photo").assertDoesNotExist()
         compose.onNodeWithText("[Attached", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a photo keeps its own shape and only a very long one is cropped`() {
+        assertEquals(DpSize(180.dp, 320.dp), sentPhotoSize(900, 1600))
+        assertEquals(DpSize(260.dp, 130.dp), sentPhotoSize(1600, 800))
+        assertEquals(DpSize(260.dp, 260.dp), sentPhotoSize(64, 64))
+        assertEquals(DpSize(96.dp, 320.dp), sentPhotoSize(100, 1600))
+        assertEquals(DpSize(200.dp, 200.dp), sentPhotoSize(-1, -1))
     }
 
     @Test

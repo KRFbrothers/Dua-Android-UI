@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -896,6 +897,12 @@ internal fun UserBubble(
         val (attachments, text) = remember(msg.text) { splitSentAttachments(msg.text) }
         val shortPill = attachments.isEmpty() && text.length < USER_PILL_MAX_CHARS && '\n' !in text &&
             msg.audioPath == null
+        // A photo sits close to the bubble's edge; the text under it keeps its own space.
+        val contentPadding = if (attachments.isEmpty()) {
+            PaddingValues(horizontal = spacing.lg, vertical = spacing.s12)
+        } else {
+            PaddingValues(6.dp)
+        }
         Column(horizontalAlignment = Alignment.End) {
         Surface(
             shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
@@ -914,7 +921,7 @@ internal fun UserBubble(
                 ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s12),
+                modifier = Modifier.padding(contentPadding),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 if (msg.audioPath != null && onToggleAudio != null) {
@@ -956,7 +963,12 @@ internal fun UserBubble(
                         Text(
                             text = text,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = if (attachments.isEmpty()) {
+                                Modifier
+                            } else {
+                                Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            }
                         )
                     }
                 if (!audioTranscript.isNullOrBlank() && !msg.text.contains(audioTranscript)) {
