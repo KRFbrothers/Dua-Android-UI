@@ -30,7 +30,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -589,8 +591,11 @@ fun ArtifactsScreen(
     val dockScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -8f) dockVisible = false
-                else if (available.y > 8f) dockVisible = true
+                if (available.y < -8f) {
+                    dockVisible = false
+                } else if (available.y > 8f) {
+                    dockVisible = true
+                }
                 return Offset.Zero
             }
         }

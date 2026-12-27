@@ -219,8 +219,11 @@ fun DuaTasksScreen(
     val dockScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -8f) dockVisible = false
-                else if (available.y > 8f) dockVisible = true
+                if (available.y < -8f) {
+                    dockVisible = false
+                } else if (available.y > 8f) {
+                    dockVisible = true
+                }
                 return Offset.Zero
             }
         }
@@ -420,7 +423,11 @@ fun DuaTasksScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(
-                                    if (bottomBar == null || !dockVisible) Modifier.navigationBarsPadding() else Modifier
+                                    if (bottomBar == null || !dockVisible) {
+                                        Modifier.navigationBarsPadding()
+                                    } else {
+                                        Modifier
+                                    }
                                 )
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .frostedChromeShadow(CircleShape)

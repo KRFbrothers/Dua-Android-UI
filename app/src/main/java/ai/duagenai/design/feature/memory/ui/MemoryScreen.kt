@@ -486,8 +486,11 @@ fun MemoryScreen(
     val dockScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -8f) dockVisible = false
-                else if (available.y > 8f) dockVisible = true
+                if (available.y < -8f) {
+                    dockVisible = false
+                } else if (available.y > 8f) {
+                    dockVisible = true
+                }
                 return Offset.Zero
             }
         }
