@@ -20,13 +20,16 @@ import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -269,6 +272,28 @@ internal class ChatBlockCache {
  */
 internal fun parseChatBlocks(raw: String): List<ChatBlock> = ChatBlockCache().parse(raw)
 
+/** One web page a reply names at its end; [id] is the number the reply uses for it, as in "[1]". */
+internal data class ReplySource(val id: String, val title: String, val url: String)
+
+private const val SOURCES_MARK = "\n\nSources:\n"
+private val SOURCE_ENTRY = Regex("""\[(\d{1,3})]([^\n]*)\n(\S+)""")
+
+/**
+ * Takes the "Sources:" list that the server adds at the end of a web reply off its text. A list that is still
+ * arriving, or that has a link the app would not open, stays in the text.
+ */
+internal fun splitReplySources(raw: String): Pair<String, List<ReplySource>> {
+    val untouched = raw to emptyList<ReplySource>()
+    val start = raw.lastIndexOf(SOURCES_MARK)
+    if (start == -1) return untouched
+    val sources = raw.substring(start + SOURCES_MARK.length).trim().split("\n\n").map { entry ->
+        val (id, title, url) = SOURCE_ENTRY.matchEntire(entry.trim())?.destructured ?: return untouched
+        if (!UrlOpener.isWebUrl(url)) return untouched
+        ReplySource(id, title.trim().ifEmpty { url.substringAfter("://").substringBefore('/') }, url)
+    }
+    return raw.substring(0, start).trimEnd() to sources
+}
+
 /** A paragraph ([level] 0, no [marker]) or one list item of a [ChatBlock.Text]; [level] 1 is the outer list. */
 internal data class ChatTextPart(val level: Int, val marker: String?, val text: String)
 
@@ -340,7 +365,8 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val ink = MaterialTheme.colorScheme.onSurface
     val body = DuaGenAITextStyles.chatReply
     val blockCache = remember { ChatBlockCache() }
-    val blocks = remember(raw) { blockCache.parse(raw) }
+    val (reply, sources) = remember(raw) { splitReplySources(raw) }
+    val blocks = remember(reply) { blockCache.parse(reply) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
 
@@ -419,6 +445,58 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                 }
 
                 ChatBlock.Rule -> DuaDivider()
+            }
+        }
+        if (sources.isNotEmpty()) ReplySources(sources, onOpen = { urlOpener.open(it) })
+    }
+}
+
+/** The pages a reply used, as small chips with the page's name in place of its long link. */
+@Composable
+private fun ReplySources(sources: List<ReplySource>, onOpen: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val accent = teamilyPalette().accentText
+    val openLabel = stringResource(R.string.chat_source_open)
+    DisableSelection {
+        Column {
+            Text(
+                text = stringResource(R.string.chat_sources),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() }
+            )
+            // Each chip is drawn 36dp high in a 48dp touch target, so the rows need no gap of their own.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                sources.forEach { source ->
+                    val label = stringResource(R.string.chat_source_cd, source.id, source.title)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                        modifier = Modifier
+                            .testTag("chat_source")
+                            .minTouchTarget()
+                            .clip(TeamilyShapes.capsule)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(source.url) }
+                            .semantics(mergeDescendants = true) { contentDescription = label }
+                            .heightIn(min = 36.dp)
+                            .padding(horizontal = spacing.s14)
+                    ) {
+                        Icon(
+                            imageVector = DuaIcons.Globe,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "${source.id} ${source.title}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
