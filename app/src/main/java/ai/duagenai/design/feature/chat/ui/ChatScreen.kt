@@ -855,7 +855,10 @@ fun ChatScreen(
 
                             else -> spacing.xs
                         }
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        Row(
+                            modifier = Modifier.solidBelowComposer(canvas, bottom = composerBottom, ease = spacing.lg),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
                             DuaAnimatedVisibility(visible = showFoldedDock) {
                                 Box(Modifier.padding(start = spacing.gutter, bottom = composerBottom)) {
                                     mainChat?.foldedDock?.invoke { dockFolded = false }

@@ -94,7 +94,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
-/** The agent avatar beside a message. */
+/** The agent avatar on top of a message. */
 private val AGENT_AVATAR_SIZE = 28.dp
 
 /**
@@ -115,21 +115,16 @@ internal fun TypingBubble(
     } else {
         stringResource(R.string.chat_progress_cd, activeStatus)
     }
-    Row(verticalAlignment = Alignment.Top) {
-        ThreadMark(
-            size = AGENT_AVATAR_SIZE,
-            contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
-        )
-        Spacer(Modifier.width(spacing.smd))
-        Column {
-        // Dua AI's live thought summary sits above the typing pill, open.
-        if (thinking.isNotBlank()) {
-            ThoughtCard(thought = thinking, isThinkingActive = true)
-            Spacer(Modifier.height(spacing.sm))
-        }
+    Column {
+        Row(verticalAlignment = Alignment.Top) {
+            ThreadMark(
+                size = AGENT_AVATAR_SIZE,
+                contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle)
+            )
+            Spacer(Modifier.width(spacing.smd))
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .heightIn(min = AGENT_AVATAR_SIZE)
                     .testTag("chat_streaming_card")
                     .semantics {
@@ -151,6 +146,11 @@ internal fun TypingBubble(
                     maxLines = 2,
                 )
             }
+        }
+        // Dua AI's live thought summary sits under the status, open and as wide as the reply will be.
+        if (thinking.isNotBlank()) {
+            Spacer(Modifier.height(spacing.sm))
+            ThoughtCard(thought = thinking, isThinkingActive = true)
         }
     }
 }
@@ -517,9 +517,9 @@ internal fun ChatErrorBubble(
 
 /**
  * An agent message, following the approved Chat design: a 28dp avatar
- * and the agent's name on top, the message in an outlined surface card under the
- * name. Consecutive messages from the same agent drop the avatar and name
- * ([showHeader] false) and keep the card on the same left edge. An older reply's More sits at
+ * and the agent's name on top, the message in an outlined surface card under
+ * both, as wide as the thread. Consecutive messages from the same agent drop
+ * the avatar and name ([showHeader] false). An older reply's More sits at
  * the end of the name row, so it takes no row of its own.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -550,23 +550,16 @@ internal fun AgentBubble(
         )
     } else Modifier
     val moreInHeader = showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
-    Row(
-        modifier = rowClickModifier,
-        verticalAlignment = Alignment.Top,
-    ) {
+    Column(modifier = rowClickModifier) {
         if (showHeader) {
-            ThreadMark(
-                size = AGENT_AVATAR_SIZE,
-                contentDescription = stringResource(R.string.chat_bubble_cd, title),
-            )
-        } else {
-            Spacer(Modifier.width(AGENT_AVATAR_SIZE))
-        }
-        Spacer(Modifier.width(spacing.smd))
-        Column {
-            if (showHeader) {
-                // Above the card, so all of More's 48dp target is tappable where it overlaps the edge.
-                Box(Modifier.fillMaxWidth().zIndex(1f)) {
+            // Above the card, so all of More's 48dp target is tappable where it overlaps the edge.
+            Row(modifier = Modifier.zIndex(1f), verticalAlignment = Alignment.CenterVertically) {
+                ThreadMark(
+                    size = AGENT_AVATAR_SIZE,
+                    contentDescription = stringResource(R.string.chat_bubble_cd, title)
+                )
+                Spacer(Modifier.width(spacing.smd))
+                Box(Modifier.weight(1f)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
@@ -574,7 +567,6 @@ internal fun AgentBubble(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(
-                            top = spacing.xxs,
                             end = if (moreInHeader) LocalDuaGenAISizes.current.touchTarget else 0.dp,
                         ),
                     )
@@ -584,60 +576,64 @@ internal fun AgentBubble(
                         }
                     }
                 }
-                Spacer(Modifier.height(spacing.sm))
             }
-            // Dua AI's own reply, or its chosen agent's, keeps its thought summary, closed.
-            if (msg.thinking.isNotBlank()) {
-                ThoughtCard(thought = msg.thinking, isThinkingActive = false)
-                Spacer(Modifier.height(spacing.sm))
-            }
-            // Dua Warm 5 (`08-chat-active`): 20dp surface card with 1dp hairline border.
-            val palette = teamilyPalette()
-            val sizes = LocalDuaGenAISizes.current
-            Surface(
-                shape = DuagenAIShapeTokens.chatBubble,
-                color = palette.bgSurface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = if (selected || searchHighlighted) {
-                    BorderStroke(2.dp, palette.accentText)
-                } else {
-                    BorderStroke(sizes.strokeThin, palette.border)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("chat_agent_bubble")
-                    .then(
-                        if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        else Modifier,
-                    ),
-            ) {
-                // Parsed once per text, not on every recomposition; selectable
-                // so a long press offers the system Copy / Select all toolbar.
-                SelectionContainer {
-                    ChatMarkdown(
-                        raw = msg.text,
-                        modifier = Modifier.padding(spacing.lg),
-                    )
-                }
-            }
-            if (!moreInHeader && (onFeedback != null || onRegenerate != null || onMoreClick != null) && msg.text.isNotBlank()) {
-                MessageFeedbackBar(
-                    rating = feedbackRating,
-                    busy = feedbackBusy,
-                    pinned = msg.pinned,
-                    // An older reply keeps only More; its menu has the rest.
-                    onFeedback = if (isLatest && msg.text != AGENT_REPLY) onFeedback else null,
-                    onRegenerate = onRegenerate,
-                    onMoreClick = onMoreClick,
-                    onCopy = if (isLatest) onCopy else null,
-                    answeredBy = if (isLatest) msg.answeredBy else null
+            Spacer(Modifier.height(spacing.sm))
+        }
+        // Dua AI's own reply, or its chosen agent's, keeps its thought summary, closed.
+        if (msg.thinking.isNotBlank()) {
+            ThoughtCard(thought = msg.thinking, isThinkingActive = false)
+            Spacer(Modifier.height(spacing.sm))
+        }
+        // Dua Warm 5 (`08-chat-active`): 20dp surface card with 1dp hairline border.
+        val palette = teamilyPalette()
+        val sizes = LocalDuaGenAISizes.current
+        Surface(
+            shape = DuagenAIShapeTokens.chatBubble,
+            color = palette.bgSurface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = if (selected || searchHighlighted) {
+                BorderStroke(2.dp, palette.accentText)
+            } else {
+                BorderStroke(sizes.strokeThin, palette.border)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("chat_agent_bubble")
+                .then(
+                    if (isLatest) {
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            // Parsed once per text, not on every recomposition; selectable
+            // so a long press offers the system Copy / Select all toolbar.
+            SelectionContainer {
+                ChatMarkdown(
+                    raw = msg.text,
+                    modifier = Modifier.padding(spacing.lg)
                 )
             }
-            // The offline canned reply is not a real answer: say so.
-            if (msg.text == AGENT_REPLY) {
-                Spacer(Modifier.height(spacing.xs))
-                DemoBadge()
-            }
+        }
+        val hasActions = onFeedback != null || onRegenerate != null || onMoreClick != null
+        if (!moreInHeader && hasActions && msg.text.isNotBlank()) {
+            MessageFeedbackBar(
+                rating = feedbackRating,
+                busy = feedbackBusy,
+                pinned = msg.pinned,
+                // An older reply keeps only More; its menu has the rest.
+                onFeedback = if (isLatest && msg.text != AGENT_REPLY) onFeedback else null,
+                onRegenerate = onRegenerate,
+                onMoreClick = onMoreClick,
+                onCopy = if (isLatest) onCopy else null,
+                answeredBy = if (isLatest) msg.answeredBy else null
+            )
+        }
+        // The offline canned reply is not a real answer: say so.
+        if (msg.text == AGENT_REPLY) {
+            Spacer(Modifier.height(spacing.xs))
+            DemoBadge()
         }
     }
 }

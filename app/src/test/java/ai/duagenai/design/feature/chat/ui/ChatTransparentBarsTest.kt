@@ -330,6 +330,35 @@ class ChatTransparentBarsTest {
         assertTrue(strongestInk(pill.right + 12.dp, (pill.top + pill.bottom) / 2, reach = 16.dp) > 0)
     }
 
+    @Test
+    fun noTextShowsUnderTheComposer() = assertNoTextUnderTheComposer(dark = false)
+
+    @Test
+    fun noTextShowsUnderTheComposerInDark() = assertNoTextUnderTheComposer(dark = true)
+
+    /** The strip between the composer and the screen's edge is plain canvas, though the reply runs on behind it. */
+    private fun assertNoTextUnderTheComposer(dark: Boolean) {
+        state = state.copy(messages = listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
+        val navigationBar = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, NAVIGATION_BAR))
+            .build()
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(navigationBar)) {
+                DuaGenAITheme(darkTheme = dark) {
+                    canvas = MaterialTheme.colorScheme.background
+                    Chat()
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_list").performScrollToIndex(0)
+        compose.waitForIdle()
+        val edge = tagged("chat_list").bottom
+        assertTrue(edge - tagged("chat_bar_capsule").bottom >= NAVIGATION_BAR.dp)
+        assertTrue(tagged("chat_agent_bubble").bottom > edge)
+        assertEquals(0, strongestInk(60.dp, edge - (NAVIGATION_BAR / 4).dp, reach = (NAVIGATION_BAR / 4).dp))
+    }
+
     private fun assertTextIsDimmedBehindTheBars(dark: Boolean) {
         type("Plan")
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), dark = dark)
@@ -365,6 +394,7 @@ class ChatTransparentBarsTest {
         const val DIMMED = 50
 
         const val STATUS_BAR = 40
+        const val NAVIGATION_BAR = 60
         const val KEYBOARD = 300
     }
 }
