@@ -162,8 +162,11 @@ class FloatingChatsTest {
         )
         runBlocking { repo.load() }
 
-        val homeViewModel = HomeViewModel(initialRepository = repo)
         val sessionsStore = ViewModelStore()
+        val homeViewModel = ViewModelProvider(
+            sessionsStore,
+            viewModelFactory { initializer { HomeViewModel(initialRepository = repo) } }
+        )[HomeViewModel::class.java]
         val chatSessions = ViewModelProvider(
             sessionsStore,
             viewModelFactory { initializer { ChatSessions() } }
@@ -248,6 +251,7 @@ class FloatingChatsTest {
                         NavDisplay(
                             backStack = backStack,
                             modifier = Modifier.fillMaxSize(),
+                            onBack = {},
                             entryProvider = entryProvider {
                                 entry<DuaNavKey.Home> {
                                     SideEffect { navDisplayContentRecompositions++ }

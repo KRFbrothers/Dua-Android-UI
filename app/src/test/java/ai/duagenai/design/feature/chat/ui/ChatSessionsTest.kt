@@ -341,7 +341,7 @@ class ChatSessionsTest {
     }
 
     @Test
-    fun `conversationTitleIndex indexes non-blank titles and resolves floating chats in O(1)`() {
+    fun `conversationTitleIndex indexes non-blank titles and resolves floating chats by map`() {
         val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
         val blankUuid = "1f8fad5b-d9cb-469f-a165-70867728950e"
         val index = listOf(
