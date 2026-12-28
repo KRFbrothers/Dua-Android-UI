@@ -2301,6 +2301,264 @@ class ChatTranscriptStoreTest {
         assertEquals(listOf(null, null, AnsweredBy.Agent, null), rows.map { it.answeredBy })
         assertEquals("s-1", rows[2].serverId)
     }
+
+    @Test
+    fun `sendMessage streamMessage and submitAgentAction refresh once on 401 and succeed on retry`() = runBlocking {
+        // sendMessage
+        val sendTokens = mutableListOf<String?>()
+        val sendRefreshes = mutableListOf<String?>()
+        val sendSource = RemoteChatDataSource(
+            client = JsonHttpClient(
+                transport = HttpTransport { _, _, _, token ->
+                    sendTokens += token
+                    if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                    """{"text":"Recovered reply"}"""
+                },
+                label = "Chat request",
+                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
+                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
+                    sendRefreshes += failed
+                    "fresh"
+                },
+                isOnline = { true }
+            )
+        )
+        assertEquals("Recovered reply", sendSource.sendMessage("chat_1", "hello", emptySet()))
+        assertEquals(listOf<String?>("expired", "fresh"), sendTokens)
+        assertEquals(listOf<String?>("expired"), sendRefreshes)
+
+        // streamMessage
+        val streamTokens = mutableListOf<String?>()
+        val streamRefreshes = mutableListOf<String?>()
+        val streamTransport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
+            ) {
+                streamTokens += token
+                if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                onLine("event: text")
+                onLine("""data: {"type":"text","delta":"Streamed reply"}""")
+                onLine("")
+            }
+        }
+        val streamSource = RemoteChatDataSource(
+            client = JsonHttpClient(
+                transport = streamTransport,
+                label = "Chat request",
+                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
+                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
+                    streamRefreshes += failed
+                    "fresh"
+                },
+                isOnline = { true }
+            )
+        )
+        assertEquals("Streamed reply", streamSource.streamMessage("chat_1", "hello", emptySet()))
+        assertEquals(listOf<String?>("expired", "fresh"), streamTokens)
+        assertEquals(listOf<String?>("expired"), streamRefreshes)
+
+        // submitAgentAction
+        val actionTokens = mutableListOf<String?>()
+        val actionRefreshes = mutableListOf<String?>()
+        val actionSource = RemoteChatDataSource(
+            client = JsonHttpClient(
+                transport = HttpTransport { _, _, _, token ->
+                    actionTokens += token
+                    if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                    """{"status":"done","text":"Action completed","tool":"send_email"}"""
+                },
+                label = "Chat request",
+                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
+                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
+                    actionRefreshes += failed
+                    "fresh"
+                },
+                isOnline = { true }
+            )
+        )
+        val result = actionSource.submitAgentAction("approval_1", approve = true)
+        assertEquals(AgentActionResult(status = "done", text = "Action completed", tool = "send_email"), result)
+        assertEquals(listOf<String?>("expired", "fresh"), actionTokens)
+        assertEquals(listOf<String?>("expired"), actionRefreshes)
+    }
+
+    @Test
+    fun `offline chat requests fast-fail without calling the transport`() = runBlocking {
+        var transportCalls = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String {
+                transportCalls++
+                return """{"text":"unexpected"}"""
+            }
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
+            ) {
+                transportCalls++
+                onLine("""data: {"type":"text","delta":"unexpected"}""")
+            }
+        }
+        try {
+            ai.duagenai.design.core.network.HttpClientProvider.bindConnectivity { false }
+            assertFalse(ai.duagenai.design.core.network.HttpClientProvider.isOnline())
+
+            val injected = RemoteChatDataSource(
+                client = JsonHttpClient(
+                    transport = transport,
+                    label = "Chat request",
+                    isOnline = { ai.duagenai.design.core.network.HttpClientProvider.isOnline() }
+                )
+            )
+            val sendErr = runCatching { injected.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            val streamErr =
+                runCatching { injected.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            val actionErr =
+                runCatching { injected.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
+
+            assertEquals(0, transportCalls)
+            listOf(sendErr, streamErr, actionErr).forEach { error ->
+                assertNull(error.status)
+                assertTrue(error.retryable)
+            }
+
+            // Default constructor also reads HttpClientProvider.isOnline() and fast-fails offline.
+            val defaultSource = RemoteChatDataSource()
+            val defaultSendErr =
+                runCatching { defaultSource.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            val defaultStreamErr =
+                runCatching { defaultSource.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            val defaultActionErr =
+                runCatching { defaultSource.submitAgentAction("approval_1", approve = false) }
+                    .exceptionOrNull() as ApiError
+
+            listOf(defaultSendErr, defaultStreamErr, defaultActionErr).forEach { error ->
+                assertNull(error.status)
+                assertTrue(error.retryable)
+            }
+        } finally {
+            ai.duagenai.design.core.network.HttpClientProvider.bindConnectivity { true }
+        }
+        assertTrue(ai.duagenai.design.core.network.HttpClientProvider.isOnline())
+    }
+
+    @Test
+    fun `401 does not loop when session refresh returns null or the same expired token`() = runBlocking {
+        for (refreshResult in listOf<String?>(null, "expired")) {
+            var executeCalls = 0
+            var streamCalls = 0
+            var refreshCalls = 0
+            val transport = object : HttpTransport {
+                override fun execute(method: String, url: String, body: String?, token: String?): String {
+                    executeCalls++
+                    throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                }
+
+                override fun stream(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                    onLine: (String) -> Unit,
+                    onDisconnectReady: ((() -> Unit) -> Unit)?
+                ) {
+                    streamCalls++
+                    throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                }
+            }
+            val source = RemoteChatDataSource(
+                client = JsonHttpClient(
+                    transport = transport,
+                    label = "Chat request",
+                    tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
+                    sessionRefresher = ai.duagenai.design.core.network.SessionRefresher {
+                        refreshCalls++
+                        refreshResult
+                    },
+                    isOnline = { true }
+                )
+            )
+
+            val sendErr = runCatching { source.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            assertEquals(401, sendErr.status)
+            assertEquals(1, executeCalls)
+            assertEquals(1, refreshCalls)
+
+            val streamErr =
+                runCatching { source.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+            assertEquals(401, streamErr.status)
+            assertEquals(1, streamCalls)
+            assertEquals(2, refreshCalls)
+
+            val actionErr =
+                runCatching { source.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
+            assertEquals(401, actionErr.status)
+            assertEquals(2, executeCalls)
+            assertEquals(3, refreshCalls)
+        }
+    }
+
+    @Test
+    fun `mid-stream SSE failure does not retry and preserves partial text`() = runBlocking {
+        var streamCalls = 0
+        var refreshCalls = 0
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
+
+            override fun stream(
+                method: String,
+                url: String,
+                body: String?,
+                token: String?,
+                onLine: (String) -> Unit,
+                onDisconnectReady: ((() -> Unit) -> Unit)?
+            ) {
+                streamCalls++
+                onLine("event: text")
+                onLine("""data: {"type":"text","delta":"Partial "}""")
+                onLine("")
+                throw java.io.IOException("connection reset")
+            }
+        }
+        val source = RemoteChatDataSource(
+            client = JsonHttpClient(
+                transport = transport,
+                label = "Chat request",
+                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "valid" },
+                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher {
+                    refreshCalls++
+                    "fresh"
+                },
+                isOnline = { true }
+            )
+        )
+        val shown = StringBuilder()
+        val error = runCatching {
+            source.streamMessage(
+                chatId = "chat_1",
+                text = "hello",
+                skills = emptySet(),
+                onChunk = { _, _, delta -> shown.append(delta) }
+            )
+        }.exceptionOrNull() as ApiError
+
+        assertEquals("Partial ", shown.toString())
+        assertNull(error.status)
+        assertTrue(error.retryable)
+        assertEquals(1, streamCalls)
+        assertEquals(0, refreshCalls)
+    }
 }
 
 /** Long enough for animateScrollToItem to finish while the main clock is paused. */

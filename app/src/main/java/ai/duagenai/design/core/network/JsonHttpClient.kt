@@ -951,6 +951,13 @@ object HttpClientProvider {
     }
 
     /**
+     * Reports the current connectivity state from the bound [connectivityCheck].
+     * Custom long-timeout clients can share this check without duplicating
+     * `NetworkMonitor` wiring.
+     */
+    fun isOnline(): Boolean = connectivityCheck()
+
+    /**
      * The app-wide client. Label is generic; callers pass per-request labels.
      *
      * It reads [TokenStore] on every request, so a sign-in flow only has to set

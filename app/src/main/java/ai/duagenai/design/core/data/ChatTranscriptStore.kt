@@ -10,6 +10,7 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.SessionRefresher
 import ai.duagenai.design.core.network.UrlConnectionTransport
 import ai.duagenai.design.core.network.optNonBlankString
 import ai.duagenai.design.core.network.optTrimmedString
@@ -1204,7 +1205,9 @@ class RemoteChatDataSource(
     private val client: JsonHttpClient = JsonHttpClient(
         transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
         label = "Chat request",
-        tokenProvider = TokenStore.provider
+        tokenProvider = TokenStore.provider,
+        sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
+        isOnline = { HttpClientProvider.isOnline() }
     )
 ) : ChatDataSource {
 
