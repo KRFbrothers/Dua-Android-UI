@@ -74,7 +74,18 @@ class ChatEdgesTest {
         assertDp(16f, tagged("chat_bar_capsule").left)
         assertDp(411f - 16f, tagged("chat_bar_capsule").right)
         assertDp(411f - 16f, tagged("chat_user_pill").right)
+        assertDp(16f, tagged("chat_agent_bubble").left)
         assertDp(411f - 16f, tagged("chat_agent_bubble").right)
+    }
+
+    /** The logo and name sit on one row on top, so the reply under them has the whole width. */
+    @Test
+    fun theReplySitsUnderTheLogoAndName() {
+        val label = compose.activity.getString(R.string.chat_bubble_cd, "Dua AI")
+        val mark = compose.onNodeWithContentDescription(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertDp(16f, mark.left)
+        assertTrue(mark.bottom <= tagged("chat_thought_card").top)
+        assertTrue(tagged("chat_thought_card").bottom <= tagged("chat_agent_bubble").top)
     }
 
     @Test

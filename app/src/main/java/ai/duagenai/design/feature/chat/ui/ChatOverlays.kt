@@ -201,6 +201,24 @@ internal fun Modifier.chatBarScrim(
     }
 }
 
+/**
+ * Hides messages fully under the composer's row, whose controls end [bottom] above its own lower edge: solid canvas
+ * from there to the screen's edge, behind the dock too, eased in over [ease] so no line shows beside the capsule.
+ */
+internal fun Modifier.solidBelowComposer(canvas: Color, bottom: Dp, ease: Dp): Modifier = drawBehind {
+    val solid = size.height - bottom.toPx()
+    val clear = solid - ease.toPx()
+    drawRect(
+        brush = Brush.verticalGradient(0f to canvas.copy(alpha = 0f), 1f to canvas, startY = clear, endY = solid),
+        topLeft = Offset(0f, clear),
+        // Past the screen's edge on any phone; the window cuts it there.
+        size = Size(size.width, SOLID_BELOW_COMPOSER.toPx())
+    )
+}
+
+/** Taller than the dock and any keyboard, so [solidBelowComposer] reaches the screen's edge. */
+private val SOLID_BELOW_COMPOSER = 2_000.dp
+
 @Composable
 internal fun InChatSearchBar(
     query: String,
