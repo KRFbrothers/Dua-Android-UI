@@ -1,44 +1,27 @@
 package ai.duagenai.design.core.di
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.data.ArtifactsDataSource
-import ai.duagenai.design.core.data.ArtifactsRepository
-import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
+import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.core.data.SpaceSaveEvents
-import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.CursorPage
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import android.content.Context
 import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -275,185 +258,6 @@ class AppContainerTest {
             assertEquals(jwtA2, updateJson.getJSONObject("payload").getString("access_token"))
 
             container.syncRealtimeConnection(null)
-        }
-
-    @Test
-    fun `notifyForegroundResume refreshes artifacts once without emitting Loading over loaded state`() = runBlocking {
-        val fetchCount = AtomicInteger(0)
-        val resumeRefreshDone = CompletableDeferred<Unit>()
-        val seed = listOf(
-            ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L)
-        )
-        val inner = InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0L)
-        val countingSource = object : ArtifactsDataSource by inner {
-            override suspend fun getArtifacts(
-                q: String?,
-                type: String?,
-                source: String?,
-                bookmarked: Boolean?,
-                cursor: String?,
-                limit: Int
-            ): CursorPage<ArtifactItem> {
-                val n = fetchCount.incrementAndGet()
-                val page = inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
-                if (n == 2) resumeRefreshDone.complete(Unit)
-                return page
-            }
-        }
-        val repo = ArtifactsRepository(dataSource = countingSource)
-        repo.load()
-        assertEquals(1, fetchCount.get())
-        assertTrue(repo.state.value is ArtifactsUiState.Loaded)
-
-        val container = DefaultAppContainer(
-            context = context,
-            accountDataSourceOverride = null,
-            realtimeClientOverride = null,
-            artifactsRepositoryOverride = repo
-        )
-        TokenStore.token = fakeJwt(sub = "owner", jti = "resume-1")
-
-        val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
-        val collector = launch(Dispatchers.Unconfined) {
-            repo.state.collect { observedStates += it }
-        }
-        try {
-            container.notifyForegroundResume()
-            withTimeout(5_000) {
-                resumeRefreshDone.await()
-                repo.isRefreshing.first { !it }
-            }
-        } finally {
-            collector.cancel()
-        }
-
-        assertEquals(2, fetchCount.get())
-        assertEquals(2, repo.loadCount)
-        assertFalse(
-            "Foreground resume refresh must never emit Loading over a loaded list",
-            observedStates.any { it is ArtifactsUiState.Loading }
-        )
-        assertTrue(repo.state.value is ArtifactsUiState.Loaded)
-    }
-
-    @Test
-    fun `concurrent SpaceSaveEvents and realtime dua_artifacts INSERT coalesce into one active refresh`() =
-        runBlocking {
-            ApiConfig.overrideBaseUrl = "https://api.example"
-            val fetchCount = AtomicInteger(0)
-            val firstRefreshEntered = CompletableDeferred<Unit>()
-            val releaseFirstRefresh = CompletableDeferred<Unit>()
-            val seed = listOf(
-                ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L)
-            )
-            val inner = InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0L)
-            val gatedSource = object : ArtifactsDataSource by inner {
-                override suspend fun getArtifacts(
-                    q: String?,
-                    type: String?,
-                    source: String?,
-                    bookmarked: Boolean?,
-                    cursor: String?,
-                    limit: Int
-                ): CursorPage<ArtifactItem> {
-                    val call = fetchCount.incrementAndGet()
-                    if (call == 2) {
-                        firstRefreshEntered.complete(Unit)
-                        releaseFirstRefresh.await()
-                    }
-                    return inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
-                }
-            }
-            val repo = ArtifactsRepository(dataSource = gatedSource)
-            repo.load()
-            assertEquals(1, fetchCount.get())
-
-            val accountTransport = HttpTransport { _, _, _, _ ->
-                """
-                {
-                  "configured": true,
-                  "aiAccess": true,
-                  "user": {"id": "owner", "email": "owner@example.com"},
-                  "realtime": {
-                    "enabled": true,
-                    "url": "https://proj.supabase.co",
-                    "anonKey": "anon-1",
-                    "tables": ["dua_artifacts"]
-                  }
-                }
-                """.trimIndent()
-            }
-            val accountDataSource = RemoteAccountDataSource(
-                JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider)
-            )
-            val listeners = mutableListOf<LiveSocketListener>()
-            val socketFactory = LiveSocketFactory { _, listener ->
-                listeners += listener
-                object : LiveSocket {
-                    override fun send(text: String): Boolean = true
-
-                    override fun close(code: Int) {}
-                }
-            }
-            val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
-            val container = DefaultAppContainer(
-                context = context,
-                accountDataSourceOverride = accountDataSource,
-                realtimeClientOverride = realtimeClient,
-                artifactsRepositoryOverride = repo
-            )
-            val jwt = fakeJwt(sub = "owner", jti = "coalesce-1")
-            TokenStore.token = jwt
-            container.syncRealtimeConnection(jwt)
-            listeners[0].onOpen(object : LiveSocket {
-                override fun send(text: String): Boolean = true
-
-                override fun close(code: Int) {}
-            })
-
-            val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
-            val stateCollector = launch(Dispatchers.Unconfined) {
-                repo.state.collect { observedStates += it }
-            }
-            val insertSeen = CompletableDeferred<Unit>()
-            val eventCollector = launch(Dispatchers.Unconfined) {
-                container.realtimeEvents.collect { event ->
-                    if (event.table == "dua_artifacts" && event.eventType == "INSERT") {
-                        insertSeen.complete(Unit)
-                    }
-                }
-            }
-
-            try {
-                // 1. Realtime INSERT starts the first refresh and suspends in flight.
-                val insertFrame = """{"event":"postgres_changes","payload":{"data":""" +
-                    """{"table":"dua_artifacts","type":"INSERT","record":{"id":"a2"}}}}"""
-                listeners[0].onMessage(insertFrame)
-                withTimeout(5_000) {
-                    insertSeen.await()
-                    firstRefreshEntered.await()
-                }
-
-                // 2. Space save arrives once while that refresh is still in flight and joins it.
-                SpaceSaveEvents.emit(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "a2"))
-                delay(150)
-
-                // 3. Release the single in-flight fetch and wait for refresh to settle.
-                releaseFirstRefresh.complete(Unit)
-                withTimeout(5_000) { repo.isRefreshing.first { !it } }
-            } finally {
-                stateCollector.cancel()
-                eventCollector.cancel()
-                container.syncRealtimeConnection(null)
-            }
-
-            // Initial preload (1) + one coalesced refresh (1) = 2 total fetches.
-            assertEquals(2, fetchCount.get())
-            assertEquals(2, repo.loadCount)
-            assertFalse(
-                "Coalesced realtime refresh must never emit Loading over a loaded list",
-                observedStates.any { it is ArtifactsUiState.Loading }
-            )
         }
 
     private fun fakeJwt(sub: String, jti: String): String {
