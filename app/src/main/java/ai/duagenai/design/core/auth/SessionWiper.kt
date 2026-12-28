@@ -1,9 +1,8 @@
 package ai.duagenai.design.core.auth
 
-import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.feature.artifacts.ui.clearArtifactThumbnailCache
 import ai.duagenai.design.feature.chat.ui.CAMERA_CAPTURE_DIR
 import ai.duagenai.design.feature.chat.ui.ChatSessions
@@ -42,8 +41,7 @@ object SessionWiper {
             runSafe { TokenStore.clearEncryptedToken(appContext, ioDispatcher) }
         }
         val resolvedSettings = settingsStore
-            ?: (appContext as? DuaGenAIApplication)?.containerOrNull?.settingsStore
-            ?: SettingsStore(appContext)
+            ?: appContext.appSettingsStore()
         runSafe { resolvedSettings.clearAccountData() }
         runSafe { transcriptStore?.clearAll() }
         runSafe { chatSessions?.endAll() }
