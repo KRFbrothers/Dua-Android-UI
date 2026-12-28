@@ -21,6 +21,7 @@ import ai.duagenai.design.core.network.LiveSocketListener
 import ai.duagenai.design.core.network.SupabaseRealtimeClient
 import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -102,6 +103,63 @@ class AppContainerTest {
         assertSame(container.memoryRepository, container.memoryRepository)
         assertSame(container.artifactsRepository, container.artifactsRepository)
         assertSame(container.viewModelFactory, container.viewModelFactory)
+    }
+
+    @Test
+    fun `appSettingsStore returns the application container's SettingsStore`() {
+        val app = context as DuaGenAIApplication
+        val owned = app.container.settingsStore
+        assertSame(owned, context.appSettingsStore())
+        assertSame(owned, app.appSettingsStore())
+        // An Activity-style wrapper still resolves to the same application store.
+        assertSame(owned, ContextWrapper(app).appSettingsStore())
+    }
+
+    @Test
+    fun `appSettingsStore builds a store only when there is no DuaGenAIApplication`() {
+        val owned = (context as DuaGenAIApplication).container.settingsStore
+        val previewContext = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+        }
+        val fallback = previewContext.appSettingsStore()
+        assertNotNull(fallback)
+        assertNotSame(owned, fallback)
+        // The real application keeps its one store afterwards.
+        assertSame(owned, context.appSettingsStore())
+    }
+
+    @Test
+    fun `production code builds SettingsStore only in DefaultAppContainer and the no-application fallback`() {
+        val mainSources = mainSourceDir()
+        assertTrue("app/src/main was not found from ${System.getProperty("user.dir")}", mainSources != null)
+        val builders = mainSources!!.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { file ->
+                file.readLines().asSequence()
+                    .filter { Regex("\bSettingsStore\(").containsMatchIn(it) }
+                    .filterNot { line ->
+                        val trimmed = line.trimStart()
+                        trimmed.startsWith("*") || trimmed.startsWith("//") ||
+                            trimmed.startsWith("class SettingsStore")
+                    }
+                    .map { file.name }
+            }
+            .toList()
+            .sorted()
+        assertEquals(listOf("AppContainer.kt", "AppContainer.kt"), builders)
+    }
+
+    private fun mainSourceDir(): java.io.File? {
+        var dir: java.io.File? = java.io.File(System.getProperty("user.dir"))
+        repeat(5) {
+            val here = dir ?: return null
+            listOf("app/src/main/java/ai/duagenai/design", "src/main/java/ai/duagenai/design")
+                .map { java.io.File(here, it) }
+                .firstOrNull { it.isDirectory }
+                ?.let { return it }
+            dir = here.parentFile
+        }
+        return null
     }
 
     @Test

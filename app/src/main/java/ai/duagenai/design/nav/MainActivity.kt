@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.core.notifications.NotificationSyncWorker
-import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.ui.RequestNotificationPermissionOnOpen
 import ai.duagenai.design.core.model.ThemeMode
@@ -67,7 +67,9 @@ class MainActivity : ComponentActivity() {
             val appContainer = remember(context) {
                 (context.applicationContext as? DuaGenAIApplication)?.containerOrNull
             }
-            val settings = remember(context) { SettingsStore(context.applicationContext) }
+            val settings = remember(context, appContainer) {
+                appContainer?.settingsStore ?: context.appSettingsStore()
+            }
             val lifecycleOwner = LocalLifecycleOwner.current
             LaunchedEffect(appContainer, lifecycleOwner) {
                 val container = appContainer ?: return@LaunchedEffect

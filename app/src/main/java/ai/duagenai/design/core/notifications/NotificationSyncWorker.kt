@@ -6,7 +6,7 @@ import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.NotificationSetting
 import android.content.Context
@@ -33,7 +33,7 @@ class NotificationSyncWorker(
     override suspend fun doWork(): Result {
         if (!TokenStore.isSignedIn) return Result.success()
         val container = (applicationContext as? DuaGenAIApplication)?.containerOrNull
-        val settingsStore = container?.settingsStore ?: SettingsStore(applicationContext)
+        val settingsStore = container?.settingsStore ?: applicationContext.appSettingsStore()
         val notificationManager = container?.notificationManager
             ?: DuaNotificationManager(applicationContext)
         val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
