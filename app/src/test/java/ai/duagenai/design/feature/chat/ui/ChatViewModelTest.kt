@@ -3366,6 +3366,249 @@ class ChatViewModelTest {
         assertEquals(1, fetchCalls)
         assertEquals(listOf(skill), withoutDynamic.uiState.value.remoteSkills)
     }
+
+    @Test
+    fun `streaming 500 chunks in 500-message thread emits zero store updates mid-stream and keeps list stable`() =
+        runTest(dispatcher) {
+            val historyCount = 500
+            val totalChunks = 500
+            val chunks = List(totalChunks) { idx -> "chunk$idx " }
+            val expectedText = chunks.joinToString("")
+            val seedHistory = List(historyCount) { idx ->
+                SavedMessage(
+                    who = if (idx % 2 == 0) SavedMessage.USER else SavedMessage.AGENT,
+                    text = "Historical message $idx",
+                    time = "09:00"
+                )
+            }
+            val store = ChatTranscriptStore()
+            store.ensure(AGENT_CHAT_ID, seedHistory)
+
+            var storeEmissionsBeforeAgentDone = -1
+            var storeEmissions = 0
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = expectedText
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    for (chunk in chunks) {
+                        onChunk(null, null, chunk)
+                        delay(2)
+                    }
+                    storeEmissionsBeforeAgentDone = storeEmissions
+                    onAgentDone(null, null)
+                    return expectedText
+                }
+            }
+
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+            val observedStates = mutableListOf<ChatUiState>()
+            val uiCollector = launch { vm.uiState.collect { observedStates += it } }
+            val storeCollector = launch { store.threads.collect { storeEmissions++ } }
+            runCurrent()
+            val storeBeforeSend = storeEmissions
+
+            assertTrue(vm.send("summarize all 500 messages", emptySet()))
+            advanceUntilIdle()
+            uiCollector.cancel()
+            storeCollector.cancel()
+
+            val storeUpdatesDuringStream = storeEmissionsBeforeAgentDone - (storeBeforeSend + 1)
+            val storeUpdatesForCommit = storeEmissions - storeEmissionsBeforeAgentDone
+            val streamingStates = observedStates.filter { it.isStreaming && it.streamingMessage != null }
+            val committedListRef = streamingStates.first().messages
+
+            println(
+                "BENCHMARK_LONG_THREAD_STREAM: history=$historyCount chunks=$totalChunks " +
+                    "midStreamStoreUpdates=$storeUpdatesDuringStream commitStoreUpdates=$storeUpdatesForCommit " +
+                    "streamingDraftEmissions=${streamingStates.size}"
+            )
+
+            assertTrue("expected streaming draft emissions while streaming", streamingStates.size >= 2)
+            assertEquals(
+                "ChatTranscriptStore.threads must emit zero updates mid-stream",
+                0,
+                storeUpdatesDuringStream
+            )
+            assertEquals(
+                "ChatTranscriptStore.threads must emit exactly once when the reply commits",
+                1,
+                storeUpdatesForCommit
+            )
+            streamingStates.forEach { state ->
+                assertTrue(
+                    "ChatUiState.messages must keep the exact same list instance across streaming flushes",
+                    state.messages === committedListRef
+                )
+            }
+            assertNull(vm.uiState.value.streamingMessage)
+            assertFalse(vm.uiState.value.isStreaming)
+            assertEquals(historyCount + 2, vm.uiState.value.messages.size)
+            assertEquals(expectedText, vm.uiState.value.messages.last().text)
+            assertEquals(expectedText, store.threads.value[AGENT_CHAT_ID]!!.last().text)
+        }
+
+    @Test
+    fun `mid-turn agent switch without onAgentDone commits previous agent draft before starting next`() =
+        runTest(dispatcher) {
+            val store = ChatTranscriptStore()
+            val source = ModeRecordingSource(
+                streamOverride = { onChunk, _ ->
+                    onChunk("writer", "Writer", "Part 1 ")
+                    onChunk("writer", "Writer", "from writer")
+                    onChunk("reviewer", "Reviewer", "Part 2 ")
+                    onChunk("reviewer", "Reviewer", "from reviewer")
+                }
+            )
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+
+            assertTrue(vm.send("handoff test", emptySet()))
+            advanceUntilIdle()
+
+            assertNull(vm.uiState.value.streamingMessage)
+            assertFalse(vm.uiState.value.isStreaming)
+            assertEquals(
+                listOf("handoff test", "Part 1 from writer", "Part 2 from reviewer"),
+                vm.uiState.value.messages.map { it.text }
+            )
+            assertEquals(
+                listOf(null, "writer", "reviewer"),
+                vm.uiState.value.messages.map { it.agentId }
+            )
+            assertEquals(vm.uiState.value.messages, store.threads.value[AGENT_CHAT_ID])
+        }
+
+    @Test
+    fun `external thread clear during active streaming discards streamingMessage and leaves thread empty`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val store = ChatTranscriptStore()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Partial in-flight draft")
+                    gate.await()
+                    return "Partial in-flight draft"
+                }
+            }
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+
+            assertTrue(vm.send("start streaming", emptySet()))
+            runCurrent()
+            assertTrue(vm.uiState.value.isStreaming)
+            assertEquals("Partial in-flight draft", vm.uiState.value.streamingMessage?.text)
+
+            // Simulate agent profile "Clear Chat History" firing externally.
+            store.clear(AGENT_CHAT_ID)
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.isStreaming)
+            assertNull(vm.uiState.value.streamingMessage)
+            assertTrue(vm.uiState.value.messages.isEmpty())
+            assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
+        }
+
+    @Test
+    fun `clearChatHistory during active streaming discards streamingMessage and keeps thread empty`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val store = ChatTranscriptStore()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Draft before local clear")
+                    gate.await()
+                    return "Draft before local clear"
+                }
+            }
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+
+            assertTrue(vm.send("clear me locally", emptySet()))
+            runCurrent()
+            assertTrue(vm.uiState.value.isStreaming)
+            assertEquals("Draft before local clear", vm.uiState.value.streamingMessage?.text)
+
+            vm.clearChatHistory()
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.isStreaming)
+            assertNull(vm.uiState.value.streamingMessage)
+            assertTrue(vm.uiState.value.messages.isEmpty())
+            assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
+        }
 }
 
 private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
