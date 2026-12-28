@@ -437,4 +437,149 @@ class ChatMarkdownTest {
             reductionPct >= 75.0
         )
     }
+
+    @Test
+    fun `swapping channel canvas and url handlers keeps cached blocks and dispatches to latest handler`() {
+        val channelId = "11111111-2222-4333-8444-555555555555"
+        val raw = "# Heading [Open canvas](dua://canvas/art_1)\n" +
+            "Body [Open channel](dua://channel/$channelId)\n" +
+            "| Col |\n| --- |\n| [Docs](https://example.com/docs) |"
+
+        val firstChannelHits = mutableListOf<String>()
+        val secondChannelHits = mutableListOf<String>()
+        val firstCanvasHits = mutableListOf<String>()
+        val secondCanvasHits = mutableListOf<String>()
+        val firstUrlHits = mutableListOf<String>()
+        val secondUrlHits = mutableListOf<String>()
+
+        val channelHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
+            { firstChannelHits += it }
+        )
+        val canvasHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
+            { firstCanvasHits += it }
+        )
+        val urlOpenerState = androidx.compose.runtime.mutableStateOf(
+            UrlOpener(UrlLauncher { firstUrlHits += it })
+        )
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalOpenChannel provides channelHandlerState.value,
+                    LocalOpenCanvas provides canvasHandlerState.value
+                ) {
+                    ChatMarkdown(raw = raw, urlOpener = urlOpenerState.value)
+                }
+            }
+        }
+
+        fun annotatedFor(text: String) = compose
+            .onNodeWithText(text, substring = true)
+            .fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            .single()
+
+        val initialHeading = annotatedFor("Heading Open canvas")
+        val initialBody = annotatedFor("Body Open channel")
+        val initialCell = annotatedFor("Docs")
+
+        compose.runOnUiThread {
+            channelHandlerState.value = { secondChannelHits += it }
+            canvasHandlerState.value = { secondCanvasHits += it }
+            urlOpenerState.value = UrlOpener(UrlLauncher { secondUrlHits += it })
+        }
+        compose.waitForIdle()
+
+        org.junit.Assert.assertSame(initialHeading, annotatedFor("Heading Open canvas"))
+        org.junit.Assert.assertSame(initialBody, annotatedFor("Body Open channel"))
+        org.junit.Assert.assertSame(initialCell, annotatedFor("Docs"))
+
+        compose.onNodeWithText("Heading Open canvas").performFirstLinkClick()
+        compose.onNodeWithText("Body Open channel").performFirstLinkClick()
+        compose.onNodeWithText("Docs").performFirstLinkClick()
+
+        compose.runOnIdle {
+            assertTrue(firstCanvasHits.isEmpty())
+            assertTrue(firstChannelHits.isEmpty())
+            assertTrue(firstUrlHits.isEmpty())
+            assertEquals(listOf("art_1"), secondCanvasHits)
+            assertEquals(listOf(channelId), secondChannelHits)
+            assertEquals(listOf("https://example.com/docs"), secondUrlHits)
+        }
+    }
+
+    @Test
+    fun `toggling channel and canvas handlers between null and non-null updates link annotations`() {
+        val channelId = "11111111-2222-4333-8444-555555555555"
+        val raw = "# [Canvas head](dua://canvas/art_2)\n" +
+            "Visit [Channel body](dua://channel/$channelId)\n" +
+            "| Link |\n| --- |\n| [Table canvas](dua://canvas/art_3) |"
+
+        val canvasHits = mutableListOf<String>()
+        val channelHits = mutableListOf<String>()
+        val channelHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(null)
+        val canvasHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(null)
+
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalOpenChannel provides channelHandlerState.value,
+                    LocalOpenCanvas provides canvasHandlerState.value
+                ) {
+                    ChatMarkdown(raw = raw)
+                }
+            }
+        }
+
+        fun annotatedFor(text: String) = compose
+            .onNodeWithText(text, substring = true)
+            .fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+            .single()
+
+        val plainHeading = annotatedFor("Canvas head")
+        val plainBody = annotatedFor("Visit Channel body")
+        val plainCell = annotatedFor("Table canvas")
+        assertTrue(plainHeading.getLinkAnnotations(0, plainHeading.length).isEmpty())
+        assertTrue(plainBody.getLinkAnnotations(0, plainBody.length).isEmpty())
+        assertTrue(plainCell.getLinkAnnotations(0, plainCell.length).isEmpty())
+
+        compose.runOnUiThread {
+            canvasHandlerState.value = { canvasHits += it }
+            channelHandlerState.value = { channelHits += it }
+        }
+        compose.waitForIdle()
+
+        val linkedHeading = annotatedFor("Canvas head")
+        val linkedBody = annotatedFor("Visit Channel body")
+        val linkedCell = annotatedFor("Table canvas")
+        org.junit.Assert.assertNotSame(plainHeading, linkedHeading)
+        org.junit.Assert.assertNotSame(plainBody, linkedBody)
+        org.junit.Assert.assertNotSame(plainCell, linkedCell)
+        assertEquals(1, linkedHeading.getLinkAnnotations(0, linkedHeading.length).size)
+        assertEquals(1, linkedBody.getLinkAnnotations(0, linkedBody.length).size)
+        assertEquals(1, linkedCell.getLinkAnnotations(0, linkedCell.length).size)
+
+        compose.onNodeWithText("Canvas head").performFirstLinkClick()
+        compose.onNodeWithText("Visit Channel body").performFirstLinkClick()
+        compose.onNodeWithText("Table canvas").performFirstLinkClick()
+
+        compose.runOnIdle {
+            assertEquals(listOf("art_2", "art_3"), canvasHits)
+            assertEquals(listOf(channelId), channelHits)
+        }
+
+        compose.runOnUiThread {
+            canvasHandlerState.value = null
+            channelHandlerState.value = null
+        }
+        compose.waitForIdle()
+
+        val clearedHeading = annotatedFor("Canvas head")
+        val clearedBody = annotatedFor("Visit Channel body")
+        val clearedCell = annotatedFor("Table canvas")
+        assertTrue(clearedHeading.getLinkAnnotations(0, clearedHeading.length).isEmpty())
+        assertTrue(clearedBody.getLinkAnnotations(0, clearedBody.length).isEmpty())
+        assertTrue(clearedCell.getLinkAnnotations(0, clearedCell.length).isEmpty())
+    }
 }

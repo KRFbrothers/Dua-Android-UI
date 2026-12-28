@@ -42,6 +42,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -84,8 +85,26 @@ internal fun ChatThread(
     val remoteAgents = agentsState.agents
     val remoteSkills = agentsState.skills
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val enabledSkills = remoteSkills?.filter { it.enabled }?.map { it.id }
-        ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+    val enabledSkillsRaw = enabledSkillsState.value
+    val enabledSkills = remember(remoteSkills, enabledSkillsRaw) {
+        remoteSkills?.filter { it.enabled }?.map { it.id }
+            ?: enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
+    }
+    val enabledSkillIds = remember(enabledSkills) { enabledSkills.toSet() }
+    val mentionAgents = remember(remoteAgents) {
+        remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) }
+    }
+    val onOpenSpaceSave: (SpaceSavedEvent) -> Unit = remember(artifactsViewModel, memoryViewModel, navigator) {
+        { saved ->
+            if (saved.target == SpaceSavedEvent.Target.Artifact) {
+                artifactsViewModel.requestOpenArtifact(saved.id)
+                navigator.openArtifacts()
+            } else {
+                if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
+                navigator.navigate(DuaNavKey.Memory, singleTop = true)
+            }
+        }
+    }
     // A channel chat (`dua-<conversation id>` of one of the owner's channels): the name pill opens Channel info.
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
     val channel = chatChannels.firstOrNull { "dua-${it.id}" == chatId }
@@ -102,13 +121,16 @@ internal fun ChatThread(
                 ?: ChannelRulesState.Failed
         }
     }
+    val currentOnOpenMainChat by rememberUpdatedState(onOpenMainChat)
     // "Open in <channel>" (`dua://channel/<id>` in an Everything reply) opens only a channel the owner has.
-    val openChannel: (String) -> Unit = { id ->
-        chatChannels.firstOrNull { it.id == id }?.let { target ->
-            when {
-                "dua-${target.id}" == chatId -> Unit
-                target.everything -> onOpenMainChat()
-                else -> navigator.openChat(chatId = "dua-${target.id}", title = target.title)
+    val openChannel: (String) -> Unit = remember(chatId, chatChannelsRepository, navigator) {
+        { id ->
+            chatChannelsRepository.channels.value.firstOrNull { it.id == id }?.let { target ->
+                when {
+                    "dua-${target.id}" == chatId -> Unit
+                    target.everything -> currentOnOpenMainChat()
+                    else -> navigator.openChat(chatId = "dua-${target.id}", title = target.title)
+                }
             }
         }
     }
@@ -145,7 +167,7 @@ internal fun ChatThread(
             chatTitle = shownTitle,
             isGroup = isGroupChatId(chatId),
             onBack = navigator::popBack,
-            enabledSkillIds = enabledSkills.toSet(),
+            enabledSkillIds = enabledSkillIds,
             onToggleSkill = { id ->
                 val match = remoteSkills?.firstOrNull { it.id == id }
                 if (match != null) {
@@ -193,19 +215,11 @@ internal fun ChatThread(
                 agentsViewModel.selectTab(AgentsTab.Agents)
                 navigator.navigateToTab(HomeTab.Managed)
             },
-            mentionAgents = remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) },
+            mentionAgents = mentionAgents,
             skillsRepository = skillsRepository,
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            onOpenSpaceSave = { saved ->
-                if (saved.target == SpaceSavedEvent.Target.Artifact) {
-                    artifactsViewModel.requestOpenArtifact(saved.id)
-                    navigator.openArtifacts()
-                } else {
-                    if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
-                    navigator.navigate(DuaNavKey.Memory, singleTop = true)
-                }
-            }
+            onOpenSpaceSave = onOpenSpaceSave
         )
     }
     // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
