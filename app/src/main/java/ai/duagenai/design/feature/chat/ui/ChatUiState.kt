@@ -22,6 +22,9 @@ import java.util.Locale
  * by the stateless `ChatScreen`. Unidirectional data flow: the screen renders
  * this and sends user intents back as lambdas; it never mutates it.
  *
+ * @property streamingMessage the active in-flight assistant reply being streamed,
+ *   kept separate from committed [messages] so token flushes do not copy the
+ *   historical transcript or emit on [ChatTranscriptStore.threads].
  * @property isStreaming true while the reply stream is active: the typing
  *   bubble shows before text arrives and the composer's trailing control is Stop.
  * @property liveThinking Dua AI's thought summary streamed so far for the
@@ -53,6 +56,7 @@ data class ChatUiState(
     val chatTitle: String,
     val isGroup: Boolean = false,
     val messages: List<SavedMessage> = emptyList(),
+    val streamingMessage: SavedMessage? = null,
     val isStreaming: Boolean = false,
     val progressStatus: String? = null,
     val liveThinking: String = "",

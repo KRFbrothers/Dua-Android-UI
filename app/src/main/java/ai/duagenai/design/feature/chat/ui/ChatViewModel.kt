@@ -45,6 +45,7 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.MemoryItem
@@ -335,7 +336,11 @@ class ChatViewModel(
         },
         onResetClearedThread = {
             // Stop a reply still streaming, so it cannot write into the cleared thread.
+            streamBuffer.reset()
+            discardStreamingDraft(markCleared = true)
             replyJob?.cancel()
+            replyJob = null
+            setStreaming(false)
             postStreamBackfillJob?.cancel()
             pendingAttachments.clear()
             setChips(emptyList())
@@ -373,6 +378,17 @@ class ChatViewModel(
 
     private var started = false
 
+    /** Synchronizes the in-flight streaming draft buffers across IO and Main threads. */
+    private val streamingDraftLock = Any()
+    private val streamingDraftText = StringBuilder()
+    private val streamingDraftThinking = StringBuilder()
+    private var streamingDraftLocalId: String? = null
+    private var streamingDraftAgentId: String? = null
+    private var streamingDraftAgentName: String? = null
+    private var streamingDraftTime: String = ""
+    private var streamingDraftAnsweredBy: AnsweredBy? = null
+    private var clearedDuringTurn = false
+
     /** Coalesces and flushes live SSE text and thought-summary deltas in strict order. */
     private val streamBuffer = ChatStreamBuffer(
         scope = viewModelScope,
@@ -401,22 +417,150 @@ class ChatViewModel(
             }
         },
         onFlushText = { agentId, agentName, delta, initialThinking ->
-            transcriptStore.appendOrUpdateStreaming(
-                chatId = chatId,
-                agentId = agentId,
-                agentName = agentName,
-                delta = delta,
-                timeProvider = ::nowLabel,
-                thinking = initialThinking
-            )
+            var previousCommitted: SavedMessage? = null
+            var nextDraft: SavedMessage? = null
+            synchronized(streamingDraftLock) {
+                if (!clearedDuringTurn) {
+                    if (streamingDraftLocalId != null && streamingDraftAgentId != agentId) {
+                        previousCommitted = buildStreamingDraftLocked()
+                        clearStreamingDraftLocked()
+                    }
+                    if (streamingDraftLocalId == null) {
+                        streamingDraftLocalId = java.util.UUID.randomUUID().toString()
+                        streamingDraftAgentId = agentId
+                        streamingDraftAgentName = agentName
+                        streamingDraftTime = nowLabel()
+                        streamingDraftAnsweredBy = null
+                        streamingDraftText.setLength(0)
+                        streamingDraftThinking.setLength(0)
+                        if (initialThinking.isNotEmpty()) {
+                            streamingDraftThinking.append(initialThinking)
+                        }
+                    }
+                    streamingDraftText.append(delta)
+                    if (previousCommitted != null) {
+                        nextDraft = buildStreamingDraftLocked()
+                    }
+                }
+            }
+            previousCommitted?.let { committed ->
+                transcriptStore.append(chatId, committed)
+                val updatedMessages = transcriptStore.threads.value[chatId] ?: initialSeed
+                _uiState.update { state ->
+                    state.copy(messages = updatedMessages, streamingMessage = nextDraft)
+                }
+            }
         },
         onFlushReplyThinking = { delta, agentId ->
-            transcriptStore.appendThinking(chatId, delta, agentId)
+            var fallbackToStore = false
+            synchronized(streamingDraftLock) {
+                if (!clearedDuringTurn) {
+                    if (streamingDraftLocalId != null) {
+                        if (streamingDraftAgentId == agentId) {
+                            streamingDraftThinking.append(delta)
+                        }
+                    } else {
+                        fallbackToStore = true
+                    }
+                }
+            }
+            if (fallbackToStore) {
+                transcriptStore.appendThinking(chatId, delta, agentId)
+                syncMessages()
+            }
         },
-        onTranscriptUpdated = ::syncMessages
+        onTranscriptUpdated = ::publishStreamingDraft
     )
 
     private fun isReplyBubbleStarted(): Boolean = streamBuffer.replyBubbleStarted
+
+    private fun buildStreamingDraftLocked(): SavedMessage = SavedMessage(
+        who = SavedMessage.AGENT,
+        text = streamingDraftText.toString(),
+        time = streamingDraftTime,
+        agentId = streamingDraftAgentId,
+        agentName = streamingDraftAgentName,
+        thinking = streamingDraftThinking.toString(),
+        localId = requireNotNull(streamingDraftLocalId),
+        answeredBy = streamingDraftAnsweredBy
+    )
+
+    private fun clearStreamingDraftLocked() {
+        streamingDraftLocalId = null
+        streamingDraftAgentId = null
+        streamingDraftAgentName = null
+        streamingDraftTime = ""
+        streamingDraftAnsweredBy = null
+        streamingDraftText.setLength(0)
+        streamingDraftThinking.setLength(0)
+    }
+
+    private fun snapshotStreamingDraft(): SavedMessage? = synchronized(streamingDraftLock) {
+        if (clearedDuringTurn || streamingDraftLocalId == null) null else buildStreamingDraftLocked()
+    }
+
+    private fun publishStreamingDraft() {
+        val draft = snapshotStreamingDraft()
+        _uiState.update { state ->
+            if (state.streamingMessage == draft) state else state.copy(streamingMessage = draft)
+        }
+    }
+
+    private fun commitStreamingDraft() {
+        val committed = synchronized(streamingDraftLock) {
+            if (clearedDuringTurn || streamingDraftLocalId == null) {
+                clearStreamingDraftLocked()
+                null
+            } else {
+                buildStreamingDraftLocked().also { clearStreamingDraftLocked() }
+            }
+        }
+        if (committed != null) {
+            transcriptStore.append(chatId, committed)
+            val updatedMessages = transcriptStore.threads.value[chatId] ?: initialSeed
+            _uiState.update { state ->
+                if (state.messages === updatedMessages && state.streamingMessage == null) {
+                    state
+                } else {
+                    state.copy(messages = updatedMessages, streamingMessage = null)
+                }
+            }
+        } else if (_uiState.value.streamingMessage != null) {
+            _uiState.update { state ->
+                if (state.streamingMessage == null) state else state.copy(streamingMessage = null)
+            }
+        }
+    }
+
+    private fun discardStreamingDraft(markCleared: Boolean = false) {
+        synchronized(streamingDraftLock) {
+            if (markCleared) clearedDuringTurn = true
+            clearStreamingDraftLocked()
+        }
+        _uiState.update { state ->
+            if (state.streamingMessage == null) state else state.copy(streamingMessage = null)
+        }
+    }
+
+    private fun applyAnsweredBy(agentId: String?, answeredBy: AnsweredBy) {
+        var updatedDraft: SavedMessage? = null
+        val handledInDraft = synchronized(streamingDraftLock) {
+            if (!clearedDuringTurn && streamingDraftLocalId != null && streamingDraftAgentId == agentId) {
+                streamingDraftAnsweredBy = answeredBy
+                updatedDraft = buildStreamingDraftLocked()
+                true
+            } else {
+                false
+            }
+        }
+        if (handledInDraft) {
+            _uiState.update { state ->
+                if (state.streamingMessage == updatedDraft) state else state.copy(streamingMessage = updatedDraft)
+            }
+        } else {
+            transcriptStore.setAnsweredBy(chatId, agentId, answeredBy)
+        }
+    }
 
     init {
         // Mirror the store: a write from elsewhere (the agent profile's "Clear
@@ -444,8 +588,9 @@ class ChatViewModel(
                 val clearedConversation = serverConversationId(clearedId)
                 val isThisThread = clearedId == chatId ||
                     (clearedConversation != null && clearedConversation == activeServerConversationId())
-                if (isThisThread && _uiState.value.isStreaming) {
+                if (isThisThread && (_uiState.value.isStreaming || _uiState.value.streamingMessage != null)) {
                     streamBuffer.reset()
+                    discardStreamingDraft(markCleared = true)
                     replyJob?.cancel()
                     replyJob = null
                     setStreaming(false)
@@ -597,6 +742,7 @@ class ChatViewModel(
      */
     fun onStop() {
         streamBuffer.flush(includeLiveThinking = false)
+        commitStreamingDraft()
         val run = serverRun
         serverRun = null
         replyJob?.cancel()
@@ -1161,6 +1307,10 @@ class ChatViewModel(
         // A refresh started before this turn must not land after it and merge stale rows.
         realtimeRefreshJob?.cancel()
         realtimeRefreshJob = null
+        synchronized(streamingDraftLock) {
+            clearedDuringTurn = false
+            clearStreamingDraftLocked()
+        }
         streamBuffer.beginTurn()
         replyJob = viewModelScope.launch {
             var postedLiveUpdate = false
@@ -1213,7 +1363,7 @@ class ChatViewModel(
                 // What wrote this reply (`answered_by`), just before it ends; its last text is shown first.
                 val answeredSink = AnsweredBySink { agentId, answeredBy ->
                     streamBuffer.flush(includeLiveThinking = true)
-                    transcriptStore.setAnsweredBy(chatId, agentId ?: chosenAgent?.first, answeredBy)
+                    applyAnsweredBy(agentId ?: chosenAgent?.first, answeredBy)
                 }
                 withContext(
                     ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink +
@@ -1277,8 +1427,11 @@ class ChatViewModel(
                                 delta = delta
                             )
                         },
-                        // agent_done is emitted per agent; flush any buffered text for that agent while streaming stays active.
-                        onAgentDone = { _, _ -> streamBuffer.flush(includeLiveThinking = true) },
+                        // agent_done is emitted per agent; flush and commit that agent's reply.
+                        onAgentDone = { _, _ ->
+                            streamBuffer.flush(includeLiveThinking = true)
+                            commitStreamingDraft()
+                        },
                         onProgress = { progress ->
                             val isTeamProgress = progress.step.startsWith("team:")
                             val teamStatus = if (isTeamProgress) {
@@ -1381,7 +1534,14 @@ class ChatViewModel(
                 if (!streamedAny) setFailure(strings.replyFailed, text)
             } finally {
                 if (serverRun === stoppable) serverRun = null
-                streamBuffer.flush(includeLiveThinking = !cancelledByUser && !failedRun)
+                val wasCleared = synchronized(streamingDraftLock) { clearedDuringTurn }
+                if (wasCleared) {
+                    streamBuffer.reset()
+                    discardStreamingDraft()
+                } else {
+                    streamBuffer.flush(includeLiveThinking = !cancelledByUser && !failedRun)
+                    commitStreamingDraft()
+                }
                 setStreaming(false)
                 if (postedLiveUpdate) {
                     val doneLabel = when {
