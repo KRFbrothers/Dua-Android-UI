@@ -341,6 +341,26 @@ class ChatSessionsTest {
     }
 
     @Test
+    fun `conversationTitleIndex indexes non-blank titles and resolves floating chats in O(1)`() {
+        val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val blankUuid = "1f8fad5b-d9cb-469f-a165-70867728950e"
+        val index = listOf(
+            ConversationItem(id = uuid, title = "Weekly plan"),
+            ConversationItem(id = uuid, title = "Duplicate ignored"),
+            ConversationItem(id = blankUuid, title = "   ")
+        ).conversationTitleIndex()
+        assertEquals(mapOf(uuid to "Weekly plan"), index)
+
+        val saved = FloatingChat("dua-$uuid", uuid, "Dua Gen AI", FloatingChatStatus.Working, "")
+        val blankSaved = FloatingChat("dua-$blankUuid", blankUuid, "Dua Gen AI", FloatingChatStatus.Working, "")
+        val local = FloatingChat("chat_1", null, "Planner", FloatingChatStatus.Working, "")
+        val cards = listOf(saved, blankSaved, local)
+        val named = cards.withConversationTitles(index)
+        assertEquals(listOf("Weekly plan", "Dua Gen AI", "Planner"), named.map { it.title })
+        assertSame(cards, cards.withConversationTitles(emptyMap()))
+    }
+
+    @Test
     fun `a chat still saved as Dua goes by its question on the card`() {
         val card = FloatingChat("chat_1", null, "Dua", FloatingChatStatus.Working, "", question = "Plan my week")
         assertEquals("Plan my week", card.name)
