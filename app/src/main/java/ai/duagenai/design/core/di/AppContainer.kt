@@ -120,14 +120,16 @@ class DefaultAppContainer internal constructor(
     context: Context,
     accountDataSourceOverride: RemoteAccountDataSource?,
     realtimeClientOverride: SupabaseRealtimeClient?,
-    networkMonitorOverride: NetworkMonitor? = null
+    networkMonitorOverride: NetworkMonitor? = null,
+    private val artifactsRepositoryOverride: ArtifactsRepository? = null
 ) : AppContainer {
 
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
         realtimeClientOverride = null,
-        networkMonitorOverride = null
+        networkMonitorOverride = null,
+        artifactsRepositoryOverride = null
     )
 
     private val appContext: Context = context.applicationContext ?: context
@@ -210,7 +212,7 @@ class DefaultAppContainer internal constructor(
                     // Space is owner-only: a non-owner also gets these row events, and
                     // every reload would only answer 403, so only the owner reloads.
                     "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
-                        realtimeScope.launch { runCatching { artifactsRepository.load() } }
+                        realtimeScope.launch { runCatching { artifactsRepository.refresh() } }
                     }
 
                     "dua_conversations" -> realtimeScope.launch {
@@ -231,7 +233,7 @@ class DefaultAppContainer internal constructor(
         // A non-owner's Space answers 403, so the artifact catch-up is the owner's only.
         if (_aiAccess.value != false) {
             _realtimeEvents.tryEmit(RealtimeTableEvent(table = "dua_artifacts", eventType = "SYNC"))
-            realtimeScope.launch { runCatching { artifactsRepository.load() } }
+            realtimeScope.launch { runCatching { artifactsRepository.refresh() } }
         }
         realtimeScope.launch { runCatching { conversationsRepository.load() } }
     }
@@ -279,7 +281,8 @@ class DefaultAppContainer internal constructor(
     override val agentsRepository: AgentsRepository get() = session().agents
     override val skillsRepository: SkillsRepository get() = session().skills
     override val memoryRepository: MemoryRepository get() = session().memory
-    override val artifactsRepository: ArtifactsRepository get() = session().artifacts
+    override val artifactsRepository: ArtifactsRepository
+        get() = artifactsRepositoryOverride ?: session().artifacts
     override val chatChannelsRepository: ChatChannelsRepository get() = session().channels
 
     override val viewModelFactory: ViewModelProvider.Factory by lazy {

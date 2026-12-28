@@ -2,6 +2,7 @@ package ai.duagenai.design.core.data
 
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -274,6 +275,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * The pull-to-refresh tests read this: it is the observable proof that the
      * gesture reached the repository, rather than only spinning an indicator.
      */
+    @Volatile
     var loadCount: Int = 0
         private set
 
@@ -285,8 +287,37 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     /** The list's cursor state: more rows, a load-more in flight, or its failure. */
     val paging: StateFlow<PagingState> = _paging.asStateFlow()
 
-    /** Bumped by every page-1 load, so a next page that lands after a reload is dropped. */
+    /** Bumped by every page-1 load and query change, so stale pages are dropped. */
+    @Volatile
     private var pageGeneration: Int = 0
+
+    private sealed interface FirstPageOutcome<out T> {
+        data class Success<T>(val items: List<T>, val queryVersion: Long) : FirstPageOutcome<T>
+        data class Failure(val error: Exception, val queryVersion: Long) : FirstPageOutcome<Nothing>
+        data object Cancelled : FirstPageOutcome<Nothing>
+    }
+
+    private class InFlightFirstPage<T>(
+        val queryVersion: Long,
+        val deferred: CompletableDeferred<FirstPageOutcome<T>> = CompletableDeferred()
+    )
+
+    private val firstPageLock = Any()
+    private var activeFirstPage: InFlightFirstPage<T>? = null
+    private var queryVersion: Long = 0L
+    private var activeRefreshCallers: Int = 0
+
+    /**
+     * Marks any in-flight page-1 fetch as stale after a subclass changes its
+     * server-side list query. The active request will not overwrite state with
+     * stale rows, and at most one trailing fetch runs for the latest query.
+     */
+    protected fun invalidateFirstPageQuery() {
+        synchronized(firstPageLock) {
+            queryVersion++
+            pageGeneration++
+        }
+    }
 
     /** One page from [cursor] (null = page 1), or null when this repository does not page. */
     protected open suspend fun fetchPage(cursor: String?): CursorPage<T>? = null
@@ -296,7 +327,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
 
     /** Page 1 for [load] and [refresh]: [fetchPage] when the repository pages, else [RemoteDataSource.fetch]. */
     private suspend fun fetchFirstPage(): List<T> {
-        val generation = ++pageGeneration
+        val generation = synchronized(firstPageLock) { ++pageGeneration }
         val page = fetchPage(null)
         if (page == null) {
             val all = source.fetch()
@@ -308,6 +339,84 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
             onPageLoaded(page, first = true)
         }
         return page.items
+    }
+
+    /**
+     * Single-flight page-1 fetch coordinator shared by [load] and [refresh].
+     *
+     * Concurrent callers with the same [queryVersion] join the active request
+     * instead of firing duplicate HTTP calls. If [invalidateFirstPageQuery]
+     * advances [queryVersion] while a fetch is in flight, its stale result is
+     * discarded and callers coalesce into one trailing fetch for the latest
+     * query.
+     */
+    private suspend fun awaitFirstPage(): FirstPageOutcome<T> {
+        while (true) {
+            val targetVersion: Long
+            var leader: InFlightFirstPage<T>? = null
+            val existing: InFlightFirstPage<T>?
+            synchronized(firstPageLock) {
+                targetVersion = queryVersion
+                existing = activeFirstPage
+                if (existing == null) {
+                    leader = InFlightFirstPage<T>(targetVersion).also {
+                        activeFirstPage = it
+                    }
+                }
+            }
+
+            if (existing != null) {
+                val outcome = existing.deferred.await()
+                if (outcome is FirstPageOutcome.Cancelled) {
+                    // Leader was cancelled while this caller is still active;
+                    // loop to join a replacement fetch or become the new leader.
+                    continue
+                }
+                val latestVersion = synchronized(firstPageLock) { queryVersion }
+                val outcomeVersion = when (outcome) {
+                    is FirstPageOutcome.Success -> outcome.queryVersion
+                    is FirstPageOutcome.Failure -> outcome.queryVersion
+                    FirstPageOutcome.Cancelled -> -1L
+                }
+                if (outcomeVersion == latestVersion) {
+                    return outcome
+                }
+                continue
+            }
+
+            val current = leader!!
+            val outcome: FirstPageOutcome<T> = try {
+                synchronized(firstPageLock) { loadCount++ }
+                val items = fetchFirstPage()
+                FirstPageOutcome.Success(items, current.queryVersion)
+            } catch (e: CancellationException) {
+                synchronized(firstPageLock) {
+                    if (activeFirstPage === current) activeFirstPage = null
+                }
+                current.deferred.complete(FirstPageOutcome.Cancelled)
+                throw e
+            } catch (e: Exception) {
+                FirstPageOutcome.Failure(e, current.queryVersion)
+            } catch (t: Throwable) {
+                synchronized(firstPageLock) {
+                    if (activeFirstPage === current) activeFirstPage = null
+                }
+                current.deferred.completeExceptionally(t)
+                throw t
+            }
+
+            val latestVersion = synchronized(firstPageLock) {
+                if (activeFirstPage === current) activeFirstPage = null
+                queryVersion
+            }
+            current.deferred.complete(outcome)
+
+            if (latestVersion == current.queryVersion) {
+                return outcome
+            }
+            // Query changed while this fetch was in flight; drop the stale
+            // result and run/join a single trailing fetch for latestVersion.
+        }
     }
 
     /**
@@ -378,19 +487,16 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * screen while the indicator spins.
      */
     suspend fun load(showLoading: Boolean = true) {
-        loadCount++
         if (showLoading) _state.value = loadingState()
-        _state.value = try {
-            loadedState(fetchFirstPage())
-        } catch (e: CancellationException) {
-            // A cancelled load is not a failure: rethrow so the caller's
-            // structured concurrency keeps working, and leave the state alone.
-            throw e
-        } catch (e: Exception) {
-            // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
-            // UnknownHostException message is not a sentence for a user, and the
-            // hostname one leaks the backend's address onto the screen.
-            errorStateFor(e)
+        when (val outcome = awaitFirstPage()) {
+            is FirstPageOutcome.Success -> _state.value = loadedState(outcome.items)
+            is FirstPageOutcome.Failure -> {
+                // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
+                // UnknownHostException message is not a sentence for a user, and the
+                // hostname one leaks the backend's address onto the screen.
+                _state.value = errorStateFor(outcome.error)
+            }
+            FirstPageOutcome.Cancelled -> Unit
         }
     }
 
@@ -415,28 +521,33 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * is nothing to preserve.
      */
     suspend fun refresh() {
-        _isRefreshing.value = true
+        synchronized(firstPageLock) {
+            activeRefreshCallers++
+            _isRefreshing.value = true
+        }
         try {
-            loadCount++
-            val fresh = try {
-                fetchFirstPage()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val message = loadFailureMessage(e)
-                // Keep whatever is on screen. Only surface a full Error when
-                // there is no list to keep.
-                if (itemsOf(_state.value) == null) {
-                    _state.value = errorStateFor(e)
-                } else {
-                    _lastWriteError.value = message
+            when (val outcome = awaitFirstPage()) {
+                is FirstPageOutcome.Success -> {
+                    _state.value = loadedState(outcome.items)
+                    _lastWriteError.value = null
                 }
-                return
+                is FirstPageOutcome.Failure -> {
+                    val message = loadFailureMessage(outcome.error)
+                    // Keep whatever is on screen. Only surface a full Error when
+                    // there is no list to keep.
+                    if (itemsOf(_state.value) == null) {
+                        _state.value = errorStateFor(outcome.error)
+                    } else {
+                        _lastWriteError.value = message
+                    }
+                }
+                FirstPageOutcome.Cancelled -> Unit
             }
-            _state.value = loadedState(fresh)
-            _lastWriteError.value = null
         } finally {
-            _isRefreshing.value = false
+            synchronized(firstPageLock) {
+                activeRefreshCallers = (activeRefreshCallers - 1).coerceAtLeast(0)
+                if (activeRefreshCallers == 0) _isRefreshing.value = false
+            }
         }
     }
 

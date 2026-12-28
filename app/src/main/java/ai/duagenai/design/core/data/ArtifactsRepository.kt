@@ -845,6 +845,7 @@ class ArtifactsRepository(
      * The server-side list query (search, type, source, bookmarked). Set through
      * [setListQuery]; every page-1 load and next page uses it.
      */
+    @Volatile
     var listQuery: ArtifactListQuery = ArtifactListQuery()
         private set
 
@@ -856,7 +857,9 @@ class ArtifactsRepository(
     fun setListQuery(query: ArtifactListQuery): Boolean {
         if (query == listQuery) return false
         listQuery = query
-        return (source as ArtifactsDataSource).supportsServerQuery
+        val serverFilters = (source as ArtifactsDataSource).supportsServerQuery
+        if (serverFilters) invalidateFirstPageQuery()
+        return serverFilters
     }
 
     override suspend fun fetchPage(cursor: String?): CursorPage<ArtifactItem> =
@@ -953,21 +956,21 @@ class ArtifactsRepository(
     /** Submits a revision prompt instruction on an artifact. */
     suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.reviseArtifact(artifactId, instruction) ?: return null
-        load()
+        replaceRow(artifactId) { result.first }
         return result
     }
 
     /** Saves directly edited [content] as a new artifact version without invoking AI. */
     suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.editArtifact(artifactId, content) ?: return null
-        load(showLoading = false)
+        replaceRow(artifactId) { result.first }
         return result
     }
 
     /** Restores an earlier [versionId] by creating a new latest version with its content. */
     suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.restoreArtifactVersion(artifactId, versionId) ?: return null
-        load(showLoading = false)
+        replaceRow(artifactId) { result.first }
         return result
     }
 
