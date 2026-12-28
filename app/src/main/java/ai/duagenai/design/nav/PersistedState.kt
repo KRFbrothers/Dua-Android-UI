@@ -11,7 +11,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 
 /** SharedPreferences file for UI choices that must outlive the process. */
-private const val LOCAL_UI_STATE_FILE = "dua_local_ui_state"
+internal const val LOCAL_UI_STATE_FILE = "dua_local_ui_state"
+
+/** Account-scoped keys in [LOCAL_UI_STATE_FILE] that must be wiped on sign-out or account switch. */
+internal val ACCOUNT_SCOPED_LOCAL_UI_KEYS = listOf("main_channel", "enabled_skills")
+
+/** Removes all account-scoped keys from [LOCAL_UI_STATE_FILE]. */
+internal fun clearAccountLocalUiState(context: Context) {
+    val prefs = context.applicationContext.getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE)
+    prefs.edit(commit = true) {
+        ACCOUNT_SCOPED_LOCAL_UI_KEYS.forEach { remove(it) }
+    }
+}
 
 /**
  * Like `rememberSaveable { mutableStateOf(default) }`, but the value also lives
@@ -29,7 +40,11 @@ internal fun rememberPersistedString(key: String, default: String): MutableState
         mutableStateOf(runCatching { prefs.getString(key, null) }.getOrNull() ?: default)
     }
     LaunchedEffect(key, state.value) {
-        runCatching { prefs.edit { putString(key, state.value) } }
+        runCatching {
+            prefs.edit {
+                if (state.value == default) remove(key) else putString(key, state.value)
+            }
+        }
     }
     return state
 }

@@ -794,6 +794,18 @@ class ChatTranscriptStore(
         _threadClearEvents.tryEmit(chatId)
     }
 
+    /**
+     * Clears all in-memory transcripts, per-thread metadata, and all cached/persisted
+     * drafts (called on sign-out, account deletion, or account switch).
+     */
+    fun clearAll() {
+        _threads.value = emptyMap()
+        planTaskIdsFlow.value = emptyMap()
+        _failedChats.value = emptySet()
+        hiddenServerIds.value = emptySet()
+        clearAllDrafts()
+    }
+
     /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */
     private fun MutableStateFlow<Map<String, List<SavedMessage>>>.update(
         transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>

@@ -3,12 +3,11 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
-
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.core.graphics.scale
 import android.net.Uri
+import androidx.core.graphics.scale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -17,14 +16,14 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.InputStream
 
 /* ============================================================================
  *  Dua Gen AI — Profile settings persistence
@@ -48,18 +47,12 @@ private val Context.settingsDataStore: DataStore<Preferences> by
     preferencesDataStore(name = "dua_settings")
 
 /**
- * Reads and writes the Profile settings.
+ * The settings surface the Settings ViewModel reads and writes.
  *
  * Every getter falls back to the product default when the key is missing or
  * corrupt, so the UI can always render a value — the same contract
- * `CubeStore.selected` has.
- */
-
-/**
- * The settings surface the Settings ViewModel reads and writes.
- *
- * [SettingsStore] is the production implementation; tests use an in-memory fake
- * so they do not need a DataStore or a Context.
+ * `CubeStore.selected` has. [SettingsStore] is the production implementation;
+ * tests use an in-memory fake so they do not need a DataStore or a Context.
  */
 interface SettingsRepository {
     val themeMode: Flow<ThemeMode>
@@ -90,18 +83,31 @@ interface SettingsRepository {
     val pinnedAgents: Flow<Set<String>>
     val postedNotificationIds: Flow<Set<String>>
         get() = emptyFlow()
+
     suspend fun setThemeMode(mode: ThemeMode)
+
     suspend fun setNotification(setting: NotificationSetting, enabled: Boolean)
+
     suspend fun setProfileName(value: String)
+
     suspend fun setProfileAbout(value: String)
+
     suspend fun setProfileUsername(value: String)
+
     suspend fun setProfilePhone(value: String)
+
     suspend fun setProfileLinks(value: String)
+
     suspend fun setProfileLocation(value: String) {}
+
     suspend fun setProfileGender(value: String) {}
+
     suspend fun setProfileTags(value: String) {}
+
     suspend fun saveProfilePhoto(bitmap: Bitmap): String
+
     suspend fun saveProfilePhotoFromUri(uri: Uri): String?
+
     suspend fun clearProfilePhoto()
 
     /** Saves a shape and colour avatar (replaces any photo). */
@@ -115,11 +121,18 @@ interface SettingsRepository {
 
     /** Saves whether Dua AI may choose one of the owner's agents. */
     suspend fun setAutoAgent(on: Boolean) {}
+
     suspend fun setAgentMuted(agentId: String, on: Boolean)
+
     suspend fun setAgentPinned(agentId: String, on: Boolean)
+
     suspend fun forgetAgent(agentId: String)
+
     suspend fun markNotificationIdsPosted(ids: Collection<String>) {}
+
     suspend fun clearOnboardingDone() {}
+
+    suspend fun clearAccountData() {}
 }
 
 class SettingsStore(private val context: Context) : SettingsRepository {
@@ -281,12 +294,19 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     }
 
     override suspend fun setProfileName(value: String) = setProfileField(nameKey, value)
+
     override suspend fun setProfileAbout(value: String) = setProfileField(aboutKey, value)
+
     override suspend fun setProfileUsername(value: String) = setProfileField(usernameKey, value)
+
     override suspend fun setProfilePhone(value: String) = setProfileField(phoneKey, value)
+
     override suspend fun setProfileLinks(value: String) = setProfileField(linksKey, value)
+
     override suspend fun setProfileLocation(value: String) = setProfileField(locationKey, value)
+
     override suspend fun setProfileGender(value: String) = setProfileField(genderKey, value)
+
     override suspend fun setProfileTags(value: String) = setProfileField(tagsKey, value)
 
     private suspend fun setProfileField(key: Preferences.Key<String>, value: String) {
@@ -386,6 +406,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     }
 
     override suspend fun setAgentMuted(agentId: String, on: Boolean) = setInSet(mutedAgentsKey, agentId, on)
+
     override suspend fun setAgentPinned(agentId: String, on: Boolean) = setInSet(pinnedAgentsKey, agentId, on)
 
     /** Artifact ids the user bookmarked. Empty until they bookmark one. */
@@ -441,6 +462,38 @@ class SettingsStore(private val context: Context) : SettingsRepository {
         context.settingsDataStore.edit { prefs ->
             prefs[mutedAgentsKey] = prefs[mutedAgentsKey].orEmpty() - agentId
             prefs[pinnedAgentsKey] = prefs[pinnedAgentsKey].orEmpty() - agentId
+        }
+    }
+
+    /**
+     * Deletes local profile avatar files and removes all account-scoped keys
+     * from `dua_settings`, preserving device-level settings (`theme_mode`,
+     * `onboarding_done`, and notification toggles).
+     */
+    override suspend fun clearAccountData() {
+        withContext(Dispatchers.IO) {
+            runCatching { File(context.filesDir, PHOTO_DIR).deleteRecursively() }
+            context.settingsDataStore.edit { prefs ->
+                prefs.remove(nameKey)
+                prefs.remove(aboutKey)
+                prefs.remove(usernameKey)
+                prefs.remove(phoneKey)
+                prefs.remove(linksKey)
+                prefs.remove(locationKey)
+                prefs.remove(genderKey)
+                prefs.remove(tagsKey)
+                prefs.remove(photoPathKey)
+                prefs.remove(photoVersionKey)
+                prefs.remove(lookKey)
+                prefs.remove(googlePhotoUrlKey)
+                prefs.remove(replyLanguageKey)
+                prefs.remove(autoAgentKey)
+                prefs.remove(mutedAgentsKey)
+                prefs.remove(pinnedAgentsKey)
+                prefs.remove(bookmarkedArtifactsKey)
+                prefs.remove(seenArtifactsKey)
+                prefs.remove(postedNotificationIdsKey)
+            }
         }
     }
 
@@ -506,7 +559,7 @@ class SettingsStore(private val context: Context) : SettingsRepository {
             val ratio = maxSide.toFloat() / longest
             return bitmap.scale(
                 (bitmap.width * ratio).toInt().coerceAtLeast(1),
-                (bitmap.height * ratio).toInt().coerceAtLeast(1),
+                (bitmap.height * ratio).toInt().coerceAtLeast(1)
             )
         }
 

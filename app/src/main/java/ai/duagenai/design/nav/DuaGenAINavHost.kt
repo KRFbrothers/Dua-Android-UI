@@ -2,6 +2,7 @@ package ai.duagenai.design.nav
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
+import ai.duagenai.design.core.auth.SessionWiper
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.LocalFailedChatIds
 import ai.duagenai.design.core.data.AgentsRepository
@@ -52,7 +53,6 @@ import ai.duagenai.design.feature.chat.navigation.ChatThread
 import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.FloatingChats
-import ai.duagenai.design.feature.chat.ui.clearSentPhotos
 import ai.duagenai.design.feature.chat.ui.conversationTitleIndex
 import ai.duagenai.design.feature.chat.ui.trackSentPhotos
 import ai.duagenai.design.feature.chat.ui.withConversationTitles
@@ -250,27 +250,39 @@ fun DuaGenAINavHost(
         transcriptStore.threadClearEvents.collect { chatSessions.forget(it) }
     }
     LaunchedEffect(transcriptStore) { trackSentPhotos(context.cacheDir, transcriptStore) }
+    // The Everything channel's id, kept so the main screen opens at once and offline.
+    val savedMainChannel = rememberPersistedString("main_channel", "")
+    val enabledSkillsState = rememberPersistedString("enabled_skills", "")
     LaunchedEffect(settings, accountDataSource) {
         settingsViewModel.bind(
             settings = settings,
             account = accountDataSource,
             clearSession = {
-                TokenStore.clearEncryptedToken(context.applicationContext)
-                transcriptStore.clearAllDrafts()
+                savedMainChannel.value = ""
+                enabledSkillsState.value = ""
+                SessionWiper.clearLocalAccountData(
+                    context = context.applicationContext,
+                    settingsStore = settings,
+                    transcriptStore = transcriptStore,
+                    chatSessions = chatSessions
+                )
             },
             isSignedIn = { TokenStore.isSignedIn }
         )
     }
-    // The Everything channel's id, kept so the main screen opens at once and offline.
-    val savedMainChannel = rememberPersistedString("main_channel", "")
     var previousSessionKey by remember { mutableStateOf(sessionKey) }
     // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
     LaunchedEffect(sessionKey) {
         if (previousSessionKey != null && sessionKey != previousSessionKey) {
-            transcriptStore.clearAllDrafts()
-            chatSessions.endAll()
             savedMainChannel.value = ""
-            withContext(Dispatchers.IO) { clearSentPhotos(context.cacheDir) }
+            enabledSkillsState.value = ""
+            SessionWiper.clearLocalAccountData(
+                context = context.applicationContext,
+                settingsStore = settings,
+                transcriptStore = transcriptStore,
+                chatSessions = chatSessions,
+                clearToken = sessionKey == null
+            )
         }
         previousSessionKey = sessionKey
         if (sessionKey == null) {
@@ -359,7 +371,7 @@ fun DuaGenAINavHost(
 
                 SettingsUiEvent.SignedOut,
                 SettingsUiEvent.AccountDeleted -> {
-                    transcriptStore.clearAllDrafts()
+                    transcriptStore.clearAll()
                     navigator.resetToHome()
                 }
             }
@@ -400,7 +412,6 @@ fun DuaGenAINavHost(
     LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
         if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
     }
-    val enabledSkillsState = rememberPersistedString("enabled_skills", "")
 
     // Dua and Chats share the Home route; the mode tells them apart, so the dock
     // and the Dua top bar set it before they navigate.

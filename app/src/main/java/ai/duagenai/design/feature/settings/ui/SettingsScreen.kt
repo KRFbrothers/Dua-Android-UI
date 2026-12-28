@@ -6,6 +6,7 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.auth.SessionWiper
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
@@ -348,8 +349,14 @@ fun SettingsScreen(
                                 onPerformSignOut()
                             } else {
                                 scope.launch {
-                                    accountDataSource.logout()
-                                    TokenStore.clearEncryptedToken(context)
+                                    try {
+                                        accountDataSource.logout()
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        // Local session and account data are still wiped.
+                                    }
+                                    SessionWiper.clearLocalAccountData(context.applicationContext)
                                     onSignedOut()
                                 }
                             }
@@ -407,7 +414,7 @@ fun SettingsScreen(
                             scope.launch {
                                 try {
                                     accountDataSource.deleteAccount()
-                                    TokenStore.clearEncryptedToken(context)
+                                    SessionWiper.clearLocalAccountData(context.applicationContext)
                                     showDeleteAccount = false
                                     onSignedOut()
                                 } catch (e: kotlinx.coroutines.CancellationException) {
