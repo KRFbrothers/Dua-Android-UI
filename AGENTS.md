@@ -135,7 +135,7 @@ These are contracts with `KRFbrothers/Dua-Backend`. Do not change one without th
 - the `X-Dua-Native: 1` header, sent on every call, anonymous ones too
 - no redirects on authenticated requests (`instanceFollowRedirects` false), so a 3xx cannot carry the bearer token to another host
 - the auth header handling and the SSE `delta` field name
-- `POST /api/chat` for personal chat and `/api/agent/chat` (`AGENT_GATEWAY_PATH` in `ChatTranscriptStore.kt`) for agent chat, both on the Node API; only agent action approvals call the Python engine directly
+- `POST /api/chat` for personal chat and `/api/agent/chat` (`AGENT_GATEWAY_PATH` in `RemoteChatDataSource.kt`) for agent chat, both on the Node API; only agent action approvals call the Python engine directly
 - both hosts come from `BuildConfig` through `ApiConfig`, never a literal in a screen
 
 ## 8. Done
