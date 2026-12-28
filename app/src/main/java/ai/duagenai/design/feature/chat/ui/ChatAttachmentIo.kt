@@ -39,9 +39,13 @@ import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Maximum characters read from a text attachment so user turns stay within `CHAT_USER_TURN_MAX_CHARS`. */
@@ -402,7 +406,8 @@ internal class ChatAttachmentLaunchers(
 @Composable
 internal fun rememberChatAttachmentLaunchers(
     onAddAttachment: (ChatAttachment) -> Unit,
-    onShowSnackbar: (String) -> Unit
+    onShowSnackbar: (String) -> Unit,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ): ChatAttachmentLaunchers {
     val context = LocalContext.current
     val attachmentScope = rememberCoroutineScope()
@@ -421,7 +426,7 @@ internal fun rememberChatAttachmentLaunchers(
         if (uris.isEmpty()) return
         attachmentScope.launch {
             for (uri in uris) {
-                val attachment = withContext(Dispatchers.IO) {
+                val attachment = withContext(ioDispatcher) {
                     readChatAttachmentFromUri(
                         context = context,
                         uri = uri,
@@ -466,11 +471,15 @@ internal fun rememberChatAttachmentLaunchers(
         val file = pendingCameraPath?.let(::File)
         pendingCameraPath = null
         if (!captured || file == null) {
-            deleteCameraCaptureFile(file)
+            if (file != null) {
+                attachmentScope.launch(ioDispatcher) {
+                    deleteCameraCaptureFile(file)
+                }
+            }
             return@rememberLauncherForActivityResult
         }
         attachmentScope.launch {
-            val attachment = withContext(Dispatchers.IO) {
+            val attachment = withContext(ioDispatcher) {
                 readCameraCaptureAttachment(
                     context = context,
                     file = file,
@@ -488,24 +497,44 @@ internal fun rememberChatAttachmentLaunchers(
     }
 
     fun launchFullResCamera() {
-        deleteCameraCaptureFile(pendingCameraPath?.let(::File))
+        val staleFile = pendingCameraPath?.let(::File)
         pendingCameraPath = null
-        val cacheDir = context.cacheDir ?: File(System.getProperty("java.io.tmpdir") ?: ".")
-        var captureFile: File? = null
-        try {
-            val file = createCameraCaptureFile(cacheDir, prefix = cameraPhotoPrefix)
-            captureFile = file
-            val outputUri = cameraCaptureUri(context, file)
+        attachmentScope.launch {
+            val prepared = withContext(ioDispatcher) {
+                deleteCameraCaptureFile(staleFile)
+                val cacheDir = context.cacheDir ?: File(System.getProperty("java.io.tmpdir") ?: ".")
+                var captureFile: File? = null
+                try {
+                    val file = createCameraCaptureFile(cacheDir, prefix = cameraPhotoPrefix)
+                    captureFile = file
+                    val outputUri = cameraCaptureUri(context, file)
+                    file to outputUri
+                } catch (_: Exception) {
+                    deleteCameraCaptureFile(captureFile)
+                    null
+                }
+            }
+            if (prepared == null) {
+                onShowSnackbar(cameraUnavailableMsg)
+                return@launch
+            }
+            val (file, outputUri) = prepared
+            val superseded = pendingCameraPath?.let(::File)
+            if (superseded != null) {
+                attachmentScope.launch(ioDispatcher) { deleteCameraCaptureFile(superseded) }
+            }
             pendingCameraPath = file.absolutePath
-            cameraLauncher.launch(outputUri)
-        } catch (_: ActivityNotFoundException) {
-            deleteCameraCaptureFile(captureFile)
-            pendingCameraPath = null
-            onShowSnackbar(cameraUnavailableMsg)
-        } catch (_: Exception) {
-            deleteCameraCaptureFile(captureFile)
-            pendingCameraPath = null
-            onShowSnackbar(cameraUnavailableMsg)
+            try {
+                cameraLauncher.launch(outputUri)
+            } catch (_: ActivityNotFoundException) {
+                pendingCameraPath = null
+                attachmentScope.launch(ioDispatcher) { deleteCameraCaptureFile(file) }
+                onShowSnackbar(cameraUnavailableMsg)
+            } catch (_: Exception) {
+                pendingCameraPath = null
+                attachmentScope.launch(ioDispatcher) { deleteCameraCaptureFile(file) }
+                onShowSnackbar(cameraUnavailableMsg)
+            }
         }
     }
 
@@ -564,12 +593,20 @@ internal class ChatVoiceNoteController(
     val player: AudioNotePlayer,
     private val context: Context,
     private val scope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     voiceRecordFailedMsg: String,
     voiceTranscribeFailedMsg: String,
     voiceNoteBusyMsg: String,
     onShowSnackbar: (String) -> Unit,
     requestRecordAudioPermission: () -> Unit
 ) {
+    private val recorderMutex = Mutex()
+    private val playerMutex = Mutex()
+    private val cleanupScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private var recorderGeneration = 0L
+    private var playbackToken = 0L
+    private var disposed = false
+
     var recordingVoiceNote by mutableStateOf(false)
         internal set
     var pendingVoiceNote by mutableStateOf<Pair<File, ByteArray>?>(null)
@@ -588,59 +625,129 @@ internal class ChatVoiceNoteController(
     internal var onShowSnackbar: (String) -> Unit = onShowSnackbar
     internal var requestRecordAudioPermission: () -> Unit = requestRecordAudioPermission
 
+    private fun startRecorderAsync(stalePending: File?) {
+        val gen = ++recorderGeneration
+        scope.launch {
+            val started = recorderMutex.withLock {
+                withContext(ioDispatcher) {
+                    runCatching { stalePending?.delete() }
+                    if (disposed || gen != recorderGeneration) false else recorder.start(context)
+                }
+            }
+            if (disposed || gen != recorderGeneration) return@launch
+            if (started) {
+                recordingVoiceNote = true
+            } else {
+                onShowSnackbar(voiceRecordFailedMsg)
+            }
+        }
+    }
+
     val startRecording: () -> Unit = {
-        pendingVoiceNote?.first?.delete()
+        val stalePending = pendingVoiceNote?.first
         pendingVoiceNote = null
         val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
-            if (recorder.start(context)) {
-                recordingVoiceNote = true
-            } else {
-                this.onShowSnackbar(this.voiceRecordFailedMsg)
-            }
+            startRecorderAsync(stalePending)
         } else {
+            if (stalePending != null) {
+                cleanupScope.launch {
+                    recorderMutex.withLock {
+                        runCatching { stalePending.delete() }
+                    }
+                }
+            }
             this.requestRecordAudioPermission()
         }
     }
 
     val cancelRecording: () -> Unit = {
         recordingVoiceNote = false
-        recorder.cancel()
-        pendingVoiceNote?.first?.delete()
+        val stalePending = pendingVoiceNote?.first
         pendingVoiceNote = null
+        ++recorderGeneration
+        cleanupScope.launch {
+            recorderMutex.withLock {
+                recorder.cancel()
+                runCatching { stalePending?.delete() }
+            }
+        }
     }
 
     val stopAndSend: (isBusy: Boolean, onSent: (File, ByteArray) -> Unit) -> Unit = { isBusy, onSent ->
-        val recorded = if (recordingVoiceNote) {
+        if (recordingVoiceNote) {
             recordingVoiceNote = false
-            recorder.stop()
+            val gen = ++recorderGeneration
+            scope.launch {
+                val recorded = recorderMutex.withLock {
+                    withContext(ioDispatcher) {
+                        recorder.stop()
+                    }
+                }
+                if (disposed || gen != recorderGeneration) {
+                    if (recorded != null) {
+                        cleanupScope.launch {
+                            recorderMutex.withLock {
+                                runCatching { recorded.first.delete() }
+                            }
+                        }
+                    }
+                    return@launch
+                }
+                if (recorded == null) {
+                    onShowSnackbar(voiceRecordFailedMsg)
+                } else if (isBusy) {
+                    pendingVoiceNote = recorded
+                    onShowSnackbar(voiceNoteBusyMsg)
+                } else {
+                    pendingVoiceNote = null
+                    val (file, bytes) = recorded
+                    onSent(file, bytes)
+                }
+            }
         } else {
-            pendingVoiceNote
-        }
-        if (recorded == null) {
-            this.onShowSnackbar(this.voiceRecordFailedMsg)
-        } else if (isBusy) {
-            pendingVoiceNote = recorded
-            this.onShowSnackbar(this.voiceNoteBusyMsg)
-        } else {
-            pendingVoiceNote = null
-            val (file, bytes) = recorded
-            onSent(file, bytes)
+            val recorded = pendingVoiceNote
+            if (recorded == null) {
+                this.onShowSnackbar(this.voiceRecordFailedMsg)
+            } else if (isBusy) {
+                this.onShowSnackbar(this.voiceNoteBusyMsg)
+            } else {
+                pendingVoiceNote = null
+                val (file, bytes) = recorded
+                onSent(file, bytes)
+            }
         }
     }
 
     val toggleAudio: (path: String, resolveSource: suspend (String) -> String?) -> Unit = { path, resolveSource ->
         if (playingAudioPath == path) {
-            player.stop()
+            val token = ++playbackToken
             playingAudioPath = null
+            cleanupScope.launch {
+                playerMutex.withLock {
+                    if (token == playbackToken || disposed) {
+                        player.stop()
+                    }
+                }
+            }
         } else {
+            val token = ++playbackToken
             scope.launch {
                 val source = resolveSource(path)
-                if (source != null) {
-                    playingAudioPath = path
-                    player.play(source) {
-                        if (playingAudioPath == path) playingAudioPath = null
+                if (disposed || token != playbackToken || source == null) return@launch
+                playingAudioPath = path
+                playerMutex.withLock {
+                    withContext(ioDispatcher) {
+                        if (!disposed && token == playbackToken) {
+                            player.play(source) {
+                                scope.launch {
+                                    if (!disposed && token == playbackToken && playingAudioPath == path) {
+                                        playingAudioPath = null
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -648,36 +755,54 @@ internal class ChatVoiceNoteController(
     }
 
     internal fun onPermissionResult(granted: Boolean) {
-        if (granted && recorder.start(context)) {
-            recordingVoiceNote = true
-        } else {
+        if (!granted) {
             onShowSnackbar(voiceRecordFailedMsg)
+            return
         }
+        startRecorderAsync(stalePending = null)
     }
 
     internal fun dispose() {
-        recorder.cancel()
-        pendingVoiceNote?.first?.delete()
+        disposed = true
+        ++recorderGeneration
+        ++playbackToken
+        recordingVoiceNote = false
+        playingAudioPath = null
+        val stalePending = pendingVoiceNote?.first
         pendingVoiceNote = null
-        player.stop()
+        cleanupScope.launch {
+            recorderMutex.withLock {
+                recorder.cancel()
+                runCatching { stalePending?.delete() }
+            }
+        }
+        cleanupScope.launch {
+            playerMutex.withLock {
+                player.stop()
+            }
+        }
     }
 }
 
 @Composable
-internal fun rememberChatVoiceNoteController(onShowSnackbar: (String) -> Unit): ChatVoiceNoteController {
+internal fun rememberChatVoiceNoteController(
+    onShowSnackbar: (String) -> Unit,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+): ChatVoiceNoteController {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val voiceRecordFailedMsg = stringResource(R.string.voice_note_record_failed)
     val voiceTranscribeFailedMsg = stringResource(R.string.voice_note_transcribe_failed)
     val voiceNoteBusyMsg = stringResource(R.string.voice_note_busy)
 
-    val controller = remember(context, scope) {
+    val controller = remember(context, scope, ioDispatcher) {
         val cacheDir = context.cacheDir ?: File(System.getProperty("java.io.tmpdir") ?: ".")
         ChatVoiceNoteController(
             recorder = AudioNoteRecorder(cacheDir),
             player = AudioNotePlayer(),
             context = context,
             scope = scope,
+            ioDispatcher = ioDispatcher,
             voiceRecordFailedMsg = voiceRecordFailedMsg,
             voiceTranscribeFailedMsg = voiceTranscribeFailedMsg,
             voiceNoteBusyMsg = voiceNoteBusyMsg,

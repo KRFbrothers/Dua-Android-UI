@@ -40,9 +40,12 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -3477,6 +3480,47 @@ class ChatViewModelTest {
             assertTrue(vm.uiState.value.messages.isEmpty())
             assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
         }
+
+    @Test
+    fun `resolvePlayableAudioSource checks local file existence and length on ioDispatcher`() = runTest(dispatcher) {
+        var ioDispatches = 0
+        val trackingIo = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                ioDispatches++
+                dispatcher.dispatch(context, block)
+            }
+        }
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "voice-resolve-chat", chatTitle = "Voice"),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    ioDispatcher = trackingIo,
+                    sessionToken = { null }
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-voice-resolve-${created++}", ChatViewModel::class.java]
+        val nonEmpty = File.createTempFile("dua_voice_nonempty_", ".m4a")
+        val empty = File.createTempFile("dua_voice_empty_", ".m4a")
+        val missingPath = File(nonEmpty.parentFile, "dua_voice_missing_${System.nanoTime()}.m4a").absolutePath
+        try {
+            nonEmpty.writeBytes(byteArrayOf(1, 2, 3, 4))
+
+            assertEquals(nonEmpty.absolutePath, vm.resolvePlayableAudioSource(nonEmpty.absolutePath))
+            assertEquals("local non-empty check must dispatch onto ioDispatcher", 1, ioDispatches)
+
+            assertNull(vm.resolvePlayableAudioSource(empty.absolutePath))
+            assertEquals("local empty check must dispatch onto ioDispatcher", 2, ioDispatches)
+
+            assertNull(vm.resolvePlayableAudioSource(missingPath))
+            assertEquals("missing local file check must dispatch onto ioDispatcher", 3, ioDispatches)
+        } finally {
+            nonEmpty.delete()
+            empty.delete()
+        }
+    }
 }
 
 private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"

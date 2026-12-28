@@ -422,13 +422,13 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
 /**
  * Records AAC `.m4a` voice notes into cache for chat attachments and `/api/files/transcribe`.
  */
-class AudioNoteRecorder(private val cacheDir: java.io.File) {
+open class AudioNoteRecorder(private val cacheDir: java.io.File) {
     private var recorder: MediaRecorder? = null
     private var currentFile: java.io.File? = null
 
     @SuppressLint("MissingPermission")
     @Synchronized
-    fun start(context: Context): Boolean {
+    open fun start(context: Context): Boolean {
         if (recorder != null) return true
         val outFile = java.io.File(cacheDir, "voice_note_${java.util.UUID.randomUUID()}.m4a")
         val instance = try {
@@ -462,7 +462,7 @@ class AudioNoteRecorder(private val cacheDir: java.io.File) {
     }
 
     @Synchronized
-    fun stop(): Pair<java.io.File, ByteArray>? {
+    open fun stop(): Pair<java.io.File, ByteArray>? {
         val active = recorder ?: return null
         val file = currentFile
         recorder = null
@@ -483,7 +483,7 @@ class AudioNoteRecorder(private val cacheDir: java.io.File) {
     }
 
     @Synchronized
-    fun cancel() {
+    open fun cancel() {
         val active = recorder
         val file = currentFile
         recorder = null
@@ -497,11 +497,11 @@ class AudioNoteRecorder(private val cacheDir: java.io.File) {
 }
 
 /** Plays recorded local voice notes or signed HTTPS audio URLs with MediaPlayer. */
-class AudioNotePlayer {
+open class AudioNotePlayer {
     private var player: MediaPlayer? = null
 
     @Synchronized
-    fun play(source: String, onCompleted: () -> Unit) {
+    open fun play(source: String, onCompleted: () -> Unit) {
         stop()
         val mp = MediaPlayer()
         player = mp
@@ -513,14 +513,34 @@ class AudioNotePlayer {
                     .build()
             )
             mp.setDataSource(source)
-            mp.setOnPreparedListener { it.start() }
-            mp.setOnCompletionListener {
-                stop()
-                onCompleted()
+            mp.setOnPreparedListener { prepared ->
+                synchronized(this) {
+                    if (player === prepared) {
+                        runCatching { prepared.start() }
+                    }
+                }
             }
-            mp.setOnErrorListener { _, _, _ ->
-                stop()
-                onCompleted()
+            mp.setOnCompletionListener { completed ->
+                val shouldNotify = synchronized(this) {
+                    if (player === completed) {
+                        stop()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldNotify) onCompleted()
+            }
+            mp.setOnErrorListener { failed, _, _ ->
+                val shouldNotify = synchronized(this) {
+                    if (player === failed) {
+                        stop()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldNotify) onCompleted()
                 true
             }
             mp.prepareAsync()
@@ -531,7 +551,7 @@ class AudioNotePlayer {
     }
 
     @Synchronized
-    fun stop() {
+    open fun stop() {
         val mp = player ?: return
         player = null
         runCatching {
