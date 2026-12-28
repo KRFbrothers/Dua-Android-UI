@@ -148,6 +148,7 @@ class TasksViewModelTest {
     @Test
     fun signedOutQuickAddStaysInMemoryOnly() = runTest(dispatcher) {
         val vm = viewModel()
+        vm.prepareInitial(signedOut = false, remoteEnabled = false)
         vm.sync(signedOut = false, load = null)
         vm.add("Local one", create = null)
         vm.add("Local two", create = null)
