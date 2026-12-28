@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -45,13 +46,12 @@ import dev.chrisbanes.haze.HazeState
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
@@ -706,11 +706,18 @@ class ChatBarTest {
 
     @Test
     fun voiceNoteController_offloadsMediaAndFileIoAndPreservesSnackbarsAndDispose() {
-        compose.setContent {}
+        lateinit var controllerScope: CoroutineScope
+        compose.setContent {
+            controllerScope = rememberCoroutineScope()
+        }
+        compose.waitForIdle()
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "test-voice-io") }
+        val ioThreadRef = AtomicReference<Thread>()
+        val executor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "test-voice-io").also { ioThreadRef.set(it) }
+        }
         val ioDispatcher = executor.asCoroutineDispatcher()
-        val ioThreads = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val ioThreads = java.util.Collections.synchronizedList(mutableListOf<Thread>())
         val snackbars = mutableListOf<String>()
         val sentFiles = mutableListOf<Pair<File, ByteArray>>()
         val completionCallbacks = java.util.Collections.synchronizedList(mutableListOf<() -> Unit>())
@@ -721,33 +728,32 @@ class ChatBarTest {
 
         val fakeRecorder = object : AudioNoteRecorder(compose.activity.cacheDir) {
             override fun start(context: Context): Boolean {
-                ioThreads += Thread.currentThread().name
+                ioThreads += Thread.currentThread()
                 return startResult
             }
 
             override fun stop(): Pair<File, ByteArray>? {
-                ioThreads += Thread.currentThread().name
+                ioThreads += Thread.currentThread()
                 return stopFile?.let { it to byteArrayOf(1, 2, 3) }
             }
 
             override fun cancel() {
-                ioThreads += Thread.currentThread().name
+                ioThreads += Thread.currentThread()
                 cancelCalls.incrementAndGet()
             }
         }
         val fakePlayer = object : AudioNotePlayer() {
             override fun play(source: String, onCompleted: () -> Unit) {
-                ioThreads += Thread.currentThread().name
+                ioThreads += Thread.currentThread()
                 completionCallbacks += onCompleted
             }
 
             override fun stop() {
-                ioThreads += Thread.currentThread().name
+                ioThreads += Thread.currentThread()
                 playerStopCalls.incrementAndGet()
             }
         }
 
-        val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val pendingFile = File.createTempFile("dua_voice_pending_", ".m4a", compose.activity.cacheDir)
         val disposeFile = File.createTempFile("dua_voice_dispose_", ".m4a", compose.activity.cacheDir)
         try {
@@ -770,7 +776,11 @@ class ChatBarTest {
             // 1. startRecording runs on ioDispatcher and sets recordingVoiceNote on main.
             controller.startRecording()
             compose.waitUntil(3_000) { controller.recordingVoiceNote }
-            assertTrue(ioThreads.isNotEmpty() && ioThreads.all { it == "test-voice-io" })
+            assertTrue(
+                "expected media I/O on ioDispatcher thread, got ${ioThreads.map { it.name }}",
+                ioThreads.isNotEmpty() &&
+                    ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+            )
 
             // 2. stopAndSend while busy keeps pendingVoiceNote and shows busy snackbar.
             stopFile = pendingFile
@@ -815,7 +825,10 @@ class ChatBarTest {
             compose.waitUntil(3_000) {
                 cancelCalls.get() > cancelsBefore && playerStopCalls.get() > stopsBefore && !disposeFile.exists()
             }
-            assertTrue("all media operations must run on ioDispatcher", ioThreads.all { it == "test-voice-io" })
+            assertTrue(
+                "all media operations must run on ioDispatcher, got ${ioThreads.map { it.name }}",
+                ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+            )
         } finally {
             controllerScope.cancel()
             pendingFile.delete()
