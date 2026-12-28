@@ -1,22 +1,24 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.AgentCatalogItem
-import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.core.model.TeamCreateRequest
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.data.WriteResult
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.data.RemoteWorkflowsDataSource
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.data.SkillsUiState
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.nextCatalogOffset
+import ai.duagenai.design.core.model.AgentCatalogItem
+import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.WorkflowExecutionItem
-import ai.duagenai.design.core.common.Handle
-import ai.duagenai.design.core.common.savedStateOrNull
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.UiText
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -51,7 +53,7 @@ class AgentsViewModel(
     initialAgents: AgentsRepository? = null,
     initialSkills: SkillsRepository? = null,
     savedState: SavedStateHandle? = null,
-    private val workflowsSource: RemoteWorkflowsDataSource = RemoteWorkflowsDataSource(),
+    private val workflowsSource: RemoteWorkflowsDataSource = RemoteWorkflowsDataSource()
 ) : ViewModel() {
 
     private val saved = Handle(savedState)
@@ -65,8 +67,8 @@ class AgentsViewModel(
             sort = saved.get<String>(KEY_SORT)?.let { name ->
                 AgentsSort.entries.firstOrNull { it.name == name }
             } ?: AgentsSort.Recent,
-            readyMade = ReadyMadeAgentsState(showing = saved.get<Boolean>(KEY_READY_MADE) ?: false),
-        ),
+            readyMade = ReadyMadeAgentsState(showing = saved.get<Boolean>(KEY_READY_MADE) ?: false)
+        )
     )
     val uiState: StateFlow<AgentsUiState> = _uiState.asStateFlow()
 
@@ -76,12 +78,15 @@ class AgentsViewModel(
     private var agentsJob: Job? = null
     private var conversationsJob: Job? = null
     private var catalogJob: Job? = null
+    private var catalogGeneration = 0L
     private var detailJob: Job? = null
     private var teamsJob: Job? = null
     private var skillsJob: Job? = null
     private var triggersJob: Job? = null
+
     /** Agent ids of the last successful shared schedule load. Null until that load succeeds. */
     private var scheduleLoadIds: Set<String>? = null
+
     /** Agent ids of the shared schedule load that is running now. */
     private var schedulePendingIds: Set<String>? = null
 
@@ -98,12 +103,15 @@ class AgentsViewModel(
         schedulePendingIds = null
         _uiState.update {
             it.copy(
-                allTriggers = null, allTriggersLoading = false, allTriggersError = null,
+                allTriggers = null,
+                allTriggersLoading = false,
+                allTriggersError = null,
                 allTriggersRetryable = true,
                 readyMade = ReadyMadeAgentsState(showing = it.readyMade.showing),
                 teams = AgentTeamsState()
             )
         }
+        catalogGeneration++
         catalogJob?.cancel()
         detailJob?.cancel()
         teamsJob?.cancel()
@@ -152,38 +160,114 @@ class AgentsViewModel(
         }
     }
 
-    /** The "My agents" / "Ready-made" pills. Ready-made loads each time it opens. */
+    /** The "My agents" / "Ready-made" pills. Ready-made loads on first open and keeps loaded pages across toggles. */
     fun showReadyMade(show: Boolean) {
         if (show == _uiState.value.readyMade.showing) return
         saved[KEY_READY_MADE] = show
         _uiState.update { it.copy(readyMade = it.readyMade.copy(showing = show)) }
-        if (show) loadReadyMade()
+        if (show && _uiState.value.readyMade.items == null) loadReadyMade()
     }
 
-    /** Loads the whole ready-made list. A list already on screen stays until the new one is here. */
+    /** Loads page one of the ready-made catalog. A list already on screen stays until the new one is here. */
     fun loadReadyMade() {
         val repo = boundAgents ?: return
+        val generation = ++catalogGeneration
         catalogJob?.cancel()
-        _uiState.update { it.copy(readyMade = it.readyMade.copy(error = null)) }
+        _uiState.update {
+            it.copy(
+                readyMade = it.readyMade.copy(
+                    nextOffset = null,
+                    loadingMore = false,
+                    error = null,
+                    moreError = null
+                )
+            )
+        }
         catalogJob = viewModelScope.launch {
             try {
-                val all = mutableListOf<AgentCatalogItem>()
-                do {
-                    val page = repo.fetchCatalog(query = "", category = null, offset = all.size)
-                    all += page.agents
-                } while (page.agents.isNotEmpty() && all.size < page.total)
-                _uiState.update { it.copy(readyMade = it.readyMade.copy(items = all.distinctBy { item -> item.slug })) }
+                val page = repo.fetchCatalog(query = "", category = null, offset = 0)
+                if (generation != catalogGeneration || repo !== boundAgents) return@launch
+                val nextOffset = nextCatalogOffset(
+                    loaded = page.agents.size,
+                    total = page.total,
+                    lastPageSize = page.agents.size,
+                    limit = CATALOG_PAGE_SIZE
+                )
+                _uiState.update {
+                    it.copy(
+                        readyMade = it.readyMade.copy(
+                            items = page.agents.distinctBy { item -> item.slug },
+                            nextOffset = nextOffset,
+                            loadingMore = false,
+                            moreError = null
+                        )
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // A dropped request that fails later throws its own error here, not a cancellation.
                 ensureActive()
+                if (generation != catalogGeneration || repo !== boundAgents) return@launch
                 _uiState.update {
                     it.copy(
                         readyMade = it.readyMade.copy(
                             items = null,
+                            nextOffset = null,
+                            loadingMore = false,
+                            moreError = null,
                             error = triggerErrorText(e, R.string.agents_ready_made_load_failed),
                             retryable = (e as? ApiError)?.retryable ?: true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    /** Appends the next ready-made catalog page, if there is one. */
+    fun loadMoreReadyMade() {
+        val repo = boundAgents ?: return
+        val ready = _uiState.value.readyMade
+        val offset = ready.nextOffset ?: return
+        if (!ready.canLoadMore) return
+        val generation = catalogGeneration
+        _uiState.update {
+            it.copy(readyMade = it.readyMade.copy(loadingMore = true, moreError = null))
+        }
+        catalogJob = viewModelScope.launch {
+            try {
+                val page = repo.fetchCatalog(query = "", category = null, offset = offset)
+                if (generation != catalogGeneration || repo !== boundAgents) return@launch
+                val nextOffset = nextCatalogOffset(
+                    loaded = offset + page.agents.size,
+                    total = page.total,
+                    lastPageSize = page.agents.size,
+                    limit = CATALOG_PAGE_SIZE
+                )
+                _uiState.update { state ->
+                    val existing = state.readyMade.items.orEmpty()
+                    val known = existing.mapTo(HashSet()) { it.slug }
+                    val merged = existing + page.agents.filterNot { it.slug in known }
+                    state.copy(
+                        readyMade = state.readyMade.copy(
+                            items = merged,
+                            nextOffset = nextOffset,
+                            loadingMore = false,
+                            moreError = null
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                if (generation != catalogGeneration || repo !== boundAgents) return@launch
+                _uiState.update {
+                    it.copy(
+                        readyMade = it.readyMade.copy(
+                            loadingMore = false,
+                            moreError = triggerErrorText(e, R.string.agents_ready_made_load_failed)
                         )
                     )
                 }

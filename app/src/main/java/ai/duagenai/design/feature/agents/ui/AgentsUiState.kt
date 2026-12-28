@@ -1,15 +1,15 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.TeamTemplate
-import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
@@ -29,11 +29,7 @@ enum class AgentsSort { Recent, Newest, Name }
 
 /** The details sheet of one ready-made agent. [instructions] is null until loaded. */
 @Immutable
-data class ReadyMadeDetail(
-    val item: AgentCatalogItem,
-    val instructions: String? = null,
-    val error: UiText? = null,
-)
+data class ReadyMadeDetail(val item: AgentCatalogItem, val instructions: String? = null, val error: UiText? = null)
 
 /** The Ready-made list of the Agents sub-tab. [items] is null until the first load ends. */
 @Immutable
@@ -41,14 +37,20 @@ data class ReadyMadeAgentsState(
     /** True while the "Ready-made" pill is selected. */
     val showing: Boolean = false,
     val items: List<AgentCatalogItem>? = null,
+    val nextOffset: Int? = null,
+    val loadingMore: Boolean = false,
     val error: UiText? = null,
+    /** Why the next page failed to load; the rows already loaded stay. */
+    val moreError: UiText? = null,
     val retryable: Boolean = true,
     /** Slugs being added right now. */
     val busySlugs: Set<String> = emptySet(),
     /** Why the last Add of a slug failed. */
     val addErrors: Map<String, String> = emptyMap(),
-    val detail: ReadyMadeDetail? = null,
-)
+    val detail: ReadyMadeDetail? = null
+) {
+    val canLoadMore: Boolean get() = nextOffset != null && !loadingMore && error == null && items != null
+}
 
 /** The Agent Teams sub-tab. [templates] is null until the first load ends. */
 @Immutable
