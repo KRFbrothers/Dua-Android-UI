@@ -80,7 +80,7 @@ internal fun HomeBottomNav(
      * it defaults to false: no dot, and TalkBack says just "Space".
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
-    hasUnreadSpace: Boolean = false,
+    hasUnreadSpace: Boolean = false
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current

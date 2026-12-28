@@ -365,7 +365,7 @@ fun HomeScreen(
                         HomeBottomNav(
                             selected = HomeTab.Dua,
                             onSelect = onSelectTab,
-                            hasUnreadSpace = hasUnreadSpace,
+                            hasUnreadSpace = hasUnreadSpace
                         )
                     }
                 }

@@ -135,7 +135,7 @@ import kotlinx.coroutines.launch
 enum class DrawerDestination(@StringRes val labelRes: Int) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
-    Make(R.string.dua_bar_make),
+    Make(R.string.dua_bar_make)
 }
 
 /** The rows of the list, top to bottom (canvas order). */
