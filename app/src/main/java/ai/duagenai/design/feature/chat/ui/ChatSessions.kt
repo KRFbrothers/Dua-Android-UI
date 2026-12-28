@@ -54,12 +54,30 @@ data class FloatingChat(
         get() = if (hasDefaultChatTitle(title)) question.ifBlank { shownChatTitle(title) } else title
 }
 
+/** Indexes non-blank conversation titles by conversation id for O(1) floating chat lookup. */
+internal fun List<ConversationItem>.conversationTitleIndex(): Map<String, String> {
+    if (isEmpty()) return emptyMap()
+    val titles = HashMap<String, String>(size)
+    for (conversation in this) {
+        if (conversation.title.isNotBlank() && conversation.id !in titles) {
+            titles[conversation.id] = conversation.title
+        }
+    }
+    return titles
+}
+
 /** A saved chat carries the name the chat list gives it: every new one starts as "Dua Gen AI". */
-internal fun List<FloatingChat>.withConversationTitles(conversations: List<ConversationItem>): List<FloatingChat> =
-    map { chat ->
-        val name = conversations.firstOrNull { it.id == serverConversationId(chat.chatId) }?.title
+internal fun List<FloatingChat>.withConversationTitles(titlesById: Map<String, String>): List<FloatingChat> {
+    if (isEmpty() || titlesById.isEmpty()) return this
+    return map { chat ->
+        val name = serverConversationId(chat.chatId)?.let(titlesById::get)
         if (name.isNullOrBlank()) chat else chat.copy(title = name)
     }
+}
+
+/** A saved chat carries the name the chat list gives it: every new one starts as "Dua Gen AI". */
+internal fun List<FloatingChat>.withConversationTitles(conversations: List<ConversationItem>): List<FloatingChat> =
+    withConversationTitles(conversations.conversationTitleIndex())
 
 /**
  * Owns every thread's [ChatViewModel], so a reply goes on after its chat is

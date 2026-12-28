@@ -53,6 +53,7 @@ import ai.duagenai.design.feature.chat.navigation.chatEntries
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.feature.chat.ui.FloatingChats
 import ai.duagenai.design.feature.chat.ui.clearSentPhotos
+import ai.duagenai.design.feature.chat.ui.conversationTitleIndex
 import ai.duagenai.design.feature.chat.ui.trackSentPhotos
 import ai.duagenai.design.feature.chat.ui.withConversationTitles
 import ai.duagenai.design.feature.code.navigation.codeEntries
@@ -140,6 +141,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -304,7 +308,6 @@ fun DuaGenAINavHost(
         memoryRepository.load()
     }
 
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val themeMode = settingsState.themeMode
 
@@ -753,20 +756,12 @@ fun DuaGenAINavHost(
                                 }
                             )
                         }
-                        val floatingChats by chatSessions.floatingChats.collectAsStateWithLifecycle()
-                        val floatingChatNames =
-                            (homeState.conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-                        FloatingChats(
-                            chats = floatingChats.withConversationTitles(floatingChatNames),
-                            onOpen = {
-                                if (it.chatId == mainChatKey?.chatId) {
-                                    selectTab(HomeTab.Dua)
-                                } else {
-                                    navigator.openChat(chatId = it.chatId, title = it.title)
-                                }
-                            },
-                            onStop = chatSessions::stop,
-                            onDismiss = chatSessions::dismiss,
+                        FloatingChatsOverlay(
+                            chatSessions = chatSessions,
+                            conversationsRepository = conversationsRepository,
+                            mainChatId = mainChatKey?.chatId,
+                            onOpenMainChat = { selectTab(HomeTab.Dua) },
+                            onOpenChat = { chatId, title -> navigator.openChat(chatId = chatId, title = title) },
                             modifier = Modifier.align(Alignment.BottomEnd)
                         )
                         SnackbarHost(
@@ -801,6 +796,47 @@ fun DuaGenAINavHost(
         }
     }
 }
+
+@Composable
+internal fun FloatingChatsOverlay(
+    chatSessions: ChatSessions,
+    conversationsRepository: ConversationsRepository,
+    mainChatId: String?,
+    onOpenMainChat: () -> Unit,
+    onOpenChat: (chatId: String, title: String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val floatingChats by chatSessions.floatingChats.collectAsStateWithLifecycle()
+    val conversationTitles by remember(conversationsRepository) {
+        conversationTitlesFlow(conversationsRepository)
+    }.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val namedFloatingChats = remember(floatingChats, conversationTitles) {
+        floatingChats.withConversationTitles(conversationTitles)
+    }
+    FloatingChats(
+        chats = namedFloatingChats,
+        onOpen = {
+            if (it.chatId == mainChatId) {
+                onOpenMainChat()
+            } else {
+                onOpenChat(it.chatId, it.title)
+            }
+        },
+        onStop = chatSessions::stop,
+        onDismiss = chatSessions::dismiss,
+        modifier = modifier
+    )
+}
+
+private fun conversationTitlesFlow(conversationsRepository: ConversationsRepository): Flow<Map<String, String>> =
+    conversationsRepository.state
+        .map { state ->
+            (state as? ConversationsUiState.Loaded)
+                ?.conversations
+                .orEmpty()
+                .conversationTitleIndex()
+        }
+        .distinctUntilChanged()
 
 @Preview(name = "DuaGenAI nav host — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
