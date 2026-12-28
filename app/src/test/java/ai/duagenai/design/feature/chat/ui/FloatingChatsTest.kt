@@ -154,6 +154,7 @@ class FloatingChatsTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp")
     fun `floating chat streaming and home updates do not recompose NavDisplay content`() {
         val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
         val chatId = "dua-$uuid"
@@ -232,7 +233,7 @@ class FloatingChatsTest {
                             defaultConversationTitle = "New chat"
                         ),
                         chatDataSource = streamingSource,
-                        ioDispatcher = Dispatchers.Default,
+                        ioDispatcher = Dispatchers.Main.immediate,
                         sessionToken = { null }
                     )
                 }
@@ -293,12 +294,16 @@ class FloatingChatsTest {
 
             chunks.trySend("First chunk")
             compose.waitUntil(timeoutMillis = 5_000) {
+                ShadowLooper.idleMainLooper()
                 chatSessions.floatingChats.value.singleOrNull()?.text == "First chunk"
             }
             compose.waitForIdle()
             compose.onNodeWithText("Thinking...").assertDoesNotExist()
 
             chunks.trySend(" + second chunk")
+            compose.runOnIdle {
+                ShadowLooper.idleMainLooper(50L, TimeUnit.MILLISECONDS)
+            }
             compose.waitUntil(timeoutMillis = 5_000) {
                 ShadowLooper.idleMainLooper(50L, TimeUnit.MILLISECONDS)
                 chatSessions.floatingChats.value.singleOrNull()?.text == "First chunk + second chunk"
