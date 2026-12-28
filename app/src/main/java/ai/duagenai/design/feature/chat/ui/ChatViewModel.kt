@@ -957,9 +957,13 @@ class ChatViewModel(
                 // The chat may have been left while a reply was on its way: the
                 // phone's copy then ends at the question. Not during a new turn.
                 if (!_uiState.value.isStreaming) transcriptStore.addMissedMessages(chatId, enriched)
-                saved.forEach { msg ->
-                    msg.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
+                val syncedIds = buildSet(saved.size) {
+                    for (msg in saved) {
+                        val id = msg.serverId
+                        if (!id.isNullOrBlank()) add(id)
+                    }
                 }
+                transcriptStore.syncPinnedMessages(chatId, pinnedIds = pinIds, syncedIds = syncedIds)
                 syncMessages()
                 _uiState.update { it.copy(pinnedMessages = pins) }
                 val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
@@ -1551,9 +1555,13 @@ class ChatViewModel(
                 transcriptStore.mergeRealtimeMessages(chatId, remote)
                 if (pins != null) {
                     val pinIds = pins.mapNotNull { it.serverId }.toSet()
-                    remote.forEach { r ->
-                        r.serverId?.let { id -> transcriptStore.setMessagePinned(chatId, id, id in pinIds) }
+                    val syncedIds = buildSet(remote.size) {
+                        for (r in remote) {
+                            val id = r.serverId
+                            if (!id.isNullOrBlank()) add(id)
+                        }
                     }
+                    transcriptStore.syncPinnedMessages(chatId, pinnedIds = pinIds, syncedIds = syncedIds)
                     _uiState.update { it.copy(pinnedMessages = pins) }
                 }
                 syncMessages()

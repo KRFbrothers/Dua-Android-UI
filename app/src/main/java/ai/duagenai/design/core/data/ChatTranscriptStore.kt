@@ -555,6 +555,105 @@ class ChatTranscriptStore(
         }
     }
 
+    private data class MessageMatchKey(val who: String, val trimmedText: String)
+
+    private data class BackfillResult(
+        val messages: List<SavedMessage>,
+        val mutableMessages: ArrayList<SavedMessage>?,
+        val changed: Boolean,
+        val seenIds: MutableSet<String>
+    )
+
+    private fun backfillServerIds(
+        existing: List<SavedMessage>,
+        fetched: List<SavedMessage>,
+        hidden: Set<String>
+    ): BackfillResult {
+        val savedIds = HashSet<String>(existing.size)
+        var hasUnlinked = false
+        for (row in existing) {
+            val id = row.serverId
+            if (!id.isNullOrBlank()) {
+                savedIds.add(id)
+            } else {
+                hasUnlinked = true
+            }
+        }
+        if (!hasUnlinked) {
+            return BackfillResult(
+                messages = existing,
+                mutableMessages = null,
+                changed = false,
+                seenIds = savedIds
+            )
+        }
+        val indexByKey = HashMap<MessageMatchKey, ArrayDeque<Int>>()
+        var newestTrimmedText: String? = null
+        for (remoteIdx in fetched.indices) {
+            val remote = fetched[remoteIdx]
+            val remoteId = remote.serverId
+            if (remoteId.isNullOrBlank() || remoteId in savedIds || remoteId in hidden) continue
+            val trimmed = remote.text.trim()
+            if (remoteIdx == fetched.lastIndex) {
+                newestTrimmedText = trimmed
+            }
+            val key = MessageMatchKey(remote.who, trimmed)
+            indexByKey.getOrPut(key) { ArrayDeque() }.addLast(remoteIdx)
+        }
+        var merged: ArrayList<SavedMessage>? = null
+        var lastUnlinkedTrimmed: String? = null
+        var lastFetchedUsed = false
+        for (i in existing.indices) {
+            val local = existing[i]
+            if (!local.serverId.isNullOrBlank()) continue
+            val localTrimmed = local.text.trim()
+            if (i == existing.lastIndex) {
+                lastUnlinkedTrimmed = localTrimmed
+            }
+            val queue = indexByKey[MessageMatchKey(local.who, localTrimmed)]
+            val matchIndex = queue?.removeFirstOrNull()
+            if (matchIndex != null) {
+                val matchedId = fetched[matchIndex].serverId!!
+                if (matchIndex == fetched.lastIndex) {
+                    lastFetchedUsed = true
+                }
+                if (merged == null) {
+                    merged = ArrayList(existing)
+                }
+                merged[i] = local.copy(serverId = matchedId)
+                savedIds.add(matchedId)
+            }
+        }
+        val currentList = merged ?: existing
+        val last = currentList.last()
+        val newest = fetched.last()
+        val newestId = newest.serverId
+        if (last.serverId.isNullOrBlank() &&
+            last.who == SavedMessage.AGENT &&
+            last.text.isNotBlank() &&
+            newest.who == SavedMessage.AGENT &&
+            !newestId.isNullOrBlank() &&
+            newestId !in savedIds &&
+            newestId !in hidden &&
+            !lastFetchedUsed &&
+            newestTrimmedText != null &&
+            lastUnlinkedTrimmed != null &&
+            newestTrimmedText.startsWith(lastUnlinkedTrimmed)
+        ) {
+            if (merged == null) {
+                merged = ArrayList(existing)
+            }
+            merged[merged.lastIndex] = last.copy(text = newest.text, serverId = newestId)
+            savedIds.add(newestId)
+        }
+        return BackfillResult(
+            messages = merged ?: existing,
+            mutableMessages = merged,
+            changed = merged != null,
+            seenIds = savedIds
+        )
+    }
+
     /**
      * Backfills missing [SavedMessage.serverId] values in [chatId] from a fresh server fetch
      * without overwriting streamed `thinking` text or disrupting in-memory messages. A last reply
@@ -565,42 +664,8 @@ class ChatTranscriptStore(
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
             if (existing.isEmpty()) return@update current + (chatId to fetched)
-            var changed = false
-            val savedIds = existing.mapNotNull { it.serverId }.toSet()
-            val usedFetched = HashSet<Int>()
-            val merged = existing.map { local ->
-                if (!local.serverId.isNullOrBlank()) {
-                    local
-                } else {
-                    val matchIndex = fetched.indices.firstOrNull { remoteIdx ->
-                        val remote = fetched[remoteIdx]
-                        remoteIdx !in usedFetched &&
-                            remote.who == local.who &&
-                            !remote.serverId.isNullOrBlank() &&
-                            remote.serverId !in savedIds &&
-                            remote.serverId !in hiddenServerIds.value &&
-                            remote.text.trim() == local.text.trim()
-                    } ?: -1
-                    if (matchIndex >= 0) {
-                        usedFetched += matchIndex
-                        changed = true
-                        local.copy(serverId = fetched[matchIndex].serverId)
-                    } else {
-                        local
-                    }
-                }
-            }.toMutableList()
-            val last = merged.last()
-            val newest = fetched.last()
-            if (last.serverId.isNullOrBlank() && last.who == SavedMessage.AGENT && last.text.isNotBlank() &&
-                newest.who == SavedMessage.AGENT && !newest.serverId.isNullOrBlank() &&
-                newest.serverId !in savedIds && newest.serverId !in hiddenServerIds.value &&
-                fetched.lastIndex !in usedFetched && newest.text.trim().startsWith(last.text.trim())
-            ) {
-                changed = true
-                merged[merged.lastIndex] = last.copy(text = newest.text, serverId = newest.serverId)
-            }
-            if (changed) current + (chatId to merged) else current
+            val backfill = backfillServerIds(existing, fetched, hiddenServerIds.value)
+            if (backfill.changed) current + (chatId to backfill.messages) else current
         }
     }
 
@@ -610,35 +675,60 @@ class ChatTranscriptStore(
      * alone, because there is no way to tell which server messages come after it.
      */
     fun addMissedMessages(chatId: String, fetched: List<SavedMessage>) {
-        mergeServerMessageIds(chatId, fetched)
+        if (fetched.isEmpty()) return
         _threads.update { current ->
-            val existing = current[chatId].orEmpty()
-            val lastId = existing.lastOrNull()?.serverId
-            if (lastId.isNullOrBlank()) return@update current
-            val lastIndex = fetched.indexOfFirst { it.serverId == lastId }
-            if (lastIndex < 0) return@update current
-            val seenIds = existing.mapNotNull { it.serverId }.toSet()
-            val additions = fetched.drop(lastIndex + 1).filter { msg ->
-                val id = msg.serverId
-                !id.isNullOrBlank() && id !in seenIds && id !in hiddenServerIds.value
+            val existing = current[chatId] ?: return@update current
+            if (existing.isEmpty()) return@update current + (chatId to fetched)
+            val hidden = hiddenServerIds.value
+            val backfill = backfillServerIds(existing, fetched, hidden)
+            val lastId = backfill.messages.lastOrNull()?.serverId
+            val lastIndex = if (lastId.isNullOrBlank()) -1 else fetched.indexOfFirst { it.serverId == lastId }
+            if (lastIndex < 0) {
+                return@update if (backfill.changed) current + (chatId to backfill.messages) else current
             }
-            if (additions.isEmpty()) current else current + (chatId to (existing + additions))
+            var combined: ArrayList<SavedMessage>? = backfill.mutableMessages
+            var appended = false
+            for (i in (lastIndex + 1) until fetched.size) {
+                val msg = fetched[i]
+                val id = msg.serverId
+                if (!id.isNullOrBlank() && id !in backfill.seenIds && id !in hidden) {
+                    if (combined == null) {
+                        combined = ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
+                            addAll(existing)
+                        }
+                    }
+                    combined.add(msg)
+                    appended = true
+                }
+            }
+            if (backfill.changed || appended) current + (chatId to (combined ?: backfill.messages)) else current
         }
     }
 
     /** Syncs fresh server messages from Supabase Realtime into [chatId], appending new server rows. */
     fun mergeRealtimeMessages(chatId: String, fetched: List<SavedMessage>) {
         if (fetched.isEmpty()) return
-        mergeServerMessageIds(chatId, fetched)
         _threads.update { current ->
-            val existing = current[chatId].orEmpty()
-            if (existing.isEmpty()) return@update current + (chatId to fetched)
-            val seenIds = existing.mapNotNull { it.serverId }.toSet()
-            val additions = fetched.filter { msg ->
+            val existing = current[chatId]
+            if (existing.isNullOrEmpty()) return@update current + (chatId to fetched)
+            val hidden = hiddenServerIds.value
+            val backfill = backfillServerIds(existing, fetched, hidden)
+            var combined: ArrayList<SavedMessage>? = backfill.mutableMessages
+            var appended = false
+            for (i in fetched.indices) {
+                val msg = fetched[i]
                 val id = msg.serverId
-                !id.isNullOrBlank() && id !in seenIds && id !in hiddenServerIds.value
+                if (!id.isNullOrBlank() && id !in backfill.seenIds && id !in hidden) {
+                    if (combined == null) {
+                        combined = ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
+                            addAll(existing)
+                        }
+                    }
+                    combined.add(msg)
+                    appended = true
+                }
             }
-            if (additions.isEmpty()) current else current + (chatId to (existing + additions))
+            if (backfill.changed || appended) current + (chatId to (combined ?: backfill.messages)) else current
         }
     }
 
@@ -671,16 +761,46 @@ class ChatTranscriptStore(
         if (messageId.isBlank()) return
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
-            var changed = false
-            val updated = existing.map { row ->
+            var updated: ArrayList<SavedMessage>? = null
+            for (i in existing.indices) {
+                val row = existing[i]
                 if (row.serverId == messageId && row.pinned != pinned) {
-                    changed = true
-                    row.copy(pinned = pinned)
-                } else {
-                    row
+                    if (updated == null) {
+                        updated = ArrayList(existing)
+                    }
+                    updated[i] = row.copy(pinned = pinned)
                 }
             }
-            if (changed) current + (chatId to updated) else current
+            if (updated != null) current + (chatId to updated) else current
+        }
+    }
+
+    /**
+     * Reconciles pin flags for synced server messages in [chatId] in a single atomic pass.
+     *
+     * When [syncedIds] is provided, only rows whose non-blank [SavedMessage.serverId] is in
+     * [syncedIds] are updated. When [syncedIds] is null, every row with a non-blank
+     * [SavedMessage.serverId] is reconciled against [pinnedIds].
+     */
+    fun syncPinnedMessages(chatId: String, pinnedIds: Set<String>, syncedIds: Set<String>? = null) {
+        if (syncedIds != null && syncedIds.isEmpty()) return
+        _threads.update { current ->
+            val existing = current[chatId] ?: return@update current
+            var updated: ArrayList<SavedMessage>? = null
+            for (i in existing.indices) {
+                val row = existing[i]
+                val id = row.serverId
+                if (id.isNullOrBlank()) continue
+                if (syncedIds != null && id !in syncedIds) continue
+                val shouldPin = id in pinnedIds
+                if (row.pinned != shouldPin) {
+                    if (updated == null) {
+                        updated = ArrayList(existing)
+                    }
+                    updated[i] = row.copy(pinned = shouldPin)
+                }
+            }
+            if (updated != null) current + (chatId to updated) else current
         }
     }
 

@@ -2559,6 +2559,209 @@ class ChatTranscriptStoreTest {
         assertEquals(1, streamCalls)
         assertEquals(0, refreshCalls)
     }
+
+    @Test
+    fun `mergeServerMessageIds preserves FIFO duplicates, exclusions, partial tail, and no-op identity`() {
+        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+
+        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+
+        val store = ChatTranscriptStore()
+        store.hideServerRows(listOf("u-hidden"))
+        store.ensure(
+            "c",
+            listOf(
+                user("hi", "u0"),
+                user("  hi  "),
+                user("hi"),
+                agent("hello again")
+            )
+        )
+        val fetched = listOf(
+            user("hi", "u0"),
+            user("hi", "u-hidden"),
+            user("hi", "u1"),
+            user(" hi ", "u2"),
+            agent("hello again, friend", "a2")
+        )
+
+        store.mergeServerMessageIds("c", fetched)
+        val afterFirst = store.threads.value["c"]!!
+        assertEquals(listOf("u0", "u1", "u2", "a2"), afterFirst.map { it.serverId })
+        assertEquals("hello again, friend", afterFirst.last().text)
+
+        // Repeating the merge with all serverIds linked must not allocate a replacement list.
+        store.mergeServerMessageIds("c", fetched)
+        org.junit.Assert.assertSame(afterFirst, store.threads.value["c"])
+    }
+
+    @Test
+    fun `setMessagePinned and syncPinnedMessages skip list allocation on no-op and update atomically`() {
+        val store = ChatTranscriptStore()
+        store.ensure(
+            "c",
+            listOf(
+                SavedMessage(SavedMessage.USER, "One", "10:00", serverId = "m1", pinned = true),
+                SavedMessage(SavedMessage.AGENT, "Two", "10:01", serverId = "m2", pinned = false),
+                SavedMessage(SavedMessage.USER, "Three", "10:02", serverId = "m3", pinned = true),
+                SavedMessage(SavedMessage.USER, "Local only", "10:03", serverId = null, pinned = false)
+            )
+        )
+        val initialRef = store.threads.value["c"]!!
+
+        // No-op single pin calls return the existing list reference unchanged.
+        store.setMessagePinned("c", "m1", true)
+        store.setMessagePinned("c", "missing", true)
+        store.setMessagePinned("c", "   ", true)
+        org.junit.Assert.assertSame(initialRef, store.threads.value["c"])
+
+        // No-op batch sync returns the existing list reference unchanged.
+        store.syncPinnedMessages("c", pinnedIds = setOf("m1", "m3"), syncedIds = setOf("m1", "m2", "m3"))
+        org.junit.Assert.assertSame(initialRef, store.threads.value["c"])
+
+        // Batch sync pins m2 and unpins m1 while leaving m3 (not in syncedIds) and unlinked row untouched.
+        store.syncPinnedMessages("c", pinnedIds = setOf("m2"), syncedIds = setOf("m1", "m2"))
+        val afterBatch = store.threads.value["c"]!!
+        assertEquals(listOf(false, true, true, false), afterBatch.map { it.pinned })
+
+        // Repeating the same batch sync is a zero-allocation no-op.
+        store.syncPinnedMessages("c", pinnedIds = setOf("m2"), syncedIds = setOf("m1", "m2"))
+        org.junit.Assert.assertSame(afterBatch, store.threads.value["c"])
+
+        // Calling syncPinnedMessages with syncedIds = null reconciles every server-backed row.
+        store.syncPinnedMessages("c", pinnedIds = emptySet())
+        assertEquals(listOf(false, false, false, false), store.threads.value["c"]!!.map { it.pinned })
+    }
+
+    @Test
+    fun `addMissedMessages and mergeRealtimeMessages backfill and append in a single state update`() = runBlocking {
+        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+
+        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+
+        val fetched = listOf(user("hi", "u1"), agent("hello", "a1"), user("next", "u2"))
+
+        // addMissedMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
+        val missedStore = ChatTranscriptStore()
+        missedStore.ensure("c", listOf(user("hi")))
+        var missedEmissions = 0
+        val missedJob = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            missedStore.threads.collect { missedEmissions++ }
+        }
+        missedStore.addMissedMessages("c", fetched)
+        missedJob.cancel()
+        // 1 initial replay emission + 1 atomic update emission = 2.
+        assertEquals(2, missedEmissions)
+        val afterMissed = missedStore.threads.value["c"]!!
+        assertEquals(listOf("u1", "a1", "u2"), afterMissed.map { it.serverId })
+        missedStore.addMissedMessages("c", fetched)
+        org.junit.Assert.assertSame(afterMissed, missedStore.threads.value["c"])
+
+        // mergeRealtimeMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
+        val realtimeStore = ChatTranscriptStore()
+        realtimeStore.ensure("c", listOf(user("hi")))
+        var realtimeEmissions = 0
+        val realtimeJob = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            realtimeStore.threads.collect { realtimeEmissions++ }
+        }
+        realtimeStore.mergeRealtimeMessages("c", fetched)
+        realtimeJob.cancel()
+        assertEquals(2, realtimeEmissions)
+        val afterRealtime = realtimeStore.threads.value["c"]!!
+        assertEquals(listOf("u1", "a1", "u2"), afterRealtime.map { it.serverId })
+        realtimeStore.mergeRealtimeMessages("c", fetched)
+        org.junit.Assert.assertSame(afterRealtime, realtimeStore.threads.value["c"])
+    }
+
+    @Test
+    fun `500-message backfill and batch pin sync scale linearly and beat quadratic baseline by 10x`() {
+        val count = 500
+        val local = List(count) { i ->
+            val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
+            SavedMessage(who = who, text = "  message-${i % 100}  ", time = "10:00", serverId = null, pinned = false)
+        }
+        val fetched = List(count) { i ->
+            val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
+            SavedMessage(who = who, text = "message-${i % 100}", time = "10:00", serverId = "s-$i", pinned = false)
+        }
+        val syncedIds = fetched.mapNotNull { it.serverId }.toSet()
+        val pinnedIds = fetched.filterIndexed { i, _ -> i % 5 == 0 }.mapNotNull { it.serverId }.toSet()
+
+        fun runOptimized(): List<SavedMessage> {
+            val store = ChatTranscriptStore()
+            store.ensure("c", local)
+            store.mergeServerMessageIds("c", fetched)
+            store.syncPinnedMessages("c", pinnedIds = pinnedIds, syncedIds = syncedIds)
+            return store.threads.value["c"]!!
+        }
+
+        fun runQuadraticBaseline(): List<SavedMessage> {
+            val used = HashSet<Int>()
+            var current = local.map { row ->
+                val matchIdx = fetched.indices.firstOrNull { remoteIdx ->
+                    val remote = fetched[remoteIdx]
+                    remoteIdx !in used &&
+                        remote.who == row.who &&
+                        !remote.serverId.isNullOrBlank() &&
+                        remote.text.trim() == row.text.trim()
+                } ?: -1
+                if (matchIdx >= 0) {
+                    used += matchIdx
+                    row.copy(serverId = fetched[matchIdx].serverId)
+                } else {
+                    row
+                }
+            }
+            for (msg in fetched) {
+                val id = msg.serverId ?: continue
+                val pin = id in pinnedIds
+                current = current.map { row ->
+                    if (row.serverId == id && row.pinned != pin) row.copy(pinned = pin) else row
+                }
+            }
+            return current
+        }
+
+        // Verify exact equivalence first.
+        val baselineResult = runQuadraticBaseline()
+        val optimizedResult = runOptimized()
+        assertEquals(baselineResult, optimizedResult)
+        assertEquals(fetched.map { it.serverId }, optimizedResult.map { it.serverId })
+        assertEquals(count / 5, optimizedResult.count { it.pinned })
+
+        // Warm up JIT for both paths.
+        val store = ChatTranscriptStore()
+        repeat(10) {
+            store.clear("c")
+            store.ensure("c", local)
+            store.mergeServerMessageIds("c", fetched)
+            store.syncPinnedMessages("c", pinnedIds = pinnedIds, syncedIds = syncedIds)
+            runQuadraticBaseline()
+        }
+
+        val iterations = 15
+        var optNanos = 0L
+        repeat(iterations) {
+            store.clear("c")
+            store.ensure("c", local)
+            val start = System.nanoTime()
+            store.mergeServerMessageIds("c", fetched)
+            store.syncPinnedMessages("c", pinnedIds = pinnedIds, syncedIds = syncedIds)
+            optNanos += System.nanoTime() - start
+        }
+        optNanos = optNanos.coerceAtLeast(1L)
+
+        val baseStart = System.nanoTime()
+        repeat(iterations) { runQuadraticBaseline() }
+        val baseNanos = (System.nanoTime() - baseStart).coerceAtLeast(1L)
+
+        val speedup = baseNanos.toDouble() / optNanos.toDouble()
+        assertTrue(
+            "Expected >=10x speedup on 500-message reconciliation, got ${"%.1f".format(speedup)}x " +
+                "(baseline=${baseNanos / 1_000_000}ms, optimized=${optNanos / 1_000_000}ms)",
+            speedup >= 10.0
+        )
+    }
 }
 
 /** Long enough for animateScrollToItem to finish while the main clock is paused. */
