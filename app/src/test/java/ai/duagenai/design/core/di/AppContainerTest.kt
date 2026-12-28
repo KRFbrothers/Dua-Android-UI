@@ -424,20 +424,17 @@ class AppContainerTest {
             }
 
             try {
-                // 1. Space save starts the first refresh and suspends in flight.
-                withTimeout(5_000) {
-                    while (!firstRefreshEntered.isCompleted) {
-                        SpaceSaveEvents.emit(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "a2"))
-                        if (!firstRefreshEntered.isCompleted) delay(10)
-                    }
-                }
-
-                // 2. Realtime INSERT arrives while that refresh is still in flight.
+                // 1. Realtime INSERT starts the first refresh and suspends in flight.
                 val insertFrame = """{"event":"postgres_changes","payload":{"data":""" +
                     """{"table":"dua_artifacts","type":"INSERT","record":{"id":"a2"}}}}"""
                 listeners[0].onMessage(insertFrame)
-                withTimeout(5_000) { insertSeen.await() }
-                // Let the realtime IO coroutine enter artifactsRepository.refresh() while the first fetch is held.
+                withTimeout(5_000) {
+                    insertSeen.await()
+                    firstRefreshEntered.await()
+                }
+
+                // 2. Space save arrives once while that refresh is still in flight and joins it.
+                SpaceSaveEvents.emit(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "a2"))
                 delay(150)
 
                 // 3. Release the single in-flight fetch and wait for refresh to settle.

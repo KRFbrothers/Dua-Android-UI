@@ -307,6 +307,8 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     private val firstPageLock = Any()
     private var activeFirstPage: InFlightFirstPage<T>? = null
     private var queryVersion: Long = 0L
+    private var lastCompletedVersion: Long = -1L
+    private var lastCompletedOutcome: FirstPageOutcome<T>? = null
     private var activeRefreshCallers: Int = 0
 
     /**
@@ -318,6 +320,8 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         synchronized(firstPageLock) {
             queryVersion++
             pageGeneration++
+            lastCompletedVersion = -1L
+            lastCompletedOutcome = null
         }
     }
 
@@ -353,22 +357,39 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * query.
      */
     private suspend fun awaitFirstPage(): FirstPageOutcome<T> {
+        var retriedAfterStale = false
+        var preassignedLeader: InFlightFirstPage<T>? = null
         while (true) {
-            val targetVersion: Long
-            var leader: InFlightFirstPage<T>? = null
-            val existing: InFlightFirstPage<T>?
-            synchronized(firstPageLock) {
-                targetVersion = queryVersion
-                existing = activeFirstPage
-                if (existing == null) {
-                    leader = InFlightFirstPage<T>(targetVersion).also {
-                        activeFirstPage = it
+            var leader: InFlightFirstPage<T>? = preassignedLeader
+            preassignedLeader = null
+            var existing: InFlightFirstPage<T>? = null
+            var cachedOutcome: FirstPageOutcome<T>? = null
+            if (leader == null) {
+                synchronized(firstPageLock) {
+                    val targetVersion = queryVersion
+                    val inFlight = activeFirstPage
+                    if (inFlight != null) {
+                        existing = inFlight
+                    } else if (
+                        retriedAfterStale &&
+                        lastCompletedVersion == targetVersion &&
+                        lastCompletedOutcome != null
+                    ) {
+                        cachedOutcome = lastCompletedOutcome
+                    } else {
+                        leader = InFlightFirstPage<T>(targetVersion).also {
+                            activeFirstPage = it
+                        }
                     }
                 }
             }
 
+            if (cachedOutcome != null) {
+                return cachedOutcome!!
+            }
+
             if (existing != null) {
-                val outcome = existing.deferred.await()
+                val outcome = existing!!.deferred.await()
                 if (outcome is FirstPageOutcome.Cancelled) {
                     // Leader was cancelled while this caller is still active;
                     // loop to join a replacement fetch or become the new leader.
@@ -383,6 +404,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                 if (outcomeVersion == latestVersion) {
                     return outcome
                 }
+                retriedAfterStale = true
                 continue
             }
 
@@ -407,15 +429,30 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                 throw t
             }
 
-            val latestVersion = synchronized(firstPageLock) {
-                if (activeFirstPage === current) activeFirstPage = null
-                queryVersion
+            var nextLeader: InFlightFirstPage<T>? = null
+            val isFresh = synchronized(firstPageLock) {
+                if (queryVersion == current.queryVersion) {
+                    if (activeFirstPage === current) activeFirstPage = null
+                    lastCompletedVersion = current.queryVersion
+                    lastCompletedOutcome = outcome
+                    true
+                } else {
+                    // Atomically hand off to a single trailing fetch before waking waiters.
+                    if (activeFirstPage === current) {
+                        nextLeader = InFlightFirstPage<T>(queryVersion).also {
+                            activeFirstPage = it
+                        }
+                    }
+                    false
+                }
             }
             current.deferred.complete(outcome)
 
-            if (latestVersion == current.queryVersion) {
+            if (isFresh) {
                 return outcome
             }
+            preassignedLeader = nextLeader
+            retriedAfterStale = true
             // Query changed while this fetch was in flight; drop the stale
             // result and run/join a single trailing fetch for latestVersion.
         }
