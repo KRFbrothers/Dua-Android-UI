@@ -3423,6 +3423,60 @@ class ChatViewModelTest {
             assertTrue(vm.uiState.value.messages.isEmpty())
             assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
         }
+
+    @Test
+    fun `clearChatHistory during active streaming discards streamingMessage and keeps thread empty`() =
+        runTest(dispatcher) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val store = ChatTranscriptStore()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onChunk(null, null, "Draft before local clear")
+                    gate.await()
+                    return "Draft before local clear"
+                }
+            }
+            val vm = viewModel(store = store, source = source, chatId = AGENT_CHAT_ID)
+
+            assertTrue(vm.send("clear me locally", emptySet()))
+            runCurrent()
+            assertTrue(vm.uiState.value.isStreaming)
+            assertEquals("Draft before local clear", vm.uiState.value.streamingMessage?.text)
+
+            vm.clearChatHistory()
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.isStreaming)
+            assertNull(vm.uiState.value.streamingMessage)
+            assertTrue(vm.uiState.value.messages.isEmpty())
+            assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
+        }
 }
 
 private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
