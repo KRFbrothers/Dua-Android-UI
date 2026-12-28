@@ -140,6 +140,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -800,22 +801,9 @@ internal fun FloatingChatsOverlay(
     modifier: Modifier = Modifier
 ) {
     val floatingChats by chatSessions.floatingChats.collectAsStateWithLifecycle()
-    val initialConversationTitles = remember(conversationsRepository) {
-        (conversationsRepository.state.value as? ConversationsUiState.Loaded)
-            ?.conversations
-            .orEmpty()
-            .conversationTitleIndex()
-    }
     val conversationTitles by remember(conversationsRepository) {
-        conversationsRepository.state
-            .map { state ->
-                (state as? ConversationsUiState.Loaded)
-                    ?.conversations
-                    .orEmpty()
-                    .conversationTitleIndex()
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = initialConversationTitles)
+        conversationTitlesFlow(conversationsRepository)
+    }.collectAsStateWithLifecycle(initialValue = emptyMap())
     val namedFloatingChats = remember(floatingChats, conversationTitles) {
         floatingChats.withConversationTitles(conversationTitles)
     }
@@ -833,6 +821,16 @@ internal fun FloatingChatsOverlay(
         modifier = modifier
     )
 }
+
+private fun conversationTitlesFlow(conversationsRepository: ConversationsRepository): Flow<Map<String, String>> =
+    conversationsRepository.state
+        .map { state ->
+            (state as? ConversationsUiState.Loaded)
+                ?.conversations
+                .orEmpty()
+                .conversationTitleIndex()
+        }
+        .distinctUntilChanged()
 
 @Preview(name = "DuaGenAI nav host — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
