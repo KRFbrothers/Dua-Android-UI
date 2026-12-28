@@ -67,14 +67,11 @@ fun ArtifactsRoute(
         realtimeEvents?.collect { event ->
             // A non-owner's reload would only answer 403 again.
             if (currentOwnerOnly) return@collect
-            if (event.table == "dua_artifacts" || event.table == "dua_artifact_versions") {
-                if (event.eventType.equals("SYNC", ignoreCase = true)) {
-                    viewModel.refresh()
-                } else if (event.eventType.equals("INSERT", ignoreCase = true)) {
-                    viewModel.refresh()
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(realtimeUpdatedMsg)
-                }
+            if ((event.table == "dua_artifacts" || event.table == "dua_artifact_versions") &&
+                event.eventType.equals("INSERT", ignoreCase = true)
+            ) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(realtimeUpdatedMsg)
             }
         }
     }
