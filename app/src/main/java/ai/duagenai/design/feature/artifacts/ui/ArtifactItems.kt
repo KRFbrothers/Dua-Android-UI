@@ -780,3 +780,14 @@ private fun ArtifactTypeTile(artifact: ArtifactItem) {
         ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
     }
 }
+
+/** Evicts all decoded artifact thumbnails from memory (called on sign-out or account switch). */
+internal fun clearArtifactThumbnailCache() {
+    thumbnailCache.evictAll()
+}
+
+internal fun putArtifactThumbnailForTest(key: String, bitmap: ImageBitmap) {
+    thumbnailCache.put(key, bitmap)
+}
+
+internal fun artifactThumbnailCacheSizeForTest(): Int = thumbnailCache.size()

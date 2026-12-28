@@ -4,10 +4,10 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-221 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+222 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
-- 2 in `core/auth/`: the session token and its encrypted store.
+- 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
 - 11 in `core/common/`: helpers without UI, `DuaFeatures.kt` and `TabViewModelSupport.kt`.
 - 15 in `core/data/`: repositories and API clients.
 - 7 in `core/designsystem/`: colours, type, shapes. The only place for a colour value (6.12).

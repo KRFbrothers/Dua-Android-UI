@@ -3,9 +3,10 @@ package ai.duagenai.design.feature.settings.ui
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.GoogleSignIn
+import ai.duagenai.design.core.auth.SessionWiper
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.network.safeUserMessage
@@ -42,7 +43,7 @@ class SettingsViewModel(
     initialAccount: RemoteAccountDataSource? = null,
     initialClearSession: (suspend () -> Unit)? = null,
     initialIsSignedIn: (() -> Boolean)? = null,
-    private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE,
+    private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -66,7 +67,7 @@ class SettingsViewModel(
                 settings = initialSettings,
                 account = initialAccount,
                 clearSession = initialClearSession,
-                isSignedIn = initialIsSignedIn,
+                isSignedIn = initialIsSignedIn
             )
         }
     }
@@ -75,7 +76,7 @@ class SettingsViewModel(
         settings: SettingsRepository? = this.settings,
         account: RemoteAccountDataSource? = this.account,
         clearSession: (suspend () -> Unit)? = this.clearSession,
-        isSignedIn: (() -> Boolean)? = null,
+        isSignedIn: (() -> Boolean)? = null
     ) {
         if (isSignedIn != null) this.isSignedIn = isSignedIn
         if (clearSession != null) this.clearSession = clearSession
@@ -169,14 +170,14 @@ class SettingsViewModel(
         val store = settings ?: return
         try {
             val remote = (account ?: RemoteAccountDataSource()).fetchSessionSnapshot().user ?: return
-            if (remote.displayName.isNotBlank()) store.setProfileName(remote.displayName)
-            if (remote.about.isNotBlank()) store.setProfileAbout(remote.about)
-            if (remote.username.isNotBlank()) store.setProfileUsername(remote.username)
-            if (remote.phoneNumber.isNotBlank()) store.setProfilePhone(remote.phoneNumber)
-            if (remote.links.isNotBlank()) store.setProfileLinks(remote.links)
-            if (remote.location.isNotBlank()) store.setProfileLocation(remote.location)
-            if (remote.gender.isNotBlank()) store.setProfileGender(remote.gender)
-            if (remote.tags.isNotEmpty()) store.setProfileTags(remote.tags.joinToString(", "))
+            store.setProfileName(remote.displayName)
+            store.setProfileAbout(remote.about)
+            store.setProfileUsername(remote.username)
+            store.setProfilePhone(remote.phoneNumber)
+            store.setProfileLinks(remote.links)
+            store.setProfileLocation(remote.location)
+            store.setProfileGender(remote.gender)
+            store.setProfileTags(remote.tags.joinToString(", "))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -186,37 +187,37 @@ class SettingsViewModel(
     fun setProfileAbout(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfileAbout(value) },
         remoteWrite = { it.updateProfile(about = value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfileUsername(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfileUsername(value) },
         remoteWrite = { it.updateProfile(username = value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfilePhone(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfilePhone(value) },
         remoteWrite = { it.savePhoneNumber(value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfileLinks(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfileLinks(value) },
         remoteWrite = { it.updateProfile(links = value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfileLocation(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfileLocation(value) },
         remoteWrite = { it.updateProfile(location = value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfileGender(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
         localWrite = { it.setProfileGender(value) },
         remoteWrite = { it.updateProfile(gender = value) },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     fun setProfileTags(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
@@ -225,13 +226,13 @@ class SettingsViewModel(
             val tags = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
             source.updateProfile(tags = tags)
         },
-        syncFailedMessage = syncFailedMessage,
+        syncFailedMessage = syncFailedMessage
     )
 
     private fun launchProfileFieldSync(
         localWrite: suspend (SettingsRepository) -> Unit,
         remoteWrite: suspend (RemoteAccountDataSource) -> Unit,
-        syncFailedMessage: String,
+        syncFailedMessage: String
     ) {
         val store = settings ?: return
         viewModelScope.launch {
@@ -277,7 +278,9 @@ class SettingsViewModel(
     fun setAutoAgent(on: Boolean) = launchWrite { it.setAutoAgent(on) }
 
     fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
+
     fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
+
     fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
 
     /**
@@ -378,13 +381,18 @@ class SettingsViewModel(
                 initialSettings = settings,
                 initialAccount = account,
                 initialClearSession = if (ctx != null) {
-                    { TokenStore.clearEncryptedToken(ctx) }
+                    {
+                        SessionWiper.clearLocalAccountData(
+                            context = ctx,
+                            settingsStore = settings
+                        )
+                    }
                 } else {
                     null
                 },
                 initialIsSignedIn = { TokenStore.isSignedIn },
                 writeFailedMessage = ctx?.getString(R.string.settings_save_failed)
-                    ?: DEFAULT_WRITE_FAILED_MESSAGE,
+                    ?: DEFAULT_WRITE_FAILED_MESSAGE
             )
         }
     }

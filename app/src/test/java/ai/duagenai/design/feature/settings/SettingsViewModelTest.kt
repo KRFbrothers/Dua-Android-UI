@@ -1,16 +1,20 @@
 package ai.duagenai.design.feature.settings
 
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import android.graphics.Bitmap
 import android.net.Uri
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException as CE
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,13 +22,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,10 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CancellationException as CE
-import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 
 /**
  * Theme update, notification toggles, and safe error handling for
@@ -120,7 +120,7 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(
             listOf(SettingsUiEvent.ShowMessage(SettingsViewModel.DEFAULT_WRITE_FAILED_MESSAGE)),
-            received,
+            received
         )
         assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
 
@@ -165,20 +165,23 @@ class SettingsViewModelTest {
                           }
                         }
                     """.trimIndent()
-                    url.endsWith("/api/account/profile") -> """{"user":{"id":"u-1","location":"Pune","tags":["kotlin","ui"]}}"""
+
+                    url.endsWith("/api/account/profile") ->
+                        """{"user":{"id":"u-1","location":"Pune","tags":["kotlin","ui"]}}"""
+
                     else -> """{"ok":true}"""
                 }
             }
         }
         val remoteAccount = RemoteAccountDataSource(
             client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
-            ioDispatcher = dispatcher,
+            ioDispatcher = dispatcher
         )
         val repo = FakeSettingsRepository()
         val vm = SettingsViewModel(
             initialSettings = repo,
             initialAccount = remoteAccount,
-            initialIsSignedIn = { true },
+            initialIsSignedIn = { true }
         )
         advanceUntilIdle()
 
@@ -203,18 +206,16 @@ class SettingsViewModelTest {
         ApiConfig.overrideBaseUrl = "https://api.example"
         var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
         val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String {
-                throw nextError
-            }
+            override fun execute(method: String, url: String, body: String?, token: String?): String = throw nextError
         }
         val remoteAccount = RemoteAccountDataSource(
             client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
-            ioDispatcher = dispatcher,
+            ioDispatcher = dispatcher
         )
         val vm = SettingsViewModel(
             initialSettings = FakeSettingsRepository(),
             initialAccount = remoteAccount,
-            initialIsSignedIn = { true },
+            initialIsSignedIn = { true }
         )
         advanceUntilIdle()
 
@@ -229,11 +230,11 @@ class SettingsViewModelTest {
             email = "owner@example.com",
             onResult = { rawResetDeferred.complete(it) },
             sentMessage = "Reset sent.",
-            failedMessage = "Password reset failed.",
+            failedMessage = "Password reset failed."
         )
         assertEquals(
             "Password reset failed.",
-            withContext(Dispatchers.Default) { withTimeout(5_000) { rawResetDeferred.await() } },
+            withContext(Dispatchers.Default) { withTimeout(5_000) { rawResetDeferred.await() } }
         )
 
         // Curated ApiError messages still pass through.
@@ -250,12 +251,66 @@ class SettingsViewModelTest {
             email = "owner@example.com",
             onResult = { apiResetDeferred.complete(it) },
             sentMessage = "Reset sent.",
-            failedMessage = "Password reset failed.",
+            failedMessage = "Password reset failed."
         )
         assertEquals(
             apiError.userMessage,
-            withContext(Dispatchers.Default) { withTimeout(5_000) { apiResetDeferred.await() } },
+            withContext(Dispatchers.Default) { withTimeout(5_000) { apiResetDeferred.await() } }
         )
+    }
+
+    @Test
+    fun hydrateRemoteProfileClearsBlankRemoteFieldsInsteadOfKeepingPriorUserData() = runTest(dispatcher) {
+        ApiConfig.overrideBaseUrl = "https://api.example"
+        val transport = object : HttpTransport {
+            override fun execute(method: String, url: String, body: String?, token: String?): String = """
+                {
+                  "user": {
+                    "id": "u-2",
+                    "displayName": "User B",
+                    "about": "",
+                    "username": "",
+                    "phoneNumber": "",
+                    "links": "",
+                    "location": "",
+                    "gender": "",
+                    "tags": []
+                  }
+                }
+            """.trimIndent()
+        }
+        val remoteAccount = RemoteAccountDataSource(
+            client = JsonHttpClient(transport = transport, tokenProvider = { "tok-b" }),
+            ioDispatcher = dispatcher
+        )
+        val repo = FakeSettingsRepository().apply {
+            profileName.value = "User A"
+            profileAbout.value = "User A bio"
+            profileUsername.value = "usera"
+            profilePhone.value = "+15550000000"
+            profileLinks.value = "https://user-a.example"
+            profileLocation.value = "Delhi"
+            profileGender.value = "Male"
+            profileTags.value = "private, tag"
+        }
+        val vm = SettingsViewModel(
+            initialSettings = repo,
+            initialAccount = remoteAccount,
+            initialIsSignedIn = { true }
+        )
+        advanceUntilIdle()
+
+        vm.hydrateRemoteProfile()
+        advanceUntilIdle()
+
+        assertEquals("User B", vm.uiState.value.profileName)
+        assertEquals("", vm.uiState.value.profileAbout)
+        assertEquals("", vm.uiState.value.profileUsername)
+        assertEquals("", vm.uiState.value.profilePhone)
+        assertEquals("", vm.uiState.value.profileLinks)
+        assertEquals("", vm.uiState.value.profileLocation)
+        assertEquals("", vm.uiState.value.profileGender)
+        assertEquals("", vm.uiState.value.profileTags)
     }
 }
 
@@ -291,34 +346,86 @@ private class FakeSettingsRepository : SettingsRepository {
         throwIfNeeded()
         themeMode.value = mode
     }
+
     override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
         throwIfNeeded()
         notifications.value = notifications.value + (setting to enabled)
     }
-    override suspend fun setAutoAgent(on: Boolean) { throwIfNeeded(); autoAgent.value = on }
-    override suspend fun setProfileName(value: String) { throwIfNeeded(); profileName.value = value }
-    override suspend fun setProfileAbout(value: String) { throwIfNeeded(); profileAbout.value = value }
-    override suspend fun setProfileUsername(value: String) { throwIfNeeded(); profileUsername.value = value }
-    override suspend fun setProfilePhone(value: String) { throwIfNeeded(); profilePhone.value = value }
-    override suspend fun setProfileLinks(value: String) { throwIfNeeded(); profileLinks.value = value }
-    override suspend fun setProfileLocation(value: String) { throwIfNeeded(); profileLocation.value = value }
-    override suspend fun setProfileGender(value: String) { throwIfNeeded(); profileGender.value = value }
-    override suspend fun setProfileTags(value: String) { throwIfNeeded(); profileTags.value = value }
-    override suspend fun saveProfilePhoto(bitmap: Bitmap): String { throwIfNeeded(); return "/tmp/photo" }
-    override suspend fun saveProfilePhotoFromUri(uri: Uri): String? {
-        failPhoto?.let { failPhoto = null; throw it }
+
+    override suspend fun setAutoAgent(on: Boolean) {
+        throwIfNeeded()
+        autoAgent.value = on
+    }
+
+    override suspend fun setProfileName(value: String) {
+        throwIfNeeded()
+        profileName.value = value
+    }
+
+    override suspend fun setProfileAbout(value: String) {
+        throwIfNeeded()
+        profileAbout.value = value
+    }
+
+    override suspend fun setProfileUsername(value: String) {
+        throwIfNeeded()
+        profileUsername.value = value
+    }
+
+    override suspend fun setProfilePhone(value: String) {
+        throwIfNeeded()
+        profilePhone.value = value
+    }
+
+    override suspend fun setProfileLinks(value: String) {
+        throwIfNeeded()
+        profileLinks.value = value
+    }
+
+    override suspend fun setProfileLocation(value: String) {
+        throwIfNeeded()
+        profileLocation.value = value
+    }
+
+    override suspend fun setProfileGender(value: String) {
+        throwIfNeeded()
+        profileGender.value = value
+    }
+
+    override suspend fun setProfileTags(value: String) {
+        throwIfNeeded()
+        profileTags.value = value
+    }
+
+    override suspend fun saveProfilePhoto(bitmap: Bitmap): String {
         throwIfNeeded()
         return "/tmp/photo"
     }
-    override suspend fun clearProfilePhoto() { throwIfNeeded(); profilePhotoPath.value = null }
+
+    override suspend fun saveProfilePhotoFromUri(uri: Uri): String? {
+        failPhoto?.let {
+            failPhoto = null
+            throw it
+        }
+        throwIfNeeded()
+        return "/tmp/photo"
+    }
+
+    override suspend fun clearProfilePhoto() {
+        throwIfNeeded()
+        profilePhotoPath.value = null
+    }
+
     override suspend fun setAgentMuted(agentId: String, on: Boolean) {
         throwIfNeeded()
         mutedAgents.value = if (on) mutedAgents.value + agentId else mutedAgents.value - agentId
     }
+
     override suspend fun setAgentPinned(agentId: String, on: Boolean) {
         throwIfNeeded()
         pinnedAgents.value = if (on) pinnedAgents.value + agentId else pinnedAgents.value - agentId
     }
+
     override suspend fun forgetAgent(agentId: String) {
         throwIfNeeded()
         mutedAgents.value = mutedAgents.value - agentId
