@@ -18,10 +18,13 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.File
 import java.io.InputStream
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -135,7 +138,11 @@ interface SettingsRepository {
     suspend fun clearAccountData() {}
 }
 
-class SettingsStore(private val context: Context) : SettingsRepository {
+class SettingsStore(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val isPhotoFile: (String) -> Boolean = { File(it).isFile }
+) : SettingsRepository {
 
     private val themeKey = stringPreferencesKey("theme_mode")
     private val photoPathKey = stringPreferencesKey("profile_photo_path")
@@ -226,9 +233,12 @@ class SettingsStore(private val context: Context) : SettingsRepository {
      * has not chosen one (or has deleted it). The file itself lives under
      * [Context.getFilesDir].
      */
-    override val profilePhotoPath: Flow<String?> = context.settingsDataStore.data.map { prefs ->
-        prefs[photoPathKey]?.takeIf { it.isNotBlank() && File(it).isFile }
-    }
+    override val profilePhotoPath: Flow<String?> = context.settingsDataStore.data
+        .map { prefs -> prefs[photoPathKey]?.takeIf { it.isNotBlank() } }
+        .distinctUntilChanged()
+        .map { path -> path?.takeIf(isPhotoFile) }
+        .flowOn(ioDispatcher)
+        .distinctUntilChanged()
 
     override val profileLook: Flow<String?> = context.settingsDataStore.data.map { prefs ->
         prefs[lookKey]?.takeIf { it.isNotBlank() }
