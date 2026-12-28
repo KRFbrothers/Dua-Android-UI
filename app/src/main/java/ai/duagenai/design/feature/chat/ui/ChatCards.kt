@@ -848,8 +848,13 @@ internal fun ChatThreadSheetsHost(
         // The sheet holds the reply as it was when More was tapped. While that reply is still being
         // written it cannot be saved or made a task; once it is done, its whole text is used.
         val isReply = actionMessage.who == SavedMessage.AGENT && actionMessage.text.isNotBlank() && actionMessage.text != AGENT_REPLY
-        val current = messages.firstOrNull { it.localId == actionMessage.localId }
-        val stillWriting = uiState.isStreaming && (current == null || current === messages.last())
+        val current = uiState.streamingMessage?.takeIf { it.localId == actionMessage.localId }
+            ?: messages.firstOrNull { it.localId == actionMessage.localId }
+        val stillWriting = uiState.isStreaming && (
+            current == null ||
+                current === uiState.streamingMessage ||
+                (uiState.streamingMessage == null && current === messages.last())
+            )
         val replyText = current?.text ?: actionMessage.text
         MessageActionsSheet(
             msg = actionMessage,
