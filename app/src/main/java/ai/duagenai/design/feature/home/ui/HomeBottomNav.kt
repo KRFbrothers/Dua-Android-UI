@@ -202,6 +202,35 @@ internal fun HomeBottomNav(
     }
 }
 
+/** The dock folded into one circle with the Chats glyph, while older messages are read; a tap opens the dock again. */
+@Composable
+internal fun HomeDockFolded(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = rememberDuaHaptics()
+    val openCd = stringResource(R.string.home_dock_open_cd)
+    Box(
+        modifier = modifier
+            .size(LocalDuaGenAISizes.current.dockHeight)
+            .teamilyPressScale(interaction, rememberReduceMotion())
+            .frostedChromeShadow(CircleShape)
+            .clip(CircleShape)
+            .frostedGlass(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button
+            ) {
+                haptics.segmentTick()
+                onClick()
+            }
+            .testTag("home_dock_folded")
+            .semantics { contentDescription = openCd },
+        contentAlignment = Alignment.Center
+    ) {
+        DockGlyph(tab = HomeTab.Dua, active = false, tint = teamilyPalette().textPrimary)
+    }
+}
+
 /**
  * One 22dp dock glyph matching the `01_home_dua_mode_light/code.html` SVG paths:
  * smooth chat bubble (Chats), overlapping rounded speech bubbles (Agents chats), 3 stacked layers (Space)

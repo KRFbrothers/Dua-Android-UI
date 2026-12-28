@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 28 Dec 2026: on the main chat, a scroll up to older messages folds the dock into one circle with the Chats glyph beside the composer. A tap on it, or the end of the chat, brings the dock back. The other tabs keep their own docks.
 - Owner decision 28 Dec 2026: the Everything Hub leaves the dock and opens from the Sidebar's Everything card, Agents chats takes its place in the dock's capsule, and Computers takes the dock's circle and leaves the Sidebar. This replaces the dock of 22 Dec 2026 and the Computers row of 18 Dec 2026 below.
 - Owner decision 24 Dec 2026: the greeting home is removed and the Everything chat is the main screen. The dock stays as it is and its Chats tab opens that chat; the Everything card in the Sidebar has no chat button.
 - Schedule (owner decision 14 Dec 2026): the Schedule screen is the one place a schedule is created, edited, deleted, switched or run. Agents > Automations lists that agent's schedules read-only; a row and "Open in Schedule" open the Schedule screen. Dua home no longer shows schedules (owner decision 19 Dec 2026). Automations templates and workflow run history stay. No tab or screen was added or removed.

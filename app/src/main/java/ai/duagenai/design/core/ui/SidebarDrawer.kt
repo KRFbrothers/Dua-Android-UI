@@ -41,6 +41,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -178,6 +180,7 @@ fun SidebarHost(
     val hairline = MaterialTheme.colorScheme.outline
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var sheetWidth by remember { mutableIntStateOf(0) }
+    val inputModeManager = LocalInputModeManager.current
     val drawerFocusRequester = remember { FocusRequester() }
     val contentFocusRequester = remember { FocusRequester() }
     var wasOpen by remember { mutableStateOf(drawerState.isOpen) }
@@ -201,7 +204,9 @@ fun SidebarHost(
     LaunchedEffect(drawerState.isOpen) {
         if (drawerState.isOpen) {
             drawerFocusRequester.requestFocus()
-        } else if (wasOpen) {
+        } else if (wasOpen && inputModeManager.inputMode == InputMode.Keyboard) {
+            // For a hardware keyboard only. After a touch the one thing that takes focus is a text field,
+            // and that opened the soft keyboard over the screen.
             contentFocusRequester.requestFocus()
         }
         wasOpen = drawerState.isOpen

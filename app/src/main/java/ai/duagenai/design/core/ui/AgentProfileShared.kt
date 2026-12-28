@@ -49,7 +49,12 @@ import ai.duagenai.design.core.common.rrect
 val LocalThreadAgent = staticCompositionLocalOf<AgentItem?> { null }
 
 /** What the app's main screen (the Everything chat) has that a pushed chat has not: the Sidebar menu and the dock. */
-class MainChatChrome(val onOpenDrawer: () -> Unit, val dock: @Composable () -> Unit)
+class MainChatChrome(
+    val onOpenDrawer: () -> Unit,
+    val dock: @Composable () -> Unit,
+    /** What the dock folds into beside the composer while older messages are read; its tap brings the dock back. */
+    val foldedDock: @Composable (onOpen: () -> Unit) -> Unit
+)
 
 /** Set around the chat that is the main screen; null in every chat opened on top of it. */
 val LocalMainChatChrome = staticCompositionLocalOf<MainChatChrome?> { null }

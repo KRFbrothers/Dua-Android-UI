@@ -11,6 +11,7 @@ import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
+import ai.duagenai.design.feature.home.ui.HomeDockFolded
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeRoute
 import ai.duagenai.design.feature.home.ui.HomeTab
@@ -125,7 +126,9 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val chat = mainChat()
         if (chat != null && homeState.mode == HomeMode.Dua) {
-            val chrome = remember(openDrawer, tabDock) { MainChatChrome(openDrawer, tabDock) }
+            val chrome = remember(openDrawer, tabDock) {
+                MainChatChrome(openDrawer, tabDock) { onOpen -> HomeDockFolded(onClick = onOpen) }
+            }
             CompositionLocalProvider(LocalMainChatChrome provides chrome) {
                 LeftWhenHidden(chat)
             }

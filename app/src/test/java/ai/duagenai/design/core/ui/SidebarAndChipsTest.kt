@@ -10,6 +10,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Text
@@ -375,6 +377,41 @@ class SidebarAndChipsTest {
             compose.runOnIdle { focusManager.moveFocus(FocusDirection.Next) }
             assertFalse("Background content must never receive Tab focus while drawer is open", mainHasFocus)
         }
+    }
+
+    /** After a touch, focus on the content would land in its text field and open the soft keyboard. */
+    @Test
+    fun `closing the Sidebar by touch does not focus a text field`() {
+        lateinit var inputModeManager: InputModeManager
+        lateinit var scope: CoroutineScope
+        lateinit var drawerState: androidx.compose.material3.DrawerState
+        var fieldFocused = false
+        compose.setContent {
+            inputModeManager = LocalInputModeManager.current
+            scope = rememberCoroutineScope()
+            drawerState = rememberDrawerState(DrawerValue.Closed)
+            DuaGenAITheme(darkTheme = false) {
+                SidebarHost(
+                    drawerState = drawerState,
+                    gesturesEnabled = true,
+                    drawerContent = { SidebarDrawer(signedIn = true, onSelect = {}, onOpenProfile = {}) }
+                ) {
+                    BasicTextField(
+                        state = rememberTextFieldState(),
+                        modifier = Modifier.onFocusChanged { fieldFocused = it.isFocused }
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(InputMode.Touch, inputModeManager.inputMode)
+
+        compose.runOnIdle { scope.launch { drawerState.open() } }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Close navigation menu").performClick()
+        compose.waitForIdle()
+        assertTrue(drawerState.isClosed)
+        assertFalse("the text field must not take focus", fieldFocused)
     }
 
     @OptIn(ExperimentalTestApi::class)

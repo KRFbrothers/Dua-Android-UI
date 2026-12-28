@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -43,6 +44,12 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
+import ai.duagenai.design.core.ui.LocalMainChatChrome
+import ai.duagenai.design.core.ui.MainChatChrome
+import ai.duagenai.design.feature.home.ui.HomeBottomNav
+import ai.duagenai.design.feature.home.ui.HomeDockFolded
+import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.feature.home.ui.homeDockTag
 
 /** Messages scroll behind the chat's glass bars, dimmed there by a soft fade, and come to rest clear of them. */
 @RunWith(AndroidJUnit4::class)
@@ -57,6 +64,7 @@ class ChatTransparentBarsTest {
     private var state by mutableStateOf(ChatUiState(chatId = "dua-bars", chatTitle = "Dua AI", isOfficialAgent = true))
     private val plainGlass = HazeState(initialBlurEnabled = false)
     private var canvas = Color.Unspecified
+    private var chrome: MainChatChrome? = null
 
     private fun open(messages: List<SavedMessage>, dark: Boolean = false, streaming: Boolean = false) {
         state = state.copy(messages = messages, isStreaming = streaming)
@@ -75,7 +83,7 @@ class ChatTransparentBarsTest {
      */
     @Composable
     private fun Chat() {
-        CompositionLocalProvider(LocalGlassSource provides plainGlass) {
+        CompositionLocalProvider(LocalGlassSource provides plainGlass, LocalMainChatChrome provides chrome) {
             ChatScreen(uiState = state, draftState = draft, snackbarHostState = SnackbarHostState())
         }
     }
@@ -109,6 +117,61 @@ class ChatTransparentBarsTest {
     private val longReply = (1..80).joinToString("\n") { "Line $it of a long reply that fills the whole card from edge to edge" }
 
     private fun modeChip() = compose.onNodeWithContentDescription("Agent mode").getUnclippedBoundsInRoot()
+
+    /** On the main screen, reading older messages folds the dock into a circle beside the composer. */
+    @Test
+    fun theMainScreensDockFoldsWhileOlderMessagesAreRead() {
+        chrome = MainChatChrome(
+            onOpenDrawer = {},
+            dock = { HomeBottomNav(selected = HomeTab.Dua, onSelect = {}) },
+            foldedDock = { onOpen -> HomeDockFolded(onClick = onOpen) }
+        )
+        open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
+        val dock = compose.onNodeWithTag(homeDockTag(HomeTab.Space))
+        val folded = compose.onNodeWithTag("home_dock_folded")
+        dock.assertIsDisplayed()
+        folded.assertDoesNotExist()
+        val openBar = tagged("chat_bar_capsule")
+
+        fun readOlder() {
+            compose.onNodeWithTag("chat_list").performTouchInput {
+                swipeDown(startY = height * 0.3f, endY = height * 0.7f)
+            }
+            compose.waitForIdle()
+        }
+        readOlder()
+        dock.assertDoesNotExist()
+        folded.assertIsDisplayed()
+        val foldedBar = tagged("chat_bar_capsule")
+        assertTrue("the composer moves down into the dock's place", foldedBar.top > openBar.top)
+        assertTrue("the circle sits beside the composer", tagged("home_dock_folded").right <= foldedBar.left)
+
+        // A tap brings the dock back and leaves the messages where they were.
+        folded.performClick()
+        compose.waitForIdle()
+        dock.assertIsDisplayed()
+        folded.assertDoesNotExist()
+        compose.onNodeWithContentDescription("Scroll to bottom").assertIsDisplayed()
+
+        // So does the end of the chat.
+        readOlder()
+        folded.assertIsDisplayed()
+        compose.onNodeWithContentDescription("Scroll to bottom").performClick()
+        compose.waitForIdle()
+        dock.assertIsDisplayed()
+        folded.assertDoesNotExist()
+        val last = compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(last.bottom <= tagged("chat_bar_capsule").top)
+    }
+
+    /** A chat opened on top of the main screen has no dock, so nothing folds beside its composer. */
+    @Test
+    fun aPushedChatHasNoFoldedDock() {
+        open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
+        compose.onNodeWithTag("chat_list").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_dock_folded").assertDoesNotExist()
+    }
 
     /** The end of a reply swaps the typing row for the chips, so the row count does not change. */
     @Test

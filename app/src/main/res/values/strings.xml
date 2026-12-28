@@ -672,6 +672,8 @@
     <string name="home_tab_agents">Agents</string>
     <string name="home_tab_space">Space</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
+    <!-- TalkBack, on the circle the dock folds into while older messages are read. -->
+    <string name="home_dock_open_cd">Show tabs</string>
     <string name="needs_you_cd">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="plugins_loading">Loading connected servers…</string>

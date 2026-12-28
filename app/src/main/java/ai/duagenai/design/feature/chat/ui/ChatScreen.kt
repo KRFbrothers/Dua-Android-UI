@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -78,7 +79,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -451,6 +455,28 @@ fun ChatScreen(
     val spacing = LocalDuaGenAISpacing.current
     val colors = DuaGenAITheme.colors
     val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val scrollToBottomThresholdPx = remember(density) {
+        with(density) { SCROLL_TO_BOTTOM_THRESHOLD.roundToPx() }
+    }
+    // On the main screen a scroll up to older messages folds the dock into one circle beside the composer
+    // (owner decision 28 Dec 2026). A tap on the circle, or the end of the chat, brings the dock back.
+    val mainChat = LocalMainChatChrome.current
+    var dockFolded by remember { mutableStateOf(false) }
+    val foldDockOnScroll = remember(listState, scrollToBottomThresholdPx) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // Only away from the end, so the room the dock gives up cannot itself reach the end.
+                val awayFromEnd = consumed.y > 0f && shouldShowScrollToBottom(
+                    layoutInfo = listState.layoutInfo,
+                    canScrollForward = listState.canScrollForward,
+                    thresholdPx = scrollToBottomThresholdPx
+                )
+                if (awayFromEnd) dockFolded = true
+                return Offset.Zero
+            }
+        }
+    }
     val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f) }
     val context = LocalContext.current
     val attachmentScope = rememberCoroutineScope()
@@ -573,7 +599,12 @@ fun ChatScreen(
     }
     LaunchedEffect(listState) {
         snapshotFlow { !listState.isScrollInProgress && !listState.canScrollForward }
-            .collect { atBottom -> if (atBottom) followBottom = true }
+            .collect { atBottom ->
+                if (atBottom) {
+                    followBottom = true
+                    dockFolded = false
+                }
+            }
     }
     // A new plan shows at the end of the thread, even when it was made from an older reply.
     val planning = uiState.planCards.any { it.phase == PlanCardPhase.Planning }
@@ -813,68 +844,84 @@ fun ChatScreen(
                             }
                         }
                         val threadAgent = LocalThreadAgent.current
-                        val mainChat = LocalMainChatChrome.current
-                        ChatBar(
-                            state = draftState,
-                            hasMessages = messages.isNotEmpty(),
-                            placeholder = if (threadAgent != null && messages.isEmpty() && !agentTyping) {
-                                stringResource(R.string.chat_placeholder_agent, threadAgent.name)
-                            } else {
-                                ""
-                            },
-                            onSend = {
-                                followBottom = true
-                                send()
-                            },
-                            onAttachClick = { sheet = ComposerSheet.Plus },
-                            onDictateClick = handleDictate,
-                            onVoiceMessageClick = onOpenVoiceLive,
-                            sending = agentTyping,
-                            onStop = { stop() },
-                            contextChips = contextChips,
-                            attachmentThumbnails = uiState.attachmentThumbnails,
-                            onDismissChip = onRemoveContextChip,
-                            // Skills belong to agent threads (Dua AI or a made agent).
-                            onSkillsClick = if (
-                                quickSkillsSheet != null &&
-                                (isOfficialAgent || onOpenAgentProfile != null)
-                            ) {
-                                { sheet = ComposerSheet.QuickSkills }
-                            } else {
-                                null
-                            },
-                            // Dua AI picks Auto / Instant / Agentic (sent as
-                            // `agentMode`); other threads have no feature behind it
-                            // yet and say so on tap (owner's choice).
-                            onAgentModeClick = if (isOfficialAgent) {
-                                { sheet = ComposerSheet.AgentMode }
-                            } else {
-                                showComingSoon
-                            },
-                            agentModeLabel = agentModeOptions
-                                .firstOrNull { it.id == uiState.selectedMode }?.label,
-                            onEnhanceClick = if (isOfficialAgent) {
-                                {
-                                    onEnhancePrompt(
-                                        draftState.text.toString(),
-                                        enhanceEmptyMsg,
-                                        enhanceFailedMsg,
-                                        enhanceAppliedMsg
-                                    ) { improved ->
-                                        draftState.edit { replace(0, length, improved) }
-                                    }
+                        val ime = WindowInsets.ime
+                        val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+                        val showFoldedDock = mainChat != null && dockFolded && !keyboardOpen
+                        val composerBottom = when {
+                            mainChat == null -> spacing.smd
+
+                            // Where the dock's own lower edge was.
+                            showFoldedDock -> spacing.s12
+
+                            else -> spacing.xs
+                        }
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            DuaAnimatedVisibility(visible = showFoldedDock) {
+                                Box(Modifier.padding(start = spacing.gutter, bottom = composerBottom)) {
+                                    mainChat?.foldedDock?.invoke { dockFolded = false }
                                 }
-                            } else {
-                                null
-                            },
-                            enhancingPrompt = uiState.enhancingPrompt,
-                            modifier = Modifier.padding(
-                                top = spacing.xs,
-                                bottom = if (mainChat != null) spacing.xs else spacing.smd
+                            }
+                            ChatBar(
+                                state = draftState,
+                                hasMessages = messages.isNotEmpty(),
+                                placeholder = if (threadAgent != null && messages.isEmpty() && !agentTyping) {
+                                    stringResource(R.string.chat_placeholder_agent, threadAgent.name)
+                                } else {
+                                    ""
+                                },
+                                onSend = {
+                                    followBottom = true
+                                    send()
+                                },
+                                onAttachClick = { sheet = ComposerSheet.Plus },
+                                onDictateClick = handleDictate,
+                                onVoiceMessageClick = onOpenVoiceLive,
+                                sending = agentTyping,
+                                onStop = { stop() },
+                                contextChips = contextChips,
+                                attachmentThumbnails = uiState.attachmentThumbnails,
+                                onDismissChip = onRemoveContextChip,
+                                // Skills belong to agent threads (Dua AI or a made agent).
+                                onSkillsClick = if (
+                                    quickSkillsSheet != null &&
+                                    (isOfficialAgent || onOpenAgentProfile != null)
+                                ) {
+                                    { sheet = ComposerSheet.QuickSkills }
+                                } else {
+                                    null
+                                },
+                                // Dua AI picks Auto / Instant / Agentic (sent as
+                                // `agentMode`); other threads have no feature behind it
+                                // yet and say so on tap (owner's choice).
+                                onAgentModeClick = if (isOfficialAgent) {
+                                    { sheet = ComposerSheet.AgentMode }
+                                } else {
+                                    showComingSoon
+                                },
+                                agentModeLabel = agentModeOptions
+                                    .firstOrNull { it.id == uiState.selectedMode }?.label,
+                                onEnhanceClick = if (isOfficialAgent) {
+                                    {
+                                        onEnhancePrompt(
+                                            draftState.text.toString(),
+                                            enhanceEmptyMsg,
+                                            enhanceFailedMsg,
+                                            enhanceAppliedMsg
+                                        ) { improved ->
+                                            draftState.edit { replace(0, length, improved) }
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                                enhancingPrompt = uiState.enhancingPrompt,
+                                modifier = Modifier.weight(1f).padding(top = spacing.xs, bottom = composerBottom)
                             )
-                        )
+                        }
                         // The main screen keeps the dock under its composer; it hides itself for the keyboard.
-                        mainChat?.dock?.invoke()
+                        if (mainChat != null) {
+                            DuaAnimatedVisibility(visible = !dockFolded) { mainChat.dock() }
+                        }
                     }
                 }
             }
@@ -893,6 +940,7 @@ fun ChatScreen(
                         end = inner.calculateEndPadding(layoutDirection)
                     )
                     .fillMaxSize()
+                    .nestedScroll(foldDockOnScroll)
             ) {
                 LazyColumn(
                     state = listState,
@@ -1003,10 +1051,6 @@ fun ChatScreen(
                 // the last item (including inside a single long assistant turn), and
                 // stays hidden when at or near the bottom so it never covers bottom
                 // controls.
-                val density = LocalDensity.current
-                val scrollToBottomThresholdPx = remember(density) {
-                    with(density) { SCROLL_TO_BOTTOM_THRESHOLD.roundToPx() }
-                }
                 val showScrollDown by remember(listState, scrollToBottomThresholdPx) {
                     derivedStateOf {
                         shouldShowScrollToBottom(
