@@ -318,4 +318,106 @@ class ChatMessageRowRecompositionTest {
         assertEquals(1, counts[olderAgent.localId])
         assertEquals(2, counts[failedUser.localId])
     }
+
+    @Test
+    fun decoupledStreamingMessageUpdatesDoNotRecomposeCommittedRowsAndCommitCleanly() {
+        compose.mainClock.autoAdvance = false
+        try {
+            val histUser = SavedMessage(
+                who = SavedMessage.USER,
+                text = "Analyze the architecture",
+                time = "09:58",
+                localId = "decoupled-user-1"
+            )
+            val histAgent = SavedMessage(
+                who = SavedMessage.AGENT,
+                text = "Here is the prior analysis.",
+                time = "09:59",
+                serverId = "srv-decoupled-1",
+                localId = "decoupled-agent-2"
+            )
+            val committedHistory = listOf(histUser, histAgent)
+            val draftBase = SavedMessage(
+                who = SavedMessage.AGENT,
+                text = "Draft chunk 0",
+                time = "10:00",
+                localId = "decoupled-draft-3"
+            )
+            var uiState by mutableStateOf(
+                ChatUiState(
+                    chatId = "dua-decoupled-stream",
+                    chatTitle = "Dua AI",
+                    messages = committedHistory,
+                    streamingMessage = draftBase,
+                    isStreaming = true,
+                    isOfficialAgent = true
+                )
+            )
+            val counts = mutableMapOf<String, Int>()
+            val draftState = TextFieldState()
+            val snackbarHostState = SnackbarHostState()
+
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    CompositionLocalProvider(
+                        LocalChatMessageRowObserver provides { localId ->
+                            counts[localId] = (counts[localId] ?: 0) + 1
+                        }
+                    ) {
+                        ChatScreen(
+                            uiState = uiState,
+                            draftState = draftState,
+                            snackbarHostState = snackbarHostState
+                        )
+                    }
+                }
+            }
+
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(100L)
+
+            assertEquals(1, counts[histUser.localId])
+            assertEquals(1, counts[histAgent.localId])
+            assertEquals(1, counts[draftBase.localId])
+
+            repeat(5) { step ->
+                val chunkIndex = step + 1
+                compose.runOnUiThread {
+                    uiState = uiState.copy(
+                        streamingMessage = draftBase.copy(text = "Draft chunk $chunkIndex")
+                    )
+                }
+                compose.mainClock.advanceTimeBy(40L)
+            }
+
+            assertEquals(1, counts[histUser.localId])
+            assertEquals(1, counts[histAgent.localId])
+            assertEquals(6, counts[draftBase.localId])
+            assertTrue(
+                compose.onAllNodes(hasText("Draft chunk 5", substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            )
+
+            // Commit the streaming draft into messages and clear streamingMessage.
+            val committedFinal = draftBase.copy(text = "Draft chunk 5")
+            compose.runOnUiThread {
+                uiState = uiState.copy(
+                    messages = committedHistory + committedFinal,
+                    streamingMessage = null,
+                    isStreaming = false
+                )
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(100L)
+
+            assertTrue(
+                compose.onAllNodes(hasText("Draft chunk 5", substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            )
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
 }
