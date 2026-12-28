@@ -27,7 +27,7 @@ fun AgentsRoute(
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
-    onScheduleNavigate: () -> Unit = {},
+    onScheduleNavigate: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AgentsScreen(
@@ -54,6 +54,7 @@ fun AgentsRoute(
         readyMadeActions = ReadyMadeActions(
             onShow = viewModel::showReadyMade,
             onRetry = viewModel::loadReadyMade,
+            onLoadMore = viewModel::loadMoreReadyMade,
             onOpenDetail = viewModel::openReadyMadeDetail,
             onCloseDetail = viewModel::closeReadyMadeDetail,
             onAdd = viewModel::addReadyMade,
@@ -61,7 +62,7 @@ fun AgentsRoute(
                 viewModel.closeReadyMadeDetail()
                 // The owner may have renamed the agent after adding it.
                 onOpenReadyMadeChat(agentId, uiState.agents.firstOrNull { it.id == agentId }?.name ?: name)
-            },
+            }
         ),
         automations = uiState.automationsAgentId?.let { id ->
             uiState.agents.firstOrNull { it.id == id }?.let { agent ->
@@ -72,7 +73,7 @@ fun AgentsRoute(
                     busy = uiState.triggerBusy,
                     notice = uiState.automationsNotice,
                     error = uiState.automationsError,
-                    draftPrompt = uiState.automationsDraft,
+                    draftPrompt = uiState.automationsDraft
                 )
             }
         },

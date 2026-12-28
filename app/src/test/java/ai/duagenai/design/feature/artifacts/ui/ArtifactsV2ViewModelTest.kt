@@ -1,26 +1,31 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.ArtifactsRepository
-import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
-import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.core.data.RemoteFilesDataSource
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -262,4 +267,101 @@ class ArtifactsV2ViewModelTest {
         assertEquals(listOf("doc", "old"), vm.uiState.value.visibleArtifacts.map { it.id })
         assertEquals(2, vm.uiState.value.activeFilterCount)
     }
+
+    @Test
+    fun `revise, edit, and restore update uiState in place without extra loads or Loading flicker`() =
+        runTest(dispatcher) {
+            val repo = ArtifactsRepository(seed = seed, loadDelayMs = 0)
+            val vm = remember { ArtifactsViewModel(initialRepository = repo) }
+            vm.retry()
+            advanceUntilIdle()
+            val loadsBefore = repo.loadCount
+
+            val observedLoadStates = mutableListOf<ArtifactsLoadState>()
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.uiState.collect { observedLoadStates += it.loadState }
+            }
+            try {
+                val revised = vm.reviseArtifact("web", "Add menu")
+                advanceUntilIdle()
+                assertTrue(revised != null)
+
+                val edited = vm.editArtifact("web", "<h1>Edited</h1>")
+                advanceUntilIdle()
+                assertTrue(edited != null)
+
+                val restored = vm.restoreArtifactVersion("web", revised!!.second.id)
+                advanceUntilIdle()
+                assertTrue(restored != null)
+            } finally {
+                collector.cancel()
+            }
+
+            assertEquals(loadsBefore, repo.loadCount)
+            assertFalse(
+                "In-place artifact mutations must not emit Loading",
+                observedLoadStates.any { it is ArtifactsLoadState.Loading }
+            )
+            assertEquals(listOf("web", "doc", "old"), vm.uiState.value.artifacts.map { it.id })
+        }
+
+    @Test
+    fun `changing filter while refresh is in flight settles on latest server query without stale overwrite`() =
+        runTest(dispatcher) {
+            val seenTypes = mutableListOf<String?>()
+            val firstEntered = CompletableDeferred<Unit>()
+            val releaseFirst = CompletableDeferred<Unit>()
+            val inner = InMemoryArtifactsDataSource(seed = emptyList(), loadDelayMs = 0L)
+            val serverSource = object : ArtifactsDataSource by inner {
+                override val supportsServerQuery: Boolean = true
+
+                override suspend fun getArtifacts(
+                    q: String?,
+                    type: String?,
+                    source: String?,
+                    bookmarked: Boolean?,
+                    cursor: String?,
+                    limit: Int
+                ): CursorPage<ArtifactItem> {
+                    seenTypes += type
+                    if (seenTypes.size == 1) {
+                        firstEntered.complete(Unit)
+                        releaseFirst.await()
+                        val allRow = ArtifactItem(
+                            id = "all_row",
+                            title = "All",
+                            type = "Document",
+                            timestamp = "",
+                            sizeBytes = 1
+                        )
+                        return CursorPage(items = listOf(allRow))
+                    }
+                    val docRow = ArtifactItem(
+                        id = "doc_row",
+                        title = "Doc",
+                        type = "Document",
+                        timestamp = "",
+                        sizeBytes = 1,
+                        kind = "document"
+                    )
+                    return CursorPage(items = listOf(docRow))
+                }
+            }
+            val repo = ArtifactsRepository(dataSource = serverSource)
+            val vm = remember { ArtifactsViewModel(initialRepository = repo) }
+
+            vm.refresh()
+            advanceUntilIdle()
+            assertTrue(firstEntered.isCompleted)
+
+            vm.setFilter(ArtifactFilter.Document)
+            advanceUntilIdle()
+
+            releaseFirst.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(null, "document"), seenTypes)
+            assertEquals(listOf("doc_row"), vm.uiState.value.artifacts.map { it.id })
+            assertFalse(vm.uiState.value.isRefreshing)
+        }
 }

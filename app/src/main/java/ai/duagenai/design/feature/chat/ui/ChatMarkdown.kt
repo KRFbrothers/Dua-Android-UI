@@ -42,11 +42,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -352,10 +353,10 @@ internal fun chatTextParts(raw: String): List<ChatTextPart> {
 }
 
 /** Opens a canvas by id for a `dua://canvas/<id>` link in a reply; null where nothing can open it. */
-internal val LocalOpenCanvas = staticCompositionLocalOf<((String) -> Unit)?> { null }
+internal val LocalOpenCanvas = compositionLocalOf<((String) -> Unit)?> { null }
 
 /** Opens one of the owner's channels for a `dua://channel/<id>` link in a reply; null where nothing can. */
-internal val LocalOpenChannel = staticCompositionLocalOf<((String) -> Unit)?> { null }
+internal val LocalOpenChannel = compositionLocalOf<((String) -> Unit)?> { null }
 
 /** An agent reply drawn block by block; code and tables scroll sideways on their own. */
 @Composable
@@ -369,11 +370,28 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val blocks = remember(reply) { blockCache.parse(reply) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
+    val hasCanvasHandler = openCanvas != null
+    val hasChannelHandler = openChannel != null
+    val currentOpenCanvas by rememberUpdatedState(openCanvas)
+    val currentOpenChannel by rememberUpdatedState(openChannel)
+    val currentUrlOpener by rememberUpdatedState(urlOpener)
+    val stableOpenCanvas: ((String) -> Unit)? = remember(hasCanvasHandler) {
+        if (hasCanvasHandler) { id -> currentOpenCanvas?.invoke(id) } else null
+    }
+    val stableOpenChannel: ((String) -> Unit)? = remember(hasChannelHandler) {
+        if (hasChannelHandler) { id -> currentOpenChannel?.invoke(id) } else null
+    }
+    val stableOpenUrl: (String) -> Unit = remember {
+        { url -> currentUrlOpener.open(url) }
+    }
 
-    fun inline(text: String) =
-        formatChatMarkdown(text, linkColor, onOpenCanvas = openCanvas, onOpenChannel = openChannel) {
-            urlOpener.open(it)
-        }
+    fun inline(text: String) = formatChatMarkdown(
+        text,
+        linkColor,
+        onOpenCanvas = stableOpenCanvas,
+        onOpenChannel = stableOpenChannel,
+        onOpenLink = stableOpenUrl
+    )
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
         blocks.forEach { block ->
             when (block) {
@@ -381,7 +399,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                     remember(block) { chatTextParts(block.raw) }.forEach { part ->
                         val text: @Composable (Modifier) -> Unit = { partModifier ->
                             Text(
-                                text = remember(part, linkColor, urlOpener, openCanvas, openChannel) {
+                                text = remember(part, linkColor, hasCanvasHandler, hasChannelHandler) {
                                     inline(part.text)
                                 },
                                 style = body,
@@ -410,7 +428,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                 }
 
                 is ChatBlock.Heading -> Text(
-                    text = remember(block, linkColor, urlOpener, openCanvas, openChannel) { inline(block.raw) },
+                    text = remember(block, linkColor, hasCanvasHandler, hasChannelHandler) { inline(block.raw) },
                     style = if (block.level <= 2) {
                         MaterialTheme.typography.titleMedium
                     } else {
@@ -431,7 +449,9 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                         Row {
                             cells.forEach { cell ->
                                 Text(
-                                    text = remember(cell, linkColor, urlOpener) { inline(cell) },
+                                    text = remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) {
+                                        inline(cell)
+                                    },
                                     style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
                                     color = ink,
                                     modifier = Modifier
@@ -447,7 +467,7 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
                 ChatBlock.Rule -> DuaDivider()
             }
         }
-        if (sources.isNotEmpty()) ReplySources(sources, onOpen = { urlOpener.open(it) })
+        if (sources.isNotEmpty()) ReplySources(sources, onOpen = stableOpenUrl)
     }
 }
 

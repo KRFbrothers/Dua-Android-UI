@@ -1,26 +1,26 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.data.AgentsDataSource
+import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentCatalogPage
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.data.AgentsDataSource
-import ai.duagenai.design.core.data.AgentsRepository
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.getBoundsInRoot
 import ai.duagenai.design.core.model.CreatedTeam
-import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.model.TeamCreateRequest
+import ai.duagenai.design.core.model.TeamTemplate
+import ai.duagenai.design.core.model.TeamTemplateAgent
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.agents.ui.AgentTeamsState
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.core.model.TeamCreateRequest
-import ai.duagenai.design.core.model.TeamTemplate
-import ai.duagenai.design.core.model.TeamTemplateAgent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -28,12 +28,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +48,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCatalogUiTest {
-
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -64,11 +64,27 @@ class AgentCatalogUiTest {
 
     private class FakeCatalogSource(
         private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(),
-        installedSlugs: Set<String> = emptySet(),
+        installedSlugs: Set<String> = emptySet()
     ) : AgentsDataSource by inner {
         val catalog = listOf(
-            AgentCatalogItem("budget-coach", "Budget Coach", "Builds a monthly budget", "finance", "auto", "1.0.0", installed = "budget-coach" in installedSlugs),
-            AgentCatalogItem("code-reviewer", "Code Reviewer", "Reviews a diff for bugs", "engineering", "reasoning", "1.0.0", installed = "code-reviewer" in installedSlugs),
+            AgentCatalogItem(
+                "budget-coach",
+                "Budget Coach",
+                "Builds a monthly budget",
+                "finance",
+                "auto",
+                "1.0.0",
+                installed = "budget-coach" in installedSlugs
+            ),
+            AgentCatalogItem(
+                "code-reviewer",
+                "Code Reviewer",
+                "Reviews a diff for bugs",
+                "engineering",
+                "reasoning",
+                "1.0.0",
+                installed = "code-reviewer" in installedSlugs
+            )
         )
         val installs = mutableListOf<String>()
         val categories = mutableListOf<String?>()
@@ -92,7 +108,10 @@ class AgentCatalogUiTest {
                 description = "Plan and ship a launch",
                 category = "marketing",
                 tags = emptyList(),
-                agents = listOf(TeamTemplateAgent("copy-writer", "Copy Writer"), TeamTemplateAgent("budget-coach", "Budget Coach")),
+                agents = listOf(
+                    TeamTemplateAgent("copy-writer", "Copy Writer"),
+                    TeamTemplateAgent("budget-coach", "Budget Coach")
+                )
             ),
             TeamTemplate(
                 slug = "broken-team",
@@ -100,8 +119,8 @@ class AgentCatalogUiTest {
                 description = "",
                 category = "",
                 tags = emptyList(),
-                agents = listOf(TeamTemplateAgent("gone", "Gone", available = false)),
-            ),
+                agents = listOf(TeamTemplateAgent("gone", "Gone", available = false))
+            )
         )
         val teamRequests = mutableListOf<TeamCreateRequest>()
 
@@ -135,7 +154,7 @@ class AgentCatalogUiTest {
                 AgentTeamsPane(
                     viewModel = vm,
                     query = "",
-                    onOpenChat = { id, title -> opened += id to title },
+                    onOpenChat = { id, title -> opened += id to title }
                 )
             }
         }
@@ -220,7 +239,7 @@ class AgentCatalogUiTest {
         val launch = source.templates[0]
         assertEquals(
             TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch"),
-            teamCreateRequest(launch, "  Big   launch "),
+            teamCreateRequest(launch, "  Big   launch ")
         )
         assertNull(teamCreateRequest(launch, "   "))
         assertNull(teamCreateRequest(launch, "x".repeat(101)))
@@ -241,7 +260,12 @@ class AgentCatalogUiTest {
         val name = compose.onNodeWithText("Launch crew", useUnmergedTree = true)
         assertTrue(category.getBoundsInRoot().bottom <= name.getBoundsInRoot().top)
         // A template without a category shows no label.
-        assertTrue(compose.onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            compose
+                .onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
+        )
     }
 
     // ---- Ready-made list of the Agents tab (owner decision 23 Dec 2026)
@@ -321,7 +345,12 @@ class AgentCatalogUiTest {
         var fail = true
         val good = FakeCatalogSource()
         val source = object : AgentsDataSource by good {
-            override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage {
+            override suspend fun fetchCatalog(
+                query: String,
+                category: String?,
+                limit: Int,
+                offset: Int
+            ): AgentCatalogPage {
                 if (fail) throw ApiError(status = 503, retryable = true, userMessage = "Catalog is down.")
                 return good.fetchCatalog(query, category, limit, offset)
             }
@@ -351,5 +380,70 @@ class AgentCatalogUiTest {
             compose.onAllNodes(hasText("Could not add it now.")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Add Budget Coach to My agents").assertExists()
+    }
+
+    @Test
+    fun `Ready-made loads page 2 on scroll and shows inline retry on page 2 failure`() {
+        val all = List(30) { index ->
+            AgentCatalogItem("catalog-$index", "Catalog Agent $index", "Description $index")
+        }
+        var failPage2 = true
+        val offsets = mutableListOf<Int>()
+        val source = object : AgentsDataSource by InMemoryAgentsDataSource() {
+            override suspend fun fetchCatalog(
+                query: String,
+                category: String?,
+                limit: Int,
+                offset: Int
+            ): AgentCatalogPage {
+                offsets += offset
+                if (offset > 0 && failPage2) {
+                    throw ApiError(status = 503, retryable = true, userMessage = "More agents unavailable.")
+                }
+                return AgentCatalogPage(all.drop(offset).take(limit), total = all.size, limit = limit, offset = offset)
+            }
+        }
+        val vm = showAgents(source)
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_catalog-0")
+        assertEquals(listOf(0), offsets)
+
+        // Scroll near the end of page 1 to trigger page 2, which fails while keeping page 1 loaded.
+        compose.onNodeWithTag("ready_made_list").performScrollToNode(hasTestTag("ready_made_card_catalog-24"))
+        waitForTag("agent_catalog_error")
+        compose.onNodeWithText("More agents unavailable.").assertExists()
+        assertEquals(25, vm.uiState.value.readyMade.items?.size)
+
+        // Tapping Retry loads page 2 and renders its cards.
+        failPage2 = false
+        compose.onNodeWithText("Retry").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.readyMade.items?.size == 30 }
+        compose.onNodeWithTag("ready_made_list").performScrollToNode(hasTestTag("ready_made_card_catalog-29"))
+        compose.onNodeWithTag("ready_made_card_catalog-29").assertExists()
+    }
+
+    @Test
+    fun `Ready-made search loads later pages when page 1 has no matches`() {
+        val all = List(25) { index ->
+            AgentCatalogItem("common-$index", "Common Agent $index", "Standard helper")
+        } + listOf(
+            AgentCatalogItem("rare-match", "Quantum Helper", "Finds quantum answers")
+        )
+        val source = object : AgentsDataSource by InMemoryAgentsDataSource() {
+            override suspend fun fetchCatalog(
+                query: String,
+                category: String?,
+                limit: Int,
+                offset: Int
+            ): AgentCatalogPage =
+                AgentCatalogPage(all.drop(offset).take(limit), total = all.size, limit = limit, offset = offset)
+        }
+        val vm = showAgents(source)
+        compose.onNodeWithTag("agents_pill_ready_made").performClick()
+        waitForTag("ready_made_card_common-0")
+
+        vm.setQuery("Quantum")
+        waitForTag("ready_made_card_rare-match")
+        compose.onNodeWithTag("ready_made_empty").assertDoesNotExist()
     }
 }

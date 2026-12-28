@@ -617,13 +617,13 @@ class ChatViewModel(
      * saved thread's history; and fetch the Skills sheet's remote list.
      * Runs once per ViewModel, so a rotation does not repeat it.
      */
-    fun start(skills: Set<String>) {
+    fun start(skills: Set<String>, hasDynamicSkills: Boolean = false) {
         if (started) return
         started = true
         transcriptStore.ensure(chatId, initialSeed)
         syncMessages()
         taskPlans.restorePlanCards()
-        if (sessionToken() != null) {
+        if (sessionToken() != null && !hasDynamicSkills) {
             viewModelScope.launch {
                 try {
                     val fetched = withContext(ioDispatcher) {
@@ -654,7 +654,11 @@ class ChatViewModel(
             (chatDataSource == null || conversationsSource != null)
         ) {
             // Dua AI: reload the saved thread from its server conversation.
-            loadHistory(serverIdOf = { duaAiConversation(create = false) })
+            loadHistory(
+                serverIdOf = { duaAiConversation(create = false) },
+                // The row exists, so the next send can carry its id.
+                onFetched = { serverId -> savedConversationId = serverId }
+            )
         } else if (sessionToken() != null && !isOfficialAgent && serverConversationId(chatId) != null) {
             // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
             loadHistory(

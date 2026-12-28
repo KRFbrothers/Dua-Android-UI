@@ -768,6 +768,7 @@ class MemoryRepository(
     // ---- Space Phase 1: cursor pages, server search / unread filter, read state.
 
     /** The server-side list query. Set through [setListQuery]. */
+    @Volatile
     var listQuery: MemoryListQuery = MemoryListQuery()
         private set
 
@@ -775,7 +776,9 @@ class MemoryRepository(
     fun setListQuery(query: MemoryListQuery): Boolean {
         if (query == listQuery) return false
         listQuery = query
-        return (source as MemoryDataSource).supportsServerQuery
+        val serverFilters = (source as MemoryDataSource).supportsServerQuery
+        if (serverFilters) invalidateFirstPageQuery()
+        return serverFilters
     }
 
     private val _unreadCount = MutableStateFlow(0)

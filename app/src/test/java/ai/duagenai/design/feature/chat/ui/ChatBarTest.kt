@@ -1,11 +1,17 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.ChatBar
+import ai.duagenai.design.feature.voice.ui.AudioNotePlayer
+import ai.duagenai.design.feature.voice.ui.AudioNoteRecorder
+import android.Manifest
+import android.content.Context
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.placeCursorAtEnd
@@ -14,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,7 +43,17 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chrisbanes.haze.HazeState
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -45,6 +62,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -684,5 +702,187 @@ class ChatBarTest {
         )
         assertNull(canceledResult)
         assertFalse("empty temporary camera file must be deleted", canceledFile.exists())
+    }
+
+    @Test
+    fun voiceNoteController_offloadsMediaAndFileIoAndPreservesSnackbarsAndDispose() {
+        lateinit var controllerScope: CoroutineScope
+        compose.setContent {
+            controllerScope = rememberCoroutineScope()
+        }
+        compose.waitForIdle()
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val ioThreadRef = AtomicReference<Thread>()
+        val executor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "test-voice-io").also { ioThreadRef.set(it) }
+        }
+        val ioDispatcher = executor.asCoroutineDispatcher()
+        val ioThreads = java.util.Collections.synchronizedList(mutableListOf<Thread>())
+        val snackbars = mutableListOf<String>()
+        val sentFiles = mutableListOf<Pair<File, ByteArray>>()
+        val completionCallbacks = java.util.Collections.synchronizedList(mutableListOf<() -> Unit>())
+        var startResult = true
+        var stopFile: File? = null
+        val cancelCalls = AtomicInteger(0)
+        val playerStopCalls = AtomicInteger(0)
+
+        val fakeRecorder = object : AudioNoteRecorder(compose.activity.cacheDir) {
+            override fun start(context: Context): Boolean {
+                ioThreads += Thread.currentThread()
+                return startResult
+            }
+
+            override fun stop(): Pair<File, ByteArray>? {
+                ioThreads += Thread.currentThread()
+                return stopFile?.let { it to byteArrayOf(1, 2, 3) }
+            }
+
+            override fun cancel() {
+                ioThreads += Thread.currentThread()
+                cancelCalls.incrementAndGet()
+            }
+        }
+        val fakePlayer = object : AudioNotePlayer() {
+            override fun play(source: String, onCompleted: () -> Unit) {
+                ioThreads += Thread.currentThread()
+                completionCallbacks += onCompleted
+            }
+
+            override fun stop() {
+                ioThreads += Thread.currentThread()
+                playerStopCalls.incrementAndGet()
+            }
+        }
+
+        val pendingFile = File.createTempFile("dua_voice_pending_", ".m4a", compose.activity.cacheDir)
+        val disposeFile = File.createTempFile("dua_voice_dispose_", ".m4a", compose.activity.cacheDir)
+        try {
+            val controller = ChatVoiceNoteController(
+                recorder = fakeRecorder,
+                player = fakePlayer,
+                context = compose.activity,
+                scope = controllerScope,
+                ioDispatcher = ioDispatcher,
+                voiceRecordFailedMsg = "record failed",
+                voiceTranscribeFailedMsg = "transcribe failed",
+                voiceNoteBusyMsg = "voice busy",
+                onShowSnackbar = { msg ->
+                    assertEquals(Looper.getMainLooper().thread, Thread.currentThread())
+                    snackbars += msg
+                },
+                requestRecordAudioPermission = {}
+            )
+
+            // 1. startRecording runs on ioDispatcher and sets recordingVoiceNote on main.
+            controller.startRecording()
+            compose.waitUntil(3_000) { controller.recordingVoiceNote }
+            assertTrue(
+                "expected media I/O on ioDispatcher thread, got ${ioThreads.map { it.name }}",
+                ioThreads.isNotEmpty() &&
+                    ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+            )
+
+            // 2. stopAndSend while busy keeps pendingVoiceNote and shows busy snackbar.
+            stopFile = pendingFile
+            controller.stopAndSend(true) { f, b -> sentFiles += f to b }
+            compose.waitUntil(3_000) { controller.pendingVoiceNote != null && snackbars.contains("voice busy") }
+            assertFalse(controller.recordingVoiceNote)
+            assertTrue(sentFiles.isEmpty())
+
+            // 3. startRecording deletes stale pendingVoiceNote on ioDispatcher and handles failure snackbar.
+            startResult = false
+            controller.startRecording()
+            compose.waitUntil(3_000) { !pendingFile.exists() && snackbars.contains("record failed") }
+            assertFalse(controller.recordingVoiceNote)
+
+            // 4. toggleAudio runs player.play on ioDispatcher and marshals binder-thread onCompleted to main.
+            controller.toggleAudio("/tmp/a.m4a") { "/tmp/a.m4a" }
+            compose.waitUntil(3_000) { controller.playingAudioPath == "/tmp/a.m4a" && completionCallbacks.size == 1 }
+            // Simulate stale completion after switching tracks.
+            controller.toggleAudio("/tmp/b.m4a") { "/tmp/b.m4a" }
+            compose.waitUntil(3_000) { controller.playingAudioPath == "/tmp/b.m4a" && completionCallbacks.size == 2 }
+            val staleCallback = completionCallbacks[0]
+            val activeCallback = completionCallbacks[1]
+            Thread { staleCallback() }.apply {
+                start()
+                join()
+            }
+            compose.waitForIdle()
+            assertEquals("/tmp/b.m4a", controller.playingAudioPath)
+
+            Thread { activeCallback() }.apply {
+                start()
+                join()
+            }
+            compose.waitUntil(3_000) { controller.playingAudioPath == null }
+
+            // 5. dispose() cleans up on ioDispatcher even after composition scope is canceled.
+            controller.pendingVoiceNote = disposeFile to byteArrayOf(9)
+            controllerScope.cancel()
+            val cancelsBefore = cancelCalls.get()
+            val stopsBefore = playerStopCalls.get()
+            controller.dispose()
+            compose.waitUntil(3_000) {
+                cancelCalls.get() > cancelsBefore && playerStopCalls.get() > stopsBefore && !disposeFile.exists()
+            }
+            assertTrue(
+                "all media operations must run on ioDispatcher, got ${ioThreads.map { it.name }}",
+                ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+            )
+        } finally {
+            controllerScope.cancel()
+            pendingFile.delete()
+            disposeFile.delete()
+            ioDispatcher.close()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun rememberChatAttachmentLaunchers_offloadsCameraTempFileIo() {
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.CAMERA)
+        val cameraDir = File(compose.activity.cacheDir, CAMERA_CAPTURE_DIR)
+        cameraDir.listFiles()?.forEach { it.delete() }
+
+        val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "test-camera-io") }
+        val baseDispatcher = executor.asCoroutineDispatcher()
+        val ioDispatches = AtomicInteger(0)
+        val trackingIo = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                ioDispatches.incrementAndGet()
+                baseDispatcher.dispatch(context, block)
+            }
+        }
+        val snackbars = mutableListOf<String>()
+        lateinit var launchers: ChatAttachmentLaunchers
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    launchers = rememberChatAttachmentLaunchers(
+                        onAddAttachment = {},
+                        onShowSnackbar = { snackbars += it },
+                        ioDispatcher = trackingIo
+                    )
+                }
+            }
+            compose.waitForIdle()
+
+            launchers.launchCameraCapture()
+            compose.waitUntil(3_000) {
+                ioDispatches.get() > 0 && (
+                    snackbars.isNotEmpty() ||
+                        Shadows.shadowOf(compose.activity).peekNextStartedActivity() != null
+                    )
+            }
+            assertTrue("camera temp-file preparation must dispatch onto ioDispatcher", ioDispatches.get() > 0)
+            if (snackbars.isNotEmpty()) {
+                assertEquals(compose.activity.getString(R.string.profile_camera_unavailable), snackbars.first())
+                compose.waitUntil(3_000) { cameraDir.listFiles().orEmpty().isEmpty() }
+            }
+        } finally {
+            cameraDir.listFiles()?.forEach { it.delete() }
+            baseDispatcher.close()
+            executor.shutdownNow()
+        }
     }
 }

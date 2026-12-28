@@ -12,7 +12,11 @@ import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import android.Manifest
 import android.app.Application
 import android.content.ContextWrapper
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -346,4 +350,126 @@ class VoiceLiveStartButtonTest {
         assertEquals(true, shouldStopVoiceOnDispose(finishingActivity))
         assertEquals(true, shouldStopVoiceOnDispose(ApplicationProvider.getApplicationContext<Application>()))
     }
+
+    @Test
+    fun `orb pulse animation does not recompose VoiceLiveScreen across a 2-second window`() {
+        var compositions = 0
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    VoiceLiveScreen(
+                        onBack = {},
+                        modifier = Modifier.countVoiceLiveCompositions { compositions++ },
+                        uiState = VoiceLiveUiState(
+                            phase = VoiceLivePhase.Live,
+                            micMuted = false
+                        ),
+                        audioPermission = RuntimePermissionState(
+                            granted = true,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {}
+                        )
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeByFrame()
+            val baseline = compositions
+            assertEquals(1, baseline)
+
+            val stepMs = 50L
+            var elapsedMs = 0L
+            while (elapsedMs < 2_000L) {
+                compose.mainClock.advanceTimeBy(stepMs)
+                compose.mainClock.advanceTimeByFrame()
+                elapsedMs += stepMs
+            }
+
+            val extraRecompositions = compositions - baseline
+            println("METRIC VoiceLiveScreen extra recompositions over 2000ms: $extraRecompositions")
+            assertEquals(
+                "VoiceLiveScreen must not recompose on orb animation frames",
+                0,
+                extraRecompositions
+            )
+            compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun `orb renders without extra recompositions when muted or reduced motion is enabled`() {
+        val resolver = compose.activity.contentResolver
+        val previous = Settings.Global.getFloat(
+            resolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        var compositions = 0
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = false) {
+                    VoiceLiveScreen(
+                        onBack = {},
+                        modifier = Modifier.countVoiceLiveCompositions { compositions++ },
+                        uiState = VoiceLiveUiState(
+                            phase = VoiceLivePhase.Live,
+                            micMuted = true
+                        ),
+                        audioPermission = RuntimePermissionState(
+                            granted = true,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {}
+                        )
+                    )
+                }
+            }
+            compose.mainClock.advanceTimeByFrame()
+            val baseline = compositions
+            assertEquals(1, baseline)
+
+            repeat(20) {
+                compose.mainClock.advanceTimeBy(100L)
+                compose.mainClock.advanceTimeByFrame()
+            }
+
+            assertEquals(0, compositions - baseline)
+            compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
+        } finally {
+            compose.mainClock.autoAdvance = true
+            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, previous)
+        }
+    }
 }
+
+private fun Modifier.countVoiceLiveCompositions(onComposed: () -> Unit): Modifier =
+    this.then(VoiceLiveCompositionCounterElement(onComposed))
+
+private class VoiceLiveCompositionCounterElement(private val onComposed: () -> Unit) :
+    ModifierNodeElement<VoiceLiveCompositionCounterNode>() {
+    override fun create(): VoiceLiveCompositionCounterNode {
+        onComposed()
+        return VoiceLiveCompositionCounterNode()
+    }
+
+    override fun update(node: VoiceLiveCompositionCounterNode) {
+        onComposed()
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "countVoiceLiveCompositions"
+    }
+
+    override fun equals(other: Any?): Boolean = false
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
+
+private class VoiceLiveCompositionCounterNode : Modifier.Node()

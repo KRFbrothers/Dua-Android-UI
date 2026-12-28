@@ -68,12 +68,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -130,32 +130,6 @@ fun VoiceLiveScreen(
     val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
 
     val reduceMotion = rememberReduceMotion()
-    val pulseScale: Float
-    val auraAlpha: Float
-    if (reduceMotion) {
-        pulseScale = 1f
-        auraAlpha = 0.45f
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "VoiceLivePulse")
-        pulseScale = infiniteTransition.animateFloat(
-            initialValue = 0.88f,
-            targetValue = 1.12f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "PulseScale"
-        ).value
-        auraAlpha = infiniteTransition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 0.65f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "AuraAlpha"
-        ).value
-    }
 
     Box(
         modifier = modifier
@@ -248,54 +222,11 @@ fun VoiceLiveScreen(
                     // The Dua Warm voice orb: a pulsing primaryContainer halo round a
                     // 112dp primary circle with five equaliser bars, calm when the
                     // mic is muted or not yet allowed.
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(168.dp * orbScale)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .scale(if (micActive) pulseScale else 1f)
-                                .alpha(auraAlpha)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(140.dp * orbScale)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(112.dp * orbScale)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val barScale = if (micActive) pulseScale else 0.65f
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp).forEachIndexed { i, h ->
-                                    Box(
-                                        modifier = Modifier
-                                            .width(4.dp)
-                                            .height(h * barScale * orbScale)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (i % 2 == 0) {
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onPrimary
-                                                }
-                                            )
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    VoiceLiveOrb(
+                        orbScale = orbScale,
+                        micActive = micActive,
+                        reduceMotion = reduceMotion
+                    )
 
                     Spacer(Modifier.height(24.dp * orbScale))
 
@@ -574,6 +505,99 @@ fun VoiceLiveScreen(
 
 /** Below this height the voice orb is drawn at half size. */
 private val CompactVoiceHeight = 420.dp
+
+/** Base heights for the five equalizer bars inside the voice orb. */
+private val VoiceOrbBarHeights = listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp)
+
+/**
+ * Isolated voice orb composable that owns the infinite pulse transition and defers all animated
+ * state reads into draw-phase `graphicsLayer` blocks so [VoiceLiveScreen] never recomposes or
+ * re-lays out on animation frames.
+ */
+@Composable
+private fun VoiceLiveOrb(orbScale: Float, micActive: Boolean, reduceMotion: Boolean) {
+    val pulseScaleState: State<Float>?
+    val auraAlphaState: State<Float>?
+    if (reduceMotion) {
+        pulseScaleState = null
+        auraAlphaState = null
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "VoiceLivePulse")
+        pulseScaleState = infiniteTransition.animateFloat(
+            initialValue = 0.88f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "PulseScale"
+        )
+        auraAlphaState = infiniteTransition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 0.65f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1600, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "AuraAlpha"
+        )
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(168.dp * orbScale)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val scale = if (micActive) (pulseScaleState?.value ?: 1f) else 1f
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = auraAlphaState?.value ?: 0.45f
+                }
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+        )
+        Box(
+            modifier = Modifier
+                .size(140.dp * orbScale)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+        )
+        Box(
+            modifier = Modifier
+                .size(112.dp * orbScale)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                VoiceOrbBarHeights.forEachIndexed { i, h ->
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(h * orbScale)
+                            .graphicsLayer {
+                                scaleY = if (micActive) (pulseScaleState?.value ?: 1f) else 0.65f
+                            }
+                            .clip(CircleShape)
+                            .background(
+                                if (i % 2 == 0) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimary
+                                }
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * Scrollable frosted live captions panel between the voice orb and the bottom

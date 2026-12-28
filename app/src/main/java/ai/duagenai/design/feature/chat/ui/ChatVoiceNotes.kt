@@ -136,8 +136,11 @@ internal class ChatVoiceNotes(
 
     /** Resolves a local file path or a remote signed audio URL for MediaPlayer playback. */
     suspend fun resolvePlayableAudioSource(audioPath: String): String? {
-        val local = File(audioPath)
-        if (local.exists() && local.length() > 0L) return local.absolutePath
+        val localPath = withContext(ioDispatcher) {
+            val local = File(audioPath)
+            if (local.exists() && local.length() > 0L) local.absolutePath else null
+        }
+        if (localPath != null) return localPath
         val bucketPath = uploadedAudioMeta[audioPath]?.first ?: audioPath
         if (sessionToken() == null || !bucketPath.contains('/')) return null
         return runCatching { withContext(ioDispatcher) { filesDataSource.signedDownloadUrl(bucketPath) } }.getOrNull()

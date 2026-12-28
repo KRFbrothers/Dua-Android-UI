@@ -7,9 +7,12 @@ import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ChatProgressEvent
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.model.SkillItem
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -102,12 +105,25 @@ class ChatSessionsTest {
     }
 
     /** What `ChatRoute` does when its screen opens. */
-    private fun openChat(chatId: String, source: ChatDataSource = GatedSource()): ChatViewModel {
-        val owner = sessions.open(chatId)
+    private fun openChat(
+        chatId: String,
+        source: ChatDataSource = GatedSource(),
+        retainWhenIdle: Boolean = false,
+        conversationsSource: ConversationsDataSource? = null,
+        sessionToken: () -> String? = { null },
+        fetchRemoteSkills: suspend (String?) -> List<SkillItem> = { emptyList() },
+        hasDynamicSkills: Boolean = false,
+        isDuaAiConversation: Boolean = false
+    ): ChatViewModel {
+        val owner = sessions.open(chatId, retainWhenIdle)
         val factory = viewModelFactory {
             initializer {
                 ChatViewModel(
-                    args = ChatArgs(chatId = chatId, chatTitle = "Planner"),
+                    args = ChatArgs(
+                        chatId = chatId,
+                        chatTitle = "Planner",
+                        isDuaAiConversation = isDuaAiConversation
+                    ),
                     transcriptStore = transcripts,
                     strings = ChatStrings(
                         timeout = "timeout",
@@ -117,14 +133,16 @@ class ChatSessionsTest {
                         defaultConversationTitle = "New chat"
                     ),
                     chatDataSource = source,
+                    conversationsSource = conversationsSource,
                     ioDispatcher = dispatcher,
-                    sessionToken = { null }
+                    sessionToken = sessionToken,
+                    fetchRemoteSkills = fetchRemoteSkills
                 )
             }
         }
         return ViewModelProvider(owner.viewModelStore, factory)["chat:$chatId", ChatViewModel::class.java].also {
             sessions.attach(chatId, it)
-            it.start(emptySet())
+            it.start(emptySet(), hasDynamicSkills = hasDynamicSkills)
         }
     }
 
@@ -366,5 +384,175 @@ class ChatSessionsTest {
         assertEquals("Plan my week", card.name)
         assertEquals("Dua Gen AI", card.copy(question = "").name)
         assertEquals("Planner", card.copy(title = "Planner").name)
+    }
+
+    @Test
+    fun `idle retained main chat keeps ViewModel with zero reload requests while streaming still floats`() =
+        runTest(dispatcher) {
+            val uuid = "3f8fad5b-d9cb-469f-a165-70867728950e"
+            val mainChatId = "dua-$uuid"
+            var messagesFetches = 0
+            var pinsFetches = 0
+            var feedbackFetches = 0
+            var skillsFetches = 0
+
+            fun totalRequests() = messagesFetches + pinsFetches + feedbackFetches + skillsFetches
+
+            fun resetCounts() {
+                messagesFetches = 0
+                pinsFetches = 0
+                feedbackFetches = 0
+                skillsFetches = 0
+            }
+            val conversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> {
+                    messagesFetches++
+                    return listOf(
+                        SavedMessage(SavedMessage.USER, "Hello", "9:00", serverId = "u-1"),
+                        SavedMessage(SavedMessage.AGENT, "Hi there", "9:01", serverId = "a-1")
+                    )
+                }
+
+                override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> {
+                    pinsFetches++
+                    return emptyList()
+                }
+
+                override suspend fun fetchMessageFeedback(messageId: String): String? {
+                    feedbackFetches++
+                    return null
+                }
+            }
+
+            // Baseline: a non-retained chat closes on leave and triggers 4 requests when re-opened.
+            val nonRetained = openChat(
+                chatId = "dua-4f8fad5b-d9cb-469f-a165-70867728950e",
+                retainWhenIdle = false,
+                conversationsSource = conversations,
+                sessionToken = { "tok" },
+                fetchRemoteSkills = {
+                    skillsFetches++
+                    emptyList()
+                },
+                hasDynamicSkills = false,
+                isDuaAiConversation = true
+            )
+            advanceUntilIdle()
+            sessions.leave("dua-4f8fad5b-d9cb-469f-a165-70867728950e")
+            advanceUntilIdle()
+            resetCounts()
+            val recreated = openChat(
+                chatId = "dua-4f8fad5b-d9cb-469f-a165-70867728950e",
+                retainWhenIdle = false,
+                conversationsSource = conversations,
+                sessionToken = { "tok" },
+                fetchRemoteSkills = {
+                    skillsFetches++
+                    emptyList()
+                },
+                hasDynamicSkills = false,
+                isDuaAiConversation = true
+            )
+            advanceUntilIdle()
+            assertNotSame(nonRetained, recreated)
+            assertEquals(4, totalRequests())
+
+            // Retained main chat: leaving idle keeps the same ViewModel and triggers 0 requests on return.
+            resetCounts()
+            val main = openChat(
+                chatId = mainChatId,
+                retainWhenIdle = true,
+                conversationsSource = conversations,
+                sessionToken = { "tok" },
+                fetchRemoteSkills = {
+                    skillsFetches++
+                    emptyList()
+                },
+                hasDynamicSkills = true,
+                isDuaAiConversation = true
+            )
+            advanceUntilIdle()
+            assertEquals(0, skillsFetches)
+            assertEquals(3, totalRequests())
+
+            resetCounts()
+            sessions.leave(mainChatId)
+            advanceUntilIdle()
+            assertEquals(emptyList<Any>(), cards())
+
+            val reopened = openChat(
+                chatId = mainChatId,
+                retainWhenIdle = true,
+                conversationsSource = conversations,
+                sessionToken = { "tok" },
+                fetchRemoteSkills = {
+                    skillsFetches++
+                    emptyList()
+                },
+                hasDynamicSkills = true,
+                isDuaAiConversation = true
+            )
+            advanceUntilIdle()
+            assertSame(main, reopened)
+            assertEquals(0, totalRequests())
+
+            // Leaving the retained main chat while streaming still emits a FloatingChat card.
+            reopened.send("Plan my week", emptySet())
+            runCurrent()
+            sessions.leave(mainChatId)
+            runCurrent()
+            assertEquals(listOf(mainChatId to FloatingChatStatus.Working), cards())
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(listOf(mainChatId to FloatingChatStatus.Ready), cards())
+
+            val returned = openChat(
+                chatId = mainChatId,
+                retainWhenIdle = true,
+                conversationsSource = conversations,
+                sessionToken = { "tok" },
+                hasDynamicSkills = true,
+                isDuaAiConversation = true
+            )
+            runCurrent()
+            assertSame(main, returned)
+            assertEquals(emptyList<Any>(), cards())
+        }
+
+    @Test
+    fun `endAll and forget clear a retained main chat session and destroy its ViewModel`() = runTest(dispatcher) {
+        val uuid = "5f8fad5b-d9cb-469f-a165-70867728950e"
+        val mainChatId = "dua-$uuid"
+
+        val first = openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true)
+        advanceUntilIdle()
+        sessions.leave(mainChatId)
+        advanceUntilIdle()
+        assertSame(first, openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true))
+
+        // forget by server UUID evicts the idle retained session.
+        sessions.leave(mainChatId)
+        advanceUntilIdle()
+        sessions.forget(uuid)
+        advanceUntilIdle()
+        val afterForgetUuid = openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true)
+        assertNotSame(first, afterForgetUuid)
+
+        // forget by full chatId evicts the idle retained session.
+        sessions.leave(mainChatId)
+        advanceUntilIdle()
+        sessions.forget(mainChatId)
+        advanceUntilIdle()
+        val afterForgetId = openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true)
+        assertNotSame(afterForgetUuid, afterForgetId)
+
+        // endAll (sign-out / account switch) evicts the idle retained session.
+        sessions.leave(mainChatId)
+        advanceUntilIdle()
+        sessions.endAll()
+        advanceUntilIdle()
+        val afterEndAll = openChat(mainChatId, retainWhenIdle = true, isDuaAiConversation = true)
+        assertNotSame(afterForgetId, afterEndAll)
     }
 }

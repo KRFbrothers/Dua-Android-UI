@@ -32,6 +32,7 @@ import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,9 +41,12 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -3236,6 +3240,137 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `reloadHistory for an official dua thread records savedConversationId so send skips conversation creation`() =
+        runTest(dispatcher) {
+            val uuid = "66666666-6666-4666-8666-666666666666"
+            val chatId = "dua-$uuid"
+            var addCalls = 0
+            var savedCallbacks = 0
+            val existingConversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> =
+                    listOf(
+                        SavedMessage(SavedMessage.USER, "Earlier", "9:00", serverId = "u-1"),
+                        SavedMessage(SavedMessage.AGENT, "Earlier reply", "9:01", serverId = "a-1")
+                    )
+
+                override suspend fun add(item: ConversationItem): ConversationItem {
+                    addCalls++
+                    return item
+                }
+            }
+            val source = ModeRecordingSource()
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = chatId, chatTitle = "Everything", isDuaAiConversation = true),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = source,
+                        conversationsSource = existingConversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "signed-in" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)[
+                "vm-official-hydrated-${created++}",
+                ChatViewModel::class.java
+            ]
+            vm.onConversationSaved = { savedCallbacks++ }
+            vm.start(emptySet(), hasDynamicSkills = true)
+            advanceUntilIdle()
+
+            assertEquals(uuid, vm.activeServerConversationId())
+
+            vm.send("Follow up", emptySet())
+            advanceUntilIdle()
+
+            assertEquals(0, addCalls)
+            assertEquals(0, savedCallbacks)
+            assertEquals(listOf<String?>(uuid), source.conversationIds)
+
+            // Contrast: an unsaved dua-<uuid> thread whose history returns 404 still creates the row on first send.
+            val unsavedUuid = "77777777-7777-4777-8777-777777777777"
+            var unsavedAddCalls = 0
+            var unsavedCallbacks = 0
+            val unsavedConversations = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> =
+                    throw ApiError.forStatus(404, "Messages")
+
+                override suspend fun add(item: ConversationItem): ConversationItem {
+                    unsavedAddCalls++
+                    return item
+                }
+            }
+            val unsavedFactory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = "dua-$unsavedUuid", chatTitle = "New", isDuaAiConversation = true),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = ModeRecordingSource(),
+                        conversationsSource = unsavedConversations,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "signed-in" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val unsavedVm = ViewModelProvider(viewModelStore, unsavedFactory)[
+                "vm-official-unsaved-${created++}",
+                ChatViewModel::class.java
+            ]
+            unsavedVm.onConversationSaved = { unsavedCallbacks++ }
+            unsavedVm.start(emptySet(), hasDynamicSkills = true)
+            advanceUntilIdle()
+
+            unsavedVm.send("First message", emptySet())
+            advanceUntilIdle()
+
+            assertEquals(1, unsavedAddCalls)
+            assertEquals(1, unsavedCallbacks)
+        }
+
+    @Test
+    fun `start skips fetchRemoteSkills when dynamicSkills is supplied by the caller`() = runTest(dispatcher) {
+        var fetchCalls = 0
+        val skill = SkillItem(id = "web", title = "Web search", summary = "Search", enabled = true)
+
+        fun createVm(): ChatViewModel {
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = AGENT_CHAT_ID, chatTitle = "Dua", isDuaAiConversation = true),
+                        transcriptStore = ChatTranscriptStore(),
+                        strings = strings,
+                        chatDataSource = ModeRecordingSource(),
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "signed-in" },
+                        fetchRemoteSkills = {
+                            fetchCalls++
+                            listOf(skill)
+                        }
+                    )
+                }
+            }
+            return ViewModelProvider(viewModelStore, factory)["vm-skills-${created++}", ChatViewModel::class.java]
+        }
+
+        val withDynamic = createVm()
+        withDynamic.start(emptySet(), hasDynamicSkills = true)
+        advanceUntilIdle()
+        assertEquals(0, fetchCalls)
+        assertNull(withDynamic.uiState.value.remoteSkills)
+
+        val withoutDynamic = createVm()
+        withoutDynamic.start(emptySet(), hasDynamicSkills = false)
+        advanceUntilIdle()
+        assertEquals(1, fetchCalls)
+        assertEquals(listOf(skill), withoutDynamic.uiState.value.remoteSkills)
+    }
+
+    @Test
     fun `loadHistory and refreshFromRealtime batch-sync pins on a 500-message thread without no-op reallocation`() =
         runTest(dispatcher) {
             val convId = "11111111-1111-4111-8111-111111111500"
@@ -3540,6 +3675,47 @@ class ChatViewModelTest {
             assertTrue(vm.uiState.value.messages.isEmpty())
             assertTrue(store.threads.value[AGENT_CHAT_ID].isNullOrEmpty())
         }
+
+    @Test
+    fun `resolvePlayableAudioSource checks local file existence and length on ioDispatcher`() = runTest(dispatcher) {
+        var ioDispatches = 0
+        val trackingIo = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                ioDispatches++
+                dispatcher.dispatch(context, block)
+            }
+        }
+        val factory = viewModelFactory {
+            initializer {
+                ChatViewModel(
+                    args = ChatArgs(chatId = "voice-resolve-chat", chatTitle = "Voice"),
+                    transcriptStore = ChatTranscriptStore(),
+                    strings = strings,
+                    ioDispatcher = trackingIo,
+                    sessionToken = { null }
+                )
+            }
+        }
+        val vm = ViewModelProvider(viewModelStore, factory)["vm-voice-resolve-${created++}", ChatViewModel::class.java]
+        val nonEmpty = File.createTempFile("dua_voice_nonempty_", ".m4a")
+        val empty = File.createTempFile("dua_voice_empty_", ".m4a")
+        val missingPath = File(nonEmpty.parentFile, "dua_voice_missing_${System.nanoTime()}.m4a").absolutePath
+        try {
+            nonEmpty.writeBytes(byteArrayOf(1, 2, 3, 4))
+
+            assertEquals(nonEmpty.absolutePath, vm.resolvePlayableAudioSource(nonEmpty.absolutePath))
+            assertEquals("local non-empty check must dispatch onto ioDispatcher", 1, ioDispatches)
+
+            assertNull(vm.resolvePlayableAudioSource(empty.absolutePath))
+            assertEquals("local empty check must dispatch onto ioDispatcher", 2, ioDispatches)
+
+            assertNull(vm.resolvePlayableAudioSource(missingPath))
+            assertEquals("missing local file check must dispatch onto ioDispatcher", 3, ioDispatches)
+        } finally {
+            nonEmpty.delete()
+            empty.delete()
+        }
+    }
 }
 
 private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
