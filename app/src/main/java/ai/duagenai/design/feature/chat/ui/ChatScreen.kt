@@ -434,6 +434,7 @@ fun ChatScreen(
     val isGroup = uiState.isGroup
     val isOfficialAgent = uiState.isOfficialAgent
     val messages = uiState.messages
+    val streamingMessage = uiState.streamingMessage
     val agentTyping = uiState.isStreaming
     val progressStatus = uiState.progressStatus
     val liveThinking = uiState.liveCardText
@@ -545,8 +546,10 @@ fun ChatScreen(
         onUnavailable = { onShowSnackbar(dictateUnavailable) }
     )
 
-    // The list is the conversation plus pending approvals, plan cards, error, and active typing/progress row.
+    // The list is the conversation plus any active streaming draft, pending approvals, plan cards,
+    // error, and active typing/progress row.
     val rows = messages.size +
+        (if (streamingMessage != null) 1 else 0) +
         pendingApprovals.size +
         uiState.pendingMemoryFacts.size +
         uiState.planCards.size +
@@ -623,7 +626,13 @@ fun ChatScreen(
         }
     }
     // A streaming reply grows without adding a row.
-    LaunchedEffect(messages.lastOrNull()?.text, liveThinking, progressStatus) {
+    LaunchedEffect(
+        streamingMessage?.text,
+        streamingMessage?.thinking,
+        messages.lastOrNull()?.text,
+        liveThinking,
+        progressStatus
+    ) {
         if (followBottom && rows > 0) {
             withFrameNanos { }
             listState.scrollBy(SCROLL_TO_END_PX)
@@ -962,7 +971,8 @@ fun ChatScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
-                    if (messages.isEmpty() && pendingApprovals.isEmpty() && uiState.planCards.isEmpty() &&
+                    if (messages.isEmpty() && streamingMessage == null && pendingApprovals.isEmpty() &&
+                        uiState.planCards.isEmpty() &&
                         !agentTyping
                     ) {
                         // An honest empty thread, as Dua-Duet `EmptyChannelCard`: no scripted
@@ -1006,7 +1016,7 @@ fun ChatScreen(
                         val continues = previous != null &&
                             previous.who == SavedMessage.AGENT &&
                             prevAgentName == msgAgentName
-                        val isLatest = index == messages.lastIndex
+                        val isLatest = streamingMessage == null && index == messages.lastIndex
                         val msgId = msg.serverId
                         val audioPath = msg.audioPath
                         ChatMessageRow(
@@ -1029,6 +1039,39 @@ fun ChatScreen(
                             ),
                             actions = rowActions
                         )
+                    }
+                    if (streamingMessage != null) {
+                        item(
+                            key = "streaming_${streamingMessage.localId}",
+                            contentType = "streaming_message"
+                        ) {
+                            val previous = messages.lastOrNull()
+                            val msgAgentName = agentNames[streamingMessage.agentId] ?: streamingMessage.agentName
+                            val prevAgentName = previous?.let { agentNames[it.agentId] ?: it.agentName }
+                            val continues = previous != null &&
+                                previous.who == SavedMessage.AGENT &&
+                                prevAgentName == msgAgentName
+                            ChatMessageRow(
+                                msg = streamingMessage,
+                                state = ChatMessageRowState(
+                                    index = messages.size,
+                                    isLatest = true,
+                                    isStreamingLatest = uiState.isStreaming,
+                                    isSearchMatch = false,
+                                    selectionActive = selectedIndices.isNotEmpty(),
+                                    isSelected = false,
+                                    showHeader = streamingMessage.who == SavedMessage.AGENT && !continues,
+                                    senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
+                                    showRetry = false,
+                                    feedbackRating = null,
+                                    feedbackBusy = false,
+                                    isPlayingAudio = false,
+                                    audioTranscript = null,
+                                    transcribingAudio = false
+                                ),
+                                actions = rowActions
+                            )
+                        }
                     }
                     chatTrailingItems(
                         uiState = uiState,
