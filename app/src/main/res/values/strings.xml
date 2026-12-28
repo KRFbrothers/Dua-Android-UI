@@ -294,7 +294,6 @@
     <!-- TalkBack, on the strip of the screen beside the open Sidebar. -->
     <string name="drawer_close_cd">Close navigation menu</string>
     <string name="drawer_me_cd">Open Me</string>
-    <string name="drawer_dest_computer">Computers</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
     <string name="drawer_soon_tag">Soon</string>
@@ -673,7 +672,7 @@
     <string name="home_tab_agents">Agents</string>
     <string name="home_tab_space">Space</string>
     <string name="home_tab_space_updates">%1$s, New updates</string>
-    <string name="home_tab_hub_attention">%1$s, Needs you</string>
+    <string name="needs_you_cd">%1$s, Needs you</string>
     <string name="home_open_menu_cd">Open menu</string>
     <string name="plugins_loading">Loading connected servers…</string>
     <string name="plugins_load_failed">Could not load the connected servers.</string>
@@ -684,7 +683,7 @@
     <string name="drawer_new_chat_cd">Start a new chat</string>
     <string name="drawer_chat_pill">Chat</string>
     <string name="drawer_everything_title">Everything</string>
-    <string name="drawer_everything_subtitle">Your main channel</string>
+    <string name="drawer_everything_subtitle">Tasks and canvases</string>
     <string name="drawer_everything_expanded_cd">%1$s, channels shown. Tap to hide them</string>
     <string name="drawer_everything_collapsed_cd">%1$s, channels hidden. Tap to show them</string>
     <string name="drawer_channel_untitled">Untitled channel</string>
@@ -1198,7 +1197,6 @@
     <string name="make_template_trip_prompt">Help me make a trip itinerary with days, bookings and travel times.</string>
     <!-- Computers screen: PCs linked with the Dua helper (owner decision 18 Dec 2026). -->
     <string name="computers_yours">Your computers</string>
-    <string name="computers_close_cd">Close Computers</string>
     <string name="computers_refresh_cd">Refresh computers</string>
     <string name="computers_missing">Missing something?</string>
     <string name="computers_missing_title">Missing a computer?</string>
@@ -1492,7 +1490,6 @@
     <string name="chat_forward_mode_combine">Combine</string>
     <string name="chat_forward_mode_one_by_one">One by one</string>
     <!-- Everything Hub (01 · Home — Dua Mode) -->
-    <string name="everything_hub_open">Everything Hub</string>
     <string name="everything_hub_title">Everything</string>
     <string name="everything_hub_back_cd">Back to home</string>
     <string name="everything_hub_search_cd">Search everything</string>

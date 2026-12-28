@@ -43,11 +43,11 @@ Features, 123 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 
 ## Dock and tabs
 
-`FACT:` `HomeTab` in `HomeScreen.kt` has five entries: Dua (labelled Chats), Hub (labelled Everything Hub, `DuaNavKey.Hub`), Space (`DuaNavKey.Artifacts`), Chats (labelled Agents chats) and Agents (`Managed`).
+`FACT:` `HomeTab` in `HomeScreen.kt` has five entries: Dua (labelled Chats), Chats (labelled Agents chats), Space (`DuaNavKey.Artifacts`), Computers (`DuaNavKey.Computers`) and Agents (`Managed`).
 
-`HomeBottomNav` draws four of them in the Dua-Duet `DuaBottomNavigation` shape (owner decision 22 Dec 2026): a capsule with Chats, Everything Hub (`HubOrbGlyph`, where the Tasks tab was) and Space, and Agents chats as its own circle beside it, each an icon with no text (owner decision 22 Dec 2026) and, when selected, a filled glyph on a quiet ringed pill (`dockActive`, owner decision 24 Dec 2026); Agents is the robot button in the Agents chats top bar, where the "+" menu was (owner decision 23 Dec 2026); each tab keeps its name for TalkBack and a `homeDockTag` test tag.
+`HomeBottomNav` draws four of them in the Dua-Duet `DuaBottomNavigation` shape (owner decision 28 Dec 2026): a capsule with Chats, Agents chats and Space, and Computers as its own circle beside it, each an icon with no text (owner decision 22 Dec 2026) and, when selected, a filled glyph on a quiet ringed pill (`dockActive`, owner decision 24 Dec 2026); Agents is the robot button in the Agents chats top bar, where the "+" menu was (owner decision 23 Dec 2026); each tab keeps its name for TalkBack and a `homeDockTag` test tag.
 
-The Everything Hub shows the red dot while `TaskAttention` (`core/data/TaskDataSources.kt`) holds a Queued, Failed or Timed out task.
+While `TaskAttention` (`core/data/TaskDataSources.kt`) holds a Queued, Failed or Timed out task, the menu circle that opens the Sidebar (`DuaMenuCircle`) and the Sidebar's Everything card show a dot (`LocalTasksAttention` in `core/ui/DuaTopBar.kt`). Agents chats has no menu circle, so it shows no dot; a swipe from the left edge opens the Sidebar there.
 
 Dua and Chats are both `DuaNavKey.Home`; `DuaGenAINavHost` sets `HomeMode` (Dua or Agent) before it navigates, and `DuaNavigator.selectedTab(mode)` picks the lit tab.
 
@@ -57,7 +57,7 @@ The app opens on the Everything chat (owner decision 24 Dec 2026): `DuaNavKey.Ho
 
 The main chat counts as left while another screen covers it (`LeftWhenHidden` in `feature/home/navigation/HomeEntries.kt`), so a reply that is still running there gets its floating card like any other chat.
 
-Until that chat can open, `HomeScreen` draws a stand-in (`MainChatStatus`): opening, failed with Retry, or Sign in (`MainChatLoad`), with the menu circle, `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) and the dock. The Everything Hub is `EverythingHubScreen` in `EverythingHubScreen.kt`, its own dock tab with its entry in `feature/home/navigation/HomeEntries.kt`.
+Until that chat can open, `HomeScreen` draws a stand-in (`MainChatStatus`): opening, failed with Retry, or Sign in (`MainChatLoad`), with the menu circle, `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) and the dock. The Everything Hub is `EverythingHubScreen` in `EverythingHubScreen.kt`, opened by the Sidebar's Everything card (owner decision 28 Dec 2026) with its entry in `feature/home/navigation/HomeEntries.kt`; it keeps the dock with no tab lit, and Back returns Home.
 
 The full composer, with its chips, is for chat threads only, the main screen included. Its stand-in and the Everything Hub have one quick composer, `DuaHomeComposer` in `HomeScreen.kt` (owner decision 19 Dec 2026, Dua-Duet `HomeScreen`): the same `ChatBar`, whose Send starts a new Dua thread; `+` opens Dua AI and the empty-field Voice opens Voice Live.
 
@@ -91,7 +91,7 @@ An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`): a muted 22dp ca
 
 ## All tasks
 
-There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with the hub lit, and Back returns to the hub; the add box and the dock float over the list, and the dock hides on a scroll down and returns on a scroll up or when the list gives way to a message; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
+There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with no tab lit, and Back returns to the hub; the add box and the dock float over the list, and the dock hides on a scroll down and returns on a scroll up or when the list gives way to a message; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
 
 Under it `TasksFilterHeader` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`), the Today chip and the search toggle; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The status chips, the sort menu and the scope menu are removed (owner decision 22 Dec 2026).
 
@@ -145,11 +145,11 @@ Next Actions, Make, Search and Settings > Skills show loading, an error with Ret
 
 ## Sidebar and channels
 
-Me (`DuaNavKey.Me`) is not a tab: it has a Back button and no dock, and opens from the Sidebar (`DrawerDestination.Me`; the Sidebar rows are Make and Computers). Under the name it says what the app can do, "What you can do" (`aboutItems` in `feature/me/ui/ProfileListScreen.kt`): six lines to read, not to tap, and no agents list.
+Me (`DuaNavKey.Me`) is not a tab: it has a Back button and no dock, and opens from the Sidebar (`DrawerDestination.Me`; the Sidebar has one row, Make). Under the name it says what the app can do, "What you can do" (`aboutItems` in `feature/me/ui/ProfileListScreen.kt`): six lines to read, not to tap, and no agents list.
 
 The Sidebar lies behind the app (owner decision 23 Dec 2026, Claude Duet): `SidebarHost` in `core/ui/SidebarDrawer.kt` slides the whole screen aside with the finger as a dimmed, slightly smaller card, from a swipe on either home or from a menu circle, and the visible strip of the screen, a swipe back or system Back closes it.
 
-The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026): the Everything card on top (tap folds the channels away; it has no chat button, owner decision 24 Dec 2026), the owner's other chat channels on a branch line, ungrouped first and then each group (`ChatChannelsRepository` in `core/data/ChatChannelsRepository.kt`, Dua-Backend `GET /api/chat-channels`, read on sign-in and on every open), then Make and Computers, and a footer with Me, a green "Chat" pill for a new chat and Settings; a channel opens as the Dua thread `dua-<conversation id>`.
+The Sidebar follows Dua-Duet `ChannelsDrawerSheet` (owner decision 19 Dec 2026): the Everything card on top (tap opens the Everything Hub and its arrow folds the channels away, owner decision 28 Dec 2026; it is there signed out too, without the arrow; it has no chat button, owner decision 24 Dec 2026), the owner's other chat channels on a branch line, ungrouped first and then each group (`ChatChannelsRepository` in `core/data/ChatChannelsRepository.kt`, Dua-Backend `GET /api/chat-channels`, read on sign-in and on every open), then Make, and a footer with Me, a green "Chat" pill for a new chat and Settings; a channel opens as the Dua thread `dua-<conversation id>`.
 
 The tree ends with "New channel", which opens `NewChannelDialog` (`core/ui/NewChannelDialog.kt`, Dua-Duet `NewChannelDialog`: icon and colour picker, Name, an optional Group, Purpose as the subtitle; `POST /api/chat-channels`) and then the new channel's chat.
 
@@ -167,7 +167,7 @@ Every Dua AI engine turn sends `channelRules: true` and `channelLinks: true` (`b
 
 ## Computers
 
-The Computers screen (`ComputersScreen` in `feature/computers/ui/ComputersScreen.kt`) follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026): the Close button, the "Computers" title and Refresh on top, then one muted 22dp `ComputerCard` per linked computer (icon with an on/off dot, name, folder count), "Checked at … · Check again", the "Add a computer" card and "Missing something?", which explains how to link one; Duet's AI runs card and "In the cloud" group are not ported, the app has no list of runs or cloud machines.
+The Computers screen (`ComputersScreen` in `feature/computers/ui/ComputersScreen.kt`) follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026) and is a dock tab (owner decision 28 Dec 2026): the Sidebar menu circle, the "Computers" title and Refresh on top, the dock floating over the list, and one muted 22dp `ComputerCard` per linked computer (icon with an on/off dot, name, folder count), "Checked at … · Check again", the "Add a computer" card and "Missing something?", which explains how to link one; Duet's AI runs card and "In the cloud" group are not ported, the app has no list of runs or cloud machines.
 
 ## Settings
 

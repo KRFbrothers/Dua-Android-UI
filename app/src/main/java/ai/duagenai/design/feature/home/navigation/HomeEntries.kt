@@ -45,7 +45,7 @@ private class OwnerTasksRead(val load: HubTasksLoad, val retry: () -> Unit)
 
 /**
  * Reads the owner's tasks into [TaskAttention] each time the calling screen opens (signed in only). Shared by Dua
- * home, for the dock's dot, and the Everything Hub, which lists them.
+ * home, for the Sidebar menu's dot, and the Everything Hub, which lists them.
  */
 @Composable
 private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
@@ -119,8 +119,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
-        // The owner's tasks, read again whenever the main screen opens (signed in only), for the dock's dot.
+        // The owner's tasks, read again whenever the main screen opens (signed in only), for the Sidebar menu's dot.
         val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
         rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
@@ -144,7 +143,6 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 onSelectTab = onSelectTab,
                 userPhotoPath = settingsState.profilePhotoPath,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
-                hasTasksAttention = tasksAttention,
                 mainChatLoad = mainChatLoad(),
                 onRetryMainChat = onRetryMainChat,
                 onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },

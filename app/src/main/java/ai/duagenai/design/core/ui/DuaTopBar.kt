@@ -1,51 +1,57 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -159,21 +165,51 @@ fun DuaSubScreenTopBar(
 }
 
 /**
+ * Whether a task waits for the owner (Queued, Failed or Timed out). The Everything Hub opens from the
+ * Sidebar, so the dot is on the menu circle that opens it and on the Sidebar's Everything card.
+ */
+val LocalTasksAttention = compositionLocalOf { false }
+
+/** The 9dp dot with its 2dp ring that says something is waiting. */
+@Composable
+fun DuaAttentionDot(modifier: Modifier = Modifier) {
+    val palette = teamilyPalette()
+    Spacer(modifier.size(AttentionDotSize).drawBehind { attentionDot(palette, center) })
+}
+
+private val AttentionDotSize = 13.dp
+
+private fun DrawScope.attentionDot(palette: TeamilyPalette, center: Offset) {
+    val radius = AttentionDotSize.toPx() / 2
+    drawCircle(palette.notificationOutline, radius, center)
+    drawCircle(palette.notificationDot, radius - 2.dp.toPx(), center)
+}
+
+/**
  * The glass menu circle that opens the Sidebar, at the start of a dock tab's
  * top bar. The design draws three lines on Dua home and two on the other tabs
- * ([twoLines]).
+ * ([twoLines]). While a task waits for the owner it has a dot on its edge.
  */
 @Composable
 fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: Boolean = false) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
-    val menuCd = stringResource(R.string.home_open_menu_cd)
+    val needsOwner = LocalTasksAttention.current
+    val openMenu = stringResource(R.string.home_open_menu_cd)
+    val menuCd = if (needsOwner) stringResource(R.string.needs_you_cd, openMenu) else openMenu
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = Color.Transparent,
         shadowElevation = 0.dp,
         modifier = modifier
+            .drawWithContent {
+                drawContent()
+                if (needsOwner) {
+                    val inset = AttentionDotSize.toPx() / 2
+                    attentionDot(palette, Offset(size.width - inset, inset))
+                }
+            }
             .frostedChromeShadow(CircleShape)
             .frostedGlass(CircleShape)
             .size(sizes.touchTarget)

@@ -8,6 +8,7 @@ import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.ui.DuaAttentionDot
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
@@ -37,7 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,10 +61,11 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
 
 /**
  * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation` and laid
- * out as the owner decided on 22 Dec 2026: a 58dp frosted capsule with the
- * Chats, Everything Hub and Space tabs, and Agents chats as its own 58dp circle
- * beside it. The tabs are icons only (owner decision 22 Dec 2026) and keep their names for
- * TalkBack; the selected tab has a filled glyph on a quiet `dockActive` pill with a thin ring.
+ * out as the owner decided on 28 Dec 2026: a 58dp frosted capsule with the
+ * Chats, Agents chats and Space tabs, and Computers as its own 58dp circle
+ * beside it; the Everything Hub opens from the Sidebar. The tabs
+ * are icons only (owner decision 22 Dec 2026) and keep their names for TalkBack;
+ * the selected tab has a filled glyph on a quiet `dockActive` pill with a thin ring.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
  * (Agents, Memory, Artifacts) through their `bottomBar` slot.
@@ -77,11 +81,6 @@ internal fun HomeBottomNav(
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
     hasUnreadSpace: Boolean = false,
-    /**
-     * Whether a task waits for the owner (Queued, Failed or Timed out): the same
-     * dot on the Everything Hub, and TalkBack says "Everything Hub, Needs you".
-     */
-    hasTasksAttention: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -91,7 +90,7 @@ internal fun HomeBottomNav(
     val haptics = rememberDuaHaptics()
     val selectedRing = Modifier.border(sizes.strokeThin, palette.borderStrong, CircleShape)
     Row(
-        // One tab list for TalkBack: the three tabs in the pill and the Agents chats circle.
+        // One tab list for TalkBack: the three tabs in the pill and the Computers circle.
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
@@ -118,15 +117,11 @@ internal fun HomeBottomNav(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                for (tab in listOf(HomeTab.Dua, HomeTab.Hub, HomeTab.Space)) {
+                for (tab in listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space)) {
                     val active = tab == selected
                     val tabLabel = stringResource(tab.labelRes)
-                    val showDot = (tab == HomeTab.Space && hasUnreadSpace) || (tab == HomeTab.Hub && hasTasksAttention)
-                    val cd = when {
-                        tab == HomeTab.Space && hasUnreadSpace -> stringResource(R.string.home_tab_space_updates, tabLabel)
-                        tab == HomeTab.Hub && hasTasksAttention -> stringResource(R.string.home_tab_hub_attention, tabLabel)
-                        else -> tabLabel
-                    }
+                    val showDot = tab == HomeTab.Space && hasUnreadSpace
+                    val cd = if (showDot) stringResource(R.string.home_tab_space_updates, tabLabel) else tabLabel
                     val interaction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
@@ -155,18 +150,11 @@ internal fun HomeBottomNav(
                                 tint = if (active) palette.textPrimary else palette.textSecondary
                             )
                             if (showDot) {
-                                // A 9dp accent dot with a 2dp theme-surface ring.
-                                Box(
-                                    modifier = Modifier
+                                DuaAttentionDot(
+                                    Modifier
                                         .align(Alignment.TopEnd)
                                         .testTag(homeDockTag(tab) + "_dot")
                                         .offset(x = spacing.xs, y = -spacing.xs)
-                                        .size(sizes.iconSection)
-                                        .clip(CircleShape)
-                                        .background(palette.notificationOutline)
-                                        .padding(spacing.xxs)
-                                        .clip(CircleShape)
-                                        .background(palette.notificationDot),
                                 )
                             }
                         }
@@ -175,40 +163,40 @@ internal fun HomeBottomNav(
             }
         }
 
-        val agentsActive = selected == HomeTab.Chats
-        val agentsLabel = stringResource(HomeTab.Chats.labelRes)
-        val agentsInteraction = remember { MutableInteractionSource() }
+        val computersActive = selected == HomeTab.Computers
+        val computersLabel = stringResource(HomeTab.Computers.labelRes)
+        val computersInteraction = remember { MutableInteractionSource() }
         // A Box, not Surface(onClick): Surface would stamp Role.Button on the
-        // node, and Agents chats is one of the dock's tabs.
+        // node, and Computers is one of the dock's tabs.
         Box(
             modifier = Modifier
                 .size(sizes.dockHeight)
-                .teamilyPressScale(agentsInteraction, rememberReduceMotion())
+                .teamilyPressScale(computersInteraction, rememberReduceMotion())
                 .frostedChromeShadow(CircleShape)
                 .clip(CircleShape)
                 .then(
-                    if (agentsActive) {
+                    if (computersActive) {
                         Modifier.background(palette.dockActive).then(selectedRing)
                     } else {
                         Modifier.frostedGlass(CircleShape)
                     }
                 )
-                .clickable(interactionSource = agentsInteraction, indication = LocalIndication.current) {
+                .clickable(interactionSource = computersInteraction, indication = LocalIndication.current) {
                     haptics.segmentTick()
-                    onSelect(HomeTab.Chats)
+                    onSelect(HomeTab.Computers)
                 }
-                .testTag(homeDockTag(HomeTab.Chats))
+                .testTag(homeDockTag(HomeTab.Computers))
                 .semantics {
                     role = Role.Tab
-                    this.selected = agentsActive
-                    contentDescription = agentsLabel
+                    this.selected = computersActive
+                    contentDescription = computersLabel
                 },
             contentAlignment = Alignment.Center,
         ) {
             DockGlyph(
-                tab = HomeTab.Chats,
-                active = agentsActive,
-                tint = if (agentsActive) palette.textPrimary else palette.textSecondary
+                tab = HomeTab.Computers,
+                active = computersActive,
+                tint = if (computersActive) palette.textPrimary else palette.textSecondary
             )
         }
     }
@@ -216,8 +204,8 @@ internal fun HomeBottomNav(
 
 /**
  * One 22dp dock glyph matching the `01_home_dua_mode_light/code.html` SVG paths:
- * smooth chat bubble (Chats), the Dua orb with its wave (Everything Hub), 3 stacked layers (Space),
- * and overlapping rounded speech bubbles (Agents chats). The [active] glyph is filled.
+ * smooth chat bubble (Chats), overlapping rounded speech bubbles (Agents chats), 3 stacked layers (Space)
+ * and a computer screen (Computers). The [active] glyph is filled.
  */
 @Composable
 private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
@@ -225,9 +213,9 @@ private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
     val mod = Modifier.size(iconSize)
     when (tab) {
         HomeTab.Dua -> PrototypeChatBubbleGlyph(tint = tint, filled = active, modifier = mod)
-        HomeTab.Hub -> HubOrbGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Space -> PrototypeLayersGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Chats -> PrototypeDoubleChatGlyph(tint = tint, filled = active, modifier = mod)
+        HomeTab.Computers -> PrototypeMonitorGlyph(tint = tint, filled = active, modifier = mod)
         HomeTab.Managed -> PrototypeAgentsGlyph(tint = tint, modifier = mod)
     }
 }
@@ -295,36 +283,24 @@ private fun PrototypeChatBubbleGlyph(tint: Color, filled: Boolean, modifier: Mod
     }
 }
 
-/** The Dua orb as a line icon: a circle with the orb's wave across it; the selected one is filled under the wave. */
+/** A computer screen on its stand, the shape of [ai.duagenai.design.core.ui.DuaIcons.Monitor]. */
 @Composable
-private fun HubOrbGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+private fun PrototypeMonitorGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val sx = size.width / 24f
-        val sy = size.height / 24f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 1.75f * sx,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
-        val wave = androidx.compose.ui.graphics.Path().apply {
-            moveTo(3f * sx, 12f * sy)
-            cubicTo(8f * sx, 5.5f * sy, 16f * sx, 18.5f * sy, 21f * sx, 12f * sy)
+        val unit = size.width / 24f
+        val stroke = Stroke(width = 1.75f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stand = Path().apply {
+            moveTo(8f * unit, 21f * unit)
+            lineTo(16f * unit, 21f * unit)
+            moveTo(12f * unit, 17f * unit)
+            lineTo(12f * unit, 21f * unit)
         }
-        if (filled) {
-            val underWave = androidx.compose.ui.graphics.Path().apply {
-                addPath(wave)
-                arcTo(
-                    rect = androidx.compose.ui.geometry.Rect(3f * sx, 3f * sy, 21f * sx, 21f * sy),
-                    startAngleDegrees = 0f,
-                    sweepAngleDegrees = 180f,
-                    forceMoveTo = false,
-                )
-                close()
-            }
-            drawPath(underWave, color = tint)
-        }
-        drawCircle(tint, radius = 9f * sx, center = androidx.compose.ui.geometry.Offset(12f * sx, 12f * sy), style = stroke)
-        drawPath(wave, color = tint, style = stroke)
+        val topLeft = Offset(2f * unit, 3f * unit)
+        val screen = Size(20f * unit, 14f * unit)
+        val corner = CornerRadius(2f * unit)
+        if (filled) drawRoundRect(tint, topLeft, screen, corner)
+        drawRoundRect(tint, topLeft, screen, corner, style = stroke)
+        drawPath(stand, color = tint, style = stroke)
     }
 }
 

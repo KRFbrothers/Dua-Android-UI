@@ -34,9 +34,9 @@ A ViewModel owns the state as one `StateFlow`, with one-time events in a `Channe
 
 ```kotlin
 @Composable
-fun ComputersRoute(viewModel: ComputersViewModel, onBack: () -> Unit) {
+fun ComputersRoute(viewModel: ComputersViewModel, onOpenDrawer: () -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ComputersScreen(uiState = uiState, onBack = onBack, onRetry = viewModel::load)
+    ComputersScreen(uiState = uiState, onOpenDrawer = onOpenDrawer, onRetry = viewModel::load)
 }
 
 // In a screen: text from strings.xml, colour from the theme, 36dp drawn but 48dp tappable.

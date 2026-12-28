@@ -122,7 +122,8 @@ internal fun hubSettleTarget(scroll: Int, range: Int): Int? = when {
 }
 
 /**
- * The Everything Hub tab, where all task work starts, matching `01_home_dua_mode_light/code.html` (`.view-hub`):
+ * The Everything Hub (opened from the Sidebar), where all task work starts, matching
+ * `01_home_dua_mode_light/code.html` (`.view-hub`):
  * frosted Back/Search circles, scroll-morphing Dua Orb + "Everything" title,
  * collapsible Important section (the top tasks that need the owner) with status pills & mini doc preview cards,
  * All tasks shortcut with the open count, horizontal Canvases row, Agents card,

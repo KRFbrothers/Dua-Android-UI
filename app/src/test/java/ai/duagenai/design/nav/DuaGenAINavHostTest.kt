@@ -3,6 +3,7 @@ package ai.duagenai.design.nav
 import ai.duagenai.design.feature.home.ui.homeDockTag
 import ai.duagenai.design.core.common.DuaFeatures
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsEnabled
@@ -1317,7 +1318,7 @@ class DuaGenAINavHostTest {
         // The old heavy agent list is gone.
         assertNotVisible("AGENTS \u00b7 3")
 
-        // The dock circle is "Agents chats", as in the Duet touch guide.
+        // The dock keeps the "Agents chats" name for TalkBack.
         assertTrue(visibleDescCount(HomeTab.Chats.label) >= 1)
         assertTrue(visibleDescCount("Agents chats") >= 1)
         assertNotVisible("Managed")
@@ -1452,7 +1453,8 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Dua)
 
         assertVisibleDescCount("Open menu", 1)
-        assertVisibleDescCount("Everything Hub", 1)
+        assertVisibleDescCount("Computers", 1)
+        assertVisibleDescCount("Everything Hub", 0)
         // Plugins and Settings left with the greeting home (owner decision 24 Dec 2026).
         assertVisibleDescCount("Plugins", 0)
         // Agents opens from the Agents chats top bar, not from here (owner decision 23 Dec 2026).
@@ -1653,14 +1655,14 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
-    /** Tab screens (Everything Hub, Space) share the dock and never stack; Me is a pushed page (no dock); Back returns Home. */
+    /** Tab screens (Computers, Space) share the dock and never stack; Me is a pushed page; Back returns Home. */
     @Test
     fun tabScreensShareTheDockAndNeverStack() {
         launch()
         switchTo(HomeMode.Agent)
 
         for ((tab, key) in listOf(
-            HomeTab.Hub to DuaNavKey.Hub,
+            HomeTab.Computers to DuaNavKey.Computers,
             HomeTab.Space to DuaNavKey.Artifacts,
         )) {
             compose.onAllNodesWithTag(homeDockTag(tab)).onLast().performClick()
@@ -1698,17 +1700,20 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Chats.label)
     }
 
-    /** All tasks opens on top of the hub, keeps the dock with the hub lit, and Back goes hub, then Home. */
+    /** All tasks opens on top of the hub, keeps the dock with no tab lit, and Back goes hub, then Home. */
     @Test
     fun allTasksOpensFromTheHubAndBackReturnsToIt() {
         launch()
         switchTo(HomeMode.Agent)
-        compose.onAllNodesWithTag(homeDockTag(HomeTab.Hub)).onLast().performClick()
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("All tasks").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(DuaNavKey.Tasks, currentKey())
-        assertTabSelected(HomeTab.Hub.label)
+        for (tab in HomeTab.entries - HomeTab.Managed) {
+            compose.onNodeWithTag(homeDockTag(tab)).assertIsNotSelected()
+        }
         compose.onNodeWithTag("tasks_back_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(DuaNavKey.Hub, currentKey())
@@ -1756,29 +1761,24 @@ class DuaGenAINavHostTest {
         )
     }
 
-    /** A task waiting for the owner puts the dot on the Everything Hub and says "Everything Hub, Needs you". */
+    /** A task waiting for the owner puts the dot on the Sidebar menu, which leads to the Everything Hub. */
     @Test
-    fun theHubShowsADotWhenATaskNeedsTheOwner() {
+    fun theMenuSaysWhenATaskNeedsTheOwner() {
         val attention = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.feature.home.ui.HomeBottomNav(
-                    selected = HomeTab.Dua,
-                    onSelect = {},
-                    hasTasksAttention = attention.value,
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    ai.duagenai.design.core.ui.LocalTasksAttention provides attention.value
+                ) {
+                    ai.duagenai.design.core.ui.DuaMenuCircle(onClick = {})
+                }
             }
         }
-        val dotTag = homeDockTag(HomeTab.Hub) + "_dot"
-        compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertDoesNotExist()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Everything Hub")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Open menu").assertExists()
 
         compose.runOnIdle { attention.value = true }
         compose.waitForIdle()
-        compose.onNodeWithTag(dotTag, useUnmergedTree = true).assertExists()
-        assertEquals(1, compose.onAllNodes(hasContentDescription("Everything Hub, Needs you")).fetchSemanticsNodes().size)
-        // The Space dot stays off: each dot has its own source.
-        compose.onNodeWithTag(homeDockTag(HomeTab.Space) + "_dot", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Open menu, Needs you").assertExists()
     }
 
     /**
@@ -2070,9 +2070,10 @@ class DuaGenAINavHostTest {
     fun homeTabForMapsTheTabRoutesOnly() {
         assertEquals(HomeTab.Chats, homeTabFor(DuaNavKey.Home))
         assertEquals(HomeTab.Managed, homeTabFor(DuaNavKey.Agents))
-        assertEquals(HomeTab.Hub, homeTabFor(DuaNavKey.Hub))
-        // All tasks belongs to the hub that opens it.
-        assertEquals(HomeTab.Hub, homeTabFor(DuaNavKey.Tasks))
+        assertEquals(HomeTab.Computers, homeTabFor(DuaNavKey.Computers))
+        // The Everything Hub opens from the Sidebar, and All tasks from the hub.
+        assertEquals(null, homeTabFor(DuaNavKey.Hub))
+        assertEquals(null, homeTabFor(DuaNavKey.Tasks))
         assertEquals(HomeTab.Space, homeTabFor(DuaNavKey.Artifacts))
         // Me is opened from the avatar and the sidebar, not from a tab.
         assertEquals(null, homeTabFor(DuaNavKey.Me))
@@ -2084,16 +2085,16 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The home destinations, in the dock's order (owner decision 22 Dec 2026):
-     * Chats, Everything Hub, Space and Agents chats, then Agents (top bar).
+     * The home destinations, in the dock's order (owner decision 28 Dec 2026):
+     * Chats, Agents chats, Space and Computers, then Agents (top bar).
      *
      * Pinned as a list, not a count: a rename or a reorder is exactly the kind
      * of change that would otherwise slip through a size assertion.
      */
     @Test
-    fun theDockIsChatsHubSpaceAgentsChats() {
+    fun theDockIsChatsAgentsChatsSpaceComputers() {
         assertEquals(
-            listOf("Chats", "Everything Hub", "Space", "Agents chats", "Agents"),
+            listOf("Chats", "Agents chats", "Space", "Computers", "Agents"),
             HomeTab.entries.map { it.label },
         )
     }
@@ -2117,7 +2118,7 @@ class DuaGenAINavHostTest {
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
         ).fetchSemanticsNodes()
         assertEquals(4, tabs.size)
-        for (label in listOf("Chats", "Everything Hub", "Space", "Agents chats")) {
+        for (label in listOf("Chats", "Agents chats", "Space", "Computers")) {
             assertEquals(1, compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().size)
         }
     }
@@ -3541,7 +3542,8 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Back", 0)
         assertTabSelected(HomeTab.Dua.label)
 
-        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
+        openDrawer()
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Hub, currentKey())
         compose.onNodeWithTag("chat_name_pill").assertDoesNotExist()
@@ -3639,9 +3641,9 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("new_channel_dialog").assertDoesNotExist()
     }
 
-    /** Make / Computers rows and the footer Me avatar open their screens; Back returns Home. */
+    /** The Make row, the footer Me avatar and the dock's Computers open their screens; Back returns Home. */
     @Test
-    fun drawerMeMakeAndComputersRowsOpenTheirScreens() {
+    fun meMakeAndComputersOpenTheirScreens() {
         launch()
         openDrawer()
         compose.onNodeWithTag("drawer_me").performClick()
@@ -3650,22 +3652,23 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        listOf(
-            "Make" to DuaNavKey.Make,
-            "Computers" to DuaNavKey.Computers,
-        ).forEach { (label, key) ->
-            openDrawerIfClosed()
-            compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
-            compose.waitForIdle()
-            assertEquals(key, currentKey())
-            if (key == DuaNavKey.Computers) {
-                // Signed out in this test: no call, just the sign-in note.
-                assertVisible("Sign in to see your computers.")
-            }
-            compose.activity.onBackPressedDispatcher.onBackPressed()
-            compose.waitForIdle()
-            assertEquals(DuaNavKey.Home, currentKey())
-        }
+        openDrawerIfClosed()
+        compose.onAllNodes(hasText("Make") and hasClickAction()).onLast().performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Make, currentKey())
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+
+        compose.onNodeWithTag(homeDockTag(HomeTab.Computers)).performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Computers, currentKey())
+        assertTabSelected(HomeTab.Computers.label)
+        // Signed out in this test: no call, just the sign-in note.
+        assertVisible("Sign in to see your computers.")
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
     }
 
     /**

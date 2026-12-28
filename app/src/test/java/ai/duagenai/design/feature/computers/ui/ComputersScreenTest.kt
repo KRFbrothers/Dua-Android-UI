@@ -38,7 +38,7 @@ class ComputersScreenTest {
                 ComputersScreen(
                     uiState = state,
                     pairCode = pairCode,
-                    onBack = {},
+                    onOpenDrawer = {},
                     onRetry = { retries += 1 },
                     onCheckAgain = { retries += 1 },
                     onAdd = { adds += 1 },

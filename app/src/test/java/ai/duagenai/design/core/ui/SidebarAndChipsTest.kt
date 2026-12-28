@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
@@ -87,18 +88,23 @@ class SidebarAndChipsTest {
         channels: List<ChatChannel> = emptyList(),
         onOpenChannel: (ChatChannel) -> Unit = {},
         onNewChannel: () -> Unit = {},
+        onOpenEverything: () -> Unit = {},
+        tasksAttention: Boolean = false
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                SidebarDrawer(
-                    signedIn = true,
-                    onSelect = onSelect,
-                    onOpenProfile = {},
-                    userName = "Asha",
-                    channels = channels,
-                    onOpenChannel = onOpenChannel,
-                    onNewChannel = onNewChannel,
-                )
+                CompositionLocalProvider(LocalTasksAttention provides tasksAttention) {
+                    SidebarDrawer(
+                        signedIn = true,
+                        onSelect = onSelect,
+                        onOpenProfile = {},
+                        userName = "Asha",
+                        channels = channels,
+                        onOpenChannel = onOpenChannel,
+                        onNewChannel = onNewChannel,
+                        onOpenEverything = onOpenEverything
+                    )
+                }
             }
         }
     }
@@ -107,10 +113,10 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua Gen AI")
-        listOf("Make", "Computers").forEach { label ->
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(label))
-            compose.onNodeWithText(label).assertExists()
-        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Make"))
+        compose.onNodeWithText("Make").assertExists()
+        // Computers is in the dock (owner decision 28 Dec 2026).
+        compose.onNodeWithText("Computers").assertDoesNotExist()
         // Tasks have one way in, the Everything Hub (owner decision 22 Dec 2026).
         compose.onNodeWithText("Tasks").assertDoesNotExist()
         compose.onNodeWithText("Friend groups").assertDoesNotExist()
@@ -142,7 +148,7 @@ class SidebarAndChipsTest {
     fun `the channel tree shows Everything on top, then channels and their group`() {
         drawer(channels = channels)
         compose.onNodeWithTag("drawer_channel_everything").assertExists()
-        compose.onNodeWithText("Your main channel").assertExists()
+        compose.onNodeWithText("Tasks and canvases").assertExists()
         compose.onNodeWithText("Email checker").assertExists()
         compose.onNodeWithText("Important mails only").assertExists()
         compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("WORK")
@@ -165,15 +171,30 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `tapping the Everything card folds the channels away`() {
-        drawer(channels = channels)
+    fun `the Everything card opens the hub and its arrow folds the channels away`() {
+        var opened = 0
+        drawer(channels = channels, onOpenEverything = { opened++ })
         compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+        compose.onNodeWithText("Email checker").assertExists()
+
+        compose.onNodeWithTag("drawer_channels_fold").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("3 channels hidden").assertExists()
         compose.onNodeWithText("Email checker").assertDoesNotExist()
-        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.onNodeWithTag("drawer_channels_fold").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Email checker").assertExists()
+        assertEquals(1, opened)
+    }
+
+    /** The Everything Hub is not in the dock, so its card says when a task waits for the owner. */
+    @Test
+    fun `the Everything card has a dot while a task needs the owner`() {
+        drawer(channels = channels, tasksAttention = true)
+        compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Everything, Needs you").assertExists()
     }
 
     @Test
@@ -188,21 +209,24 @@ class SidebarAndChipsTest {
     }
 
     @Test
-    fun `without channels there is no channel section`() {
-        drawer()
-        compose.onNodeWithTag("drawer_channel_everything").assertDoesNotExist()
-        compose.onNodeWithText("Your main channel").assertDoesNotExist()
+    fun `without channels only the Everything card is left, and it still opens the hub`() {
+        var opened = 0
+        drawer(onOpenEverything = { opened++ })
+        compose.onNodeWithTag("drawer_channel_everything").performClick()
+        compose.waitForIdle()
+        assertEquals(1, opened)
+        compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("drawer_channels_fold").assertDoesNotExist()
         compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
     }
 
     @Test
-    fun `Make and Computers select, and the deleted Code and Soon rows are gone`() {
+    fun `Make selects, and the deleted Code and Soon rows are gone`() {
         val picked = mutableListOf<DrawerDestination>()
         drawer(onSelect = { picked += it })
         compose.onNodeWithText("Make").performClick()
-        compose.onNodeWithText("Computers").performClick()
         compose.waitForIdle()
-        assertEquals(listOf(DrawerDestination.Make, DrawerDestination.Computer), picked)
+        assertEquals(listOf(DrawerDestination.Make), picked)
         listOf("Code", "Library", "Images", "Videos", "Meetings").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }

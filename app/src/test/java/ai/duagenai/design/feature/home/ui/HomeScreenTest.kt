@@ -414,7 +414,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `tapping the Agents chats circle on Dua home triggers onSelectTab with Chats`() {
+    fun `tapping Agents chats in the dock on Dua home triggers onSelectTab with Chats`() {
         val selected = mutableListOf<HomeTab>()
 
         compose.setContent {
@@ -436,14 +436,14 @@ class HomeScreenTest {
         assertEquals(listOf(HomeTab.Chats), selected)
     }
 
-    /** With no text beside its icon, Agents chats is a circle; every tab still has its name for TalkBack. */
+    /** With no text beside its icon, Computers is a circle; every tab still has its name for TalkBack. */
     @Test
     fun theDockIsIconsOnlyAndKeepsItsNames() {
         compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
         compose.waitForIdle()
-        val agents = compose.onNodeWithTag(homeDockTag(HomeTab.Chats)).getUnclippedBoundsInRoot()
-        assertEquals((agents.bottom - agents.top).value, (agents.right - agents.left).value, 0.5f)
-        listOf(HomeTab.Dua, HomeTab.Hub, HomeTab.Space, HomeTab.Chats).forEach { tab ->
+        val computers = compose.onNodeWithTag(homeDockTag(HomeTab.Computers)).getUnclippedBoundsInRoot()
+        assertEquals((computers.bottom - computers.top).value, (computers.right - computers.left).value, 0.5f)
+        listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space, HomeTab.Computers).forEach { tab ->
             compose.onNodeWithTag(homeDockTag(tab))
                 .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
                 .assert(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))
@@ -452,7 +452,7 @@ class HomeScreenTest {
 
     /** The greeting home's Plugins and Settings are gone (owner decision 24 Dec 2026); menu and dock stay. */
     @Test
-    fun `the main screen stand-in opens the drawer and the Hub, with no Plugins or Settings`() {
+    fun `the main screen stand-in opens the drawer and Computers, with no Plugins or Settings`() {
         var drawerOpened = false
         val selected = mutableListOf<HomeTab>()
 
@@ -476,10 +476,10 @@ class HomeScreenTest {
             .performClick()
         assertTrue(drawerOpened)
 
-        // No centre orb: the Everything Hub is in the dock (owner decision 22 Dec 2026).
+        // No centre orb: the Everything Hub opens from the Sidebar (owner decision 28 Dec 2026).
         compose.onNodeWithTag("dua_home_top_pill").assertDoesNotExist()
-        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).performClick()
-        assertEquals(listOf(HomeTab.Hub), selected)
+        compose.onNodeWithTag(homeDockTag(HomeTab.Computers)).performClick()
+        assertEquals(listOf(HomeTab.Computers), selected)
     }
 
     /** Until the Everything chat can open, the main screen says why and offers the way on. */

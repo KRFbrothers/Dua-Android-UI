@@ -155,20 +155,22 @@ enum class HomeMode(val label: String) {
  */
 
 /**
- * The home destinations (owner decision 22 Dec 2026): the dock capsule holds
- * Chats ([Dua]), the Everything Hub ([Hub], where the Tasks tab was) and
- * [Space]; the dock circle is Agents chats ([Chats]); [Managed] (Agents) is
- * the robot button in the Agents chats top bar, not a dock tab.
+ * The home destinations (owner decision 28 Dec 2026): the dock capsule holds
+ * Chats ([Dua]), Agents chats ([Chats]) and [Space]; the dock circle is
+ * [Computers]; [Managed] (Agents) is the robot button in the Agents chats top
+ * bar, not a dock tab. The Everything Hub opens from the Sidebar.
  */
 enum class HomeTab(@param:StringRes val labelRes: Int) {
     /** The Dua AI home (greeting, composer), labelled "Chats". Same route as [Chats]; the mode tells them apart. */
     Dua(R.string.home_tab_dua),
-    /** The Everything Hub ([EverythingHubScreen]); all task work starts here, and All tasks opens on top of it. */
-    Hub(R.string.everything_hub_open),
+
+    /** The agent chats list, labelled "Agents chats". */
+    Chats(R.string.home_tab_chats),
     /** Space, with its Canvases and Memory panes; its route is still `artifacts`. */
     Space(R.string.home_tab_space),
-    /** The agent chats list, labelled "Agents chats": the dock's circle. */
-    Chats(R.string.home_tab_chats),
+
+    /** The owner's linked computers: the dock's circle. */
+    Computers(R.string.dua_bar_computers),
     /** The Agents screen, opened from the Agents chats top bar's robot button. */
     Managed(R.string.home_tab_agents),
 }
@@ -221,8 +223,6 @@ fun HomeScreen(
      * it defaults to false: no dot, and TalkBack says just "Space".
      */
     hasUnreadSpace: Boolean = false,
-    /** Whether a task waits for the owner ([ai.duagenai.design.core.data.TaskAttention]): a dot on the Everything Hub. */
-    hasTasksAttention: Boolean = false,
     /** Dua mode: why the Everything chat is not open here, and [onRetryMainChat] to try again. */
     mainChatLoad: MainChatLoad = MainChatLoad.SignedOut,
     onRetryMainChat: () -> Unit = {},
@@ -366,7 +366,6 @@ fun HomeScreen(
                             selected = HomeTab.Dua,
                             onSelect = onSelectTab,
                             hasUnreadSpace = hasUnreadSpace,
-                            hasTasksAttention = hasTasksAttention,
                         )
                     }
                 }
@@ -466,8 +465,7 @@ fun HomeScreen(
                             HomeBottomNav(
                                 selected = HomeTab.Chats,
                                 onSelect = onSelectTab,
-                                hasUnreadSpace = hasUnreadSpace,
-                                hasTasksAttention = hasTasksAttention
+                                hasUnreadSpace = hasUnreadSpace
                             )
                         }
                     }

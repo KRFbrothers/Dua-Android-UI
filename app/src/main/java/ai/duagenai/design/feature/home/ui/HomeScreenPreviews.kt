@@ -77,7 +77,7 @@ private fun EverythingHubPreview() = EverythingHubScreen(
     onAsk = {},
     onAttach = {},
     onOpenVoiceLive = {},
-    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = {}) },
+    bottomBar = { HomeBottomNav(selected = null, onSelect = {}) }
 )
 
 @Preview(name = "Everything Hub — light", showBackground = true, widthDp = 390, heightDp = 844)

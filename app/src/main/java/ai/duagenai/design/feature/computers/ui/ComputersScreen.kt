@@ -1,22 +1,25 @@
 package ai.duagenai.design.feature.computers.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.DuaEmptyIcon
-import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalGlassSource
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaMenuCircle
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.feature.computers.data.ComputerItem
 import ai.duagenai.design.feature.computers.data.PairCode
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,14 +38,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import android.content.ClipData
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,17 +60,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.coroutines.launch
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import java.text.DateFormat
 import java.util.Date
-import ai.duagenai.design.core.ui.DuaIcons
+import kotlinx.coroutines.launch
 
 /** The command the owner types on the computer, in the Dua helper's folder. */
 internal fun pairCommand(code: String): String = "node dua-helper.mjs pair $code"
@@ -86,7 +91,7 @@ internal fun pairCommand(code: String): String = "node dua-helper.mjs pair $code
 fun ComputersScreen(
     uiState: ComputersUiState,
     pairCode: PairCode?,
-    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
     onRetry: () -> Unit,
     onCheckAgain: () -> Unit,
     onAdd: () -> Unit,
@@ -95,37 +100,54 @@ fun ComputersScreen(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** The shared dock; it floats over the list. */
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
     val scope = rememberCoroutineScope()
     var pendingRemoveId by rememberSaveable { mutableStateOf<String?>(null) }
     var showMissingHelp by rememberSaveable { mutableStateOf(false) }
+    val glassSource = LocalGlassSource.current ?: rememberHazeState()
+    // What the last row and the snackbar need to stay above the dock.
+    val dockSpace = LocalDuaGenAISizes.current.dockHeight + space.xxl + space.lg
     Box(modifier.fillMaxSize().background(scheme.background).testTag("computers_screen")) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            DuaSubScreenTopBar(
-                title = stringResource(R.string.dua_bar_computers),
-                onBack = onBack,
-                backTestTag = "computers_close_button",
-                backContentDescription = stringResource(R.string.computers_close_cd),
-                backIcon = DuaIcons.X,
-                action = {
-                    DuaIconButton(
-                        onClick = onCheckAgain,
-                        contentDescription = stringResource(R.string.computers_refresh_cd),
-                        enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
-                        modifier = Modifier.align(Alignment.CenterEnd).testTag("computers_refresh_button"),
-                    ) {
-                        Icon(DuaIcons.RefreshCw, contentDescription = null)
-                    }
-                },
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
+                horizontalArrangement = Arrangement.spacedBy(space.smd),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DuaMenuCircle(
+                    onClick = onOpenDrawer,
+                    twoLines = true,
+                    modifier = Modifier.testTag("computers_menu_button")
+                )
+                Text(
+                    text = stringResource(R.string.dua_bar_computers),
+                    style = DuaGenAITextStyles.innerTitle,
+                    color = scheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() }
+                )
+                DuaIconButton(
+                    onClick = onCheckAgain,
+                    contentDescription = stringResource(R.string.computers_refresh_cd),
+                    enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
+                    modifier = Modifier.testTag("computers_refresh_button")
+                ) {
+                    Icon(DuaIcons.RefreshCw, contentDescription = null)
+                }
+            }
             Column(
                 Modifier
                     .fillMaxSize()
+                    .hazeSource(glassSource)
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(start = space.lg, end = space.lg, top = space.lg, bottom = space.xxl)
+                    .padding(start = space.lg, end = space.lg, top = space.lg, bottom = dockSpace)
                     .testTag("computers_list"),
                 verticalArrangement = Arrangement.spacedBy(space.s12),
             ) {
@@ -160,7 +182,16 @@ fun ComputersScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(space.lg))
+        Box(Modifier.align(Alignment.BottomCenter)) {
+            CompositionLocalProvider(LocalGlassSource provides glassSource) { bottomBar() }
+        }
+        SnackbarHost(
+            snackbar,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = space.lg, end = space.lg, bottom = dockSpace)
+        )
     }
 
     val pendingRemove = (uiState as? ComputersUiState.Success)?.computers?.firstOrNull { it.id == pendingRemoveId }
@@ -415,7 +446,7 @@ private fun ComputersScreenPreview() {
                 checkedAtMillis = 0L,
             ),
             pairCode = null,
-            onBack = {},
+            onOpenDrawer = {},
             onRetry = {},
             onCheckAgain = {},
             onAdd = {},
