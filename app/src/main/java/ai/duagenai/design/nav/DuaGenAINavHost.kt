@@ -437,7 +437,7 @@ fun DuaGenAINavHost(
         }
     }
 
-    val chatThread: @Composable (DuaNavKey.Chat) -> Unit = { key ->
+    val chatThread: @Composable (DuaNavKey.Chat, Boolean) -> Unit = { key, retainWhenIdle ->
         ChatThread(
             key = key,
             navigator = navigator,
@@ -453,10 +453,13 @@ fun DuaGenAINavHost(
             conversationsRepository = conversationsRepository,
             skillsRepository = skillsRepository,
             chatChannelsRepository = chatChannelsRepository,
-            onOpenMainChat = { selectTab(HomeTab.Dua) }
+            onOpenMainChat = { selectTab(HomeTab.Dua) },
+            retainWhenIdle = retainWhenIdle
         )
     }
-    val mainChat: (@Composable () -> Unit)? = mainChatKey?.let { key -> @Composable { chatThread(key) } }
+    val mainChat: (@Composable () -> Unit)? = mainChatKey?.let { key ->
+        @Composable { chatThread(key, true) }
+    }
     // Navigation 3 keeps an entry until the back stack changes, so the main screen reads these as state:
     // the channels arrive after its entry is made.
     val currentMainChat by rememberUpdatedState(mainChat)
@@ -697,7 +700,7 @@ fun DuaGenAINavHost(
                                     agentEntries(
                                         navigator = navigator
                                     )
-                                    chatEntries(chatThread)
+                                    chatEntries { key -> chatThread(key, false) }
                                     voiceEntries(
                                         navigator = navigator,
                                         settingsViewModel = settingsViewModel,

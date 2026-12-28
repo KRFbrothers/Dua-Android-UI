@@ -75,6 +75,8 @@ fun ChatRoute(
     transcriptStore: ChatTranscriptStore = viewModel(),
     /** Keeps a reply running after this chat is left; the nav host passes the activity's. */
     chatSessions: ChatSessions = viewModel(),
+    /** Keeps this session warm in [chatSessions] when left idle (used for the primary Everything chat). */
+    retainWhenIdle: Boolean = false,
     chatDataSource: ChatDataSource? = null,
     conversationsSource: ConversationsDataSource? = null,
     onConversationSaved: () -> Unit = {},
@@ -179,7 +181,7 @@ fun ChatRoute(
         app?.containerOrNull?.conversationsRepository?.let { set(ChatViewModel.CONVERSATIONS_REPOSITORY_KEY, it) }
     }
     val lease: ChatSessionLease = viewModel(viewModelStoreOwner = owner, key = "chat-lease:$chatId") {
-        ChatSessionLease(chatSessions, chatId)
+        ChatSessionLease(chatSessions, chatId, retainWhenIdle)
     }
     val viewModel: ChatViewModel = viewModel(
         viewModelStoreOwner = lease.owner,
@@ -269,7 +271,9 @@ fun ChatRoute(
         viewModel.updateArgs(chatTitle, isGroup, isDuaAiConversation, conversationId)
         viewModel.updateMentionAgents(mentionAgents)
     }
-    LaunchedEffect(viewModel) { viewModel.start(currentSkills) }
+    LaunchedEffect(viewModel) {
+        viewModel.start(currentSkills, hasDynamicSkills = dynamicSkills != null || skillsRepository != null)
+    }
 
     // One-time events. Each snackbar replaces the one showing, as before.
     val snackbarHostState = remember { SnackbarHostState() }
