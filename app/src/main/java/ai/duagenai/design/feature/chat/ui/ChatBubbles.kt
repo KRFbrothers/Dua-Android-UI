@@ -76,10 +76,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -178,18 +178,6 @@ private fun ThoughtCard(
         animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, 220),
         label = "thoughtChevron",
     )
-    val pulseAlpha = if (isThinkingActive && !reduceMotion) {
-        val pulse = rememberInfiniteTransition(label = "thoughtPulse")
-        val alpha by pulse.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
-            label = "thoughtPulseAlpha",
-        )
-        alpha
-    } else {
-        1f
-    }
     Surface(
         modifier = Modifier
             // As wide as the reply card under it.
@@ -212,25 +200,10 @@ private fun ThoughtCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.alpha(pulseAlpha),
-                ) {
-                    Icon(
-                        imageVector = DuaIcons.Sparkles,
-                        contentDescription = null,
-                        tint = teamilyPalette().accentText,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(
-                            if (isThinkingActive) R.string.chat_thinking else R.string.chat_thought_process,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = teamilyPalette().accentText,
-                    )
-                }
+                ThoughtHeaderLabel(
+                    isThinkingActive = isThinkingActive,
+                    reduceMotion = reduceMotion,
+                )
                 Icon(
                     imageVector = DuaIcons.ChevronDown,
                     contentDescription = stringResource(
@@ -258,6 +231,7 @@ private fun ThoughtCard(
                         .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 ) {
                     SelectionContainer {
+                        LocalThoughtBodyCompositionObserver.current?.invoke()
                         ChatMarkdown(
                             raw = thought.trim(),
                             modifier = Modifier
@@ -268,6 +242,46 @@ private fun ThoughtCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Isolated header label for [ThoughtCard] that owns the active-thinking pulse transition and
+ * reads its alpha inside draw-phase `graphicsLayer` so the card body never recomposes per frame.
+ */
+@Composable
+private fun ThoughtHeaderLabel(isThinkingActive: Boolean, reduceMotion: Boolean) {
+    val pulseAlphaState = if (isThinkingActive && !reduceMotion) {
+        val pulse = rememberInfiniteTransition(label = "thoughtPulse")
+        pulse.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(750), RepeatMode.Reverse),
+            label = "thoughtPulseAlpha"
+        )
+    } else {
+        null
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.graphicsLayer {
+            alpha = pulseAlphaState?.value ?: 1f
+        }
+    ) {
+        Icon(
+            imageVector = DuaIcons.Sparkles,
+            contentDescription = null,
+            tint = teamilyPalette().accentText,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(
+                if (isThinkingActive) R.string.chat_thinking else R.string.chat_thought_process
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = teamilyPalette().accentText
+        )
     }
 }
 
@@ -1027,6 +1041,10 @@ internal class ChatMessageRowActions(
     val onTranscribeAudio: (String) -> Unit,
     val onRetry: () -> Unit
 )
+
+/** Optional test-only observer invoked whenever [ThoughtCard]'s markdown body composes or recomposes. */
+internal val LocalThoughtBodyCompositionObserver =
+    androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Optional test-only observer invoked whenever [ChatMessageRow] composes or recomposes for a message `localId`. */
 internal val LocalChatMessageRowObserver =
