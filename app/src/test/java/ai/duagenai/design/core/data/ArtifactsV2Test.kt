@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -507,225 +508,229 @@ class ArtifactsV2Test {
     }
 
     @Test
-    fun `concurrent refresh and load(showLoading = false) coalesce into one fetchFirstPage execution`() =
-        runBlocking {
-            val fetchCount = AtomicInteger(0)
-            val firstEntered = CompletableDeferred<Unit>()
-            val releaseFirst = CompletableDeferred<Unit>()
-            val inner = InMemoryArtifactsDataSource(
-                seed = listOf(ArtifactItem(id = "a", title = "A", type = "Document", timestamp = "", sizeBytes = 1)),
-                loadDelayMs = 0L
-            )
-            val gatedSource = object : ArtifactsDataSource by inner {
-                override suspend fun getArtifacts(
-                    q: String?,
-                    type: String?,
-                    source: String?,
-                    bookmarked: Boolean?,
-                    cursor: String?,
-                    limit: Int
-                ): ai.duagenai.design.core.network.CursorPage<ArtifactItem> {
-                    val n = fetchCount.incrementAndGet()
-                    if (n == 2) {
-                        firstEntered.complete(Unit)
-                        releaseFirst.await()
-                    }
-                    return inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
+    fun `concurrent refresh and load(showLoading = false) coalesce into one fetchFirstPage execution`() = runBlocking {
+        val fetchCount = AtomicInteger(0)
+        val firstEntered = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val inner = InMemoryArtifactsDataSource(
+            seed = listOf(ArtifactItem(id = "a", title = "A", type = "Document", timestamp = "", sizeBytes = 1)),
+            loadDelayMs = 0L
+        )
+        val gatedSource = object : ArtifactsDataSource by inner {
+            override suspend fun getArtifacts(
+                q: String?,
+                type: String?,
+                source: String?,
+                bookmarked: Boolean?,
+                cursor: String?,
+                limit: Int
+            ): ai.duagenai.design.core.network.CursorPage<ArtifactItem> {
+                val n = fetchCount.incrementAndGet()
+                if (n == 2) {
+                    firstEntered.complete(Unit)
+                    releaseFirst.await()
                 }
+                return inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
             }
-            val repo = ArtifactsRepository(dataSource = gatedSource)
-            repo.load()
-            assertEquals(1, fetchCount.get())
-            assertEquals(1, repo.loadCount)
-
-            val job1 = async { repo.refresh() }
-            withTimeout(5_000) { firstEntered.await() }
-            val job2 = async { repo.refresh() }
-            val job3 = async { repo.load(showLoading = false) }
-
-            releaseFirst.complete(Unit)
-            awaitAll(job1, job2, job3)
-
-            assertEquals(2, fetchCount.get())
-            assertEquals(2, repo.loadCount)
-            assertFalse(repo.isRefreshing.value)
-            assertTrue(repo.state.value is ArtifactsUiState.Loaded)
         }
+        val repo = ArtifactsRepository(dataSource = gatedSource)
+        repo.load()
+        assertEquals(1, fetchCount.get())
+        assertEquals(1, repo.loadCount)
+
+        val job1 = async { repo.refresh() }
+        withTimeout(5_000) { firstEntered.await() }
+        val job2 = async(start = CoroutineStart.UNDISPATCHED) { repo.refresh() }
+        val job3 = async(start = CoroutineStart.UNDISPATCHED) { repo.load(showLoading = false) }
+
+        releaseFirst.complete(Unit)
+        awaitAll(job1, job2, job3)
+
+        assertEquals(2, fetchCount.get())
+        assertEquals(2, repo.loadCount)
+        assertFalse(repo.isRefreshing.value)
+        assertTrue(repo.state.value is ArtifactsUiState.Loaded)
+    }
 
     @Test
-    fun `mid-flight listQuery change drops stale results and runs one trailing fetch for latest query`() =
-        runBlocking {
-            val queriesSeen = mutableListOf<String?>()
-            val firstEntered = CompletableDeferred<Unit>()
-            val releaseFirst = CompletableDeferred<Unit>()
-            val inner = InMemoryArtifactsDataSource(seed = emptyList(), loadDelayMs = 0L)
-            val serverSource = object : ArtifactsDataSource by inner {
-                override val supportsServerQuery: Boolean = true
-                override suspend fun getArtifacts(
-                    q: String?,
-                    type: String?,
-                    source: String?,
-                    bookmarked: Boolean?,
-                    cursor: String?,
-                    limit: Int
-                ): ai.duagenai.design.core.network.CursorPage<ArtifactItem> {
-                    queriesSeen += q
-                    if (queriesSeen.size == 1) {
-                        firstEntered.complete(Unit)
-                        releaseFirst.await()
-                        val staleItem = ArtifactItem(
-                            id = "stale",
-                            title = "Stale",
-                            type = "Document",
-                            timestamp = "",
-                            sizeBytes = 1
-                        )
-                        return ai.duagenai.design.core.network.CursorPage(items = listOf(staleItem))
-                    }
-                    val freshItem = ArtifactItem(
-                        id = "fresh_${q.orEmpty()}",
-                        title = "Fresh",
+    fun `mid-flight listQuery change drops stale results and runs trailing fetch for latest query`() = runBlocking {
+        val queriesSeen = mutableListOf<String?>()
+        val firstEntered = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val inner = InMemoryArtifactsDataSource(seed = emptyList(), loadDelayMs = 0L)
+        val serverSource = object : ArtifactsDataSource by inner {
+            override val supportsServerQuery: Boolean = true
+
+            override suspend fun getArtifacts(
+                q: String?,
+                type: String?,
+                source: String?,
+                bookmarked: Boolean?,
+                cursor: String?,
+                limit: Int
+            ): ai.duagenai.design.core.network.CursorPage<ArtifactItem> {
+                queriesSeen += q
+                if (queriesSeen.size == 1) {
+                    firstEntered.complete(Unit)
+                    releaseFirst.await()
+                    val staleItem = ArtifactItem(
+                        id = "stale",
+                        title = "Stale",
                         type = "Document",
                         timestamp = "",
                         sizeBytes = 1
                     )
-                    return ai.duagenai.design.core.network.CursorPage(items = listOf(freshItem))
+                    return ai.duagenai.design.core.network.CursorPage(items = listOf(staleItem))
                 }
+                val freshItem = ArtifactItem(
+                    id = "fresh_${q.orEmpty()}",
+                    title = "Fresh",
+                    type = "Document",
+                    timestamp = "",
+                    sizeBytes = 1
+                )
+                return ai.duagenai.design.core.network.CursorPage(items = listOf(freshItem))
             }
-            val repo = ArtifactsRepository(dataSource = serverSource)
-            repo.setListQuery(ArtifactListQuery(q = "first"))
-
-            val firstJob = launch { repo.refresh() }
-            withTimeout(5_000) { firstEntered.await() }
-
-            // Multiple mid-flight query changes coalesce into one trailing fetch for the latest query.
-            assertTrue(repo.setListQuery(ArtifactListQuery(q = "second")))
-            val secondJob = launch { repo.refresh() }
-            assertTrue(repo.setListQuery(ArtifactListQuery(q = "third")))
-            val thirdJob = launch { repo.refresh() }
-
-            releaseFirst.complete(Unit)
-            firstJob.join()
-            secondJob.join()
-            thirdJob.join()
-
-            assertEquals(listOf("first", "third"), queriesSeen)
-            assertEquals(2, repo.loadCount)
-            assertEquals(listOf("fresh_third"), ids(repo))
-            assertFalse(repo.isRefreshing.value)
         }
+        val repo = ArtifactsRepository(dataSource = serverSource)
+        repo.setListQuery(ArtifactListQuery(q = "first"))
+
+        val firstJob = launch { repo.refresh() }
+        withTimeout(5_000) { firstEntered.await() }
+
+        // Multiple mid-flight query changes coalesce into one trailing fetch for the latest query.
+        assertTrue(repo.setListQuery(ArtifactListQuery(q = "second")))
+        val secondJob = launch(start = CoroutineStart.UNDISPATCHED) { repo.refresh() }
+        assertTrue(repo.setListQuery(ArtifactListQuery(q = "third")))
+        val thirdJob = launch(start = CoroutineStart.UNDISPATCHED) { repo.refresh() }
+
+        releaseFirst.complete(Unit)
+        firstJob.join()
+        secondJob.join()
+        thirdJob.join()
+
+        assertEquals(listOf("first", "third"), queriesSeen)
+        assertEquals(2, repo.loadCount)
+        assertEquals(listOf("fresh_third"), ids(repo))
+        assertFalse(repo.isRefreshing.value)
+    }
 
     @Test
-    fun `reviseArtifact, editArtifact, and restoreArtifactVersion update page-two rows in place`() =
-        runBlocking {
-            val server = FakeServer { call ->
-                when {
-                    call.method == "GET" && call.url.contains("cursor=c2") -> pageTwo
-                    call.method == "GET" -> pageOne
-                    call.url.endsWith("/revise") ->
-                        """{"artifact":{"id":"c","title":"T c revised","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":10},"version":{"id":"ver_2","artifactId":"c",""" +
-                            """"versionNum":2,"content":"Revised","promptNote":"Polish","createdAt":"now"}}"""
-                    call.url.endsWith("/edit") ->
-                        """{"artifact":{"id":"c","title":"T c edited","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":20},"version":{"id":"ver_3","artifactId":"c",""" +
-                            """"versionNum":3,"content":"Edited","promptNote":"Direct","createdAt":"now"}}"""
-                    call.url.endsWith("/restore") ->
-                        """{"artifact":{"id":"c","title":"T c restored","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":15},"version":{"id":"ver_4","artifactId":"c",""" +
-                            """"versionNum":4,"content":"Restored","promptNote":"Restore","createdAt":"now"}}"""
-                    else -> error("Unexpected call: ${call.method} ${call.url}")
-                }
+    fun `reviseArtifact, editArtifact, and restoreArtifactVersion update page-two rows in place`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.method == "GET" && call.url.contains("cursor=c2") -> pageTwo
+
+                call.method == "GET" -> pageOne
+
+                call.url.endsWith("/revise") ->
+                    """{"artifact":{"id":"c","title":"T c revised","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":10},"version":{"id":"ver_2","artifactId":"c",""" +
+                        """"versionNum":2,"content":"Revised","promptNote":"Polish","createdAt":"now"}}"""
+
+                call.url.endsWith("/edit") ->
+                    """{"artifact":{"id":"c","title":"T c edited","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":20},"version":{"id":"ver_3","artifactId":"c",""" +
+                        """"versionNum":3,"content":"Edited","promptNote":"Direct","createdAt":"now"}}"""
+
+                call.url.endsWith("/restore") ->
+                    """{"artifact":{"id":"c","title":"T c restored","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":15},"version":{"id":"ver_4","artifactId":"c",""" +
+                        """"versionNum":4,"content":"Restored","promptNote":"Restore","createdAt":"now"}}"""
+
+                else -> error("Unexpected call: ${call.method} ${call.url}")
             }
-            val repo = ArtifactsRepository(dataSource = pagedSource(server))
-            repo.load()
-            repo.loadNextPage()
-            assertEquals(listOf("a", "b", "c"), ids(repo))
-            val getCallsBefore = server.calls.count { it.method == "GET" }
-            val loadCountBefore = repo.loadCount
-
-            repo.reviseArtifact("c", "Polish")
-            assertEquals(listOf("a", "b", "c"), ids(repo))
-            val revisedRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
-            assertEquals("T c revised", revisedRow.title)
-            assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
-            assertEquals(loadCountBefore, repo.loadCount)
-
-            repo.editArtifact("c", "Edited")
-            assertEquals(listOf("a", "b", "c"), ids(repo))
-            val editedRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
-            assertEquals("T c edited", editedRow.title)
-            assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
-            assertEquals(loadCountBefore, repo.loadCount)
-
-            repo.restoreArtifactVersion("c", "ver_2")
-            assertEquals(listOf("a", "b", "c"), ids(repo))
-            val restoredRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
-            assertEquals("T c restored", restoredRow.title)
-            assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
-            assertEquals(loadCountBefore, repo.loadCount)
         }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        repo.loadNextPage()
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        val getCallsBefore = server.calls.count { it.method == "GET" }
+        val loadCountBefore = repo.loadCount
+
+        repo.reviseArtifact("c", "Polish")
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        val revisedRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
+        assertEquals("T c revised", revisedRow.title)
+        assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
+        assertEquals(loadCountBefore, repo.loadCount)
+
+        repo.editArtifact("c", "Edited")
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        val editedRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
+        assertEquals("T c edited", editedRow.title)
+        assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
+        assertEquals(loadCountBefore, repo.loadCount)
+
+        repo.restoreArtifactVersion("c", "ver_2")
+        assertEquals(listOf("a", "b", "c"), ids(repo))
+        val restoredRow = (repo.state.value as ArtifactsUiState.Loaded).artifacts.first { it.id == "c" }
+        assertEquals("T c restored", restoredRow.title)
+        assertEquals(getCallsBefore, server.calls.count { it.method == "GET" })
+        assertEquals(loadCountBefore, repo.loadCount)
+    }
 
     @Test
-    fun `reviseArtifact, editArtifact, and restoreArtifactVersion leave unloaded state unchanged`() =
-        runBlocking {
-            val server = FakeServer { call ->
-                when {
-                    call.url.endsWith("/revise") ->
-                        """{"artifact":{"id":"c","title":"T c revised","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":10},"version":{"id":"ver_2","artifactId":"c",""" +
-                            """"versionNum":2,"content":"Revised","promptNote":"Polish","createdAt":"now"}}"""
-                    call.url.endsWith("/edit") ->
-                        """{"artifact":{"id":"c","title":"T c edited","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":20},"version":{"id":"ver_3","artifactId":"c",""" +
-                            """"versionNum":3,"content":"Edited","promptNote":"Direct","createdAt":"now"}}"""
-                    call.url.endsWith("/restore") ->
-                        """{"artifact":{"id":"c","title":"T c restored","type":"Document",""" +
-                            """"timestamp":"Now","sizeBytes":15},"version":{"id":"ver_4","artifactId":"c",""" +
-                            """"versionNum":4,"content":"Restored","promptNote":"Restore","createdAt":"now"}}"""
-                    else -> error("Unexpected GET when unloaded: ${call.method} ${call.url}")
-                }
+    fun `reviseArtifact, editArtifact, and restoreArtifactVersion leave unloaded state unchanged`() = runBlocking {
+        val server = FakeServer { call ->
+            when {
+                call.url.endsWith("/revise") ->
+                    """{"artifact":{"id":"c","title":"T c revised","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":10},"version":{"id":"ver_2","artifactId":"c",""" +
+                        """"versionNum":2,"content":"Revised","promptNote":"Polish","createdAt":"now"}}"""
+
+                call.url.endsWith("/edit") ->
+                    """{"artifact":{"id":"c","title":"T c edited","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":20},"version":{"id":"ver_3","artifactId":"c",""" +
+                        """"versionNum":3,"content":"Edited","promptNote":"Direct","createdAt":"now"}}"""
+
+                call.url.endsWith("/restore") ->
+                    """{"artifact":{"id":"c","title":"T c restored","type":"Document",""" +
+                        """"timestamp":"Now","sizeBytes":15},"version":{"id":"ver_4","artifactId":"c",""" +
+                        """"versionNum":4,"content":"Restored","promptNote":"Restore","createdAt":"now"}}"""
+
+                else -> error("Unexpected GET when unloaded: ${call.method} ${call.url}")
             }
-            val repo = ArtifactsRepository(dataSource = pagedSource(server))
-            assertTrue(repo.state.value is ArtifactsUiState.Loading)
-
-            repo.reviseArtifact("c", "Polish")
-            repo.editArtifact("c", "Edited")
-            repo.restoreArtifactVersion("c", "ver_2")
-
-            assertTrue(repo.state.value is ArtifactsUiState.Loading)
-            assertEquals(0, repo.loadCount)
-            assertEquals(0, server.calls.count { it.method == "GET" })
         }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        assertTrue(repo.state.value is ArtifactsUiState.Loading)
+
+        repo.reviseArtifact("c", "Polish")
+        repo.editArtifact("c", "Edited")
+        repo.restoreArtifactVersion("c", "ver_2")
+
+        assertTrue(repo.state.value is ArtifactsUiState.Loading)
+        assertEquals(0, repo.loadCount)
+        assertEquals(0, server.calls.count { it.method == "GET" })
+    }
 
     @Test
-    fun `failed refresh preserves loaded list while explicit load(showLoading = true) emits Loading`() =
-        runBlocking {
-            var shouldFail = false
-            val server = FakeServer {
-                if (shouldFail) throw HttpStatusException(503) else pageOne
-            }
-            val repo = ArtifactsRepository(dataSource = pagedSource(server))
-            repo.load()
-            assertEquals(listOf("a", "b"), ids(repo))
-
-            shouldFail = true
-            repo.refresh()
-            assertEquals(listOf("a", "b"), ids(repo))
-            assertTrue(repo.lastWriteError.value != null)
-            assertFalse(repo.isRefreshing.value)
-
-            // Explicit retry load(showLoading = true) transitions through Loading and surfaces Error on failure.
-            val states = mutableListOf<ArtifactsUiState>()
-            val collector = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
-                repo.state.collect { states += it }
-            }
-            try {
-                repo.load(showLoading = true)
-            } finally {
-                collector.cancel()
-            }
-            assertTrue(states.any { it is ArtifactsUiState.Loading })
-            assertTrue(repo.state.value is ArtifactsUiState.Error)
+    fun `failed refresh preserves loaded list while explicit load(showLoading = true) emits Loading`() = runBlocking {
+        var shouldFail = false
+        val server = FakeServer {
+            if (shouldFail) throw HttpStatusException(503) else pageOne
         }
+        val repo = ArtifactsRepository(dataSource = pagedSource(server))
+        repo.load()
+        assertEquals(listOf("a", "b"), ids(repo))
+
+        shouldFail = true
+        repo.refresh()
+        assertEquals(listOf("a", "b"), ids(repo))
+        assertTrue(repo.lastWriteError.value != null)
+        assertFalse(repo.isRefreshing.value)
+
+        // Explicit retry load(showLoading = true) transitions through Loading and surfaces Error on failure.
+        val states = mutableListOf<ArtifactsUiState>()
+        val collector = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            repo.state.collect { states += it }
+        }
+        try {
+            repo.load(showLoading = true)
+        } finally {
+            collector.cancel()
+        }
+        assertTrue(states.any { it is ArtifactsUiState.Loading })
+        assertTrue(repo.state.value is ArtifactsUiState.Error)
+    }
 }

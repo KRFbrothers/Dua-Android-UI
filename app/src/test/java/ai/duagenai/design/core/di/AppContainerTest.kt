@@ -390,6 +390,7 @@ class AppContainerTest {
                 listeners += listener
                 object : LiveSocket {
                     override fun send(text: String): Boolean = true
+
                     override fun close(code: Int) {}
                 }
             }
@@ -405,6 +406,7 @@ class AppContainerTest {
             container.syncRealtimeConnection(jwt)
             listeners[0].onOpen(object : LiveSocket {
                 override fun send(text: String): Boolean = true
+
                 override fun close(code: Int) {}
             })
 
@@ -435,6 +437,8 @@ class AppContainerTest {
                     """{"table":"dua_artifacts","type":"INSERT","record":{"id":"a2"}}}}"""
                 listeners[0].onMessage(insertFrame)
                 withTimeout(5_000) { insertSeen.await() }
+                // Let the realtime IO coroutine enter artifactsRepository.refresh() while the first fetch is held.
+                delay(150)
 
                 // 3. Release the single in-flight fetch and wait for refresh to settle.
                 releaseFirstRefresh.complete(Unit)

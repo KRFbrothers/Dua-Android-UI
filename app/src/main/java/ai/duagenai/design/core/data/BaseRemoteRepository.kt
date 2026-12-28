@@ -293,7 +293,9 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
 
     private sealed interface FirstPageOutcome<out T> {
         data class Success<T>(val items: List<T>, val queryVersion: Long) : FirstPageOutcome<T>
+
         data class Failure(val error: Exception, val queryVersion: Long) : FirstPageOutcome<Nothing>
+
         data object Cancelled : FirstPageOutcome<Nothing>
     }
 
@@ -490,12 +492,14 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         if (showLoading) _state.value = loadingState()
         when (val outcome = awaitFirstPage()) {
             is FirstPageOutcome.Success -> _state.value = loadedState(outcome.items)
+
             is FirstPageOutcome.Failure -> {
                 // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
                 // UnknownHostException message is not a sentence for a user, and the
                 // hostname one leaks the backend's address onto the screen.
                 _state.value = errorStateFor(outcome.error)
             }
+
             FirstPageOutcome.Cancelled -> Unit
         }
     }
@@ -531,6 +535,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                     _state.value = loadedState(outcome.items)
                     _lastWriteError.value = null
                 }
+
                 is FirstPageOutcome.Failure -> {
                     val message = loadFailureMessage(outcome.error)
                     // Keep whatever is on screen. Only surface a full Error when
@@ -541,6 +546,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                         _lastWriteError.value = message
                     }
                 }
+
                 FirstPageOutcome.Cancelled -> Unit
             }
         } finally {

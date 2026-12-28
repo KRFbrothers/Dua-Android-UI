@@ -313,6 +313,7 @@ class ArtifactsV2ViewModelTest {
             val inner = InMemoryArtifactsDataSource(seed = emptyList(), loadDelayMs = 0L)
             val serverSource = object : ArtifactsDataSource by inner {
                 override val supportsServerQuery: Boolean = true
+
                 override suspend fun getArtifacts(
                     q: String?,
                     type: String?,
