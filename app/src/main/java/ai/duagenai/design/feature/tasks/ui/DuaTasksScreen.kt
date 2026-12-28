@@ -1,7 +1,6 @@
 package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -14,7 +13,6 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
-import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
@@ -29,7 +27,6 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
 import ai.duagenai.design.core.ui.minTouchTarget
-import android.util.Log
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,10 +79,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,8 +110,6 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import java.util.Calendar
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /** Action available from a task card row. */
 enum class DuaTaskAction { Start, Continue, Cancel, Retry }
@@ -151,7 +144,7 @@ internal fun List<DuaTask>.createdToday(nowMs: Long): List<DuaTask> {
  * All tasks, opened from the Everything Hub (owner decision 22 Dec 2026): Back, the
  * title, and a capsule with Global search and the profile (Settings). Under it
  * Active / Done, Today and search, one row per task (status icon, title, age,
- * status line), and a quick-add bar above the keyboard. Stateless; [DuaTasksRoute] feeds it.
+ * status line), and a quick-add bar above the keyboard. Stateless; [TasksRoute] feeds it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -877,154 +870,6 @@ internal fun taskAge(createdAtMs: Long, nowMs: Long): String {
         minutes < 60 * 24 -> stringResource(R.string.tasks_age_hours, (minutes / 60).toInt())
         else -> stringResource(R.string.tasks_age_days, (minutes / (60 * 24)).toInt())
     }
-}
-
-/**
- * The Tasks screen. With [load] (the nav host passes `GET /api/tasks`) the list shows the owner's saved
- * Dua AI tasks, with a spinner while loading and Try again on a failure. Without [load] (previews) the
- * list starts empty. Signed-in quick-add calls [onCreateTask], which creates the task and leaves it
- * waiting. The owner starts it from the row. Signed out, quick-add stays in memory for this visit only.
- */
-@Composable
-fun DuaTasksRoute(
-    modifier: Modifier = Modifier,
-    load: (suspend () -> List<DuaTask>)? = null,
-    onCreateTask: (suspend (String) -> DuaTask)? = null,
-    onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
-    onOpenStudio: ((DuaTask) -> Unit)? = null,
-    bottomBar: (@Composable () -> Unit)? = null,
-    onBack: () -> Unit = {},
-    onOpenSearch: () -> Unit = {},
-    /** The empty list's Ask Dua: opens a new Dua chat. */
-    onAskDua: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onSignIn: () -> Unit = {},
-    signedOut: Boolean = false,
-    userName: String = "",
-    openTaskRequest: String? = null,
-    onOpenTaskRequestHandled: () -> Unit = {}
-) {
-    var localTasks by remember { mutableStateOf<List<DuaTask>>(emptyList()) }
-    var remote by remember {
-        mutableStateOf<TasksLoad>(
-            when {
-                signedOut -> TasksLoad.SignedOut
-                load == null -> TasksLoad.Loaded(emptyList())
-                else -> TasksLoad.Loading
-            }
-        )
-    }
-    var reloads by remember { mutableIntStateOf(0) }
-    var adding by remember { mutableStateOf(false) }
-    var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var filter by rememberSaveable { mutableStateOf(TasksFilter.All) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val fallbackError = stringResource(R.string.tasks_load_error)
-    val actionFailed = stringResource(R.string.tasks_action_failed)
-    val createdMsg = stringResource(R.string.tasks_created)
-    LaunchedEffect(signedOut, load != null, reloads) {
-        if (signedOut) {
-            remote = TasksLoad.SignedOut
-        } else if (load != null) {
-            remote = TasksLoad.Loading
-            remote = try {
-                TasksLoad.Loaded(load())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d("DuaTasksScreen", "Failed to load tasks", e)
-                TasksLoad.Failed(e.safeUserMessage(fallbackError))
-            }
-        }
-    }
-    // Every load and action keeps the dock's hub dot in step (signed in only).
-    if (!signedOut && load != null) {
-        val loaded = (remote as? TasksLoad.Loaded)?.tasks
-        LaunchedEffect(loaded) { loaded?.let(TaskAttention::update) }
-    }
-    val shown = when (val current = remote) {
-        is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)
-        else -> current
-    }
-    DuaTasksScreen(
-        load = shown,
-        filter = filter,
-        onFilterChange = { filter = it },
-        onRetry = { reloads++ },
-        onBack = onBack,
-        onOpenSearch = onOpenSearch,
-        onAskDua = onAskDua,
-        onOpenSettings = onOpenSettings,
-        onSignIn = onSignIn,
-        userName = userName,
-        openTaskRequest = openTaskRequest,
-        onOpenTaskRequestHandled = onOpenTaskRequestHandled,
-        adding = adding,
-        snackbar = snackbar,
-        busyTaskIds = busyIds,
-        onOpenStudio = onOpenStudio,
-        bottomBar = bottomBar,
-        onTaskAction = if (onAction != null) {
-            { task, action ->
-                scope.launch {
-                    busyIds = busyIds + task.id
-                    try {
-                        val updated = onAction(task, action)
-                        val cur = remote
-                        if (cur is TasksLoad.Loaded) {
-                            remote = TasksLoad.Loaded(cur.tasks.map { if (it.id == updated.id) updated else it })
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.d("DuaTasksScreen", "Task action failed", e)
-                        snackbar.showSnackbar(e.safeUserMessage(actionFailed))
-                    } finally {
-                        busyIds = busyIds - task.id
-                    }
-                }
-            }
-        } else {
-            null
-        },
-        onAdd = { prompt ->
-            if (onCreateTask != null) {
-                scope.launch {
-                    adding = true
-                    try {
-                        val task = onCreateTask(prompt)
-                        val cur = remote
-                        remote = if (cur is TasksLoad.Loaded) {
-                            TasksLoad.Loaded(listOf(task) + cur.tasks.filterNot { it.id == task.id })
-                        } else {
-                            TasksLoad.Loaded(listOf(task))
-                        }
-                        snackbar.showSnackbar(createdMsg)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.d("DuaTasksScreen", "Failed to create task", e)
-                        snackbar.showSnackbar(e.safeUserMessage(actionFailed))
-                    } finally {
-                        adding = false
-                    }
-                }
-            } else {
-                localTasks =
-                    listOf(
-                        DuaTask(
-                            id = "local-${localTasks.size}-${System.nanoTime()}",
-                            title = prompt,
-                            state = DuaTaskState.Queued,
-                            createdAtMs = System.currentTimeMillis()
-                        )
-                    ) +
-                    localTasks
-            }
-        },
-        modifier = modifier
-    )
 }
 
 /**

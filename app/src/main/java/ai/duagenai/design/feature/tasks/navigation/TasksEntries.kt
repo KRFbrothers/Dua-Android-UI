@@ -6,12 +6,14 @@ import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.feature.tasks.ui.DuaTaskAction
-import ai.duagenai.design.feature.tasks.ui.DuaTasksRoute
+import ai.duagenai.design.feature.tasks.ui.TasksRoute
+import ai.duagenai.design.feature.tasks.ui.TasksViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.compose.runtime.getValue
@@ -29,14 +31,21 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
         val tasksSource = remember { RemoteTasksDataSource() }
         val urlOpener = rememberUrlOpener()
         val openTaskRequest by TaskOpenRequest.taskId.collectAsStateWithLifecycle()
-        DuaTasksRoute(
+        val signedOut = sessionToken == null
+        val tasksViewModel: TasksViewModel = viewModel(factory = TasksViewModel.factory())
+        remember(tasksViewModel) {
+            tasksViewModel.prepareInitial(signedOut = signedOut, remoteEnabled = !signedOut)
+            tasksViewModel
+        }
+        TasksRoute(
+            viewModel = tasksViewModel,
             bottomBar = tabDock,
             onBack = navigator::popBack,
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onAskDua = { navigator.openNewDuaChat() },
             onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onSignIn = openSignIn,
-            signedOut = sessionToken == null,
+            signedOut = signedOut,
             userName = userName,
             load = if (sessionToken != null) tasksSource::fetchAll else null,
             onCreateTask = if (sessionToken != null) {
