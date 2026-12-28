@@ -17,6 +17,7 @@ import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.FloatingChatsOverlay
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
@@ -54,6 +56,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** The floating chat card: X only hides running work, Stop ends it, a tap opens the chat. */
@@ -298,6 +301,7 @@ class FloatingChatsTest {
 
             chunks.trySend(" + second chunk")
             compose.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
                 chatSessions.floatingChats.value.singleOrNull()?.text == "First chunk + second chunk"
             }
             compose.waitForIdle()
