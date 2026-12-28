@@ -135,7 +135,8 @@ class ChatSessions : ViewModel() {
             state.showError -> FloatingChatStatus.Failed
             else -> FloatingChatStatus.Ready
         }
-        val lastMessage = state.messages.lastOrNull { it.text.isNotBlank() }
+        val lastMessage = state.streamingMessage?.takeIf { it.text.isNotBlank() }
+            ?: state.messages.lastOrNull { it.text.isNotBlank() }
         val answerStarted = lastMessage != null && lastMessage.who != SavedMessage.USER
         return FloatingChat(
             chatId = left.chatId,
