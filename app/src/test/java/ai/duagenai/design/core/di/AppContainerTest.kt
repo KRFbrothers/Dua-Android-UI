@@ -372,7 +372,7 @@ class AppContainerTest {
                 """
                 {
                   "configured": true,
-                  "aiAccess": true,
+                  "ai_access": true,
                   "user": {"id": "owner", "email": "owner@example.com"},
                   "realtime": {
                     "enabled": true,
@@ -406,6 +406,7 @@ class AppContainerTest {
             val jwt = fakeJwt(sub = "owner", jti = "coalesce-1")
             TokenStore.token = jwt
             container.syncRealtimeConnection(jwt)
+            assertEquals(true, container.aiAccess.value)
             listeners[0].onOpen(sockets[0])
 
             val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
