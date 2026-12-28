@@ -251,4 +251,19 @@ class SessionWiperTest {
         assertEquals("", settingsStore.profileName.first())
         assertFalse(voiceNote.exists())
     }
+
+    @Test
+    fun clearLocalAccountDataWithoutStoreWipesTheContainerSettingsStore() = runBlocking {
+        // SettingsScreen's sign-out and delete-account pass no store: the wiper must
+        // resolve the AppContainer one (appSettingsStore) and clear its account data.
+        val owned = (context.applicationContext as ai.duagenai.design.DuaGenAIApplication)
+            .container.settingsStore
+        owned.setProfileName("User A")
+        owned.setThemeMode(ThemeMode.Dark)
+
+        SessionWiper.clearLocalAccountData(context = context)
+
+        assertEquals("", owned.profileName.first())
+        assertEquals(ThemeMode.Dark, owned.themeMode.first())
+    }
 }

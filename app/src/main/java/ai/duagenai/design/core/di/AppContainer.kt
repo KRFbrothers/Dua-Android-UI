@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.di
 
+import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
@@ -307,4 +308,18 @@ class DefaultAppContainer internal constructor(
             initializer { AppShellViewModel.create() }
         }
     }
+}
+
+/**
+ * The app's one [SettingsStore], owned by [AppContainer.settingsStore].
+ *
+ * Every caller that is not handed a store asks here instead of building
+ * `SettingsStore(context)`, so the process keeps a single instance. A new
+ * instance is built only when there is no [DuaGenAIApplication] container
+ * (Compose `@Preview`, or a test that runs without it).
+ */
+fun Context.appSettingsStore(): SettingsStore {
+    val appContext = applicationContext ?: this
+    return (appContext as? DuaGenAIApplication)?.containerOrNull?.settingsStore
+        ?: SettingsStore(appContext)
 }

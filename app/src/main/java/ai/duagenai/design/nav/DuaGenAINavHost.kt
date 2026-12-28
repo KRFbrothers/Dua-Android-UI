@@ -19,11 +19,11 @@ import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
-import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
+import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.ThemeMode
@@ -168,7 +168,7 @@ fun DuaGenAINavHost(
     val isOnline by activeNetworkMonitor?.isOnline?.collectAsStateWithLifecycle()
         ?: remember { mutableStateOf(true) }
     val settings = remember(context, container) {
-        container?.settingsStore ?: SettingsStore(context.applicationContext)
+        container?.settingsStore ?: context.appSettingsStore()
     }
     val accountDataSource = remember(accountDataSourceOverride, container) {
         accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()

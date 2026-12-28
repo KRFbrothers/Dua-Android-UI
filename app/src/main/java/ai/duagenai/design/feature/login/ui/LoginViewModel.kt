@@ -9,6 +9,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.maskBearerToken
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.UiText
 import android.app.Application
@@ -51,7 +52,12 @@ data class LoginUiState(
  * Signs in with Google, with email and password, or with a developer token, and saves the session
  * through [TokenStore]. The work goes on when the phone is turned; [leave] ends it.
  */
-class LoginViewModel(private val app: Application, private val account: RemoteAccountDataSource) : ViewModel() {
+class LoginViewModel(
+    private val app: Application,
+    private val account: RemoteAccountDataSource,
+    /** Test seam; production uses the [ai.duagenai.design.core.di.AppContainer] store. */
+    private val settingsStore: SettingsStore? = null
+) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -94,7 +100,7 @@ class LoginViewModel(private val app: Application, private val account: RemoteAc
         // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
         val photoUrl = google.photoUrl
         if (photoUrl != null) {
-            val store = SettingsStore(app)
+            val store = settingsStore ?: app.appSettingsStore()
             GoogleSignIn.downloadPhoto(photoUrl)?.let {
                 store.saveProfilePhoto(it)
                 store.setGooglePhotoUrl(photoUrl)
