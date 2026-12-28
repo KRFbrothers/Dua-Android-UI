@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -277,7 +278,7 @@ class ArtifactsV2ViewModelTest {
             val loadsBefore = repo.loadCount
 
             val observedLoadStates = mutableListOf<ArtifactsLoadState>()
-            val collector = launch(Dispatchers.Unconfined) {
+            val collector = launch(UnconfinedTestDispatcher(testScheduler)) {
                 vm.uiState.collect { observedLoadStates += it.loadState }
             }
             try {

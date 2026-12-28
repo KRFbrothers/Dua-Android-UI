@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -508,7 +509,7 @@ class ArtifactsV2Test {
     }
 
     @Test
-    fun `concurrent refresh and load(showLoading = false) coalesce into one fetchFirstPage execution`() = runBlocking {
+    fun `concurrent refresh and silent load coalesce into one fetchFirstPage execution`() = runBlocking {
         val fetchCount = AtomicInteger(0)
         val firstEntered = CompletableDeferred<Unit>()
         val releaseFirst = CompletableDeferred<Unit>()
@@ -705,7 +706,7 @@ class ArtifactsV2Test {
     }
 
     @Test
-    fun `failed refresh preserves loaded list while explicit load(showLoading = true) emits Loading`() = runBlocking {
+    fun `failed refresh preserves loaded list while explicit load emits Loading`() = runBlocking {
         var shouldFail = false
         val server = FakeServer {
             if (shouldFail) throw HttpStatusException(503) else pageOne
@@ -721,7 +722,7 @@ class ArtifactsV2Test {
         assertFalse(repo.isRefreshing.value)
 
         // Explicit retry load(showLoading = true) transitions through Loading and surfaces Error on failure.
-        val states = mutableListOf<ArtifactsUiState>()
+        val states = CopyOnWriteArrayList<ArtifactsUiState>()
         val collector = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
             repo.state.collect { states += it }
         }

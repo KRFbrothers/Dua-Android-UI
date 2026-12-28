@@ -26,6 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -312,7 +313,7 @@ class AppContainerTest {
         )
         TokenStore.token = fakeJwt(sub = "owner", jti = "resume-1")
 
-        val observedStates = mutableListOf<ArtifactsUiState>()
+        val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
         val collector = launch(Dispatchers.Unconfined) {
             repo.state.collect { observedStates += it }
         }
@@ -410,7 +411,7 @@ class AppContainerTest {
                 override fun close(code: Int) {}
             })
 
-            val observedStates = mutableListOf<ArtifactsUiState>()
+            val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
             val stateCollector = launch(Dispatchers.Unconfined) {
                 repo.state.collect { observedStates += it }
             }
