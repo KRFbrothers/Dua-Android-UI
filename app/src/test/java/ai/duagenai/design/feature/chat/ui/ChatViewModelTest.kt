@@ -3371,6 +3371,69 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `loadHistory and refreshFromRealtime batch-sync pins on a 500-message thread without no-op reallocation`() =
+        runTest(dispatcher) {
+            val convId = "11111111-1111-4111-8111-111111111500"
+            var serverMessages = List(500) { i ->
+                SavedMessage(
+                    who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT,
+                    text = "Message $i",
+                    time = "10:00",
+                    serverId = "msg-$i",
+                    pinned = false
+                )
+            }
+            var serverPins = serverMessages.filterIndexed { i, _ -> i % 5 == 0 }.map { it.copy(pinned = true) }
+            val convSource = object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                override suspend fun fetchMessages(id: String, limit: Int, before: String?): List<SavedMessage> =
+                    serverMessages
+
+                override suspend fun fetchPinnedMessages(conversationId: String): List<SavedMessage> = serverPins
+            }
+            val store = ChatTranscriptStore()
+            val factory = viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        args = ChatArgs(chatId = convId, chatTitle = "Planner", conversationId = convId),
+                        transcriptStore = store,
+                        strings = strings,
+                        conversationsSource = convSource,
+                        ioDispatcher = dispatcher,
+                        sessionToken = { "tok" },
+                        fetchRemoteSkills = { emptyList() }
+                    )
+                }
+            }
+            val vm = ViewModelProvider(viewModelStore, factory)["vm-500-${created++}", ChatViewModel::class.java]
+            vm.start(emptySet())
+            advanceUntilIdle()
+
+            assertEquals(500, vm.uiState.value.messages.size)
+            assertEquals(100, vm.uiState.value.messages.count { it.pinned })
+            assertEquals(100, vm.uiState.value.pinnedMessages.size)
+
+            // No-op realtime refresh preserves the exact list reference in ChatTranscriptStore.
+            val refAfterLoad = store.threads.value[convId]!!
+            vm.refreshFromRealtime(convId)
+            advanceUntilIdle()
+            org.junit.Assert.assertSame(refAfterLoad, store.threads.value[convId])
+
+            // Realtime update with pin/unpin flips and a new message reconciles accurately.
+            val added = SavedMessage(SavedMessage.AGENT, "Message 500", "10:01", serverId = "msg-500")
+            serverMessages = serverMessages + added
+            serverPins = listOf(serverMessages[1].copy(pinned = true), added.copy(pinned = true))
+            vm.refreshFromRealtime(convId)
+            advanceUntilIdle()
+
+            assertEquals(501, vm.uiState.value.messages.size)
+            assertEquals(
+                setOf("msg-1", "msg-500"),
+                vm.uiState.value.messages.filter { it.pinned }.map { it.serverId }.toSet()
+            )
+            assertEquals(setOf("msg-1", "msg-500"), vm.uiState.value.pinnedMessages.map { it.serverId }.toSet())
+        }
+
+    @Test
     fun `streaming 500 chunks in 500-message thread emits zero store updates mid-stream and keeps list stable`() =
         runTest(dispatcher) {
             val historyCount = 500
