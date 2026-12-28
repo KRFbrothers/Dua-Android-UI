@@ -19,10 +19,8 @@ import ai.duagenai.design.core.data.RemoteChatChannelsDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
-import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
@@ -65,7 +63,6 @@ import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.home.ui.MainChatLoad
 import ai.duagenai.design.feature.login.navigation.loginEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.me.navigation.meEntries
@@ -116,8 +113,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -139,13 +134,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The app's single Navigation 3 host, wrapped in the sidebar drawer.
@@ -166,7 +159,8 @@ fun DuaGenAINavHost(
     chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
     networkMonitorOverride: NetworkMonitor? = null,
     pendingNavTarget: DuaNavKey? = null,
-    onConsumeNavTarget: () -> Unit = {}
+    onConsumeNavTarget: () -> Unit = {},
+    shellViewModel: AppShellViewModel? = null
 ) {
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
@@ -182,19 +176,6 @@ fun DuaGenAINavHost(
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
 
     val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
-    // When connectivity returns after an offline period while signed in, trigger a
-    // foreground resume catch-up so Realtime and active repositories refresh automatically.
-    var wasOffline by remember { mutableStateOf(false) }
-    LaunchedEffect(isOnline, sessionKey, container) {
-        if (!isOnline) {
-            wasOffline = true
-        } else if (wasOffline) {
-            wasOffline = false
-            if (sessionKey != null) {
-                container?.notifyForegroundResume()
-            }
-        }
-    }
     val artifactsRepository = remember(sessionKey, signedOutArtifacts, container) {
         container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
             dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
@@ -245,7 +226,17 @@ fun DuaGenAINavHost(
     val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
     val transcriptStore: ChatTranscriptStore = viewModel(factory = tabFactory ?: ChatTranscriptStore.factory(context))
     val chatSessions: ChatSessions = viewModel()
+    val resolvedShellViewModel: AppShellViewModel =
+        shellViewModel ?: viewModel(factory = tabFactory ?: AppShellViewModel.Factory)
+    val shellState by resolvedShellViewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(resolvedShellViewModel, isOnline, sessionKey, container) {
+        resolvedShellViewModel.onConnectivityChanged(
+            isOnline = isOnline,
+            sessionKey = sessionKey,
+            onForegroundResume = { container?.notifyForegroundResume() }
+        )
+    }
     LaunchedEffect(transcriptStore, chatSessions) {
         transcriptStore.threadClearEvents.collect { chatSessions.forget(it) }
     }
@@ -253,49 +244,40 @@ fun DuaGenAINavHost(
     // The Everything channel's id, kept so the main screen opens at once and offline.
     val savedMainChannel = rememberPersistedString("main_channel", "")
     val enabledSkillsState = rememberPersistedString("enabled_skills", "")
-    LaunchedEffect(settings, accountDataSource) {
+    val clearLocalUiState: () -> Unit = {
+        savedMainChannel.value = ""
+        enabledSkillsState.value = ""
+    }
+    val wipeLocalAccountData: suspend (Boolean) -> Unit = { clearToken ->
+        SessionWiper.clearLocalAccountData(
+            context = context.applicationContext,
+            settingsStore = settings,
+            transcriptStore = transcriptStore,
+            chatSessions = chatSessions,
+            clearToken = clearToken
+        )
+    }
+    LaunchedEffect(resolvedShellViewModel, settings, accountDataSource) {
         settingsViewModel.bind(
             settings = settings,
             account = accountDataSource,
             clearSession = {
-                savedMainChannel.value = ""
-                enabledSkillsState.value = ""
-                SessionWiper.clearLocalAccountData(
-                    context = context.applicationContext,
-                    settingsStore = settings,
-                    transcriptStore = transcriptStore,
-                    chatSessions = chatSessions
+                resolvedShellViewModel.clearAccountSession(
+                    clearToken = true,
+                    clearLocalUiState = clearLocalUiState,
+                    wipeLocalAccountData = wipeLocalAccountData
                 )
             },
             isSignedIn = { TokenStore.isSignedIn }
         )
     }
-    var previousSessionKey by remember { mutableStateOf(sessionKey) }
-    // The dock's Everything Hub dot: one look at `/api/tasks` per sign-in; signed out, no call and no dot.
-    LaunchedEffect(sessionKey) {
-        if (previousSessionKey != null && sessionKey != previousSessionKey) {
-            savedMainChannel.value = ""
-            enabledSkillsState.value = ""
-            SessionWiper.clearLocalAccountData(
-                context = context.applicationContext,
-                settingsStore = settings,
-                transcriptStore = transcriptStore,
-                chatSessions = chatSessions,
-                clearToken = sessionKey == null
-            )
-        }
-        previousSessionKey = sessionKey
-        if (sessionKey == null) {
-            TaskAttention.clear()
-        } else {
-            try {
-                TaskAttention.update(RemoteTasksDataSource().fetchAll())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // No dot is the safe answer when the list cannot be read.
-            }
-        }
+    // Handles account-switch / sign-out cleanup, session-expired dismissal, and the Everything Hub tasks dot.
+    LaunchedEffect(resolvedShellViewModel, sessionKey) {
+        resolvedShellViewModel.onSessionChanged(
+            sessionKey = sessionKey,
+            clearLocalUiState = clearLocalUiState,
+            wipeLocalAccountData = wipeLocalAccountData
+        )
     }
     LaunchedEffect(conversationsRepository) {
         homeViewModel.bind(conversationsRepository)
@@ -330,28 +312,9 @@ fun DuaGenAINavHost(
     val signInActionLabel = stringResource(R.string.action_sign_in)
     val sessionSnackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(sessionSnackbarHostState, navigator) {
-        TokenStore.sessionExpired.collect {
-            sessionSnackbarHostState.currentSnackbarData?.dismiss()
-            val result = sessionSnackbarHostState.showSnackbar(
-                message = sessionExpiredMessage,
-                actionLabel = signInActionLabel,
-                duration = SnackbarDuration.Long
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                openSignIn()
-            }
-        }
-    }
-
-    LaunchedEffect(sessionKey) {
-        if (sessionKey != null) {
-            sessionSnackbarHostState.currentSnackbarData?.dismiss()
-        }
-    }
-
-    LaunchedEffect(container, settingsState.notifications, settingsState.mutedAgents) {
-        container?.notificationManager?.updatePreferences(
+    LaunchedEffect(resolvedShellViewModel, container, settingsState.notifications, settingsState.mutedAgents) {
+        resolvedShellViewModel.syncNotificationPreferences(
+            notificationManager = container?.notificationManager,
             notifications = settingsState.notifications,
             mutedAgentIds = settingsState.mutedAgents
         )
@@ -379,6 +342,41 @@ fun DuaGenAINavHost(
     }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    LaunchedEffect(resolvedShellViewModel, sessionSnackbarHostState, navigator, drawerState) {
+        var snackbarJob: Job? = null
+        resolvedShellViewModel.events.collect { event ->
+            when (event) {
+                AppShellEvent.ShowSessionExpired -> {
+                    snackbarJob?.cancel()
+                    sessionSnackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarJob = launch {
+                        val result = sessionSnackbarHostState.showSnackbar(
+                            message = sessionExpiredMessage,
+                            actionLabel = signInActionLabel,
+                            duration = SnackbarDuration.Long
+                        )
+                        resolvedShellViewModel.onSessionExpiredDismissed()
+                        if (result == SnackbarResult.ActionPerformed) {
+                            openSignIn()
+                        }
+                    }
+                }
+
+                AppShellEvent.DismissSessionExpired -> {
+                    snackbarJob?.cancel()
+                    sessionSnackbarHostState.currentSnackbarData?.dismiss()
+                }
+
+                is AppShellEvent.OpenChannel -> {
+                    launch {
+                        drawerState.close()
+                        navigator.resetToHome()
+                        navigator.openChat(chatId = "dua-${event.channel.id}", title = event.channel.title)
+                    }
+                }
+            }
+        }
+    }
     // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
     val chatChannelsRepository = remember(sessionKey, chatChannelsRepositoryOverride, container) {
         chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
@@ -391,24 +389,18 @@ fun DuaGenAINavHost(
     LaunchedEffect(everythingChannel?.id) {
         everythingChannel?.let { savedMainChannel.value = it.id }
     }
-    val mainChannelId = everythingChannel?.id
-        ?: savedMainChannel.value.takeIf { it.isNotEmpty() && sessionKey != null && chatChannels.isEmpty() }
-    val mainChatKey = mainChannelId?.let { id ->
-        DuaNavKey.Chat(
-            chatId = "dua-$id",
-            title = everythingChannel?.title.orEmpty().ifBlank { stringResource(R.string.drawer_everything_title) }
-        )
-    }
+    val defaultEverythingTitle = stringResource(R.string.drawer_everything_title)
+    val mainChatKey = resolvedShellViewModel.resolveMainChatKey(
+        channels = chatChannels,
+        savedMainChannelId = savedMainChannel.value,
+        sessionKey = sessionKey,
+        defaultTitle = defaultEverythingTitle
+    )
     val channelsLoadEnded by chatChannelsRepository.loadEnded.collectAsStateWithLifecycle()
-    val mainChatLoad = when {
-        sessionKey == null -> MainChatLoad.SignedOut
-        channelsLoadEnded -> MainChatLoad.Failed
-        else -> MainChatLoad.Loading
-    }
-    // New channel (Dua-Duet `NewChannelDialog`): open, saving, and whether the last Create failed.
-    var newChannelOpen by rememberSaveable { mutableStateOf(false) }
-    var newChannelSaving by remember { mutableStateOf(false) }
-    var newChannelFailed by remember { mutableStateOf(false) }
+    val mainChatLoad = resolvedShellViewModel.resolveMainChatLoad(
+        sessionKey = sessionKey,
+        channelsLoadEnded = channelsLoadEnded
+    )
     LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
         if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
     }
@@ -472,7 +464,7 @@ fun DuaGenAINavHost(
         ThemeMode.System -> isSystemInDarkTheme()
     }
     val reduceMotion = rememberReduceMotion()
-    val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
+    val tasksAttention by resolvedShellViewModel.tasksAttention.collectAsStateWithLifecycle()
 
     DuaGenAITheme(darkTheme = isDark) {
         CompositionLocalProvider(
@@ -498,10 +490,7 @@ fun DuaGenAINavHost(
                             navigator.resetToHome()
                             navigator.openChat(chatId = "dua-${channel.id}", title = channel.title)
                         },
-                        onNewChannel = {
-                            newChannelFailed = false
-                            newChannelOpen = true
-                        },
+                        onNewChannel = resolvedShellViewModel::openNewChannelDialog,
                         onOpenEverything = {
                             scope.launch { drawerState.close() }
                             // Straight above Home, like a dock tab, so Back returns Home.
@@ -528,26 +517,13 @@ fun DuaGenAINavHost(
                             navigator.navigate(DuaNavKey.Settings)
                         }
                     )
-                    if (newChannelOpen) {
+                    if (shellState.newChannelOpen) {
                         NewChannelDialog(
-                            onDismiss = { if (!newChannelSaving) newChannelOpen = false },
-                            saving = newChannelSaving,
-                            failed = newChannelFailed,
+                            onDismiss = resolvedShellViewModel::dismissNewChannelDialog,
+                            saving = shellState.newChannelSaving,
+                            failed = shellState.newChannelFailed,
                             onCreate = { draft ->
-                                scope.launch {
-                                    newChannelSaving = true
-                                    newChannelFailed = false
-                                    val made = chatChannelsRepository.create(draft)
-                                    newChannelSaving = false
-                                    if (made == null) {
-                                        newChannelFailed = true
-                                    } else {
-                                        newChannelOpen = false
-                                        drawerState.close()
-                                        navigator.resetToHome()
-                                        navigator.openChat(chatId = "dua-${made.id}", title = made.title)
-                                    }
-                                }
+                                resolvedShellViewModel.createChannel(chatChannelsRepository, draft)
                             }
                         )
                     }

@@ -31,6 +31,7 @@ import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.nav.AppShellViewModel
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.ViewModelProvider
@@ -303,6 +304,7 @@ class DefaultAppContainer internal constructor(
             initializer { SettingsViewModel.create(this) }
             initializer { ComputersViewModel.create(this) }
             initializer { CreateStudioViewModel.create(this) }
+            initializer { AppShellViewModel.create() }
         }
     }
 }
