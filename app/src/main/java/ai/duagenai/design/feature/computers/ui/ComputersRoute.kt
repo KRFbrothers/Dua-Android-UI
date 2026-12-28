@@ -19,9 +19,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun ComputersRoute(
     viewModel: ComputersViewModel,
     signedIn: Boolean,
-    onBack: () -> Unit,
+    onOpenDrawer: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    bottomBar: @Composable () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pairCode by viewModel.pairCode.collectAsStateWithLifecycle()
@@ -45,7 +46,7 @@ fun ComputersRoute(
     ComputersScreen(
         uiState = uiState,
         pairCode = pairCode,
-        onBack = onBack,
+        onOpenDrawer = onOpenDrawer,
         onRetry = viewModel::load,
         onCheckAgain = viewModel::load,
         onAdd = viewModel::makePairCode,
@@ -54,5 +55,6 @@ fun ComputersRoute(
         onSignIn = onSignIn,
         modifier = modifier,
         snackbar = snackbar,
+        bottomBar = bottomBar
     )
 }

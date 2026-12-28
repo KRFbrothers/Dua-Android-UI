@@ -110,9 +110,10 @@ import kotlinx.coroutines.launch
  *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
  *
  *    Dua mark · "Dua AI"
- *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, then the
+ *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, which opens the
+ *      Everything Hub (owner decision 28 Dec 2026), then the
  *      other channels on a branch line, ungrouped first, then each group
- *    Make, Computers (Computers is back, owner decision 18 Dec 2026; tasks
+ *    Make (Computers is in the dock, owner decision 28 Dec 2026; tasks
  *      moved to the Everything Hub, owner decision 22 Dec 2026)
  *    footer: Me avatar · green "Chat" pill (new chat) · settings circle
  *
@@ -126,7 +127,7 @@ import kotlinx.coroutines.launch
 /**
  * Every destination the drawer offers. The hidden Code row and the "Soon"
  * rows (Library, Images, Videos, Meetings) were deleted (owner, 19 Dec 2026,
- * Dua-Duet audit group A). Computers came back (owner, 18 Dec 2026).
+ * Dua-Duet audit group A). Computers moved to the dock (owner, 28 Dec 2026).
  *
  * [NewChat] and [Me] are not rows: they are the footer's new-chat circle and
  * avatar, which fire the same `onSelect`.
@@ -134,8 +135,7 @@ import kotlinx.coroutines.launch
 enum class DrawerDestination(@StringRes val labelRes: Int) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
-    Make(R.string.dua_bar_make),
-    Computer(R.string.drawer_dest_computer),
+    Make(R.string.dua_bar_make)
 }
 
 /** The rows of the list, top to bottom (canvas order). */
@@ -342,9 +342,10 @@ fun SidebarHost(
  * @param userName the signed-in name; its first letter fills the Me avatar.
  * @param userPhotoPath the profile photo, shown in the Me avatar when set.
  * @param channels the owner's chat channels (Everything first, server order);
- *   empty signed out, and then no channel section is drawn.
+ *   empty signed out, and then only the Everything card is drawn.
  * @param onOpenChannel opens a channel's chat.
  * @param onNewChannel the "New channel" row at the end of the channel tree.
+ * @param onOpenEverything the Everything card, there signed out too: opens the Everything Hub.
  */
 @Composable
 fun SidebarDrawer(
@@ -357,6 +358,7 @@ fun SidebarDrawer(
     channels: List<ChatChannel> = emptyList(),
     onOpenChannel: (ChatChannel) -> Unit = {},
     onNewChannel: () -> Unit = {},
+    onOpenEverything: () -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -415,16 +417,19 @@ fun SidebarDrawer(
                 LazyColumn(
                     modifier = Modifier.weight(1f).padding(horizontal = spacing.smd),
                 ) {
-                    if (channels.isNotEmpty()) {
-                        item(key = "drawer_channels") {
-                            ChannelsTree(channels = channels, onOpenChannel = onOpenChannel, onNewChannel = onNewChannel)
-                        }
-                        item(key = "drawer_channels_divider") {
-                            HorizontalDivider(
-                                color = palette.border,
-                                modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.smd),
-                            )
-                        }
+                    item(key = "drawer_channels") {
+                        ChannelsTree(
+                            channels = channels,
+                            onOpenChannel = onOpenChannel,
+                            onNewChannel = onNewChannel,
+                            onOpenEverything = onOpenEverything
+                        )
+                    }
+                    item(key = "drawer_channels_divider") {
+                        HorizontalDivider(
+                            color = palette.border,
+                            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.smd)
+                        )
                     }
                     items(drawerRows()) { destination ->
                         DrawerNavItem(
@@ -525,7 +530,6 @@ private fun DrawerNavItem(
     ) {
         val icon = when (destination) {
             DrawerDestination.Make -> DuaIcons.SquarePen
-            DrawerDestination.Computer -> DuaIcons.Monitor
             // Not rows: the footer's avatar and new-chat circle.
             DrawerDestination.Me, DrawerDestination.NewChat -> DuaIcons.SquarePen
         }
@@ -555,7 +559,7 @@ private val ChannelBranchWidth = 22.dp
 private const val CHANNEL_TILE_ALPHA = 0.16f
 
 /**
- * The channel tree: the Everything card (tap folds the other channels away), then
+ * The channel tree: the Everything card (tap opens the Everything Hub, its arrow folds the other channels away), then
  * the other channels on a branch line, ungrouped first and then each group under its name.
  */
 @Composable
@@ -563,6 +567,7 @@ private fun ChannelsTree(
     channels: List<ChatChannel>,
     onOpenChannel: (ChatChannel) -> Unit,
     onNewChannel: () -> Unit,
+    onOpenEverything: () -> Unit
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -578,29 +583,23 @@ private fun ChannelsTree(
     val others = channels.filter { it !== everything }
 
     Column(Modifier.fillMaxWidth().padding(top = spacing.smd)) {
-        if (everything != null) {
-            val title = everything.title.ifBlank { stringResource(R.string.drawer_everything_title) }
-            val foldCd = stringResource(
-                if (expanded) R.string.drawer_everything_expanded_cd else R.string.drawer_everything_collapsed_cd,
-                title
-            )
-            Surface(
-                onClick = { expanded = !expanded },
-                shape = MaterialTheme.shapes.extraLarge,
-                color = scheme.surfaceVariant,
-                border = BorderStroke(1.dp, palette.border),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("drawer_channel_everything")
-                    .semantics { contentDescription = foldCd }
-            ) {
+        val title = everything?.title.orEmpty().ifBlank { stringResource(R.string.drawer_everything_title) }
+        val needsOwner = LocalTasksAttention.current
+        val openCd = if (needsOwner) stringResource(R.string.needs_you_cd, title) else title
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = scheme.surfaceVariant,
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
-                    modifier = Modifier.padding(
-                        start = spacing.s14,
-                        end = spacing.md,
-                        top = spacing.md,
-                        bottom = spacing.md
-                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(role = Role.Button, onClick = onOpenEverything)
+                        .testTag("drawer_channel_everything")
+                        .semantics { contentDescription = openCd }
+                        .padding(start = spacing.s14, end = spacing.smd, top = spacing.md, bottom = spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
@@ -619,16 +618,23 @@ private fun ChannelsTree(
                         }
                     }
                     Column(Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (needsOwner) DuaAttentionDot(Modifier.testTag("drawer_everything_dot"))
+                        }
                         Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (expanded) {
-                                everything.subtitle.ifBlank { stringResource(R.string.drawer_everything_subtitle) }
+                            text = if (expanded || channels.isEmpty()) {
+                                stringResource(R.string.drawer_everything_subtitle)
                             } else {
                                 pluralStringResource(R.plurals.drawer_channels_hidden, others.size, others.size)
                             },
@@ -638,18 +644,39 @@ private fun ChannelsTree(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Icon(
-                        DuaIcons.ChevronDown,
-                        contentDescription = null,
-                        tint = scheme.onSurface,
-                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation)
+                }
+                if (channels.isNotEmpty()) {
+                    val foldRes = if (expanded) {
+                        R.string.drawer_everything_expanded_cd
+                    } else {
+                        R.string.drawer_everything_collapsed_cd
+                    }
+                    val foldCd = stringResource(foldRes, title)
+                    Box(
+                        Modifier
+                            .size(width = LocalDuaGenAISizes.current.strokeThin, height = EverythingTileSize)
+                            .background(palette.border)
                     )
+                    IconButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier
+                            .padding(end = spacing.xs)
+                            .testTag("drawer_channels_fold")
+                            .semantics { contentDescription = foldCd }
+                    ) {
+                        Icon(
+                            DuaIcons.ChevronDown,
+                            contentDescription = null,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation)
+                        )
+                    }
                 }
             }
         }
 
-        DuaAnimatedVisibility(visible = expanded || everything == null, reduceMotion = reduceMotion) {
-            Column(Modifier.fillMaxWidth().padding(top = if (everything != null) spacing.smd else 0.dp)) {
+        DuaAnimatedVisibility(visible = expanded && channels.isNotEmpty(), reduceMotion = reduceMotion) {
+            Column(Modifier.fillMaxWidth().padding(top = spacing.smd)) {
                 val ungrouped = others.filter { it.group.isNullOrBlank() }
                 val groups = others.filter { !it.group.isNullOrBlank() }.groupBy { it.group.orEmpty() }
                 ungrouped.forEach { channel ->

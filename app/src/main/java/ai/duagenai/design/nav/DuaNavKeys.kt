@@ -125,8 +125,8 @@ sealed interface DuaNavKey : NavKey {
 
 /**
  * The home tab [key] belongs to, or null when [key] is not one of the tab
- * destinations. Artifact and Memory are both Space destinations,
- * and Tasks (All tasks) belongs to the Everything Hub that opens it;
+ * destinations. Artifact and Memory are both Space destinations;
+ * the Everything Hub and Tasks keep the dock with no tab lit;
  * Agents ([HomeTab.Managed]) opens from the Agents chats top bar.
  * [DuaNavKey.Home] is shared by Dua and Chats; [DuaNavigator.selectedTab]
  * picks Dua from the mode.
@@ -134,10 +134,9 @@ sealed interface DuaNavKey : NavKey {
 internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
     DuaNavKey.Home -> HomeTab.Chats
     DuaNavKey.Agents -> HomeTab.Managed
-    DuaNavKey.Hub -> HomeTab.Hub
-    DuaNavKey.Tasks -> HomeTab.Hub
     DuaNavKey.Artifacts -> HomeTab.Space
     DuaNavKey.Memory -> HomeTab.Space
+    DuaNavKey.Computers -> HomeTab.Computers
     else -> null
 }
 
@@ -198,8 +197,9 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
                 return
             }
             HomeTab.Managed -> DuaNavKey.Agents
-            HomeTab.Hub -> DuaNavKey.Hub
             HomeTab.Space -> DuaNavKey.Artifacts
+
+            HomeTab.Computers -> DuaNavKey.Computers
         }
         if (backStack.lastOrNull() == target) return
         popToHome()

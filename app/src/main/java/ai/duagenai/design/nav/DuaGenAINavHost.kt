@@ -33,6 +33,7 @@ import ai.duagenai.design.core.network.NetworkMonitor
 import ai.duagenai.design.core.ui.DrawerDestination
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.LocalProfileLook
+import ai.duagenai.design.core.ui.LocalTasksAttention
 import ai.duagenai.design.core.ui.NewChannelDialog
 import ai.duagenai.design.core.ui.OfflineStatusBanner
 import ai.duagenai.design.core.ui.SidebarDrawer
@@ -413,13 +414,11 @@ fun DuaGenAINavHost(
         // Read here, not captured: an entry keeps an old dock while the back stack stays the same.
         val dockHome by homeViewModel.uiState.collectAsStateWithLifecycle()
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             HomeBottomNav(
                 selected = navigator.selectedTab(dockHome.mode),
                 onSelect = selectTab,
-                hasUnreadSpace = artifactsTabState.hasUnreadSpace,
-                hasTasksAttention = tasksAttention
+                hasUnreadSpace = artifactsTabState.hasUnreadSpace
             )
         }
     }
@@ -456,11 +455,13 @@ fun DuaGenAINavHost(
         ThemeMode.System -> isSystemInDarkTheme()
     }
     val reduceMotion = rememberReduceMotion()
+    val tasksAttention by TaskAttention.needsOwner.collectAsStateWithLifecycle()
 
     DuaGenAITheme(darkTheme = isDark) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalProfileLook provides settingsState.profileLook,
+            LocalTasksAttention provides tasksAttention,
             LocalIsOnline provides isOnline
         ) {
             SidebarHost(
@@ -484,6 +485,12 @@ fun DuaGenAINavHost(
                             newChannelFailed = false
                             newChannelOpen = true
                         },
+                        onOpenEverything = {
+                            scope.launch { drawerState.close() }
+                            // Straight above Home, like a dock tab, so Back returns Home.
+                            navigator.popToHome()
+                            navigator.navigate(DuaNavKey.Hub, singleTop = true)
+                        },
                         onSelect = { destination ->
                             scope.launch { drawerState.close() }
                             when (destination) {
@@ -494,9 +501,6 @@ fun DuaGenAINavHost(
 
                                 DrawerDestination.Make ->
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
-
-                                DrawerDestination.Computer ->
-                                    navigator.navigate(DuaNavKey.Computers, singleTop = true)
 
                                 DrawerDestination.Me ->
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
@@ -672,6 +676,8 @@ fun DuaGenAINavHost(
                                     computersEntries(
                                         viewModel = computersViewModel,
                                         navigator = navigator,
+                                        openDrawer = { scope.launch { drawerState.open() } },
+                                        tabDock = tabDock,
                                         openSignIn = openSignIn
                                     )
                                     agentEntries(

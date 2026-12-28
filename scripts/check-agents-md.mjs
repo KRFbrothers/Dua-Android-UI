@@ -1301,19 +1301,19 @@ claim("6.19", "HomeTab is the owner's five destinations and chat Explore more op
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = readRules();
-  const ok = tabs.join(",") === "Dua,Hub,Space,Chats,Managed"
+  const ok = tabs.join(",") === "Dua,Chats,Space,Computers,Managed"
     && /onOpenAgentCatalog = \{\s*agentsViewModel\.selectTab\(AgentsTab\.Agents\)\s*navigator\.navigateToTab\(HomeTab\.Managed\)/.test(chat)
     && !read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/ui/AgentCatalogScreen.kt").includes("fun AgentCatalogScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/agentcatalog/navigation/AgentCatalogEntries.kt").includes("navigator.popBack()")
     && agents.includes("the ready-made agent catalog screen and the Agents tab's ready-made section are deleted")
-    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Everything Hub, Space and Agents chats, and Agents in the Agents chats top bar")
+    && agents.includes("`HomeTab` has five destinations: the dock's Chats, Agents chats, Space and Computers, and Agents in the Agents chats top bar")
     && home.includes("onOpenAgents = { onSelectTab(HomeTab.Managed) },") && agentHome.includes('testTag("chats_home_agents")')
     && !home.includes("dua_home_top_plugins") && !home.includes("dua_home_top_agents")
     && read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt").includes("LocalMainChatChrome provides")
     && agents.includes("the greeting home is removed and the Everything chat is the main screen");
   return {
     ok,
-    expected: "HomeTab is Dua, Hub, Space, Chats, Managed, Agents opens from Agents chats, the Everything chat is the main screen, Explore more opens the Agents tab, and the catalog screen is gone",
+    expected: "HomeTab is Dua, Chats, Space, Computers, Managed, Agents opens from Agents chats, the Everything chat is the main screen, Explore more opens the Agents tab, and the catalog screen is gone",
     actual: ok ? "holds" : "HomeTab is " + (tabs.join(", ") || "not found") + " or Explore more routing drifted",
   };
 });
@@ -1582,13 +1582,13 @@ claim("1", "Global search covers tasks and memories", () => {
 claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/computers/ui/ComputersScreen.kt");
   const agents = readRules();
-  const ok = screen.includes("computers_close_button") && screen.includes("private fun ComputerCard(")
+  const ok = screen.includes("computers_menu_button") && screen.includes("private fun ComputerCard(")
     && screen.includes("computers_refresh_button") && screen.includes("R.string.computers_missing")
     && !screen.includes("DuaCard(")
     && agents.includes("follows Dua-Duet `ComputerScreen` (owner decision 20 Dec 2026)");
   return {
     ok,
-    expected: "Close and Refresh buttons, ComputerCard and Missing something in ComputersScreen.kt, no DuaCard or Back circle",
+    expected: "Menu and Refresh buttons, ComputerCard and Missing something in ComputersScreen.kt, no DuaCard or Back circle",
     actual: ok ? "holds" : "the Computers screen drifted from AGENTS.md",
   };
 });

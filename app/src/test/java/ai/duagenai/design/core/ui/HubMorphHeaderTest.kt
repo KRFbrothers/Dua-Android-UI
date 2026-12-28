@@ -233,7 +233,7 @@ class HubMorphHeaderTest {
                         // Invoked directly inside EverythingHubScreen's root Box scope: any root
                         // recomposition during scroll will increment this counter.
                         rootBodyCompositions++
-                        HomeBottomNav(selected = HomeTab.Hub, onSelect = {})
+                        HomeBottomNav(selected = null, onSelect = {})
                     },
                 )
             }

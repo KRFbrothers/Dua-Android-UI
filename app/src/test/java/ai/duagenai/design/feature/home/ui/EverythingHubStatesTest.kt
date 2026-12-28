@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -86,23 +86,25 @@ class EverythingHubStatesTest {
                     onAsk = { opened += "ask:$it" },
                     onAttach = { opened += "attach" },
                     onOpenVoiceLive = { opened += "voice" },
-                    bottomBar = { HomeBottomNav(selected = HomeTab.Hub, onSelect = { opened += "tab:${it.name}" }) }
+                    bottomBar = { HomeBottomNav(selected = null, onSelect = { opened += "tab:${it.name}" }) }
                 )
             }
         }
         compose.waitForIdle()
     }
 
-    /** The hub is a dock tab: the dock stays under it, below the composer, and Back is on top. */
+    /** The hub opens from the Sidebar: the dock stays under it below the composer, and no tab is lit. */
     @Test
     fun theHubKeepsTheDockUnderItsComposer() {
         val opened = mutableListOf<String>()
         hub(opened = opened)
         val composerBottom =
             compose.onNodeWithTag("chat_bar_capsule", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
-        val dockTop = compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).getUnclippedBoundsInRoot().top
+        val dockTop = compose.onNodeWithTag(homeDockTag(HomeTab.Dua)).getUnclippedBoundsInRoot().top
         assertTrue("composer $composerBottom, dock $dockTop", composerBottom <= dockTop)
-        compose.onNodeWithTag(homeDockTag(HomeTab.Hub)).assertIsSelected()
+        for (tab in HomeTab.entries - HomeTab.Managed) {
+            compose.onNodeWithTag(homeDockTag(tab)).assertIsNotSelected()
+        }
         compose.onNodeWithTag(homeDockTag(HomeTab.Space)).performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithContentDescription(string(R.string.everything_hub_back_cd))
             .performSemanticsAction(SemanticsActions.OnClick)

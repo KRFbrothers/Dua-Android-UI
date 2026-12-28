@@ -50,14 +50,14 @@ class DuaFeaturesTest {
         assertTrue(DuaFeatures.websiteTile)
     }
 
-    /** The Code and "Soon" rows were deleted (Dua-Duet audit group A); Computers came back (18 Dec 2026);
+    /** The Code and "Soon" rows were deleted (Dua-Duet audit group A); Computers moved to the dock (28 Dec 2026);
      * Tasks moved to the Everything Hub (22 Dec 2026). */
     @Test
-    fun sidebarHasMakeAndComputersRows() {
+    fun sidebarHasTheMakeRow() {
         assertEquals(
             listOf(
                 DrawerDestination.NewChat, DrawerDestination.Me,
-                DrawerDestination.Make, DrawerDestination.Computer,
+                DrawerDestination.Make
             ),
             DrawerDestination.entries,
         )
