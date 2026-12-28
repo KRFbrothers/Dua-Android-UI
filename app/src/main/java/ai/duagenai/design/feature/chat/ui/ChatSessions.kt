@@ -93,6 +93,9 @@ class ChatSessions : ViewModel() {
         var openScreens = 0
         var chat: ChatViewModel? = null
 
+        /** Keep this session warm in memory when left idle (used for the primary Everything chat). */
+        var retainWhenIdle = false
+
         /** The account changed: nothing of this chat may go on once its last screen closes. */
         var endWhenLeft = false
     }
@@ -164,14 +167,17 @@ class ChatSessions : ViewModel() {
     }
 
     /** A chat screen opened. Returns the owner of its [ChatViewModel]. */
-    internal fun open(chatId: String): ViewModelStoreOwner {
+    internal fun open(chatId: String, retainWhenIdle: Boolean = false): ViewModelStoreOwner {
         val conversationId = serverConversationId(chatId)
         leftChats.update { left ->
             left.filterNot {
                 it.chatId == chatId || (conversationId != null && it.result?.conversationId == conversationId)
             }
         }
-        return sessions.getOrPut(chatId) { Session() }.also { it.openScreens++ }
+        return sessions.getOrPut(chatId) { Session() }.also {
+            it.openScreens++
+            if (retainWhenIdle) it.retainWhenIdle = true
+        }
     }
 
     internal fun attach(chatId: String, chat: ChatViewModel) {
@@ -200,7 +206,9 @@ class ChatSessions : ViewModel() {
                     floatingChat(it, chat, chat.uiState.value)?.let { result -> it.copy(chat = null, result = result) }
                 }
             }
-            close(chatId, session)
+            if (!session.retainWhenIdle || session.endWhenLeft) {
+                close(chatId, session)
+            }
         }
     }
 
@@ -209,7 +217,9 @@ class ChatSessions : ViewModel() {
         removeCard(chatId)
         val session = sessions[chatId] ?: return
         session.chat?.onStop()
-        if (session.openScreens == 0) close(chatId, session)
+        if (session.openScreens == 0 && (!session.retainWhenIdle || session.endWhenLeft)) {
+            close(chatId, session)
+        }
     }
 
     /** X on a finished chat's card. The chat itself stays. */
@@ -221,18 +231,36 @@ class ChatSessions : ViewModel() {
         }
     }
 
-    /** The chat was cleared or deleted: its card goes, under either of its ids. */
+    /** The chat was cleared or deleted: its card and any retained idle session go, under either of its ids. */
     fun forget(chatId: String) {
         val conversationId = serverConversationId(chatId)
         floatingChats.value
             .filter { it.chatId == chatId || (conversationId != null && it.conversationId == conversationId) }
             .forEach { stop(it.chatId) }
+        sessions.toList().forEach { (id, session) ->
+            val matches = id == chatId ||
+                (
+                    conversationId != null &&
+                        (
+                            serverConversationId(id) == conversationId ||
+                                session.chat?.activeServerConversationId() == conversationId
+                            )
+                    )
+            if (matches) {
+                removeCard(id)
+                session.chat?.onStop()
+                session.retainWhenIdle = false
+                session.endWhenLeft = true
+                if (session.openScreens == 0) close(id, session)
+            }
+        }
     }
 
     /** Sign-out or another account: ends the work of every chat that is not on screen. */
     fun endAll() {
         leftChats.value = emptyList()
         sessions.toList().forEach { (chatId, session) ->
+            session.retainWhenIdle = false
             session.endWhenLeft = true
             if (session.openScreens == 0) close(chatId, session)
         }
@@ -252,8 +280,12 @@ class ChatSessions : ViewModel() {
 }
 
 /** One chat screen's hold on its session. It lives as long as the screen's back stack entry, rotation included. */
-internal class ChatSessionLease(private val sessions: ChatSessions, private val chatId: String) : ViewModel() {
-    val owner: ViewModelStoreOwner = sessions.open(chatId)
+internal class ChatSessionLease(
+    private val sessions: ChatSessions,
+    private val chatId: String,
+    retainWhenIdle: Boolean = false
+) : ViewModel() {
+    val owner: ViewModelStoreOwner = sessions.open(chatId, retainWhenIdle)
 
     override fun onCleared() {
         sessions.leave(chatId)

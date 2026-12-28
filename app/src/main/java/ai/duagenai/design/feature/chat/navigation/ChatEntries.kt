@@ -74,7 +74,9 @@ internal fun ChatThread(
     skillsRepository: SkillsRepository,
     chatChannelsRepository: ChatChannelsRepository,
     /** Goes to the main screen, for a link to the Everything channel. */
-    onOpenMainChat: () -> Unit
+    onOpenMainChat: () -> Unit,
+    /** Keeps the thread's [ChatViewModel] warm when left idle (primary Everything chat only). */
+    retainWhenIdle: Boolean = false
 ) {
     val chatId = rememberSaveable(key.chatId) { chatSessions.liveChatId(key.chatId) }
     val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
@@ -158,6 +160,7 @@ internal fun ChatThread(
             dynamicSkills = remoteSkills,
             transcriptStore = transcriptStore,
             chatSessions = chatSessions,
+            retainWhenIdle = retainWhenIdle,
             onOpenAgentProfile = when {
                 channel != null -> {
                     {
