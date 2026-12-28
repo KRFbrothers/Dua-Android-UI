@@ -136,7 +136,7 @@ class AppContainerTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { file ->
                 file.readLines().asSequence()
-                    .filter { Regex("\bSettingsStore\(").containsMatchIn(it) }
+                    .filter { Regex("""\bSettingsStore\(""").containsMatchIn(it) }
                     .filterNot { line ->
                         val trimmed = line.trimStart()
                         trimmed.startsWith("*") || trimmed.startsWith("//") ||
