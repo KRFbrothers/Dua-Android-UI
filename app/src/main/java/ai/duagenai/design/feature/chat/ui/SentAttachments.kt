@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.auth.SENT_PHOTO_DIR
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -86,8 +87,6 @@ internal fun splitSentAttachments(text: String): Pair<List<SentAttachment>, Stri
     return found to rest.joinToString("\n").trimEnd()
 }
 
-/** Photos the owner attached, kept only on this phone: the server saves a message's text, not its photo. */
-internal const val SENT_PHOTO_DIR = "sent_photos"
 private const val MAX_SENT_PHOTOS = 100
 
 /** Long edge of the photo in a message, in pixels. */
@@ -209,11 +208,6 @@ internal suspend fun trackSentPhotos(cacheDir: File, store: ChatTranscriptStore)
     store.threads.map(::sentPhotoLines).distinctUntilChanged().collect { lines ->
         mutex.withLock { runCatching { noteSentPhotoChats(cacheDir, lines) } }
     }
-}
-
-/** Removes every kept photo, for sign-out. */
-internal fun clearSentPhotos(cacheDir: File) {
-    File(cacheDir, SENT_PHOTO_DIR).deleteRecursively()
 }
 
 /** The photo's own shape, as large as [SENT_PHOTO_MAX] allows; only a very long or wide photo is cropped. */

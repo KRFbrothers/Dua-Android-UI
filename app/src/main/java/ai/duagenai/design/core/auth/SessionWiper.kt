@@ -3,12 +3,10 @@ package ai.duagenai.design.core.auth
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.di.appSettingsStore
-import ai.duagenai.design.feature.artifacts.ui.clearArtifactThumbnailCache
-import ai.duagenai.design.feature.chat.ui.CAMERA_CAPTURE_DIR
-import ai.duagenai.design.feature.chat.ui.ChatSessions
-import ai.duagenai.design.feature.chat.ui.clearSentPhotos
 import ai.duagenai.design.nav.clearAccountLocalUiState
 import android.content.Context
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,7 +30,7 @@ object SessionWiper {
         context: Context,
         settingsStore: SettingsRepository? = null,
         transcriptStore: ChatTranscriptStore? = null,
-        chatSessions: ChatSessions? = null,
+        chatSessions: ChatSessionEnder? = null,
         clearToken: Boolean = true,
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     ) = withContext(ioDispatcher) {
@@ -75,3 +73,36 @@ object SessionWiper {
         }
     }
 }
+
+/**
+ * Ends the chat work that must not continue after sign-out or an account switch.
+ * Implemented by the chat feature's `ChatSessions`, so `core/` does not import `feature/`.
+ */
+fun interface ChatSessionEnder {
+    fun endAll()
+}
+
+/** Subdirectory under `context.cacheDir` exposed by `res/xml/file_paths.xml` for camera captures. */
+internal const val CAMERA_CAPTURE_DIR = "camera"
+
+/** Photos the owner attached, kept only on this phone: the server saves a message's text, not its photo. */
+internal const val SENT_PHOTO_DIR = "sent_photos"
+
+/** Removes every kept photo, for sign-out. */
+internal fun clearSentPhotos(cacheDir: File) {
+    File(cacheDir, SENT_PHOTO_DIR).deleteRecursively()
+}
+
+/** Decoded card images by artifact (file path or link), so scrolling back does not download again. */
+internal val thumbnailCache = LruCache<String, ImageBitmap>(48)
+
+/** Evicts all decoded artifact thumbnails from memory (called on sign-out or account switch). */
+internal fun clearArtifactThumbnailCache() {
+    thumbnailCache.evictAll()
+}
+
+internal fun putArtifactThumbnailForTest(key: String, bitmap: ImageBitmap) {
+    thumbnailCache.put(key, bitmap)
+}
+
+internal fun artifactThumbnailCacheSizeForTest(): Int = thumbnailCache.size()

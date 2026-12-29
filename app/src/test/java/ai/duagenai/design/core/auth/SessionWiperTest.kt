@@ -6,12 +6,7 @@ import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.ThemeMode
-import ai.duagenai.design.feature.artifacts.ui.artifactThumbnailCacheSizeForTest
-import ai.duagenai.design.feature.artifacts.ui.clearArtifactThumbnailCache
-import ai.duagenai.design.feature.artifacts.ui.putArtifactThumbnailForTest
-import ai.duagenai.design.feature.chat.ui.CAMERA_CAPTURE_DIR
 import ai.duagenai.design.feature.chat.ui.ChatSessions
-import ai.duagenai.design.feature.chat.ui.SENT_PHOTO_DIR
 import ai.duagenai.design.nav.LOCAL_UI_STATE_FILE
 import android.content.Context
 import android.graphics.Bitmap

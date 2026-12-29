@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.auth.ChatSessionEnder
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.hasDefaultChatTitle
 import ai.duagenai.design.core.common.shownChatTitle
@@ -86,7 +87,9 @@ internal fun List<FloatingChat>.withConversationTitles(conversations: List<Conve
  *
  * It lives in memory only: when Android ends the app, the work here ends too.
  */
-class ChatSessions : ViewModel() {
+class ChatSessions :
+    ViewModel(),
+    ChatSessionEnder {
 
     private class Session : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
@@ -258,7 +261,7 @@ class ChatSessions : ViewModel() {
     }
 
     /** Sign-out or another account: ends the work of every chat that is not on screen. */
-    fun endAll() {
+    override fun endAll() {
         leftChats.value = emptyList()
         sessions.toList().forEach { (chatId, session) ->
             session.retainWhenIdle = false

@@ -42,7 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ai.duagenai.design.R
-import ai.duagenai.design.feature.chat.ui.ChatReplyLanguages
+import ai.duagenai.design.core.data.REPLY_LANGUAGES
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -423,7 +423,7 @@ fun replyLanguageOptions(): List<AgentModeOption> = listOf(
         stringResource(R.string.chat_reply_language_auto),
         stringResource(R.string.chat_reply_language_auto_summary)
     )
-) + ChatReplyLanguages.all.map { AgentModeOption(it, it, "") }
+) + REPLY_LANGUAGES.map { AgentModeOption(it, it, "") }
 
 /**
  * The chat info drawer (Dua AI thread): a bottom sheet with the "Reply language" choice. The first row,

@@ -2,12 +2,12 @@ package ai.duagenai.design.feature.artifacts.ui
 
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
+import ai.duagenai.design.core.auth.thumbnailCache
 import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.artifactContentDescription
 import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -667,9 +667,6 @@ private fun ArtifactTypeGlyph(type: String, tint: Color, modifier: Modifier = Mo
     }
 }
 
-/** Decoded card images by artifact (file path or link), so scrolling back does not download again. */
-private val thumbnailCache = LruCache<String, ImageBitmap>(48)
-
 /** Thumbnails are small: a body over this is not decoded. */
 private const val THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024
 
@@ -780,14 +777,3 @@ private fun ArtifactTypeTile(artifact: ArtifactItem) {
         ArtifactThumbnail(artifact = artifact, modifier = Modifier.matchParentSize())
     }
 }
-
-/** Evicts all decoded artifact thumbnails from memory (called on sign-out or account switch). */
-internal fun clearArtifactThumbnailCache() {
-    thumbnailCache.evictAll()
-}
-
-internal fun putArtifactThumbnailForTest(key: String, bitmap: ImageBitmap) {
-    thumbnailCache.put(key, bitmap)
-}
-
-internal fun artifactThumbnailCacheSizeForTest(): Int = thumbnailCache.size()

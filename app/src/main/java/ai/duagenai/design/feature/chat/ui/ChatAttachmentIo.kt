@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.auth.CAMERA_CAPTURE_DIR
 import ai.duagenai.design.core.data.ChatFilePayload
 import ai.duagenai.design.core.data.ENGINE_MAX_FILES
 import ai.duagenai.design.feature.voice.ui.AudioNotePlayer
@@ -210,9 +211,6 @@ internal fun readChatAttachmentFromUri(
         previewImage = previewImage
     )
 }
-
-/** Subdirectory under `context.cacheDir` exposed by `res/xml/file_paths.xml` for camera captures. */
-internal const val CAMERA_CAPTURE_DIR = "camera"
 
 /** Largest edge (in pixels) for lightweight composer thumbnail previews. */
 internal const val THUMBNAIL_MAX_EDGE_PX = 192
