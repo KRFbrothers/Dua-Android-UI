@@ -39,7 +39,7 @@ fun apiBaseUrlFor(buildTypeSuffix: String): String {
     val candidates = listOf(
         providers.gradleProperty("duaApiBaseUrl$buildTypeSuffix").orNull,
         providers.gradleProperty("duaApiBaseUrl").orNull,
-        providers.environmentVariable("DUA_API_BASE_URL").orNull,
+        providers.environmentVariable("DUA_API_BASE_URL").orNull
     )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultApiBaseUrl
@@ -54,7 +54,7 @@ fun apiBaseUrlFor(buildTypeSuffix: String): String {
 fun googleWebClientId(): String {
     val candidates = listOf(
         providers.gradleProperty("duaGoogleWebClientId").orNull,
-        providers.environmentVariable("GOOGLE_CLIENT_ID").orNull,
+        providers.environmentVariable("GOOGLE_CLIENT_ID").orNull
     )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty()
 }
@@ -71,7 +71,7 @@ fun engineBaseUrlFor(buildTypeSuffix: String): String {
     val candidates = listOf(
         providers.gradleProperty("duaEngineBaseUrl$buildTypeSuffix").orNull,
         providers.gradleProperty("duaEngineBaseUrl").orNull,
-        providers.environmentVariable("DUA_ENGINE_BASE_URL").orNull,
+        providers.environmentVariable("DUA_ENGINE_BASE_URL").orNull
     )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultEngineBaseUrl
@@ -235,7 +235,7 @@ android {
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Release")}\"")
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Release")}\"")
@@ -364,9 +364,9 @@ val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll"
         providers.systemProperty("user.home").map { home ->
             File(
                 home,
-                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7",
+                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
             )
-        },
+        }
     )
 }
 
@@ -380,7 +380,7 @@ val defaultTestOfflineUrl = "https://127.0.0.1:9"
 fun testBaseUrlFor(propertyName: String, envName: String): String {
     val candidates = listOf(
         providers.gradleProperty(propertyName).orNull,
-        providers.environmentVariable(envName).orNull,
+        providers.environmentVariable(envName).orNull
     )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultTestOfflineUrl
@@ -420,7 +420,7 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
                     "keyAlias, keyPassword) or the DUA_KEYSTORE_PATH, DUA_KEYSTORE_PASSWORD, " +
                     "DUA_KEY_ALIAS and DUA_KEY_PASSWORD environment variables. " +
                     "An unsigned APK installs nowhere, and one signed with the debug key " +
-                    "cannot update an install signed with the release key.",
+                    "cannot update an install signed with the release key."
             )
         }
     }
