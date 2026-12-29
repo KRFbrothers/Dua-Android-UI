@@ -68,6 +68,7 @@ Safe to run here:
 
 ```bash
 node scripts/check-agents-md.mjs      # checks this file and docs/ against the code, takes seconds
+ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts"  # Kotlin and .kts style check without Gradle
 git status --short && git diff        # read both before every commit
 gh pr checks <number>                 # result of the checks on GitHub
 gh run view <run-id> --log-failed     # why a check failed
