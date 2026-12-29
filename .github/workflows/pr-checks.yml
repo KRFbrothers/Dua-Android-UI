@@ -29,9 +29,10 @@ permissions:
   contents: read
 
 # A new push to the same PR cancels the older run of all jobs, so stale runs
-# never hold a runner.
+# never hold a runner. Non-base title/body edits use a per-run group so they
+# cannot cancel an active run before job `if` guards skip them.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
+  group: pr-checks-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && github.event.changes.base == null) && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
