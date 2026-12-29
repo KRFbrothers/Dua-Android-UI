@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -61,7 +62,7 @@ class NotificationsViewModelTest {
     private fun statuses(vm: NotificationsViewModel): Map<String, String> =
         vm.uiState.value.items.orEmpty().associate { it.id to it.status }
 
-    private suspend fun loaded(markRead: suspend (String) -> Boolean = { true }): NotificationsViewModel {
+    private suspend fun TestScope.loaded(): NotificationsViewModel {
         val vm = viewModel()
         vm.load { items }
         advanceUntilIdle()
