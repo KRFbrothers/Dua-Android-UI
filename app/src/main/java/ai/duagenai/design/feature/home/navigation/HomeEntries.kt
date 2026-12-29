@@ -8,7 +8,6 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
@@ -112,7 +111,6 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     mainChatLoad: () -> MainChatLoad,
     onRetryMainChat: () -> Unit,
     homeViewModel: HomeViewModel,
-    agentsViewModel: AgentsViewModel,
     artifactsViewModel: ArtifactsViewModel,
     settingsViewModel: SettingsViewModel,
     onConversationDeleted: (String) -> Unit

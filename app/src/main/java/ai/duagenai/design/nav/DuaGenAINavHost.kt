@@ -610,7 +610,6 @@ fun DuaGenAINavHost(
                                         mainChatLoad = { currentMainChatLoad },
                                         onRetryMainChat = { scope.launch { currentChannelsRepository.load() } },
                                         homeViewModel = homeViewModel,
-                                        agentsViewModel = agentsViewModel,
                                         artifactsViewModel = artifactsViewModel,
                                         settingsViewModel = settingsViewModel,
                                         onConversationDeleted = transcriptStore::clear
