@@ -140,178 +140,185 @@ data class TeamilyPalette(
     val notificationOutline: Color,
 )
 
-val TeamilyDarkPalette = TeamilyPalette(
-    bgLayerBase = DuagenAILayerBaseDark,
-    bgGlass = DuagenAIGlassDark,
-    bgGlassSafe = DuagenAIGlassSafeDark,
-    bgGlassA11y = DuagenAIGlassA11yDark,
-    // Smoked Obsidian canvas.
-    bgCanvas = DuagenAILayerBaseDark,
-    // Neutral-0 card surface, distinct from the canvas.
-    bgSurface = DuagenAISurfaceDarkCard,
-    // Elevated surface (dark).
-    bgElevated = DuagenAISurfaceDarkHigh,
-    // Neutral charcoal hairline gradient.
-    borderGradient = Brush.linearGradient(
-        listOf(
-            DuagenAISurfaceDarkHighest.copy(alpha = 0.36f),
-            DuagenAISurfaceDarkHighest,
-        ),
-    ),
-    // Hero card uses the requested dark neutral-100 fill.
-    cardHeroColor = DuagenAIHeroFill,
-    // Summary card uses the dark Brand Soft tonal fill.
-    cardSummaryColor = DuagenAIBrandSoftDark,
-    heroCardBorder = DuagenAISurfaceDarkHighest.copy(alpha = 0.1f),
-    surfaceRecessed = DuagenAISurfaceDarkHigh,
-    // Header sits on the canvas, so it matches it (no band at the top).
-    topbarBg = DuagenAILayerBaseDark,
-    listHeader = DuagenAILayerBaseDark,
-    listCanvas = DuagenAILayerBaseDark,
-    listCard = DuagenAISurfaceDarkCard,
-    listCardEdge = DuagenAISurfaceDarkHighest,
-    // Dua-Duet DuaSearchField: DarkSurfaceMuted at 65%.
-    searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.65f),
-    tabIndicator = DuagenAIGreenDarkInk,
-    stackMore = DuagenAISurfaceDarkHighest,
-    stackMoreInk = DuagenAIInkDark,
-    templateIconFill = DuagenAIGreenDarkSoft,
-    segmentOn = DuagenAISurfaceDarkCard,
-    segmentTrack = DuagenAISurfaceDarkHighest,
-    bookmarkOn = Color(0xFFF5B200),
-    memoryCanvas = DuagenAILayerBaseDark,
-    memoryTileProfile = Color(0xFF3EC0EA),
-    memoryTileActions = Color(0xFFF6C945),
-    memoryTileInkDark = DuagenAIInk,
-    textPrimary = DuagenAIInkDark,
-    textSecondary = DuagenAIInk2Dark,
-    border = DuagenAISurfaceDarkHighest,
-    borderStrong = DuagenAILineStrongDark,
-    // Filter circle / round icon button fill.
-    chromeFill = DuagenAISurfaceDarkHighest,
-    // Header add button: emerald fill and dark on-primary glyph.
-    plusFill = DuagenAIGreenDark,
-    plusIcon = DuagenAIGreenDarkOn,
-    // Selected state: neutral charcoal fill and emerald text.
-    navSelected = DuagenAIGreenDarkSoft,
-    navSelectedContent = DuagenAIGreenDarkInk,
-    chromeActive = DuagenAIChromeActiveDarkGlass,
-    dockActive = DuagenAIDockActiveDark,
-    warning = DuagenAIWarningDark,
-    warningSoft = DuagenAIWarningDarkSoft,
-    violet = DuagenAIVioletDark,
-    actionBlack = DuagenAIActionBlackDark,
-    onAction = DuagenAIOnActionDark,
-    accent = DuagenAIGreenDark,
-    accentHover = DuagenAIGreenDarkInk,
-    accentSoft = DuagenAIBrandSoftDark,
-    // Dark --action-primary-text.
-    accentContrast = DuagenAIGreenDarkOn,
-    accentText = DuagenAIGreenDarkInk,
-    // Dark --nv-error-600 / -50 / -700.
-    danger = DuagenAIErrorDark,
-    dangerSoft = DuagenAIErrorDarkSoft,
-    dangerInk = DuagenAIErrorDarkInk,
-    primarySoft = DuagenAIGreenDarkSoft,
-    primaryInk = DuagenAIGreenDarkInk,
-    tileCyan = Color(0xFF3EC0EA),
-    tileYellow = Color(0xFFF6C945),
-    tileViolet = Color(0xFF9A7BFF),
-    tileMint = DuagenAITileMint,
-    tileInk = DuagenAIInk,
-    tileBrown = Color(0xFF926343),
-    tileRed = Color(0xFFE5484D),
-    tileBlue = Color(0xFF2F7FED),
-    tilePink = Color(0xFFE84A9B),
-    notificationDot = DuagenAIGreenDarkInk,
-    notificationOutline = DuagenAISurfaceDarkHighest,
-)
+val TeamilyDarkPalette =
+    TeamilyPalette(
+        bgLayerBase = DuagenAILayerBaseDark,
+        bgGlass = DuagenAIGlassDark,
+        bgGlassSafe = DuagenAIGlassSafeDark,
+        bgGlassA11y = DuagenAIGlassA11yDark,
+        // Smoked Obsidian canvas.
+        bgCanvas = DuagenAILayerBaseDark,
+        // Neutral-0 card surface, distinct from the canvas.
+        bgSurface = DuagenAISurfaceDarkCard,
+        // Elevated surface (dark).
+        bgElevated = DuagenAISurfaceDarkHigh,
+        // Neutral charcoal hairline gradient.
+        borderGradient =
+            Brush.linearGradient(
+                listOf(
+                    DuagenAISurfaceDarkHighest.copy(alpha = 0.36f),
+                    DuagenAISurfaceDarkHighest,
+                ),
+            ),
+        // Hero card uses the requested dark neutral-100 fill.
+        cardHeroColor = DuagenAIHeroFill,
+        // Summary card uses the dark Brand Soft tonal fill.
+        cardSummaryColor = DuagenAIBrandSoftDark,
+        heroCardBorder = DuagenAISurfaceDarkHighest.copy(alpha = 0.1f),
+        surfaceRecessed = DuagenAISurfaceDarkHigh,
+        // Header sits on the canvas, so it matches it (no band at the top).
+        topbarBg = DuagenAILayerBaseDark,
+        listHeader = DuagenAILayerBaseDark,
+        listCanvas = DuagenAILayerBaseDark,
+        listCard = DuagenAISurfaceDarkCard,
+        listCardEdge = DuagenAISurfaceDarkHighest,
+        // Dua-Duet DuaSearchField: DarkSurfaceMuted at 65%.
+        searchFill = DuagenAISurfaceDarkMuted.copy(alpha = 0.65f),
+        tabIndicator = DuagenAIGreenDarkInk,
+        stackMore = DuagenAISurfaceDarkHighest,
+        stackMoreInk = DuagenAIInkDark,
+        templateIconFill = DuagenAIGreenDarkSoft,
+        segmentOn = DuagenAISurfaceDarkCard,
+        segmentTrack = DuagenAISurfaceDarkHighest,
+        bookmarkOn = Color(0xFFF5B200),
+        memoryCanvas = DuagenAILayerBaseDark,
+        memoryTileProfile = Color(0xFF3EC0EA),
+        memoryTileActions = Color(0xFFF6C945),
+        memoryTileInkDark = DuagenAIInk,
+        textPrimary = DuagenAIInkDark,
+        textSecondary = DuagenAIInk2Dark,
+        border = DuagenAISurfaceDarkHighest,
+        borderStrong = DuagenAILineStrongDark,
+        // Filter circle / round icon button fill.
+        chromeFill = DuagenAISurfaceDarkHighest,
+        // Header add button: emerald fill and dark on-primary glyph.
+        plusFill = DuagenAIGreenDark,
+        plusIcon = DuagenAIGreenDarkOn,
+        // Selected state: neutral charcoal fill and emerald text.
+        navSelected = DuagenAIGreenDarkSoft,
+        navSelectedContent = DuagenAIGreenDarkInk,
+        chromeActive = DuagenAIChromeActiveDarkGlass,
+        dockActive = DuagenAIDockActiveDark,
+        warning = DuagenAIWarningDark,
+        warningSoft = DuagenAIWarningDarkSoft,
+        violet = DuagenAIVioletDark,
+        actionBlack = DuagenAIActionBlackDark,
+        onAction = DuagenAIOnActionDark,
+        accent = DuagenAIGreenDark,
+        accentHover = DuagenAIGreenDarkInk,
+        accentSoft = DuagenAIBrandSoftDark,
+        // Dark --action-primary-text.
+        accentContrast = DuagenAIGreenDarkOn,
+        accentText = DuagenAIGreenDarkInk,
+        // Dark --nv-error-600 / -50 / -700.
+        danger = DuagenAIErrorDark,
+        dangerSoft = DuagenAIErrorDarkSoft,
+        dangerInk = DuagenAIErrorDarkInk,
+        primarySoft = DuagenAIGreenDarkSoft,
+        primaryInk = DuagenAIGreenDarkInk,
+        tileCyan = Color(0xFF3EC0EA),
+        tileYellow = Color(0xFFF6C945),
+        tileViolet = Color(0xFF9A7BFF),
+        tileMint = DuagenAITileMint,
+        tileInk = DuagenAIInk,
+        tileBrown = Color(0xFF926343),
+        tileRed = Color(0xFFE5484D),
+        tileBlue = Color(0xFF2F7FED),
+        tilePink = Color(0xFFE84A9B),
+        notificationDot = DuagenAIGreenDarkInk,
+        notificationOutline = DuagenAISurfaceDarkHighest,
+    )
 
-val TeamilyLightPalette = TeamilyPalette(
-    bgLayerBase = DuagenAILayerBase,
-    bgGlass = DuagenAIGlass,
-    bgGlassSafe = DuagenAIGlassSafe,
-    bgGlassA11y = DuagenAIGlassA11y,
-    // Warm paper is the screen background; neutral-0 remains the card surface.
-    bgCanvas = DuagenAICanvas,
-    bgSurface = DuagenAISurface,
-    bgElevated = DuagenAISurfaceLow,
-    // Warm paper-to-clay hairline gradient.
-    borderGradient = Brush.linearGradient(
-        0f to Color(0xFFFFFFFF),
-        0.35f to DuagenAILine,
-        1f to DuagenAILineStrong,
-    ),
-    // Hero card fill — own token. Was `DuagenAIGreenSoft`, which is also the
-    // nav pill's fill; that alias is what coupled the two surfaces.
-    cardHeroColor = DuagenAIHeroCard,
-    // Summary card uses the light Brand Soft tonal fill.
-    cardSummaryColor = DuagenAIGreenSoft,
-    heroCardBorder = DuagenAILine.copy(alpha = 0.1f),
-    surfaceRecessed = DuagenAISurfaceLow,
-    // Header sits directly on the warm paper canvas.
-    topbarBg = DuagenAICanvas,
-    listHeader = DuagenAICanvas,
-    listCanvas = DuagenAICanvas,
-    listCard = DuagenAISurface,
-    listCardEdge = DuagenAILine,
-    // Muted surface (#EFEBE1) at 65%.
-    searchFill = DuagenAIHeroCard.copy(alpha = 0.65f),
-    tabIndicator = DuagenAIGreen,
-    stackMore = DuagenAIInk2,
-    stackMoreInk = Color(0xFFFFFFFF),
-    templateIconFill = DuagenAIGreenSoft,
-    segmentOn = DuagenAISurface,
-    segmentTrack = DuagenAILayerBase,
-    bookmarkOn = DuagenAIWarning,
-    memoryCanvas = DuagenAICanvas,
-    memoryTileProfile = Color(0xFF3EC0EA),
-    memoryTileActions = Color(0xFFF6C945),
-    memoryTileInkDark = DuagenAIInk,
-    textPrimary = DuagenAIInk,
-    textSecondary = DuagenAIInk2,
-    border = DuagenAILine,
-    borderStrong = DuagenAILineStrong,
-    // Neutral filter-circle fill.
-    chromeFill = DuagenAISurfaceLow,
-    // Light add button is a forest green fill with a cream on-primary glyph.
-    plusFill = DuagenAIGreen,
-    plusIcon = DuagenAIGreenOn,
-    navSelected = DuagenAIGreenSoft,
-    navSelectedContent = DuagenAIGreenInk,
-    chromeActive = DuagenAIChromeActive,
-    dockActive = DuagenAIDockActive,
-    warning = DuagenAIWarning,
-    warningSoft = DuagenAIWarningSoft,
-    violet = DuagenAIViolet,
-    actionBlack = DuagenAIActionBlack,
-    onAction = DuagenAIOnActionLight,
-    accent = DuagenAIGreen,
-    accentHover = DuagenAIMint,
-    accentSoft = DuagenAIGreenSoft,
-    accentContrast = DuagenAIGreenOn,
-    accentText = DuagenAIGreenInk,
-    // --nv-error-600 / -50 / -700.
-    danger = DuagenAIError,
-    dangerSoft = DuagenAIErrorSoft,
-    dangerInk = DuagenAIErrorInk,
-    primarySoft = DuagenAIGreenSoft,
-    primaryInk = DuagenAIGreenInk,
-    tileCyan = Color(0xFF3EC0EA),
-    tileYellow = Color(0xFFF6C945),
-    tileViolet = Color(0xFF9A7BFF),
-    tileMint = DuagenAITileMint,
-    tileInk = DuagenAIInk,
-    tileBrown = Color(0xFF926343),
-    tileRed = Color(0xFFE5484D),
-    tileBlue = Color(0xFF2F7FED),
-    tilePink = Color(0xFFE84A9B),
-    notificationDot = DuagenAIGreen,
-    notificationOutline = DuagenAISurface,
-)
+val TeamilyLightPalette =
+    TeamilyPalette(
+        bgLayerBase = DuagenAILayerBase,
+        bgGlass = DuagenAIGlass,
+        bgGlassSafe = DuagenAIGlassSafe,
+        bgGlassA11y = DuagenAIGlassA11y,
+        // Warm paper is the screen background; neutral-0 remains the card surface.
+        bgCanvas = DuagenAICanvas,
+        bgSurface = DuagenAISurface,
+        bgElevated = DuagenAISurfaceLow,
+        // Warm paper-to-clay hairline gradient.
+        borderGradient =
+            Brush.linearGradient(
+                0f to Color(0xFFFFFFFF),
+                0.35f to DuagenAILine,
+                1f to DuagenAILineStrong,
+            ),
+        // Hero card fill — own token. Was `DuagenAIGreenSoft`, which is also the
+        // nav pill's fill; that alias is what coupled the two surfaces.
+        cardHeroColor = DuagenAIHeroCard,
+        // Summary card uses the light Brand Soft tonal fill.
+        cardSummaryColor = DuagenAIGreenSoft,
+        heroCardBorder = DuagenAILine.copy(alpha = 0.1f),
+        surfaceRecessed = DuagenAISurfaceLow,
+        // Header sits directly on the warm paper canvas.
+        topbarBg = DuagenAICanvas,
+        listHeader = DuagenAICanvas,
+        listCanvas = DuagenAICanvas,
+        listCard = DuagenAISurface,
+        listCardEdge = DuagenAILine,
+        // Muted surface (#EFEBE1) at 65%.
+        searchFill = DuagenAIHeroCard.copy(alpha = 0.65f),
+        tabIndicator = DuagenAIGreen,
+        stackMore = DuagenAIInk2,
+        stackMoreInk = Color(0xFFFFFFFF),
+        templateIconFill = DuagenAIGreenSoft,
+        segmentOn = DuagenAISurface,
+        segmentTrack = DuagenAILayerBase,
+        bookmarkOn = DuagenAIWarning,
+        memoryCanvas = DuagenAICanvas,
+        memoryTileProfile = Color(0xFF3EC0EA),
+        memoryTileActions = Color(0xFFF6C945),
+        memoryTileInkDark = DuagenAIInk,
+        textPrimary = DuagenAIInk,
+        textSecondary = DuagenAIInk2,
+        border = DuagenAILine,
+        borderStrong = DuagenAILineStrong,
+        // Neutral filter-circle fill.
+        chromeFill = DuagenAISurfaceLow,
+        // Light add button is a forest green fill with a cream on-primary glyph.
+        plusFill = DuagenAIGreen,
+        plusIcon = DuagenAIGreenOn,
+        navSelected = DuagenAIGreenSoft,
+        navSelectedContent = DuagenAIGreenInk,
+        chromeActive = DuagenAIChromeActive,
+        dockActive = DuagenAIDockActive,
+        warning = DuagenAIWarning,
+        warningSoft = DuagenAIWarningSoft,
+        violet = DuagenAIViolet,
+        actionBlack = DuagenAIActionBlack,
+        onAction = DuagenAIOnActionLight,
+        accent = DuagenAIGreen,
+        accentHover = DuagenAIMint,
+        accentSoft = DuagenAIGreenSoft,
+        accentContrast = DuagenAIGreenOn,
+        accentText = DuagenAIGreenInk,
+        // --nv-error-600 / -50 / -700.
+        danger = DuagenAIError,
+        dangerSoft = DuagenAIErrorSoft,
+        dangerInk = DuagenAIErrorInk,
+        primarySoft = DuagenAIGreenSoft,
+        primaryInk = DuagenAIGreenInk,
+        tileCyan = Color(0xFF3EC0EA),
+        tileYellow = Color(0xFFF6C945),
+        tileViolet = Color(0xFF9A7BFF),
+        tileMint = DuagenAITileMint,
+        tileInk = DuagenAIInk,
+        tileBrown = Color(0xFF926343),
+        tileRed = Color(0xFFE5484D),
+        tileBlue = Color(0xFF2F7FED),
+        tilePink = Color(0xFFE84A9B),
+        notificationDot = DuagenAIGreen,
+        notificationOutline = DuagenAISurface,
+    )
 
 /** The solid [fill] of one floating chat state, and the [ink] on it. */
-data class FloatingChatTone(val fill: Color, val ink: Color)
+data class FloatingChatTone(
+    val fill: Color,
+    val ink: Color,
+)
 
 /**
  * The floating chat card and its edge tab: the colour tells the state (owner decision
@@ -332,33 +339,46 @@ object FloatingChatColors {
 object TeamilyShapes {
     /** 4dp — a small tag on a Space artifact row ("Agent", the type). */
     val tag = RoundedCornerShape(4.dp)
+
     /** `--nv-radius-xs` 8px. */
     val xs = RoundedCornerShape(8.dp)
+
     /** `--nv-radius-md` 12px. */
     val md = RoundedCornerShape(12.dp)
+
     /** `--nv-radius-lg` 16px. */
     val lg = RoundedCornerShape(16.dp)
+
     /** The card radius, 22dp — pinned agent, Memory and Artifact cards. */
     val card = DuagenAIShapeTokens.card
+
     /** Bottom sheets and the side drawer. */
     val sheet = RoundedCornerShape(28.dp)
+
     /** Dialog panel corner radius. */
     val dialog = RoundedCornerShape(28.dp)
+
     /** Modal bottom sheet top-corner radius. */
     val sheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
     /** Agent action bottom sheet top-corner radius. */
     val actionSheetTop = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
     /** Grouped settings list: a single row, and the first, middle and last row of a stack. */
     val segmentSingle = RoundedCornerShape(22.dp)
     val segmentFirst = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
     val segmentMiddle = RoundedCornerShape(6.dp)
     val segmentLast = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+
     /** Composer field. Kept at 32dp so the dock and chat bar keep their height. */
     val composer = RoundedCornerShape(32.dp)
+
     /** `--nv-radius-3xl` 32px. */
     val hero = RoundedCornerShape(32.dp)
+
     /** 36dp, not the 22dp card token: the tall voice dock with labels keeps a capsule feel. */
     val voiceDock = RoundedCornerShape(36.dp)
+
     /** Pill-shaped controls and chips. */
     val capsule = RoundedCornerShape(999.dp)
 }
@@ -374,26 +394,30 @@ object TeamilyStroke {
  * 32 / (2 * sqrt(300 * 1)) = 0.9238.
  */
 object TeamilyMotion {
-    const val durationSmall = 140
-    const val durationLarge = 320
+    const val DURATION_SMALL = 140
+    const val DURATION_LARGE = 320
 
     // Motion tokens (6 Dec 2026).
+
     /** `state-change`: a press, a toggle, ease-out. */
-    const val durationStateChange = 120
+    const val DURATION_STATE_CHANGE = 120
+
     /** `--nv-ease-change` cubic-bezier(.4,.1,.2,1). */
     val easeChange = CubicBezierEasing(0.4f, 0.1f, 0.2f, 1f)
-    const val springStiffness = 300f
-    const val springDampingRatio = 0.9238f
-    fun <T> standardSpring(): SpringSpec<T> =
-        spring(dampingRatio = springDampingRatio, stiffness = springStiffness)
+    const val SPRING_STIFFNESS = 300f
+    const val SPRING_DAMPING_RATIO = 0.9238f
+
+    fun <T> standardSpring(): SpringSpec<T> = spring(dampingRatio = SPRING_DAMPING_RATIO, stiffness = SPRING_STIFFNESS)
 
     /**
      * A tween of [durationMillis], or a snap (zero duration) when the user
      * asked the system to reduce motion. Same rule the voice pulse and the
      * press-scale use: skip the animation entirely rather than shorten it.
      */
-    fun <T> tweenOrSnap(reduceMotion: Boolean, durationMillis: Int): FiniteAnimationSpec<T> =
-        if (reduceMotion) snap() else tween(durationMillis)
+    fun <T> tweenOrSnap(
+        reduceMotion: Boolean,
+        durationMillis: Int,
+    ): FiniteAnimationSpec<T> = if (reduceMotion) snap() else tween(durationMillis)
 }
 
 /**
@@ -420,7 +444,6 @@ object TeamilyMarks {
     val tileSheet = Color(0xFF0F9D58)
     val tileImage = Color(0xFFAB47BC)
     val tileVideo = Color(0xFFEC407A)
-
 }
 
 /**
@@ -446,42 +469,47 @@ data class DuaOrbPalette(
     val ambientBaseAlpha: Float,
 )
 
-val DuaOrbLightPalette = DuaOrbPalette(
-    deepCore = DuagenAIOrbDeep,
-    primaryGlass = DuagenAIOrbMid,
-    luminousHighlight = DuagenAIOrbBright,
-    caustic = DuagenAICanvas,
-    dotFront = DuagenAIOrbDotLight,
-    dotBack = DuagenAIOrbDotSoft,
-    approvalAccent = DuagenAIGreenInk,
-    ringColor = DuagenAIGreenInk,
-    pillSepRing = DuagenAICanvas,
-    badgeBorder = DuagenAICanvas,
-    pillEdge = DuagenAILineStrong,
-    ambientBaseAlpha = 0.18f,
-)
+val DuaOrbLightPalette =
+    DuaOrbPalette(
+        deepCore = DuagenAIOrbDeep,
+        primaryGlass = DuagenAIOrbMid,
+        luminousHighlight = DuagenAIOrbBright,
+        caustic = DuagenAICanvas,
+        dotFront = DuagenAIOrbDotLight,
+        dotBack = DuagenAIOrbDotSoft,
+        approvalAccent = DuagenAIGreenInk,
+        ringColor = DuagenAIGreenInk,
+        pillSepRing = DuagenAICanvas,
+        badgeBorder = DuagenAICanvas,
+        pillEdge = DuagenAILineStrong,
+        ambientBaseAlpha = 0.18f,
+    )
 
-val DuaOrbDarkPalette = DuaOrbPalette(
-    deepCore = DuagenAIOrbDeepDark,
-    primaryGlass = DuagenAIOrbMidDark,
-    luminousHighlight = DuagenAIOrbBrightDark,
-    caustic = DuagenAIInkDark,
-    dotFront = DuagenAIOrbDotLightDark,
-    dotBack = DuagenAIOrbDotSoftDark,
-    approvalAccent = DuagenAIGreenDarkInk,
-    ringColor = DuagenAIGreenDarkInk,
-    pillSepRing = DuagenAILayerBaseDark,
-    badgeBorder = DuagenAILayerBaseDark,
-    pillEdge = DuagenAILineStrongDark,
-    ambientBaseAlpha = 0.30f,
-)
+val DuaOrbDarkPalette =
+    DuaOrbPalette(
+        deepCore = DuagenAIOrbDeepDark,
+        primaryGlass = DuagenAIOrbMidDark,
+        luminousHighlight = DuagenAIOrbBrightDark,
+        caustic = DuagenAIInkDark,
+        dotFront = DuagenAIOrbDotLightDark,
+        dotBack = DuagenAIOrbDotSoftDark,
+        approvalAccent = DuagenAIGreenDarkInk,
+        ringColor = DuagenAIGreenDarkInk,
+        pillSepRing = DuagenAILayerBaseDark,
+        badgeBorder = DuagenAILayerBaseDark,
+        pillEdge = DuagenAILineStrongDark,
+        ambientBaseAlpha = 0.30f,
+    )
 
 /** The orb palette for the theme in effect, chosen the same way as [teamilyPalette]. */
 @Composable
 @ReadOnlyComposable
 fun duaOrbPalette(): DuaOrbPalette =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DuaOrbDarkPalette
-    else DuaOrbLightPalette
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        DuaOrbDarkPalette
+    } else {
+        DuaOrbLightPalette
+    }
 
 /**
  * Max width for home, list, settings, and sheet bodies on large screens.
@@ -500,5 +528,8 @@ val MaxContentWidth = 840.dp
 @Composable
 @ReadOnlyComposable
 fun teamilyPalette(): TeamilyPalette =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) TeamilyDarkPalette
-    else TeamilyLightPalette
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        TeamilyDarkPalette
+    } else {
+        TeamilyLightPalette
+    }

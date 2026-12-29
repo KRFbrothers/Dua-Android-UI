@@ -18,7 +18,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaDuetTypographyTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -27,9 +26,21 @@ class DuaDuetTypographyTest {
     @Test
     fun everyRole_usesLato() {
         listOf(
-            t.displayLarge, t.displayMedium, t.displaySmall, t.headlineLarge,
-            t.headlineMedium, t.headlineSmall, t.titleLarge, t.titleMedium, t.titleSmall,
-            t.bodyLarge, t.bodyMedium, t.bodySmall, t.labelLarge, t.labelMedium, t.labelSmall,
+            t.displayLarge,
+            t.displayMedium,
+            t.displaySmall,
+            t.headlineLarge,
+            t.headlineMedium,
+            t.headlineSmall,
+            t.titleLarge,
+            t.titleMedium,
+            t.titleSmall,
+            t.bodyLarge,
+            t.bodyMedium,
+            t.bodySmall,
+            t.labelLarge,
+            t.labelMedium,
+            t.labelSmall,
         ).forEach { assertEquals(TeamilySansFontFamily, it.fontFamily) }
     }
 

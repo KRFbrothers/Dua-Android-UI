@@ -32,7 +32,10 @@ data class ChatChannel(
 )
 
 /** One rule Dua saved for a channel (`dua_chat_channel_rules`); the owner can delete it in Channel info. */
-data class ChannelRule(val id: String, val rule: String)
+data class ChannelRule(
+    val id: String,
+    val rule: String,
+)
 
 /** A channel the owner is creating (`POST /api/chat-channels`); the server checks every limit again. */
 data class NewChatChannel(
@@ -54,7 +57,10 @@ interface ChatChannelsDataSource {
     suspend fun rules(channelId: String): List<ChannelRule> = emptyList()
 
     /** Deletes one saved rule. */
-    suspend fun deleteRule(channelId: String, ruleId: String) {}
+    suspend fun deleteRule(
+        channelId: String,
+        ruleId: String,
+    ) {}
 }
 
 class InMemoryChatChannelsDataSource(
@@ -66,46 +72,63 @@ class InMemoryChatChannelsDataSource(
 
     override suspend fun rules(channelId: String): List<ChannelRule> = savedRules[channelId].orEmpty().toList()
 
-    override suspend fun deleteRule(channelId: String, ruleId: String) {
+    override suspend fun deleteRule(
+        channelId: String,
+        ruleId: String,
+    ) {
         savedRules[channelId]?.removeAll { it.id == ruleId }
     }
 
     override suspend fun fetch(): List<ChatChannel> = items.toList()
 
-    override suspend fun create(channel: NewChatChannel): ChatChannel = ChatChannel(
-        id = java.util.UUID.randomUUID().toString(),
-        title = channel.title,
-        group = channel.group,
-        icon = channel.icon,
-        color = channel.color,
-        subtitle = channel.subtitle,
-    ).also { items += it }
+    override suspend fun create(channel: NewChatChannel): ChatChannel =
+        ChatChannel(
+            id =
+                java.util.UUID
+                    .randomUUID()
+                    .toString(),
+            title = channel.title,
+            group = channel.group,
+            icon = channel.icon,
+            color = channel.color,
+            subtitle = channel.subtitle,
+        ).also { items += it }
 }
 
 class RemoteChatChannelsDataSource(
     private val client: JsonHttpClient = HttpClientProvider.client,
 ) : ChatChannelsDataSource {
-    override suspend fun fetch(): List<ChatChannel> = withContext(Dispatchers.IO) {
-        parseChatChannels(client.requestOrThrow("GET", ApiConfig.url(CHAT_CHANNELS_PATH), label = "Channels request"))
-    }
+    override suspend fun fetch(): List<ChatChannel> =
+        withContext(Dispatchers.IO) {
+            parseChatChannels(
+                client.requestOrThrow("GET", ApiConfig.url(CHAT_CHANNELS_PATH), label = "Channels request"),
+            )
+        }
 
-    override suspend fun create(channel: NewChatChannel): ChatChannel = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "POST",
-            ApiConfig.url(CHAT_CHANNELS_PATH),
-            newChannelPayload(channel).toString(),
-            label = "Create channel",
-        )
-        JSONObject(body).optJSONObject("channel")?.toChatChannel() ?: error("Create channel: no channel in the reply")
-    }
+    override suspend fun create(channel: NewChatChannel): ChatChannel =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url(CHAT_CHANNELS_PATH),
+                    newChannelPayload(channel).toString(),
+                    label = "Create channel",
+                )
+            JSONObject(body).optJSONObject("channel")?.toChatChannel()
+                ?: error("Create channel: no channel in the reply")
+        }
 
-    override suspend fun rules(channelId: String): List<ChannelRule> = withContext(Dispatchers.IO) {
-        parseChannelRules(
-            client.requestOrThrow("GET", ApiConfig.url(rulesPath(channelId)), label = "Channel rules request"),
-        )
-    }
+    override suspend fun rules(channelId: String): List<ChannelRule> =
+        withContext(Dispatchers.IO) {
+            parseChannelRules(
+                client.requestOrThrow("GET", ApiConfig.url(rulesPath(channelId)), label = "Channel rules request"),
+            )
+        }
 
-    override suspend fun deleteRule(channelId: String, ruleId: String) {
+    override suspend fun deleteRule(
+        channelId: String,
+        ruleId: String,
+    ) {
         withContext(Dispatchers.IO) {
             client.requestOrThrow(
                 "DELETE",
@@ -129,13 +152,20 @@ internal fun parseChannelRules(body: String): List<ChannelRule> {
 }
 
 /** Trimmed and cut to the server limits: title 80, group 40 (blank = none), subtitle 120. */
-internal fun newChannelPayload(channel: NewChatChannel): JSONObject = JSONObject().apply {
-    put("title", channel.title.trim().take(CHANNEL_TITLE_MAX))
-    put("group", channel.group?.trim()?.take(CHANNEL_GROUP_MAX)?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
-    put("icon", channel.icon)
-    put("color", channel.color)
-    put("subtitle", channel.subtitle.trim().take(CHANNEL_SUBTITLE_MAX))
-}
+internal fun newChannelPayload(channel: NewChatChannel): JSONObject =
+    JSONObject().apply {
+        put("title", channel.title.trim().take(CHANNEL_TITLE_MAX))
+        put(
+            "group",
+            channel.group
+                ?.trim()
+                ?.take(CHANNEL_GROUP_MAX)
+                ?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL,
+        )
+        put("icon", channel.icon)
+        put("color", channel.color)
+        put("subtitle", channel.subtitle.trim().take(CHANNEL_SUBTITLE_MAX))
+    }
 
 const val CHANNEL_TITLE_MAX = 80
 const val CHANNEL_GROUP_MAX = 40
@@ -165,7 +195,9 @@ private fun JSONObject.toChatChannel(): ChatChannel? {
  * The owner's channels for the Sidebar. Signed out (no [dataSource]) the list stays empty. A failed load keeps
  * the last list, so the Sidebar never blanks on a bad network.
  */
-class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
+class ChatChannelsRepository(
+    private val dataSource: ChatChannelsDataSource?,
+) {
     private val _channels = MutableStateFlow<List<ChatChannel>>(emptyList())
     val channels: StateFlow<List<ChatChannel>> = _channels.asStateFlow()
 
@@ -187,10 +219,6 @@ class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
         _loadEnded.value = true
     }
 
-    /**
-     * Creates [channel] and reloads the list. Returns the new channel, or null when signed out or the server
-     * refused it (the caller shows one failure message; nothing is half made on the server).
-     */
     /** The channel's saved rules, or null when signed out or they could not be read. */
     suspend fun rules(channelId: String): List<ChannelRule>? {
         val source = dataSource ?: return null
@@ -204,7 +232,10 @@ class ChatChannelsRepository(private val dataSource: ChatChannelsDataSource?) {
     }
 
     /** Deletes one saved rule; false when signed out or the server refused. */
-    suspend fun deleteRule(channelId: String, ruleId: String): Boolean {
+    suspend fun deleteRule(
+        channelId: String,
+        ruleId: String,
+    ): Boolean {
         val source = dataSource ?: return false
         return try {
             source.deleteRule(channelId, ruleId)

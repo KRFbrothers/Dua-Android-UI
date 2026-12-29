@@ -4,10 +4,10 @@ import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.ArtifactsRepository
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
 import ai.duagenai.design.feature.create.ui.CreateStudioUiEvent
 import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
-import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.LaunchedEffect
@@ -24,14 +24,15 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.createEntries(
     navigator: DuaNavigator,
     artifactsRepository: ArtifactsRepository,
-    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Create> { key ->
         val context = LocalContext.current
-        val factory = remember(context) {
-            (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
-                ?: CreateStudioViewModel.Factory
-        }
+        val factory =
+            remember(context) {
+                (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
+                    ?: CreateStudioViewModel.Factory
+            }
         val viewModel: CreateStudioViewModel = viewModel(factory = factory)
         LaunchedEffect(artifactsRepository) {
             viewModel.bind(artifactsRepository)
@@ -57,7 +58,7 @@ internal fun EntryProviderScope<NavKey>.createEntries(
                     kind = key.kind,
                     prompt = prompt,
                     websiteFailed = websiteFailed,
-                    slidesFailed = slidesFailed
+                    slidesFailed = slidesFailed,
                 )
             },
             onBuildAsk = viewModel::askBuild,
@@ -65,7 +66,7 @@ internal fun EntryProviderScope<NavKey>.createEntries(
             onGenerateImage = viewModel::generateImage,
             onGenerateVideo = viewModel::generateVideo,
             onOpenLibrary = { navigator.navigateToTab(HomeTab.Space) },
-            onSignIn = openSignIn
+            onSignIn = openSignIn,
         )
     }
 }

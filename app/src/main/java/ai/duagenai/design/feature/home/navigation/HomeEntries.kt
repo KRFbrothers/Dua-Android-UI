@@ -41,14 +41,20 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** How far the read of the owner's tasks got, and [retry] to read them again. */
-private class OwnerTasksRead(val load: HubTasksLoad, val retry: () -> Unit)
+private class OwnerTasksRead(
+    val load: HubTasksLoad,
+    val retry: () -> Unit,
+)
 
 /**
  * Reads the owner's tasks into [TaskAttention] each time the calling screen opens (signed in only). Shared by Dua
  * home, for the Sidebar menu's dot, and the Everything Hub, which lists them.
  */
 @Composable
-private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasksDataSource): OwnerTasksRead {
+private fun rememberOwnerTasksRead(
+    sessionKey: String?,
+    tasksSource: RemoteTasksDataSource,
+): OwnerTasksRead {
     val loaded by TaskAttention.loaded.collectAsStateWithLifecycle()
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -65,18 +71,20 @@ private fun rememberOwnerTasksRead(sessionKey: String?, tasksSource: RemoteTasks
             }
         }
     }
-    val load = when {
-        sessionKey == null -> HubTasksLoad.SignedOut
-        failed -> HubTasksLoad.Failed
-        loaded -> HubTasksLoad.Loaded
-        else -> HubTasksLoad.Loading
-    }
+    val load =
+        when {
+            sessionKey == null -> HubTasksLoad.SignedOut
+            failed -> HubTasksLoad.Failed
+            loaded -> HubTasksLoad.Loaded
+            else -> HubTasksLoad.Loading
+        }
     return OwnerTasksRead(load) { attempt++ }
 }
 
 /** A ViewModel store of its own; the saved state (such as a chat's chosen mode) stays with the back stack [entry]. */
-private class ShownOnlyOwner(entry: ViewModelStoreOwner) :
-    ViewModelStoreOwner,
+private class ShownOnlyOwner(
+    entry: ViewModelStoreOwner,
+) : ViewModelStoreOwner,
     HasDefaultViewModelProviderFactory {
     private val defaults = entry as? HasDefaultViewModelProviderFactory
     override val viewModelStore = ViewModelStore()
@@ -113,7 +121,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     homeViewModel: HomeViewModel,
     artifactsViewModel: SharedArtifacts,
     settingsViewModel: SharedSettings,
-    onConversationDeleted: (String) -> Unit
+    onConversationDeleted: (String) -> Unit,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -124,9 +132,10 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val chat = mainChat()
         if (chat != null && homeState.mode == HomeMode.Dua) {
-            val chrome = remember(openDrawer, tabDock) {
-                MainChatChrome(openDrawer, tabDock) { onOpen -> HomeDockFolded(onClick = onOpen) }
-            }
+            val chrome =
+                remember(openDrawer, tabDock) {
+                    MainChatChrome(openDrawer, tabDock) { onOpen -> HomeDockFolded(onClick = onOpen) }
+                }
             CompositionLocalProvider(LocalMainChatChrome provides chrome) {
                 LeftWhenHidden(chat)
             }
@@ -149,7 +158,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 onOpenDuaAiChat = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
                 onOpenListedChat = { chatId, title -> navigator.openChat(chatId, title) },
                 onConversationDeleted = onConversationDeleted,
-                onSignIn = openSignIn
+                onSignIn = openSignIn,
             )
         }
     }
@@ -182,7 +191,7 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
             onAsk = { text -> navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text) },
             onAttach = { navigator.openChat(AGENT_CHAT_ID, DUA_AI_TITLE) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-            bottomBar = tabDock
+            bottomBar = tabDock,
         )
     }
 }

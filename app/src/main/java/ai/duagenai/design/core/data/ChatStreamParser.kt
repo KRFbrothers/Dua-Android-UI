@@ -41,7 +41,7 @@ internal class ChatStreamParser(
     private val onReplySuggestions: (List<String>) -> Unit = {},
     private val onChannelRuleSaved: (rule: String) -> Unit = {},
     private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> },
-    private val onAnsweredBy: (agentId: String?, answeredBy: AnsweredBy) -> Unit = { _, _ -> }
+    private val onAnsweredBy: (agentId: String?, answeredBy: AnsweredBy) -> Unit = { _, _ -> },
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -65,16 +65,22 @@ internal class ChatStreamParser(
                 if (!sawData) plainBody.append('\n')
             }
 
-            line.startsWith(":") -> Unit // heartbeat / comment
+            line.startsWith(":") -> {
+                Unit // heartbeat / comment
+            }
 
-            line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+            line.startsWith("event:") -> {
+                event = line.removePrefix("event:").trim()
+            }
 
             line.startsWith("data:") -> {
                 sawData = true
                 onData(line.removePrefix("data:").trim())
             }
 
-            !sawData && plainBody.length < PLAIN_BODY_MAX_CHARS -> plainBody.append(line).append('\n')
+            !sawData && plainBody.length < PLAIN_BODY_MAX_CHARS -> {
+                plainBody.append(line).append('\n')
+            }
         }
     }
 
@@ -91,12 +97,13 @@ internal class ChatStreamParser(
             return
         }
         val declared = obj.optString("type")
-        val type = when {
-            declared == "error" || event == "error" -> "error"
-            declared.isEmpty() && obj.has("error") && !obj.isNull("error") -> "error"
-            declared.isEmpty() -> event.orEmpty()
-            else -> declared
-        }
+        val type =
+            when {
+                declared == "error" || event == "error" -> "error"
+                declared.isEmpty() && obj.has("error") && !obj.isNull("error") -> "error"
+                declared.isEmpty() -> event.orEmpty()
+                else -> declared
+            }
         val agentId = obj.optNonBlankString("agentId")
         val agentName = obj.optNonBlankString("agentName")
         when (type) {
@@ -123,45 +130,72 @@ internal class ChatStreamParser(
                 }
             }
 
-            "team_plan" -> parseTeamPlan(obj)
+            "team_plan" -> {
+                parseTeamPlan(obj)
+            }
 
-            "team_step" -> parseTeamStep(obj)
+            "team_step" -> {
+                parseTeamStep(obj)
+            }
 
-            "approval" -> parseApprovalEvent(obj)?.let { approval ->
-                sawApproval = true
-                onApproval(approval)
+            "approval" -> {
+                parseApprovalEvent(obj)?.let { approval ->
+                    sawApproval = true
+                    onApproval(approval)
+                }
             }
 
             "agent_suggestion" -> {
                 if (agentId != null && agentName != null) {
                     onSuggestion(
-                        AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX))
+                        AgentSuggestion(agentId, agentName, obj.optString("reason").trim().take(SUGGESTION_REASON_MAX)),
                     )
                 }
             }
 
-            "agent_selected" -> if (agentId != null && agentName != null) onAgentSelected(agentId, agentName)
-
-            "memory" -> obj.optString("fact").trim().take(MEMORY_FACT_MAX).takeIf { it.isNotEmpty() }?.let(onMemoryFact)
-
-            "space_artifact_saved", "space_memory_saved" -> parseSpaceSaved(type, obj)?.let(onSpaceSaved)
-
-            "channel_rule_saved" -> if (obj.optString("id").isNotBlank()) {
-                obj.optTrimmedString("rule")?.take(CHANNEL_RULE_SHOWN_MAX)?.let(onChannelRuleSaved)
+            "agent_selected" -> {
+                if (agentId != null && agentName != null) onAgentSelected(agentId, agentName)
             }
 
-            "reply_suggestions" -> parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
+            "memory" -> {
+                obj
+                    .optString("fact")
+                    .trim()
+                    .take(MEMORY_FACT_MAX)
+                    .takeIf { it.isNotEmpty() }
+                    ?.let(onMemoryFact)
+            }
 
-            "answered_by" -> parseAnsweredBy(obj)?.let { onAnsweredBy(agentId, it) }
+            "space_artifact_saved", "space_memory_saved" -> {
+                parseSpaceSaved(type, obj)?.let(onSpaceSaved)
+            }
 
-            "agent_done" -> onAgentDone(agentId, agentName)
+            "channel_rule_saved" -> {
+                if (obj.optString("id").isNotBlank()) {
+                    obj.optTrimmedString("rule")?.take(CHANNEL_RULE_SHOWN_MAX)?.let(onChannelRuleSaved)
+                }
+            }
+
+            "reply_suggestions" -> {
+                parseReplySuggestions(obj).takeIf { it.isNotEmpty() }?.let(onReplySuggestions)
+            }
+
+            "answered_by" -> {
+                parseAnsweredBy(obj)?.let { onAnsweredBy(agentId, it) }
+            }
+
+            "agent_done" -> {
+                onAgentDone(agentId, agentName)
+            }
 
             "done" -> {
                 sawDone = true
                 onAgentDone(agentId, agentName)
             }
 
-            "error" -> error = streamErrorOf(obj)
+            "error" -> {
+                error = streamErrorOf(obj)
+            }
         }
     }
 
@@ -189,7 +223,7 @@ internal class ChatStreamParser(
 
     private fun JSONObject.teamString(key: String): String? = if (opt(key) is String) optTrimmedString(key) else null
 
-    /* A Space save event with a usable id, else null (nothing to confirm). */
+    // A Space save event with a usable id, else null (nothing to confirm).
 
     /** At most three distinct, trimmed, single-line quick replies of at most 40 characters. */
     private fun parseReplySuggestions(obj: JSONObject): List<String> {
@@ -207,35 +241,46 @@ internal class ChatStreamParser(
     }
 
     /** Null for a kind this app does not know, or sub-agents without a name: no label is better than a wrong one. */
-    private fun parseAnsweredBy(obj: JSONObject): AnsweredBy? = when (obj.optString("kind")) {
-        "normal" -> AnsweredBy.Normal
+    private fun parseAnsweredBy(obj: JSONObject): AnsweredBy? =
+        when (obj.optString("kind")) {
+            "normal" -> {
+                AnsweredBy.Normal
+            }
 
-        "agent" -> AnsweredBy.Agent
+            "agent" -> {
+                AnsweredBy.Agent
+            }
 
-        "sub_agents" -> {
-            val raw = obj.optJSONArray("agents") ?: JSONArray()
-            (0 until raw.length())
-                .mapNotNull { (raw.opt(it) as? String)?.trim()?.take(ANSWERED_BY_NAME_MAX)?.ifEmpty { null } }
-                .takeIf { it.isNotEmpty() }
-                ?.let { AnsweredBy.SubAgents(it) }
+            "sub_agents" -> {
+                val raw = obj.optJSONArray("agents") ?: JSONArray()
+                (0 until raw.length())
+                    .mapNotNull { (raw.opt(it) as? String)?.trim()?.take(ANSWERED_BY_NAME_MAX)?.ifEmpty { null } }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { AnsweredBy.SubAgents(it) }
+            }
+
+            else -> {
+                null
+            }
         }
 
-        else -> null
-    }
-
-    private fun parseSpaceSaved(type: String, obj: JSONObject): SpaceSavedEvent? {
+    private fun parseSpaceSaved(
+        type: String,
+        obj: JSONObject,
+    ): SpaceSavedEvent? {
         val id = obj.optTrimmedString("id") ?: return null
         return SpaceSavedEvent(
-            target = if (type ==
-                "space_artifact_saved"
-            ) {
-                SpaceSavedEvent.Target.Artifact
-            } else {
-                SpaceSavedEvent.Target.Memory
-            },
+            target =
+                if (type ==
+                    "space_artifact_saved"
+                ) {
+                    SpaceSavedEvent.Target.Artifact
+                } else {
+                    SpaceSavedEvent.Target.Memory
+                },
             id = id,
             title = obj.optTrimmedString("title_or_topic").orEmpty().take(SPACE_SAVED_TITLE_MAX),
-            kind = obj.optTrimmedString("kind").orEmpty()
+            kind = obj.optTrimmedString("kind").orEmpty(),
         )
     }
 
@@ -245,20 +290,22 @@ internal class ChatStreamParser(
         if (id.isEmpty() || title.isEmpty()) return null
         val tool = obj.optString("tool").trim()
         val detailsArray = obj.optJSONArray("details")
-        val details = buildList {
-            if (detailsArray != null) {
-                for (index in 0 until minOf(detailsArray.length(), MAX_APPROVAL_DETAIL_LINES)) {
-                    val item = detailsArray.optString(index).trim()
-                    if (item.isNotEmpty()) add(item)
+        val details =
+            buildList {
+                if (detailsArray != null) {
+                    for (index in 0 until minOf(detailsArray.length(), MAX_APPROVAL_DETAIL_LINES)) {
+                        val item = detailsArray.optString(index).trim()
+                        if (item.isNotEmpty()) add(item)
+                    }
                 }
             }
-        }
         val expiresIn = obj.optInt("expiresIn", DEFAULT_APPROVAL_EXPIRES_S).coerceAtLeast(0)
-        val diff = if (obj.has("diff") && !obj.isNull("diff")) {
-            obj.optString("diff").takeIf { it.isNotEmpty() }
-        } else {
-            null
-        }
+        val diff =
+            if (obj.has("diff") && !obj.isNull("diff")) {
+                obj.optString("diff").takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
         val diffTruncated = obj.optBoolean("diffTruncated", false)
         return PendingAgentApproval(
             id = id,
@@ -267,7 +314,7 @@ internal class ChatStreamParser(
             details = details,
             expiresInSeconds = expiresIn,
             diff = diff,
-            diffTruncated = diffTruncated
+            diffTruncated = diffTruncated,
         )
     }
 
@@ -295,8 +342,9 @@ internal class ChatStreamParser(
     private fun plainReply(body: String): String {
         val trimmed = body.trim()
         if (trimmed.isEmpty()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
-        val obj = runCatching { JSONObject(trimmed) }.getOrNull()
-            ?: throw ApiError.forMalformedResponse("Chat request")
+        val obj =
+            runCatching { JSONObject(trimmed) }.getOrNull()
+                ?: throw ApiError.forMalformedResponse("Chat request")
         if (obj.optString("type") == "error" || (obj.has("error") && !obj.isNull("error"))) {
             throw streamErrorOf(obj)
         }
@@ -353,11 +401,12 @@ internal fun parseAgentReply(body: String): String {
  */
 internal fun streamErrorOf(event: JSONObject): ApiError {
     val nested = event.optJSONObject("error")?.optString("message")
-    val candidates = listOfNotNull(
-        event.optString("message"),
-        nested,
-        if (nested == null) event.optString("error") else null
-    )
+    val candidates =
+        listOfNotNull(
+            event.optString("message"),
+            nested,
+            if (nested == null) event.optString("error") else null,
+        )
     val code = event.optNonBlankString("code")
     val message = candidates.firstNotNullOfOrNull { safeChatErrorMessage(ApiError.oneLineLimitMessage(it, code)) }
     val status = event.optInt("status", 0).takeIf { it in 400..599 }
@@ -371,23 +420,25 @@ internal fun streamErrorOf(event: JSONObject): ApiError {
 /** A server error message shown in the chat is cut to this many characters. */
 internal const val CHAT_ERROR_MESSAGE_MAX_CHARS = 160
 
-private val STACK_TRACE_HINTS = listOf(
-    Regex("Traceback \\(most recent call last\\)"),
-    Regex("\\bat [\\w$.<>]+\\("), // JVM / JS frame: `at foo.Bar(`
-    Regex("File \"[^\"]*\", line \\d+"), // Python frame
-    Regex("\\.(kt|java|py|js|mjs|ts):\\d+"),
-    Regex("\\b\\w*(Exception|Error)\\s*:"), // `ValueError: ...`, `java.io.IOException: ...`
-    Regex("node_modules|site-packages")
-)
+private val STACK_TRACE_HINTS =
+    listOf(
+        Regex("Traceback \\(most recent call last\\)"),
+        Regex("\\bat [\\w$.<>]+\\("), // JVM / JS frame: `at foo.Bar(`
+        Regex("File \"[^\"]*\", line \\d+"), // Python frame
+        Regex("\\.(kt|java|py|js|mjs|ts):\\d+"),
+        Regex("\\b\\w*(Exception|Error)\\s*:"), // `ValueError: ...`, `java.io.IOException: ...`
+        Regex("node_modules|site-packages"),
+    )
 
-private val SECRET_HINTS = listOf(
-    Regex("(?i)\\bbearer\\s+\\S+"),
-    Regex("(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|authorization)\\s*[=:]"),
-    Regex("eyJ[\\w-]{8,}\\.[\\w-]{8,}"), // JWT
-    Regex("\\b(sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs])[-_][A-Za-z0-9_-]{8,}"),
-    Regex("\\bAIza[0-9A-Za-z_-]{20,}"),
-    Regex("[A-Za-z0-9+/_=-]{32,}") // any long opaque key-like run
-)
+private val SECRET_HINTS =
+    listOf(
+        Regex("(?i)\\bbearer\\s+\\S+"),
+        Regex("(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|authorization)\\s*[=:]"),
+        Regex("eyJ[\\w-]{8,}\\.[\\w-]{8,}"), // JWT
+        Regex("\\b(sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs])[-_][A-Za-z0-9_-]{8,}"),
+        Regex("\\bAIza[0-9A-Za-z_-]{20,}"),
+        Regex("[A-Za-z0-9+/_=-]{32,}"), // any long opaque key-like run
+    )
 
 /**
  * A server error message that is safe to put in a chat bubble, or null.
@@ -417,12 +468,13 @@ internal fun safeChatErrorMessage(raw: String?): String? {
  */
 internal fun ApiError.scrubbedForChat(): ApiError {
     if (safeChatErrorMessage(userMessage) == userMessage) return this
-    val curated = status?.let { ApiError.forStatus(it, "Chat request", serverCode = code).userMessage }
-        ?: if (timedOut) {
-            ApiError.forReadTimeout("Chat request").userMessage
-        } else {
-            ApiError.forNetworkFailure("Chat request").userMessage
-        }
+    val curated =
+        status?.let { ApiError.forStatus(it, "Chat request", serverCode = code).userMessage }
+            ?: if (timedOut) {
+                ApiError.forReadTimeout("Chat request").userMessage
+            } else {
+                ApiError.forNetworkFailure("Chat request").userMessage
+            }
     return copy(userMessage = curated)
 }
 
@@ -437,11 +489,12 @@ internal fun ApiError.scrubbedForChat(): ApiError {
 internal fun plainChatText(body: String): String {
     val trimmed = body.trim()
     if (trimmed.isEmpty()) throw ApiError.forMalformedResponse("Chat request")
-    val obj = try {
-        JSONObject(trimmed)
-    } catch (e: org.json.JSONException) {
-        throw ApiError.forMalformedResponse("Chat request")
-    }
+    val obj =
+        try {
+            JSONObject(trimmed)
+        } catch (e: org.json.JSONException) {
+            throw ApiError.forMalformedResponse("Chat request")
+        }
     if (obj.optString("type") == "error" || (obj.has("error") && !obj.isNull("error"))) {
         throw streamErrorOf(obj)
     }

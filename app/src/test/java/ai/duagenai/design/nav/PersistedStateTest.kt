@@ -11,9 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,13 +22,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Unit and regression tests for off-main-thread [rememberPersistedString] hydration and persistence. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class PersistedStateTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -45,11 +44,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -82,11 +82,12 @@ class PersistedStateTest {
         try {
             compose.setContent {
                 CompositionLocalProvider(LocalContext provides spyContext) {
-                    state = rememberPersistedString(
-                        key = "main_channel",
-                        default = "",
-                        ioDispatcher = bgDispatcher
-                    )
+                    state =
+                        rememberPersistedString(
+                            key = "main_channel",
+                            default = "",
+                            ioDispatcher = bgDispatcher,
+                        )
                 }
             }
 
@@ -123,11 +124,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -155,11 +157,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -191,11 +194,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -225,11 +229,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "enabled_skills",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "enabled_skills",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -276,11 +281,12 @@ class PersistedStateTest {
 
         restorationTester.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -309,11 +315,12 @@ class PersistedStateTest {
 
         compose.setContent {
             CompositionLocalProvider(LocalContext provides spyContext) {
-                state = rememberPersistedString(
-                    key = "main_channel",
-                    default = "fallback",
-                    ioDispatcher = ioDispatcher
-                )
+                state =
+                    rememberPersistedString(
+                        key = "main_channel",
+                        default = "fallback",
+                        ioDispatcher = ioDispatcher,
+                    )
             }
         }
 
@@ -323,13 +330,19 @@ class PersistedStateTest {
         assertEquals("fallback", state.value)
     }
 
-    private class SpyPrefsContext(base: Context, private val prefs: SharedPreferences) : ContextWrapper(base) {
+    private class SpyPrefsContext(
+        base: Context,
+        private val prefs: SharedPreferences,
+    ) : ContextWrapper(base) {
         val getPrefsCalls = AtomicInteger(0)
         val mainThreadGetPrefsCalls = AtomicInteger(0)
 
         override fun getApplicationContext(): Context = this
 
-        override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences {
+        override fun getSharedPreferences(
+            name: String?,
+            mode: Int,
+        ): SharedPreferences {
             if (name == LOCAL_UI_STATE_FILE) {
                 getPrefsCalls.incrementAndGet()
                 if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -341,16 +354,23 @@ class PersistedStateTest {
         }
     }
 
-    private class ThrowingPrefsContext(base: Context) : ContextWrapper(base) {
+    private class ThrowingPrefsContext(
+        base: Context,
+    ) : ContextWrapper(base) {
         override fun getApplicationContext(): Context = this
 
-        override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences {
+        override fun getSharedPreferences(
+            name: String?,
+            mode: Int,
+        ): SharedPreferences {
             if (name == LOCAL_UI_STATE_FILE) error("corrupted prefs")
             return super.getSharedPreferences(name, mode)
         }
     }
 
-    private class RecordingSharedPreferences(initial: Map<String, String> = emptyMap()) : SharedPreferences {
+    private class RecordingSharedPreferences(
+        initial: Map<String, String> = emptyMap(),
+    ) : SharedPreferences {
         val backing: MutableMap<String, Any?> = java.util.Collections.synchronizedMap(HashMap<String, Any?>(initial))
         var getStringCalls = 0
             private set
@@ -365,20 +385,38 @@ class PersistedStateTest {
 
         override fun getAll(): MutableMap<String, *> = backing.toMutableMap()
 
-        override fun getString(key: String?, defValue: String?): String? {
+        override fun getString(
+            key: String?,
+            defValue: String?,
+        ): String? {
             getStringCalls++
             return (backing[key] as? String) ?: defValue
         }
 
-        override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? = defValues
+        override fun getStringSet(
+            key: String?,
+            defValues: MutableSet<String>?,
+        ): MutableSet<String>? = defValues
 
-        override fun getInt(key: String?, defValue: Int): Int = defValue
+        override fun getInt(
+            key: String?,
+            defValue: Int,
+        ): Int = defValue
 
-        override fun getLong(key: String?, defValue: Long): Long = defValue
+        override fun getLong(
+            key: String?,
+            defValue: Long,
+        ): Long = defValue
 
-        override fun getFloat(key: String?, defValue: Float): Float = defValue
+        override fun getFloat(
+            key: String?,
+            defValue: Float,
+        ): Float = defValue
 
-        override fun getBoolean(key: String?, defValue: Boolean): Boolean = defValue
+        override fun getBoolean(
+            key: String?,
+            defValue: Boolean,
+        ): Boolean = defValue
 
         override fun contains(key: String?): Boolean = backing.containsKey(key)
 
@@ -388,7 +426,10 @@ class PersistedStateTest {
                 private val pendingPuts = mutableMapOf<String, String?>()
                 private val pendingRemovals = mutableSetOf<String>()
 
-                override fun putString(key: String?, value: String?): SharedPreferences.Editor {
+                override fun putString(
+                    key: String?,
+                    value: String?,
+                ): SharedPreferences.Editor {
                     putStringCalls++
                     if (key != null) {
                         pendingRemovals.remove(key)
@@ -397,15 +438,30 @@ class PersistedStateTest {
                     return this
                 }
 
-                override fun putStringSet(key: String?, values: MutableSet<String>?): SharedPreferences.Editor = this
+                override fun putStringSet(
+                    key: String?,
+                    values: MutableSet<String>?,
+                ): SharedPreferences.Editor = this
 
-                override fun putInt(key: String?, value: Int): SharedPreferences.Editor = this
+                override fun putInt(
+                    key: String?,
+                    value: Int,
+                ): SharedPreferences.Editor = this
 
-                override fun putLong(key: String?, value: Long): SharedPreferences.Editor = this
+                override fun putLong(
+                    key: String?,
+                    value: Long,
+                ): SharedPreferences.Editor = this
 
-                override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = this
+                override fun putFloat(
+                    key: String?,
+                    value: Float,
+                ): SharedPreferences.Editor = this
 
-                override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = this
+                override fun putBoolean(
+                    key: String?,
+                    value: Boolean,
+                ): SharedPreferences.Editor = this
 
                 override fun remove(key: String?): SharedPreferences.Editor {
                     removeCalls++
@@ -440,11 +496,11 @@ class PersistedStateTest {
         }
 
         override fun registerOnSharedPreferenceChangeListener(
-            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?,
         ) = Unit
 
         override fun unregisterOnSharedPreferenceChangeListener(
-            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?,
         ) = Unit
     }
 }

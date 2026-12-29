@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class NextActionsScreenTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -78,7 +77,8 @@ class NextActionsScreenTest {
 
     @Test
     fun parsesMarkdownMemoryBodyIntoLiveActions() {
-        val md = """
+        val md =
+            """
             # Next Actions
             ## Today
             - [ ] Review PR diff (Dua AI)
@@ -86,7 +86,7 @@ class NextActionsScreenTest {
 
             ## Upcoming
             - [ ] Test video generation (Dua Gen AI)
-        """.trimIndent()
+            """.trimIndent()
         val parsed = nextActionsFromMemoryBody(md)
         assertEquals(3, parsed.size)
         assertEquals("Review PR diff", parsed[0].title)

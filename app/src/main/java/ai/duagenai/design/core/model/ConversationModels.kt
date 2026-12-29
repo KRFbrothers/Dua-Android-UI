@@ -13,8 +13,7 @@ data class ConversationItem(
     val lastMessageAt: String = "",
     val createdAt: String = "",
     val updatedAt: String = "",
-) : Identifiable {
-}
+) : Identifiable
 
 data class ConversationAgentItem(
     val conversationId: String,

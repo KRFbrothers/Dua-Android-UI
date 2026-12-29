@@ -66,15 +66,15 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class AccessibilityRolesAndControlsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun hasRole(expected: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, expected)
 
-    private fun hasLongClickLabel(expected: String) = SemanticsMatcher("onLongClickLabel == '$expected'") { node ->
-        node.config.getOrNull(SemanticsActions.OnLongClick)?.label == expected
-    }
+    private fun hasLongClickLabel(expected: String) =
+        SemanticsMatcher("onLongClickLabel == '$expected'") { node ->
+            node.config.getOrNull(SemanticsActions.OnLongClick)?.label == expected
+        }
 
     @Test
     fun duaChipUsesToggleableForCheckboxSelectableForTabAndRadioAndClickableForButton() {
@@ -124,19 +124,23 @@ class AccessibilityRolesAndControlsTest {
         checkboxOn.assert(hasRole(Role.Checkbox)).assertIsOn()
         assertNull(checkboxOn.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
 
-        compose.onNodeWithTag("chip_checkbox_off")
+        compose
+            .onNodeWithTag("chip_checkbox_off")
             .assert(hasRole(Role.Checkbox))
             .assertIsOff()
 
-        compose.onNodeWithTag("chip_tab")
+        compose
+            .onNodeWithTag("chip_tab")
             .assert(hasRole(Role.Tab))
             .assertIsSelected()
 
-        compose.onNodeWithTag("chip_radio")
+        compose
+            .onNodeWithTag("chip_radio")
             .assert(hasRole(Role.RadioButton))
             .assertIsSelected()
 
-        compose.onNodeWithTag("chip_button")
+        compose
+            .onNodeWithTag("chip_button")
             .assert(hasRole(Role.Button))
     }
 
@@ -158,7 +162,10 @@ class AccessibilityRolesAndControlsTest {
         node.assert(hasRole(Role.Switch)).assertIsOn()
         val config = node.fetchSemanticsNode().config
         assertNull(config.getOrNull(SemanticsProperties.ContentDescription))
-        assertEquals(listOf("Notifications", "Daily digest"), config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+        assertEquals(
+            listOf("Notifications", "Daily digest"),
+            config.getOrNull(SemanticsProperties.Text)?.map { it.text },
+        )
     }
 
     @Test
@@ -178,7 +185,8 @@ class AccessibilityRolesAndControlsTest {
         val header = compose.onNodeWithTag("resolved_header")
         header.assert(hasRole(Role.Button))
         assertNull(header.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription))
-        compose.onNodeWithTag("resolved_header", useUnmergedTree = true)
+        compose
+            .onNodeWithTag("resolved_header", useUnmergedTree = true)
             .assert(!hasAnyDescendant(hasContentDescription("Collapse resolved tasks")))
 
         compose.onNodeWithTag("resolved_item_r1").assert(hasRole(Role.Button))
@@ -198,14 +206,23 @@ class AccessibilityRolesAndControlsTest {
             }
         }
 
-        compose.onNode(hasContentDescription("Use template:", substring = true), useUnmergedTree = true)
+        compose
+            .onNode(hasContentDescription("Use template:", substring = true), useUnmergedTree = true)
             .assertDoesNotExist()
     }
 
     @Test
     fun channelInfoHubRowsAndCardsExposeButtonRole() {
         val task = DuaTask(id = "t1", title = "Audit inbox", state = DuaTaskState.Failed, createdAtMs = 1)
-        val artifact = ArtifactItem(id = "a1", title = "Notes", type = "document", timestamp = "", sizeBytes = 0, conversationId = "c1")
+        val artifact =
+            ArtifactItem(
+                id = "a1",
+                title = "Notes",
+                type = "document",
+                timestamp = "",
+                sizeBytes = 0,
+                conversationId = "c1",
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChannelInfoContent(
@@ -307,15 +324,18 @@ class AccessibilityRolesAndControlsTest {
         }
 
         val checkedType = compose.onNodeWithContentDescription("Filter: Image")
-        checkedType.assert(hasRole(Role.Checkbox))
+        checkedType
+            .assert(hasRole(Role.Checkbox))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
         assertNull(checkedType.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
 
-        compose.onNodeWithContentDescription("Filter: All")
+        compose
+            .onNodeWithContentDescription("Filter: All")
             .assert(hasRole(Role.Checkbox))
             .assertIsOff()
 
-        compose.onNodeWithContentDescription("Source: Agent")
+        compose
+            .onNodeWithContentDescription("Source: Agent")
             .assert(hasRole(Role.RadioButton))
             .assertIsSelected()
     }
@@ -323,10 +343,11 @@ class AccessibilityRolesAndControlsTest {
     @Test
     fun artifactRevisionSheetExposesRadioButtonAndSelectedStateInSelectableGroup() {
         val artifact = ArtifactItem(id = "a1", title = "Spec", type = "document", timestamp = "", sizeBytes = 10)
-        val versions = listOf(
-            ArtifactVersionItem(id = "v2", artifactId = "a1", versionNum = 2, content = "Latest"),
-            ArtifactVersionItem(id = "v1", artifactId = "a1", versionNum = 1, content = "Initial"),
-        )
+        val versions =
+            listOf(
+                ArtifactVersionItem(id = "v2", artifactId = "a1", versionNum = 2, content = "Latest"),
+                ArtifactVersionItem(id = "v1", artifactId = "a1", versionNum = 1, content = "Initial"),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ArtifactRevisionSheet(
@@ -355,8 +376,16 @@ class AccessibilityRolesAndControlsTest {
 
     @Test
     fun combinedClickableArtifactsMemoryAndChatBubblesExposeButtonRoleAndLongClickLabel() {
-        val artifact = ArtifactItem(id = "a1", title = "Launch plan", type = "document", timestamp = "1h", sizeBytes = 128)
-        val memory = MemoryItem(id = "m1", title = "Coffee preference", summary = "Oat latte", timestamp = "1h", category = "preference")
+        val artifact =
+            ArtifactItem(id = "a1", title = "Launch plan", type = "document", timestamp = "1h", sizeBytes = 128)
+        val memory =
+            MemoryItem(
+                id = "m1",
+                title = "Coffee preference",
+                summary = "Oat latte",
+                timestamp = "1h",
+                category = "preference",
+            )
         val agentMsg = SavedMessage(who = "agent", text = "Here is the draft.", time = "10:00")
         val userMsg = SavedMessage(who = "me", text = "Please refine it.", time = "10:01")
 
@@ -405,23 +434,28 @@ class AccessibilityRolesAndControlsTest {
             }
         }
 
-        compose.onNodeWithContentDescription("Launch plan, document")
+        compose
+            .onNodeWithContentDescription("Launch plan, document")
             .assert(hasRole(Role.Button))
             .assert(hasLongClickLabel("Open artifact options"))
 
-        compose.onNodeWithContentDescription("Deck, document")
+        compose
+            .onNodeWithContentDescription("Deck, document")
             .assert(hasRole(Role.Button))
             .assert(hasLongClickLabel("Open artifact options"))
 
-        compose.onNodeWithContentDescription("Memory: Coffee preference")
+        compose
+            .onNodeWithContentDescription("Memory: Coffee preference")
             .assert(hasRole(Role.Button))
             .assert(hasLongClickLabel("Open memory options"))
 
-        compose.onNodeWithText("Here is the draft.")
+        compose
+            .onNodeWithText("Here is the draft.")
             .assert(hasRole(Role.Button))
             .assert(hasLongClickLabel("Open message options"))
 
-        compose.onNodeWithText("Please refine it.")
+        compose
+            .onNodeWithText("Please refine it.")
             .assert(hasRole(Role.Button))
             .assert(hasLongClickLabel("Open message options"))
     }
@@ -437,11 +471,13 @@ class AccessibilityRolesAndControlsTest {
         val tabsRow = compose.onNodeWithTag("search_tabs")
         assertEquals(Unit, tabsRow.fetchSemanticsNode().config.getOrNull(SemanticsProperties.SelectableGroup))
 
-        compose.onNodeWithTag("global_search_scope_all")
+        compose
+            .onNodeWithTag("global_search_scope_all")
             .assert(hasRole(Role.Tab))
             .assertIsSelected()
 
-        compose.onNodeWithTag("global_search_scope_agents")
+        compose
+            .onNodeWithTag("global_search_scope_agents")
             .assert(hasRole(Role.Tab))
             .assertIsNotSelected()
     }

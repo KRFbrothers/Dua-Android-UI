@@ -3,6 +3,8 @@ package ai.duagenai.design.feature.chat.navigation
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.common.isAgentChatId
+import ai.duagenai.design.core.common.isGroupChatId
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
@@ -13,25 +15,23 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
-import ai.duagenai.design.core.ui.ChannelInfoSheet
-import ai.duagenai.design.core.ui.ChannelRulesState
-import ai.duagenai.design.core.ui.LocalThreadAgent
-import ai.duagenai.design.core.ui.channelArtifacts
-import ai.duagenai.design.core.common.isAgentChatId
-import ai.duagenai.design.core.common.isGroupChatId
 import ai.duagenai.design.core.model.AgentsTab
-import ai.duagenai.design.core.ui.SharedAgents
-import ai.duagenai.design.core.ui.SharedArtifacts
-import ai.duagenai.design.feature.chat.ui.ChatRoute
-import ai.duagenai.design.feature.chat.ui.ChatSessions
-import ai.duagenai.design.core.ui.LocalOpenChannel
-import ai.duagenai.design.feature.chat.ui.ruleSuggestions
 import ai.duagenai.design.core.model.HomeTab
-import ai.duagenai.design.core.ui.SharedConversations
-import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.core.model.NextActionDue
 import ai.duagenai.design.core.model.nextActionsFromMemoryBody
+import ai.duagenai.design.core.ui.ChannelInfoSheet
+import ai.duagenai.design.core.ui.ChannelRulesState
+import ai.duagenai.design.core.ui.LocalOpenChannel
+import ai.duagenai.design.core.ui.LocalThreadAgent
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
+import ai.duagenai.design.core.ui.SharedConversations
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.core.ui.SharedSettings
+import ai.duagenai.design.core.ui.channelArtifacts
+import ai.duagenai.design.feature.chat.ui.ChatRoute
+import ai.duagenai.design.feature.chat.ui.ChatSessions
+import ai.duagenai.design.feature.chat.ui.ruleSuggestions
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.WorkspaceTabs
@@ -77,7 +77,7 @@ internal fun ChatThread(
     /** Goes to the main screen, for a link to the Everything channel. */
     onOpenMainChat: () -> Unit,
     /** Keeps the thread's [ChatViewModel] warm when left idle (primary Everything chat only). */
-    retainWhenIdle: Boolean = false
+    retainWhenIdle: Boolean = false,
 ) {
     val chatId = rememberSaveable(key.chatId) { chatSessions.liveChatId(key.chatId) }
     val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
@@ -88,25 +88,28 @@ internal fun ChatThread(
     val remoteSkills = agentsState.skills
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val enabledSkillsRaw = enabledSkillsState.value
-    val enabledSkills = remember(remoteSkills, enabledSkillsRaw) {
-        remoteSkills?.filter { it.enabled }?.map { it.id }
-            ?: enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
-    }
+    val enabledSkills =
+        remember(remoteSkills, enabledSkillsRaw) {
+            remoteSkills?.filter { it.enabled }?.map { it.id }
+                ?: enabledSkillsRaw.split(',').filter { it.isNotEmpty() }
+        }
     val enabledSkillIds = remember(enabledSkills) { enabledSkills.toSet() }
-    val mentionAgents = remember(remoteAgents) {
-        remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) }
-    }
-    val onOpenSpaceSave: (SpaceSavedEvent) -> Unit = remember(artifactsViewModel, memoryViewModel, navigator) {
-        { saved ->
-            if (saved.target == SpaceSavedEvent.Target.Artifact) {
-                artifactsViewModel.requestOpenArtifact(saved.id)
-                navigator.openArtifacts()
-            } else {
-                if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
-                navigator.navigate(DuaNavKey.Memory, singleTop = true)
+    val mentionAgents =
+        remember(remoteAgents) {
+            remoteAgents.filterNot { it.isOfficial || isOfficialAgentId(it.id) }
+        }
+    val onOpenSpaceSave: (SpaceSavedEvent) -> Unit =
+        remember(artifactsViewModel, memoryViewModel, navigator) {
+            { saved ->
+                if (saved.target == SpaceSavedEvent.Target.Artifact) {
+                    artifactsViewModel.requestOpenArtifact(saved.id)
+                    navigator.openArtifacts()
+                } else {
+                    if (saved.id.isNotBlank()) memoryViewModel.openPage(saved.id)
+                    navigator.navigate(DuaNavKey.Memory, singleTop = true)
+                }
             }
         }
-    }
     // A channel chat (`dua-<conversation id>` of one of the owner's channels): the name pill opens Channel info.
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
     val channel = chatChannels.firstOrNull { "dua-${it.id}" == chatId }
@@ -125,22 +128,28 @@ internal fun ChatThread(
     }
     val currentOnOpenMainChat by rememberUpdatedState(onOpenMainChat)
     // "Open in <channel>" (`dua://channel/<id>` in an Everything reply) opens only a channel the owner has.
-    val openChannel: (String) -> Unit = remember(chatId, chatChannelsRepository, navigator) {
-        { id ->
-            chatChannelsRepository.channels.value.firstOrNull { it.id == id }?.let { target ->
-                when {
-                    "dua-${target.id}" == chatId -> Unit
-                    target.everything -> currentOnOpenMainChat()
-                    else -> navigator.openChat(chatId = "dua-${target.id}", title = target.title)
+    val openChannel: (String) -> Unit =
+        remember(chatId, chatChannelsRepository, navigator) {
+            { id ->
+                chatChannelsRepository.channels.value.firstOrNull { it.id == id }?.let { target ->
+                    when {
+                        "dua-${target.id}" == chatId -> Unit
+                        target.everything -> currentOnOpenMainChat()
+                        else -> navigator.openChat(chatId = "dua-${target.id}", title = target.title)
+                    }
                 }
             }
         }
-    }
-    val conversationAgentId = (conversationsState as? ConversationsUiState.Loaded)
-        ?.conversations?.firstOrNull { it.id == chatId }?.agentId
+    val conversationAgentId =
+        (conversationsState as? ConversationsUiState.Loaded)
+            ?.conversations
+            ?.firstOrNull { it.id == chatId }
+            ?.agentId
     // An agent the owner made shows its own face and name here; Dua AI's chats keep the Dua mark.
-    val threadAgent = remoteAgents.firstOrNull { it.id == chatId || it.id == conversationAgentId }
-        ?.takeUnless { it.isOfficial || isOfficialAgentId(it.id) }
+    val threadAgent =
+        remoteAgents
+            .firstOrNull { it.id == chatId || it.id == conversationAgentId }
+            ?.takeUnless { it.isOfficial || isOfficialAgentId(it.id) }
     // A new Dua thread from Dua home is a Dua AI chat
     // from its first message, before the list knows its agent.
     val isDuaAiConversation = isNewDuaChatId(chatId) || isOfficialAgentId(conversationAgentId)
@@ -148,16 +157,18 @@ internal fun ChatThread(
     val ruleTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
     val memoryState by memoryViewModel.uiState.collectAsStateWithLifecycle()
     val nextActionsBody = memoryState.nextActionsPage?.body.orEmpty()
-    val emptyChatSuggestions = remember(isDuaAiConversation, ruleTasks, nextActionsBody) {
-        if (!DuaFeatures.ruleSuggestions || !isDuaAiConversation) {
-            emptyList()
-        } else {
-            val todayActions = nextActionsFromMemoryBody(nextActionsBody)
-                .filter { it.due == NextActionDue.Today && !it.done }
-                .map { it.title }
-            ruleSuggestions(ruleTasks, todayActions)
+    val emptyChatSuggestions =
+        remember(isDuaAiConversation, ruleTasks, nextActionsBody) {
+            if (!DuaFeatures.ruleSuggestions || !isDuaAiConversation) {
+                emptyList()
+            } else {
+                val todayActions =
+                    nextActionsFromMemoryBody(nextActionsBody)
+                        .filter { it.due == NextActionDue.Today && !it.done }
+                        .map { it.title }
+                ruleSuggestions(ruleTasks, todayActions)
+            }
         }
-    }
     CompositionLocalProvider(LocalOpenChannel provides openChannel, LocalThreadAgent provides threadAgent) {
         ChatRoute(
             chatId = chatId,
@@ -183,27 +194,31 @@ internal fun ChatThread(
             transcriptStore = transcriptStore,
             chatSessions = chatSessions,
             retainWhenIdle = retainWhenIdle,
-            onOpenAgentProfile = when {
-                channel != null -> {
-                    {
-                        ruleDeleteFailed = false
-                        channelInfoOpen = true
-                        loadChannelRules(channel.id)
+            onOpenAgentProfile =
+                when {
+                    channel != null -> {
+                        {
+                            ruleDeleteFailed = false
+                            channelInfoOpen = true
+                            loadChannelRules(channel.id)
+                        }
                     }
-                }
 
-                isAgentChatId(chatId) || remoteAgents.any { it.id == chatId } -> {
-                    { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
-                }
+                    isAgentChatId(chatId) || remoteAgents.any { it.id == chatId } -> {
+                        { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
+                    }
 
-                else -> null
-            },
+                    else -> {
+                        null
+                    }
+                },
             // A channel is a Dua AI conversation, so its 3-dot opens Dua AI's workspace.
-            onOpenWorkspace = if (channel != null) {
-                { navigator.navigate(DuaNavKey.AgentWorkspace(tab = WorkspaceTabs.HUB)) }
-            } else {
-                { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
-            },
+            onOpenWorkspace =
+                if (channel != null) {
+                    { navigator.navigate(DuaNavKey.AgentWorkspace(tab = WorkspaceTabs.HUB)) }
+                } else {
+                    { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
+                },
             replyLanguage = settingsState.replyLanguage,
             autoAgent = settingsState.autoAgent,
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
@@ -222,7 +237,7 @@ internal fun ChatThread(
             skillsRepository = skillsRepository,
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
-            onOpenSpaceSave = onOpenSpaceSave
+            onOpenSpaceSave = onOpenSpaceSave,
         )
     }
     // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
@@ -231,8 +246,9 @@ internal fun ChatThread(
         if (channelInfoOpen && signedIn && channel != null) agentsViewModel.ensureSchedulesLoaded()
     }
     if (channel != null && channelInfoOpen) {
-        val channelSchedules = agentsState.allTriggers?.filter { it.conversationId == channel.id }
-            ?: if (agentsState.allTriggersError != null) emptyList() else null
+        val channelSchedules =
+            agentsState.allTriggers?.filter { it.conversationId == channel.id }
+                ?: if (agentsState.allTriggersError != null) emptyList() else null
         val liveTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         ChannelInfoSheet(
@@ -255,15 +271,16 @@ internal fun ChatThread(
             onRetry = { loadChannelRules(channel.id) },
             onDismiss = { channelInfoOpen = false },
             schedules = channelSchedules,
-            onManageSchedules = if (signedIn) {
-                {
-                    channelInfoOpen = false
-                    agentsViewModel.openScheduleForChannel(channel.id, channel.title)
-                    navigator.navigate(DuaNavKey.Schedule)
-                }
-            } else {
-                null
-            },
+            onManageSchedules =
+                if (signedIn) {
+                    {
+                        channelInfoOpen = false
+                        agentsViewModel.openScheduleForChannel(channel.id, channel.title)
+                        navigator.navigate(DuaNavKey.Schedule)
+                    }
+                } else {
+                    null
+                },
             // The backend does not say which chat a task came from, so only Everything lists tasks.
             tasks = liveTasks.takeIf { channel.everything },
             artifacts = channelArtifacts(channel, artifactsState.artifacts),
@@ -281,19 +298,20 @@ internal fun ChatThread(
                 navigator.navigate(DuaNavKey.Tasks)
             },
             // "See all" opens every canvas, so only Everything offers it; a channel lists all of its own.
-            onOpenArtifacts = if (channel.everything) {
-                {
-                    channelInfoOpen = false
-                    navigator.openArtifacts()
-                }
-            } else {
-                null
-            },
+            onOpenArtifacts =
+                if (channel.everything) {
+                    {
+                        channelInfoOpen = false
+                        navigator.openArtifacts()
+                    }
+                } else {
+                    null
+                },
             onOpenArtifact = { artifact ->
                 channelInfoOpen = false
                 artifactsViewModel.requestOpenArtifact(artifact.id)
                 navigator.openArtifacts()
-            }
+            },
         )
     }
 }

@@ -1,10 +1,8 @@
 package ai.duagenai.design.feature.search.ui
 
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -15,22 +13,22 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.ui.AgentAvatar
+import ai.duagenai.design.core.ui.DuaEmptyIcon
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
-import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.TaskStateGlyph
+import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import java.util.EnumMap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +38,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,9 +50,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,7 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.ui.DuaIcons
+import java.util.EnumMap
 
 /** What a search result is: a chat, an agent, a Space artifact, a task or a memory. */
 enum class SearchKind { Chat, Agent, Space, Task, Memory }
@@ -92,14 +92,15 @@ enum class SearchScope { All, Chats, Messages, Tasks, Agents, Memory, Artifacts,
  * The All tab's cards, top to bottom. Files, Docs, Media and Links are left out: each of their results
  * is an artifact too, so the All tab would show it twice. Their pills still filter to them.
  */
-private val allOrder = listOf(
-    SearchScope.Tasks,
-    SearchScope.Agents,
-    SearchScope.Chats,
-    SearchScope.Messages,
-    SearchScope.Memory,
-    SearchScope.Artifacts,
-)
+private val allOrder =
+    listOf(
+        SearchScope.Tasks,
+        SearchScope.Agents,
+        SearchScope.Chats,
+        SearchScope.Messages,
+        SearchScope.Memory,
+        SearchScope.Artifacts,
+    )
 
 /** How many rows a section on the All tab shows before "View all". */
 private const val ALL_PREVIEW_ROWS = 3
@@ -130,26 +131,28 @@ data class SearchResult(
     val avatar: String? = null,
 )
 
-private fun SearchKind.defaultScope(): SearchScope = when (this) {
-    SearchKind.Chat -> SearchScope.Chats
-    SearchKind.Agent -> SearchScope.Agents
-    SearchKind.Space -> SearchScope.Artifacts
-    SearchKind.Task -> SearchScope.Tasks
-    SearchKind.Memory -> SearchScope.Memory
-}
+private fun SearchKind.defaultScope(): SearchScope =
+    when (this) {
+        SearchKind.Chat -> SearchScope.Chats
+        SearchKind.Agent -> SearchScope.Agents
+        SearchKind.Space -> SearchScope.Artifacts
+        SearchKind.Task -> SearchScope.Tasks
+        SearchKind.Memory -> SearchScope.Memory
+    }
 
 /**
  * The search tabs a Space artifact shows on: always Artifacts, plus Files when
  * it has a stored file, Docs for a document, Media for an image or video, and
  * Links for a link.
  */
-internal fun ArtifactItem.searchScopes(): Set<SearchScope> = buildSet {
-    add(SearchScope.Artifacts)
-    if (filePath != null) add(SearchScope.Files)
-    if (kind == "document" || type == "Document") add(SearchScope.Docs)
-    if (kind == "image" || type == "Image" || type == "Video") add(SearchScope.Media)
-    if (type == "Link") add(SearchScope.Links)
-}
+internal fun ArtifactItem.searchScopes(): Set<SearchScope> =
+    buildSet {
+        add(SearchScope.Artifacts)
+        if (filePath != null) add(SearchScope.Files)
+        if (kind == "document" || type == "Document") add(SearchScope.Docs)
+        if (kind == "image" || type == "Image" || type == "Video") add(SearchScope.Media)
+        if (type == "Link") add(SearchScope.Links)
+    }
 
 /** True when [trimmedQuery] is empty or appears in this result's title or meta. */
 internal fun SearchResult.matchesText(trimmedQuery: String): Boolean =
@@ -158,7 +161,10 @@ internal fun SearchResult.matchesText(trimmedQuery: String): Boolean =
         meta.contains(trimmedQuery, ignoreCase = true)
 
 /** True when this result is in [scope] and its title or meta contains [query]. */
-internal fun SearchResult.matches(query: String, scope: SearchScope): Boolean {
+internal fun SearchResult.matches(
+    query: String,
+    scope: SearchScope,
+): Boolean {
     val inScope = scope == SearchScope.All || scope in scopes
     return inScope && matchesText(query.trim())
 }
@@ -238,7 +244,7 @@ internal fun searchItemKeys(items: List<SearchResult>): List<String> {
             var candidate = base
             var suffix = 1
             while (!used.add(candidate)) {
-                candidate = "${base}#$suffix"
+                candidate = "$base#$suffix"
                 suffix++
             }
             add(candidate)
@@ -282,26 +288,31 @@ fun SearchScreen(
     val filterPass = remember(results, q) { filterAndCountSearchResults(results, q) }
     val textMatched = filterPass.textMatched
     val counts = filterPass.counts
-    val shown = remember(textMatched, activeScope) {
-        if (activeScope == SearchScope.All) textMatched else textMatched.filter { activeScope in it.scopes }
-    }
-    val allSections = remember(shown, activeScope, idle) {
-        if (activeScope == SearchScope.All && !idle) groupAllSections(shown) else emptyList()
-    }
-    val shownWithKeys = remember(shown, activeScope) {
-        if (activeScope != SearchScope.All) {
-            val keys = searchItemKeys(shown)
-            shown.mapIndexed { index, item -> keys[index] to item }
-        } else {
-            emptyList()
+    val shown =
+        remember(textMatched, activeScope) {
+            if (activeScope == SearchScope.All) textMatched else textMatched.filter { activeScope in it.scopes }
         }
-    }
+    val allSections =
+        remember(shown, activeScope, idle) {
+            if (activeScope == SearchScope.All && !idle) groupAllSections(shown) else emptyList()
+        }
+    val shownWithKeys =
+        remember(shown, activeScope) {
+            if (activeScope != SearchScope.All) {
+                val keys = searchItemKeys(shown)
+                shown.mapIndexed { index, item -> keys[index] to item }
+            } else {
+                emptyList()
+            }
+        }
     // Tasks, memories and single messages wait for a word or their pill, as Duet keeps them out of the idle list.
-    val recent = remember(results) {
-        results.filter {
-            it.kind != SearchKind.Task && it.kind != SearchKind.Memory && SearchScope.Messages !in it.scopes
-        }.take(RECENT_ROWS)
-    }
+    val recent =
+        remember(results) {
+            results
+                .filter {
+                    it.kind != SearchKind.Task && it.kind != SearchKind.Memory && SearchScope.Messages !in it.scopes
+                }.take(RECENT_ROWS)
+        }
     // Back from an opened result or a rotation: the field keeps its text, so its search runs again.
     LaunchedEffect(Unit) { if (query.isNotBlank()) onQueryChange?.invoke(query) }
 
@@ -328,7 +339,10 @@ fun SearchScreen(
                     .widthIn(max = MaxContentWidth)
                     .fillMaxSize(),
             ) {
-                SearchSheetHeader(matches = if (q.isEmpty() || (shown.isEmpty() && load != ListLoad.Loaded)) null else shown.size, onClose = onBack)
+                SearchSheetHeader(
+                    matches = if (q.isEmpty() || (shown.isEmpty() && load != ListLoad.Loaded)) null else shown.size,
+                    onClose = onBack,
+                )
                 DuaSearchField(
                     query = query,
                     onQueryChange = {
@@ -350,7 +364,9 @@ fun SearchScreen(
                     contentPadding = PaddingValues(start = space.lg, end = space.lg, bottom = space.xxl),
                     verticalArrangement = Arrangement.spacedBy(space.smd),
                 ) {
-                    if (load is ListLoad.Failed || (load == ListLoad.Loading && (if (idle) recent else shown).isEmpty())) {
+                    if (load is ListLoad.Failed ||
+                        (load == ListLoad.Loading && (if (idle) recent else shown).isEmpty())
+                    ) {
                         item {
                             ListLoadStatus(
                                 load = load,
@@ -363,56 +379,83 @@ fun SearchScreen(
                         }
                     }
                     when {
-                        idle -> item {
-                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                                SearchSectionHeader(
-                                    title = stringResource(R.string.search_quick_commands),
-                                    count = SearchCommand.entries.size,
-                                    modifier = Modifier.testTag("search_section_Commands"),
-                                )
-                                SearchCommand.entries.forEach { command -> SearchCommandRow(command, onClick = { onCommand(command) }) }
-                                if (recent.isNotEmpty()) {
-                                    SearchSectionHeader(
-                                        title = stringResource(R.string.search_recent),
-                                        count = recent.size,
-                                        modifier = Modifier.testTag("search_section_Recent"),
-                                    )
-                                    recent.forEach { result -> SearchRow(result, query = "", onClick = { onOpen(result) }) }
-                                }
-                            }
-                        }
-                        shown.isEmpty() -> if (load == ListLoad.Loaded) {
+                        idle -> {
                             item {
-                                SearchEmpty(
-                                    query = q,
-                                    onShowAll = if (activeScope != SearchScope.All) ({ scope = SearchScope.All }) else null,
-                                    onClear = if (q.isNotEmpty()) ({
-                                        query = ""
-                                        onQueryChange?.invoke("")
-                                    }) else null,
-                                )
-                            }
-                        }
-                        activeScope == SearchScope.All -> item {
-                            Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                                allSections.forEach { (section, inSection) ->
-                                    // One Column per section, so its tag covers the header and its rows.
-                                    Column(
-                                        Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
-                                        verticalArrangement = Arrangement.spacedBy(space.sm),
-                                    ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                                    SearchSectionHeader(
+                                        title = stringResource(R.string.search_quick_commands),
+                                        count = SearchCommand.entries.size,
+                                        modifier = Modifier.testTag("search_section_Commands"),
+                                    )
+                                    SearchCommand.entries.forEach { command ->
+                                        SearchCommandRow(command, onClick = { onCommand(command) })
+                                    }
+                                    if (recent.isNotEmpty()) {
                                         SearchSectionHeader(
-                                            title = scopeLabel(section),
-                                            count = inSection.size,
-                                            onViewAll = { scope = section },
+                                            title = stringResource(R.string.search_recent),
+                                            count = recent.size,
+                                            modifier = Modifier.testTag("search_section_Recent"),
                                         )
-                                        inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
-                                            SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
+                                        recent.forEach { result ->
+                                            SearchRow(result, query = "", onClick = { onOpen(result) })
                                         }
                                     }
                                 }
                             }
                         }
+
+                        shown.isEmpty() -> {
+                            if (load == ListLoad.Loaded) {
+                                item {
+                                    SearchEmpty(
+                                        query = q,
+                                        onShowAll =
+                                            if (activeScope !=
+                                                SearchScope.All
+                                            ) {
+                                                ({ scope = SearchScope.All })
+                                            } else {
+                                                null
+                                            },
+                                        onClear =
+                                            if (q.isNotEmpty()) {
+                                                (
+                                                    {
+                                                        query = ""
+                                                        onQueryChange?.invoke("")
+                                                    }
+                                                )
+                                            } else {
+                                                null
+                                            },
+                                    )
+                                }
+                            }
+                        }
+
+                        activeScope == SearchScope.All -> {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                                    allSections.forEach { (section, inSection) ->
+                                        // One Column per section, so its tag covers the header and its rows.
+                                        Column(
+                                            Modifier.fillMaxWidth().testTag("search_section_${section.name}"),
+                                            verticalArrangement = Arrangement.spacedBy(space.sm),
+                                        ) {
+                                            SearchSectionHeader(
+                                                title = scopeLabel(section),
+                                                count = inSection.size,
+                                                onViewAll = { scope = section },
+                                            )
+                                            inSection.take(ALL_PREVIEW_ROWS).forEach { result ->
+                                                SearchRow(result, q, rowIcon(section), onClick = { onOpen(result) })
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         else -> {
                             item { SearchSectionHeader(title = scopeLabel(activeScope), count = shownWithKeys.size) }
                             items(shownWithKeys, key = { it.first }) { (_, result) ->
@@ -427,30 +470,32 @@ fun SearchScreen(
 }
 
 @Composable
-private fun scopeLabel(scope: SearchScope): String = stringResource(
-    when (scope) {
-        SearchScope.All -> R.string.search_scope_all
-        SearchScope.Chats -> R.string.search_scope_chats
-        SearchScope.Messages -> R.string.search_scope_messages
-        SearchScope.Tasks -> R.string.search_scope_tasks
-        SearchScope.Agents -> R.string.search_scope_agents
-        SearchScope.Memory -> R.string.search_scope_memory
-        SearchScope.Artifacts -> R.string.search_scope_artifacts
-        SearchScope.Files -> R.string.search_scope_files
-        SearchScope.Docs -> R.string.search_scope_docs
-        SearchScope.Media -> R.string.search_scope_media
-        SearchScope.Links -> R.string.search_scope_links
-    },
-)
+private fun scopeLabel(scope: SearchScope): String =
+    stringResource(
+        when (scope) {
+            SearchScope.All -> R.string.search_scope_all
+            SearchScope.Chats -> R.string.search_scope_chats
+            SearchScope.Messages -> R.string.search_scope_messages
+            SearchScope.Tasks -> R.string.search_scope_tasks
+            SearchScope.Agents -> R.string.search_scope_agents
+            SearchScope.Memory -> R.string.search_scope_memory
+            SearchScope.Artifacts -> R.string.search_scope_artifacts
+            SearchScope.Files -> R.string.search_scope_files
+            SearchScope.Docs -> R.string.search_scope_docs
+            SearchScope.Media -> R.string.search_scope_media
+            SearchScope.Links -> R.string.search_scope_links
+        },
+    )
 
 /** The row icon for a tab; null lets [SearchRow] pick from the result's kind. */
-private fun rowIcon(scope: SearchScope): ImageVector? = when (scope) {
-    SearchScope.Files -> DuaIcons.File
-    SearchScope.Docs -> DuaIcons.FileText
-    SearchScope.Media -> DuaIcons.Image
-    SearchScope.Links -> DuaIcons.Link
-    else -> null
-}
+private fun rowIcon(scope: SearchScope): ImageVector? =
+    when (scope) {
+        SearchScope.Files -> DuaIcons.File
+        SearchScope.Docs -> DuaIcons.FileText
+        SearchScope.Media -> DuaIcons.Image
+        SearchScope.Links -> DuaIcons.Link
+        else -> null
+    }
 
 /**
  * Dua-Duet `GlobalSearchSheet` header: "Search & Commands", the line under it
@@ -458,7 +503,10 @@ private fun rowIcon(scope: SearchScope): ImageVector? = when (scope) {
  * typed) and the Close circle, which leaves search.
  */
 @Composable
-private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
+private fun SearchSheetHeader(
+    matches: Int?,
+    onClose: () -> Unit,
+) {
     val space = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -500,7 +548,12 @@ private fun SearchSheetHeader(matches: Int?, onClose: () -> Unit) {
                 .semantics { contentDescription = closeCd },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(DuaIcons.X, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconBase))
+            Icon(
+                DuaIcons.X,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(sizes.iconBase),
+            )
         }
     }
 }
@@ -537,16 +590,16 @@ private fun SearchScopePills(
                 shape = CircleShape,
                 color = if (isSelected) palette.textPrimary else scheme.surface,
                 border = BorderStroke(sizes.strokeThin, if (isSelected) palette.textPrimary else palette.borderStrong),
-                modifier = Modifier
-                    .minTouchTarget()
-                    .heightIn(min = sizes.chipHeight)
-                    .clip(CircleShape)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.Tab,
-                        onClick = { onSelect(option) },
-                    )
-                    .testTag("global_search_scope_${option.name.lowercase()}"),
+                modifier =
+                    Modifier
+                        .minTouchTarget()
+                        .heightIn(min = sizes.chipHeight)
+                        .clip(CircleShape)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelect(option) },
+                        ).testTag("global_search_scope_${option.name.lowercase()}"),
             ) {
                 Row(
                     Modifier.padding(horizontal = space.s14),
@@ -555,9 +608,10 @@ private fun SearchScopePills(
                 ) {
                     Text(
                         scopeLabel(option),
-                        style = DuaGenAITextStyles.filterChip.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        ),
+                        style =
+                            DuaGenAITextStyles.filterChip.copy(
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            ),
                         color = if (isSelected) palette.bgCanvas else palette.textPrimary,
                         maxLines = 1,
                     )
@@ -608,11 +662,12 @@ private fun SearchSectionHeader(
                 stringResource(R.string.search_view_all),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = palette.accentText,
-                modifier = Modifier
-                    .heightIn(min = sizes.touchTarget)
-                    .clip(TeamilyShapes.md)
-                    .clickable(role = Role.Button, onClick = onViewAll)
-                    .padding(horizontal = space.smd, vertical = space.md),
+                modifier =
+                    Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .clip(TeamilyShapes.md)
+                        .clickable(role = Role.Button, onClick = onViewAll)
+                        .padding(horizontal = space.smd, vertical = space.md),
             )
         }
     }
@@ -620,13 +675,33 @@ private fun SearchSectionHeader(
 
 /** A Quick actions row: Dua-Duet `QuickCommandItem` drawn as a [SearchRowShell] with the soft green circle. */
 @Composable
-private fun SearchCommandRow(command: SearchCommand, onClick: () -> Unit) {
+private fun SearchCommandRow(
+    command: SearchCommand,
+    onClick: () -> Unit,
+) {
     val palette = teamilyPalette()
-    val (icon, label, hint) = when (command) {
-        SearchCommand.NewChat -> Triple(DuaIcons.MessageSquare, R.string.search_cmd_new_chat, R.string.search_cmd_new_chat_hint)
-        SearchCommand.VoiceLive -> Triple(DuaIcons.Mic, R.string.search_cmd_voice, R.string.search_cmd_voice_hint)
-        SearchCommand.CreateAgent -> Triple(DuaIcons.UserPlus, R.string.search_cmd_agent, R.string.search_cmd_agent_hint)
-    }
+    val (icon, label, hint) =
+        when (command) {
+            SearchCommand.NewChat -> {
+                Triple(
+                    DuaIcons.MessageSquare,
+                    R.string.search_cmd_new_chat,
+                    R.string.search_cmd_new_chat_hint,
+                )
+            }
+
+            SearchCommand.VoiceLive -> {
+                Triple(DuaIcons.Mic, R.string.search_cmd_voice, R.string.search_cmd_voice_hint)
+            }
+
+            SearchCommand.CreateAgent -> {
+                Triple(
+                    DuaIcons.UserPlus,
+                    R.string.search_cmd_agent,
+                    R.string.search_cmd_agent_hint,
+                )
+            }
+        }
     SearchRowShell(
         title = AnnotatedString(stringResource(label)),
         subtitle = AnnotatedString(stringResource(hint)),
@@ -739,7 +814,12 @@ private fun SearchRowShell(
                     )
                 }
             }
-            Icon(trailingIcon, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(sizes.iconChevron))
+            Icon(
+                trailingIcon,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(sizes.iconChevron),
+            )
         }
     }
 }
@@ -767,7 +847,11 @@ private fun LeadingCircle(
  * for …" (or "Nothing here yet"), a hint, and Show all / Clear search.
  */
 @Composable
-private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() -> Unit)?) {
+private fun SearchEmpty(
+    query: String,
+    onShowAll: (() -> Unit)?,
+    onClear: (() -> Unit)?,
+) {
     val space = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -787,7 +871,14 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
             Box(contentAlignment = Alignment.Center) { DuaEmptyIcon(DuaIcons.SearchX) }
         }
         Text(
-            if (query.isEmpty()) stringResource(R.string.search_empty_none) else stringResource(R.string.search_empty_for, query),
+            if (query.isEmpty()) {
+                stringResource(R.string.search_empty_none)
+            } else {
+                stringResource(
+                    R.string.search_empty_for,
+                    query,
+                )
+            },
             style = DuaGenAITextStyles.innerTitle,
             color = palette.textPrimary,
             maxLines = 1,
@@ -800,12 +891,18 @@ private fun SearchEmpty(query: String, onShowAll: (() -> Unit)?, onClear: (() ->
         )
         Row(horizontalArrangement = Arrangement.spacedBy(space.smd)) {
             if (onShowAll != null) {
-                DuaTextButton(onClick = onShowAll, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_show_all")) {
+                DuaTextButton(
+                    onClick = onShowAll,
+                    modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_show_all"),
+                ) {
                     Text(stringResource(R.string.search_show_all), color = palette.accentText)
                 }
             }
             if (onClear != null) {
-                DuaTextButton(onClick = onClear, modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_clear")) {
+                DuaTextButton(
+                    onClick = onClear,
+                    modifier = Modifier.heightIn(min = sizes.touchTarget).testTag("search_empty_clear"),
+                ) {
                     Text(stringResource(R.string.search_clear), color = palette.accentText)
                 }
             }
@@ -820,18 +917,22 @@ internal const val SEARCH_SNIPPET_LEADING_CONTEXT = 24
  * Highlight style for matched search terms: WCAG AA accent ink
  * on the soft accent surface with semi-bold emphasis, using theme tokens only.
  */
-internal fun searchHighlightSpanStyle(palette: TeamilyPalette): SpanStyle = SpanStyle(
-    color = palette.accentText,
-    background = palette.accentSoft,
-    fontWeight = FontWeight.SemiBold
-)
+internal fun searchHighlightSpanStyle(palette: TeamilyPalette): SpanStyle =
+    SpanStyle(
+        color = palette.accentText,
+        background = palette.accentSoft,
+        fontWeight = FontWeight.SemiBold,
+    )
 
 /**
  * [text] with every case-insensitive match of [query] highlighted using theme tokens.
  * A blank query returns the text unchanged.
  */
 @Composable
-private fun highlight(text: String, query: String): AnnotatedString {
+private fun highlight(
+    text: String,
+    query: String,
+): AnnotatedString {
     val mark = searchHighlightSpanStyle(teamilyPalette())
     return highlightMatches(text, query, mark)
 }
@@ -841,7 +942,10 @@ private fun highlight(text: String, query: String): AnnotatedString {
  * and every case-insensitive occurrence of [query] highlighted using theme tokens.
  */
 @Composable
-private fun highlightSnippet(text: String, query: String): AnnotatedString {
+private fun highlightSnippet(
+    text: String,
+    query: String,
+): AnnotatedString {
     val mark = searchHighlightSpanStyle(teamilyPalette())
     return highlightSnippet(text, query, mark)
 }
@@ -853,7 +957,7 @@ private fun highlightSnippet(text: String, query: String): AnnotatedString {
 internal fun snippetAroundMatch(
     text: String,
     query: String,
-    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT
+    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT,
 ): String {
     val q = query.trim()
     if (q.isEmpty()) return text
@@ -873,11 +977,15 @@ internal fun highlightSnippet(
     text: String,
     query: String,
     style: SpanStyle,
-    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT
+    leadingContext: Int = SEARCH_SNIPPET_LEADING_CONTEXT,
 ): AnnotatedString = highlightMatches(snippetAroundMatch(text, query, leadingContext), query, style)
 
 /** Pure part of [highlight], kept separate so it can be unit tested. */
-internal fun highlightMatches(text: String, query: String, style: SpanStyle): AnnotatedString {
+internal fun highlightMatches(
+    text: String,
+    query: String,
+    style: SpanStyle,
+): AnnotatedString {
     val q = query.trim()
     if (q.isEmpty()) return AnnotatedString(text)
     return buildAnnotatedString {
@@ -898,11 +1006,12 @@ internal fun highlightMatches(text: String, query: String, style: SpanStyle): An
 private fun SearchScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
         SearchScreen(
-            results = listOf(
-                SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
-                SearchResult("a1", SearchKind.Agent, DUA_AI_TITLE, "Agent"),
-                SearchResult("s1", SearchKind.Space, "Launch brief", "Space · document", badge = "MD"),
-            ),
+            results =
+                listOf(
+                    SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
+                    SearchResult("a1", SearchKind.Agent, DUA_AI_TITLE, "Agent"),
+                    SearchResult("s1", SearchKind.Space, "Launch brief", "Space · document", badge = "MD"),
+                ),
         )
     }
 }

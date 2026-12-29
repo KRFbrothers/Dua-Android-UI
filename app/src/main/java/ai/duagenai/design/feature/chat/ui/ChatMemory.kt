@@ -6,12 +6,12 @@ import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.SpaceSaveEvents
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.MemoryItem
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * Owns chat memory-card saving/dismissing, Space save chips, and composer memory attachment.
@@ -27,7 +27,7 @@ internal class ChatMemory(
     private val sessionToken: () -> String?,
     private val currentState: () -> ChatUiState,
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
-    private val showSnackbar: (String) -> Unit
+    private val showSnackbar: (String) -> Unit,
 ) {
     /** "Save to Memory?" card: saves [fact] through `POST /api/memories`, then drops the card. */
     fun saveMemoryFact(fact: String) {
@@ -35,18 +35,19 @@ internal class ChatMemory(
         if (fact !in snapshot.pendingMemoryFacts || fact in snapshot.savingMemoryFacts) return
         updateState { it.copy(savingMemoryFacts = it.savingMemoryFacts + fact) }
         scope.launch {
-            val saved = try {
-                saveToMemory(fact)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
+            val saved =
+                try {
+                    saveToMemory(fact)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
             updateState { state ->
                 state.copy(
                     pendingMemoryFacts = if (saved) state.pendingMemoryFacts - fact else state.pendingMemoryFacts,
-                    savingMemoryFacts = state.savingMemoryFacts - fact
+                    savingMemoryFacts = state.savingMemoryFacts - fact,
                 )
             }
             val message = if (saved) strings.memorySaved else strings.memorySaveFailed
@@ -63,14 +64,15 @@ internal class ChatMemory(
             return
         }
         scope.launch {
-            val saved = try {
-                saveToMemory(trimmed)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
+            val saved =
+                try {
+                    saveToMemory(trimmed)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
             val message = if (saved) strings.memorySaved else strings.memorySaveFailed
             if (message.isNotEmpty()) showSnackbar(message)
         }
@@ -91,11 +93,12 @@ internal class ChatMemory(
                 val title = saved.title.trim()
                 state.copy(
                     spaceSaves = state.spaceSaves + saved,
-                    pendingMemoryFacts = if (saved.target == SpaceSavedEvent.Target.Memory && title.isNotEmpty()) {
-                        state.pendingMemoryFacts.filterNot { it.trim().equals(title, ignoreCase = true) }
-                    } else {
-                        state.pendingMemoryFacts
-                    }
+                    pendingMemoryFacts =
+                        if (saved.target == SpaceSavedEvent.Target.Memory && title.isNotEmpty()) {
+                            state.pendingMemoryFacts.filterNot { it.trim().equals(title, ignoreCase = true) }
+                        } else {
+                            state.pendingMemoryFacts
+                        },
                 )
             }
         }
@@ -155,23 +158,35 @@ internal fun memoryItemFromFact(fact: String): MemoryItem {
     val plain = chatPreviewText(full).ifBlank { full }
     val title = plain.take(MEMORY_TITLE_MAX)
     return MemoryItem(
-        id = "mem_" + UUID.randomUUID().toString().replace("-", "").take(20),
+        id =
+            "mem_" +
+                UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
+                    .take(20),
         title = title,
         summary = plain.take(MEMORY_SUMMARY_MAX),
         timestamp = "Just now",
         category = "fact",
-        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else ""
+        body = if (full != title) full.take(MemoryPageRules.BODY_MAX) else "",
     )
 }
 
 internal fun formatAttachedMemories(memories: List<MemoryItem>): String? {
     if (memories.isEmpty()) return null
-    return memories.joinToString("\n") { item ->
-        val detail = item.summary.ifBlank { item.body }.trim().take(200)
-        if (detail.isNotBlank() && !detail.equals(item.title, ignoreCase = true)) {
-            "- [${item.category}] ${item.title}: $detail"
-        } else {
-            "- [${item.category}] ${item.title}"
-        }
-    }.take(2800).takeIf { it.isNotBlank() }
+    return memories
+        .joinToString("\n") { item ->
+            val detail =
+                item.summary
+                    .ifBlank { item.body }
+                    .trim()
+                    .take(200)
+            if (detail.isNotBlank() && !detail.equals(item.title, ignoreCase = true)) {
+                "- [${item.category}] ${item.title}: $detail"
+            } else {
+                "- [${item.category}] ${item.title}"
+            }
+        }.take(2800)
+        .takeIf { it.isNotBlank() }
 }

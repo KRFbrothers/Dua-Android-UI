@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -22,7 +22,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaWorkScreensInteractionTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -62,7 +61,10 @@ class DuaWorkScreensInteractionTest {
     }
 
     /** Edit agent on [agentId]; every Save lands in the returned list as name to avatar. */
-    private fun editAgent(agentId: String, avatar: String?): List<Pair<String, String?>> {
+    private fun editAgent(
+        agentId: String,
+        avatar: String?,
+    ): List<Pair<String, String?>> {
         val saved = mutableListOf<Pair<String, String?>>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {

@@ -31,7 +31,8 @@ enum class FloatingChatStatus {
     NeedsYou,
     Failed,
     Working,
-    Ready;
+    Ready,
+    ;
 
     /** There is work that Stop can end. */
     val isRunning: Boolean get() = this == NeedsYou || this == Working
@@ -48,7 +49,7 @@ data class FloatingChat(
     /** The owner's last message. */
     val question: String = "",
     /** The step the chat shows while no word of the answer is there; empty before the first step, else null. */
-    val progress: String? = null
+    val progress: String? = null,
 ) {
     /** What the card calls the chat: many are all saved as "Dua", so those go by their question. */
     val name: String
@@ -90,7 +91,6 @@ internal fun List<FloatingChat>.withConversationTitles(conversations: List<Conve
 class ChatSessions :
     ViewModel(),
     ChatSessionEnder {
-
     private class Session : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
         var openScreens = 0
@@ -111,38 +111,44 @@ class ChatSessions :
         val chat: ChatViewModel?,
         /** An answer was on its way, so its end is news. */
         val awaitsAnswer: Boolean,
-        val result: FloatingChat? = null
+        val result: FloatingChat? = null,
     )
 
     private val leftChats = MutableStateFlow<List<LeftChat>>(emptyList())
 
     /** The floating cards, the most urgent first. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val floatingChats: StateFlow<List<FloatingChat>> = leftChats
-        .flatMapLatest { left ->
-            if (left.isEmpty()) {
-                flowOf(emptyList<FloatingChat>())
-            } else {
-                combine(left.map { floatingChat(it) }) { chats -> chats.filterNotNull().sortedBy { it.status } }
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val floatingChats: StateFlow<List<FloatingChat>> =
+        leftChats
+            .flatMapLatest { left ->
+                if (left.isEmpty()) {
+                    flowOf(emptyList<FloatingChat>())
+                } else {
+                    combine(left.map { floatingChat(it) }) { chats -> chats.filterNotNull().sortedBy { it.status } }
+                }
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private fun floatingChat(left: LeftChat): Flow<FloatingChat?> {
         val chat = left.chat ?: return flowOf(left.result)
         return chat.uiState.map { floatingChat(left, chat, it) }.distinctUntilChanged()
     }
 
-    private fun floatingChat(left: LeftChat, chat: ChatViewModel, state: ChatUiState): FloatingChat? {
-        val status = when {
-            state.isStreaming || state.voiceNoteUploading -> FloatingChatStatus.Working
-            state.pendingApprovals.any { it.resolutionStatus == null } -> FloatingChatStatus.NeedsYou
-            !left.awaitsAnswer -> return null
-            state.showError -> FloatingChatStatus.Failed
-            else -> FloatingChatStatus.Ready
-        }
-        val lastMessage = state.streamingMessage?.takeIf { it.text.isNotBlank() }
-            ?: state.messages.lastOrNull { it.text.isNotBlank() }
+    private fun floatingChat(
+        left: LeftChat,
+        chat: ChatViewModel,
+        state: ChatUiState,
+    ): FloatingChat? {
+        val status =
+            when {
+                state.isStreaming || state.voiceNoteUploading -> FloatingChatStatus.Working
+                state.pendingApprovals.any { it.resolutionStatus == null } -> FloatingChatStatus.NeedsYou
+                !left.awaitsAnswer -> return null
+                state.showError -> FloatingChatStatus.Failed
+                else -> FloatingChatStatus.Ready
+            }
+        val lastMessage =
+            state.streamingMessage?.takeIf { it.text.isNotBlank() }
+                ?: state.messages.lastOrNull { it.text.isNotBlank() }
         val answerStarted = lastMessage != null && lastMessage.who != SavedMessage.USER
         return FloatingChat(
             chatId = left.chatId,
@@ -150,9 +156,12 @@ class ChatSessions :
             title = state.chatTitle,
             status = status,
             text = lastMessage?.text.orEmpty(),
-            question = state.messages.lastOrNull { it.who == SavedMessage.USER && it.text.isNotBlank() }
-                ?.let { chatPreviewText(it.text) }.orEmpty(),
-            progress = if (state.isStreaming && !answerStarted) state.progressStatus.orEmpty() else null
+            question =
+                state.messages
+                    .lastOrNull { it.who == SavedMessage.USER && it.text.isNotBlank() }
+                    ?.let { chatPreviewText(it.text) }
+                    .orEmpty(),
+            progress = if (state.isStreaming && !answerStarted) state.progressStatus.orEmpty() else null,
         )
     }
 
@@ -165,13 +174,17 @@ class ChatSessions :
     fun liveChatId(chatId: String): String {
         if (chatId in sessions) return chatId
         val conversationId = serverConversationId(chatId) ?: return chatId
-        return sessions.entries.firstOrNull { (_, session) ->
-            session.openScreens == 0 && session.chat?.activeServerConversationId() == conversationId
-        }?.key ?: chatId
+        return sessions.entries
+            .firstOrNull { (_, session) ->
+                session.openScreens == 0 && session.chat?.activeServerConversationId() == conversationId
+            }?.key ?: chatId
     }
 
     /** A chat screen opened. Returns the owner of its [ChatViewModel]. */
-    internal fun open(chatId: String, retainWhenIdle: Boolean = false): ViewModelStoreOwner {
+    internal fun open(
+        chatId: String,
+        retainWhenIdle: Boolean = false,
+    ): ViewModelStoreOwner {
         val conversationId = serverConversationId(chatId)
         leftChats.update { left ->
             left.filterNot {
@@ -184,7 +197,10 @@ class ChatSessions :
         }
     }
 
-    internal fun attach(chatId: String, chat: ChatViewModel) {
+    internal fun attach(
+        chatId: String,
+        chat: ChatViewModel,
+    ) {
         sessions[chatId]?.chat = chat
     }
 
@@ -230,7 +246,8 @@ class ChatSessions :
     fun dismiss(chatId: String) {
         leftChats.update { left ->
             // A live one is still closing down: it only loses its card.
-            left.filterNot { it.chatId == chatId && it.chat == null }
+            left
+                .filterNot { it.chatId == chatId && it.chat == null }
                 .map { if (it.chatId == chatId) it.copy(awaitsAnswer = false) else it }
         }
     }
@@ -242,12 +259,13 @@ class ChatSessions :
             .filter { it.chatId == chatId || (conversationId != null && it.conversationId == conversationId) }
             .forEach { stop(it.chatId) }
         sessions.toList().forEach { (id, session) ->
-            val matches = id == chatId ||
-                (
-                    conversationId != null &&
-                        (
-                            serverConversationId(id) == conversationId ||
-                                session.chat?.activeServerConversationId() == conversationId
+            val matches =
+                id == chatId ||
+                    (
+                        conversationId != null &&
+                            (
+                                serverConversationId(id) == conversationId ||
+                                    session.chat?.activeServerConversationId() == conversationId
                             )
                     )
             if (matches) {
@@ -270,7 +288,10 @@ class ChatSessions :
         }
     }
 
-    private fun close(chatId: String, session: Session) {
+    private fun close(
+        chatId: String,
+        session: Session,
+    ) {
         if (sessions[chatId] !== session) return
         sessions.remove(chatId)
         session.viewModelStore.clear()
@@ -287,7 +308,7 @@ class ChatSessions :
 internal class ChatSessionLease(
     private val sessions: ChatSessions,
     private val chatId: String,
-    retainWhenIdle: Boolean = false
+    retainWhenIdle: Boolean = false,
 ) : ViewModel() {
     val owner: ViewModelStoreOwner = sessions.open(chatId, retainWhenIdle)
 

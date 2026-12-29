@@ -9,18 +9,19 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.feature.memory.ui.memoryProvenanceSummary
-import java.util.Date
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Date
+import java.util.TimeZone
 
 /** Home rows: chats saved with the default "Dua" title show their message instead. */
 class HomeChatRowTextTest {
-
-    private fun row(item: ConversationItem, failed: Boolean = false) =
-        homeChatRowText(item, failed = failed, failedText = "Failed", emptyText = "Tap to open")
+    private fun row(
+        item: ConversationItem,
+        failed: Boolean = false,
+    ) = homeChatRowText(item, failed = failed, failedText = "Failed", emptyText = "Tap to open")
 
     @Test
     fun defaultTitle_showsMessageAsTitle_andTheAppNameUnderIt() {
@@ -67,7 +68,15 @@ class HomeChatRowTextTest {
         assertEquals("1 Jan", formatChatTime("2025-12-31T23:59:59.999Z", now, kolkata))
         assertEquals("not-a-timestamp", formatChatTime("not-a-timestamp", now, utc))
 
-        val art = ArtifactItem(id = "a1", title = "Spec", type = "Doc", timestamp = "Just now", sizeBytes = 1, createdAt = "2026-12-07T19:29:48.500Z")
+        val art =
+            ArtifactItem(
+                id = "a1",
+                title = "Spec",
+                type = "Doc",
+                timestamp = "Just now",
+                sizeBytes = 1,
+                createdAt = "2026-12-07T19:29:48.500Z",
+            )
         assertEquals("7:29 PM", artifactTime(art, now, utc))
         assertEquals("", artifactTime(art.copy(createdAt = ""), now, utc))
         assertEquals("2 Dec", artifactTime(art.copy(createdAt = "", timestamp = "2 Dec"), now, utc))
@@ -86,29 +95,47 @@ class HomeChatRowTextTest {
             "",
         ).forEach { raw ->
             val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(blockMarkRegex, "") }
-            val expected = formatChatMarkdown(noBlockMarks).text.replace("```", "").replace("**", "").trim()
+            val expected =
+                formatChatMarkdown(noBlockMarks)
+                    .text
+                    .replace("```", "")
+                    .replace("**", "")
+                    .trim()
             assertEquals("Parity mismatch for: $raw", expected, chatPreviewText(raw))
         }
 
         val originalZone = TimeZone.getDefault()
         try {
             TimeZone.setDefault(utc)
-            val mem = MemoryItem(
-                id = "m1",
-                title = "Fact",
-                summary = "",
-                timestamp = "3d ago",
-                category = "Note",
-                sourceType = "chat",
-                sourceLabel = "Design review",
-                createdAt = "2026-12-14T10:15:30.830326Z",
-            )
+            val mem =
+                MemoryItem(
+                    id = "m1",
+                    title = "Fact",
+                    summary = "",
+                    timestamp = "3d ago",
+                    category = "Note",
+                    sourceType = "chat",
+                    sourceLabel = "Design review",
+                    createdAt = "2026-12-14T10:15:30.830326Z",
+                )
             assertEquals("Chat \u00b7 Design review \u00b7 14 Dec 2026", memoryProvenanceSummary(mem))
-            assertEquals("Chat \u00b7 Design review \u00b7 5 Nov 2026", memoryProvenanceSummary(mem.copy(createdAt = "2026-11-05")))
-            assertEquals("Chat \u00b7 Design review \u00b7 7 Dec 2026", memoryProvenanceSummary(mem.copy(createdAt = "", createdAtMs = 1796672400000L)))
-            assertEquals("Chat \u00b7 Design review \u00b7 3d ago", memoryProvenanceSummary(mem.copy(createdAt = "not-a-date")))
+            assertEquals(
+                "Chat \u00b7 Design review \u00b7 5 Nov 2026",
+                memoryProvenanceSummary(mem.copy(createdAt = "2026-11-05")),
+            )
+            assertEquals(
+                "Chat \u00b7 Design review \u00b7 7 Dec 2026",
+                memoryProvenanceSummary(mem.copy(createdAt = "", createdAtMs = 1796672400000L)),
+            )
+            assertEquals(
+                "Chat \u00b7 Design review \u00b7 3d ago",
+                memoryProvenanceSummary(mem.copy(createdAt = "not-a-date")),
+            )
             TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
-            assertEquals("Chat \u00b7 Design review \u00b7 15 Dec 2026", memoryProvenanceSummary(mem.copy(createdAt = "2026-12-14T15:00:00Z")))
+            assertEquals(
+                "Chat \u00b7 Design review \u00b7 15 Dec 2026",
+                memoryProvenanceSummary(mem.copy(createdAt = "2026-12-14T15:00:00Z")),
+            )
         } finally {
             TimeZone.setDefault(originalZone)
         }
@@ -141,30 +168,35 @@ class HomeChatRowTextTest {
         val utc = TimeZone.getTimeZone("UTC")
         val now = Date(1796672400000L)
         val channelUuid = "123e4567-e89b-12d3-a456-426614174000"
-        val rows = List(1_000) { i ->
-            ConversationItem(
-                id = "c-$i",
-                title = if (i % 3 == 0) "Dua" else "Conversation $i",
-                lastMessagePreview = "## **Summary $i:** *check* `code_$i` (2 * 3) [Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
-                lastMessageAt = when (i % 3) {
-                    0 -> "2026-12-07T19:29:48.830326+00:00"
-                    1 -> "2026-12-02T12:25:43.120Z"
-                    else -> "2025-01-03T08:00:00+00:00"
-                },
-            )
-        }
-        val memories = List(1_000) { i ->
-            MemoryItem(
-                id = "m-$i",
-                title = "Fact $i",
-                summary = "",
-                timestamp = "Today",
-                category = "Note",
-                sourceType = if (i % 2 == 0) "chat" else "task",
-                sourceLabel = "Source $i",
-                createdAt = "2026-12-14T10:15:30.830326Z",
-            )
-        }
+        val rows =
+            List(1_000) { i ->
+                ConversationItem(
+                    id = "c-$i",
+                    title = if (i % 3 == 0) "Dua" else "Conversation $i",
+                    lastMessagePreview =
+                        "## **Summary $i:** *check* `code_$i` (2 * 3) " +
+                            "[Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
+                    lastMessageAt =
+                        when (i % 3) {
+                            0 -> "2026-12-07T19:29:48.830326+00:00"
+                            1 -> "2026-12-02T12:25:43.120Z"
+                            else -> "2025-01-03T08:00:00+00:00"
+                        },
+                )
+            }
+        val memories =
+            List(1_000) { i ->
+                MemoryItem(
+                    id = "m-$i",
+                    title = "Fact $i",
+                    summary = "",
+                    timestamp = "Today",
+                    category = "Note",
+                    sourceType = if (i % 2 == 0) "chat" else "task",
+                    sourceLabel = "Source $i",
+                    createdAt = "2026-12-14T10:15:30.830326Z",
+                )
+            }
         // Warm up JIT.
         rows.take(100).forEach {
             row(it)

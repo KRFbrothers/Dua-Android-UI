@@ -2,12 +2,12 @@ package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.ui.ListLoad
-import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.feature.settings.ui.AppearanceRoute
 import ai.duagenai.design.feature.settings.ui.NotificationsRoute
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.settings.ui.RuntimesScreen
+import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import ai.duagenai.design.feature.settings.ui.SkillConfigScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
@@ -30,21 +30,31 @@ internal fun EntryProviderScope<NavKey>.settingsSectionsEntries(
 ) {
     entry<DuaNavKey.SettingsSection> { key ->
         when (key.section) {
-            SettingsSections.APPEARANCE -> AppearanceRoute(
-                viewModel = settingsViewModel,
-                onBack = navigator::popBack,
-            )
-            SettingsSections.NOTIFICATIONS -> NotificationsRoute(
-                viewModel = settingsViewModel,
-                onBack = navigator::popBack,
-            )
-            SettingsSections.RUNTIMES -> RuntimesScreen(onBack = navigator::popBack)
+            SettingsSections.APPEARANCE -> {
+                AppearanceRoute(
+                    viewModel = settingsViewModel,
+                    onBack = navigator::popBack,
+                )
+            }
+
+            SettingsSections.NOTIFICATIONS -> {
+                NotificationsRoute(
+                    viewModel = settingsViewModel,
+                    onBack = navigator::popBack,
+                )
+            }
+
+            SettingsSections.RUNTIMES -> {
+                RuntimesScreen(onBack = navigator::popBack)
+            }
+
             SettingsSections.SKILLS -> {
                 val scope = rememberCoroutineScope()
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 val remoteSkills = agentsState.skills
-                val enabledSkills = remoteSkills?.filter { it.enabled }?.map { it.id }
-                    ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
+                val enabledSkills =
+                    remoteSkills?.filter { it.enabled }?.map { it.id }
+                        ?: enabledSkillsState.value.split(',').filter { it.isNotEmpty() }
                 SkillConfigScreen(
                     skills = remoteSkills.orEmpty(),
                     load = agentsState.skillsState?.listLoad() ?: ListLoad.Loading,
@@ -63,7 +73,10 @@ internal fun EntryProviderScope<NavKey>.settingsSectionsEntries(
                     onBack = navigator::popBack,
                 )
             }
-            else -> Unit
+
+            else -> {
+                Unit
+            }
         }
     }
 }

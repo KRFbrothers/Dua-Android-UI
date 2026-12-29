@@ -1,8 +1,7 @@
 package ai.duagenai.design.feature.nextactions.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.ui.ListLoad
@@ -20,17 +19,19 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /** Next Actions says "All caught up" only when every memory has loaded and none is a next action. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class NextActionsLoadTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun loadOf(state: MemoryUiState, signedIn: Boolean = true) =
-        nextActionsLoad(state, signedIn, signInText = "sign in", partialText = "partial")
+    private fun loadOf(
+        state: MemoryUiState,
+        signedIn: Boolean = true,
+    ) = nextActionsLoad(state, signedIn, signInText = "sign in", partialText = "partial")
 
     private val loaded = MemoryUiState(loadState = MemoryLoadState.Loaded(emptyList()))
 
@@ -75,7 +76,9 @@ class NextActionsLoadTest {
         }
         compose.onNodeWithText("no network").assertExists()
         compose.onNodeWithTag("next_actions_empty").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Retry loading next actions").performSemanticsAction(SemanticsActions.OnClick)
+        compose
+            .onNodeWithContentDescription("Retry loading next actions")
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, retries)
     }

@@ -1,5 +1,15 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.di.appSettingsStore
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.core.notifications.NotificationSyncWorker
+import ai.duagenai.design.core.ui.RequestNotificationPermissionOnOpen
+import ai.duagenai.design.core.ui.rememberNotificationPermission
+import ai.duagenai.design.feature.onboarding.ui.OnboardingScreen
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,7 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import ai.duagenai.design.DuaGenAIApplication
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,17 +31,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ai.duagenai.design.feature.onboarding.ui.OnboardingScreen
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import ai.duagenai.design.core.notifications.DuaNotificationManager
-import ai.duagenai.design.core.notifications.NotificationSyncWorker
-import ai.duagenai.design.core.di.appSettingsStore
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.ui.RequestNotificationPermissionOnOpen
-import ai.duagenai.design.core.model.ThemeMode
-import ai.duagenai.design.core.ui.rememberNotificationPermission
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 
 /**
  * The app's single launcher activity.
@@ -64,12 +64,14 @@ class MainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { keepSplashOnScreen }
         setContent {
             val context = LocalContext.current
-            val appContainer = remember(context) {
-                (context.applicationContext as? DuaGenAIApplication)?.containerOrNull
-            }
-            val settings = remember(context, appContainer) {
-                appContainer?.settingsStore ?: context.appSettingsStore()
-            }
+            val appContainer =
+                remember(context) {
+                    (context.applicationContext as? DuaGenAIApplication)?.containerOrNull
+                }
+            val settings =
+                remember(context, appContainer) {
+                    appContainer?.settingsStore ?: context.appSettingsStore()
+                }
             val lifecycleOwner = LocalLifecycleOwner.current
             LaunchedEffect(appContainer, lifecycleOwner) {
                 val container = appContainer ?: return@LaunchedEffect
@@ -98,11 +100,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.System)
-            val isDark = when (themeMode) {
-                ThemeMode.Light -> false
-                ThemeMode.Dark -> true
-                ThemeMode.System -> isSystemInDarkTheme()
-            }
+            val isDark =
+                when (themeMode) {
+                    ThemeMode.Light -> false
+                    ThemeMode.Dark -> true
+                    ThemeMode.System -> isSystemInDarkTheme()
+                }
             // The first-run tour shows once, before the app, until it is
             // finished or skipped. Keep the native splash up while DataStore
             // loads so returning users never see a blank frame flash.
@@ -112,16 +115,20 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             DuaGenAITheme(darkTheme = isDark) {
                 when (onboardingDone) {
-                    null -> Unit
+                    null -> {
+                        Unit
+                    }
 
-                    false -> OnboardingScreen(
-                        isSignedIn = sessionKey != null,
-                        onDone = { scope.launch { settings.setOnboardingDone() } },
-                        onSignIn = {
-                            pendingNavTarget = DuaNavKey.Login
-                            scope.launch { settings.setOnboardingDone() }
-                        }
-                    )
+                    false -> {
+                        OnboardingScreen(
+                            isSignedIn = sessionKey != null,
+                            onDone = { scope.launch { settings.setOnboardingDone() } },
+                            onSignIn = {
+                                pendingNavTarget = DuaNavKey.Login
+                                scope.launch { settings.setOnboardingDone() }
+                            },
+                        )
+                    }
 
                     true -> {
                         // Android 13+ gates notifications behind a runtime permission, and
@@ -139,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             onConsumeNavTarget = {
                                 pendingNavTarget = null
                                 notificationNavConsumed = true
-                            }
+                            },
                         )
                     }
                 }

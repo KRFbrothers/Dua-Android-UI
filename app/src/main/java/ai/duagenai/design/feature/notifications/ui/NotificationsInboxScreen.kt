@@ -77,7 +77,7 @@ fun NotificationsInboxScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     today: String = utcToday(),
-    openAction: (NotificationItem) -> (() -> Unit)? = { null }
+    openAction: (NotificationItem) -> (() -> Unit)? = { null },
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
@@ -91,12 +91,12 @@ fun NotificationsInboxScreen(
             .background(scheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .testTag("notifications_inbox")
+            .testTag("notifications_inbox"),
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
                     Icon(DuaIcons.ArrowLeft, contentDescription = null)
@@ -107,15 +107,16 @@ fun NotificationsInboxScreen(
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = space.s12)
-                        .semantics { heading() }
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = space.s12)
+                            .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onMarkAllRead,
                     contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
-                    modifier = Modifier.testTag("notifications_mark_all")
+                    modifier = Modifier.testTag("notifications_mark_all"),
                 ) {
                     Icon(DuaIcons.CheckCheck, contentDescription = null)
                 }
@@ -126,49 +127,54 @@ fun NotificationsInboxScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = space.lg, vertical = space.xs),
-                verticalArrangement = Arrangement.spacedBy(space.lg)
+                verticalArrangement = Arrangement.spacedBy(space.lg),
             ) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(space.smd)
+                    horizontalArrangement = Arrangement.spacedBy(space.smd),
                 ) {
                     DuaChip(
                         label = stringResource(R.string.notifications_filter_all),
                         selected = filter == NotificationFilter.All,
                         onClick = { onFilterChange(NotificationFilter.All) },
-                        role = Role.RadioButton
+                        role = Role.RadioButton,
                     )
                     DuaChip(
-                        label = if (unreadCount > 0) {
-                            stringResource(R.string.notifications_filter_unread_count, unreadCount)
-                        } else {
-                            stringResource(R.string.notifications_filter_unread)
-                        },
+                        label =
+                            if (unreadCount > 0) {
+                                stringResource(R.string.notifications_filter_unread_count, unreadCount)
+                            } else {
+                                stringResource(R.string.notifications_filter_unread)
+                            },
                         selected = filter == NotificationFilter.Unread,
                         onClick = { onFilterChange(NotificationFilter.Unread) },
                         role = Role.RadioButton,
-                        modifier = Modifier.testTag("notifications_filter_unread")
+                        modifier = Modifier.testTag("notifications_filter_unread"),
                     )
                 }
 
                 when {
-                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                        DuaStatusMessage(
-                            text = error.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.error,
-                            liveRegionMode = LiveRegionMode.Assertive
-                        )
-                        DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.notifications_retry))
+                    error != null -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                            DuaStatusMessage(
+                                text = error.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.error,
+                                liveRegionMode = LiveRegionMode.Assertive,
+                            )
+                            DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.notifications_retry))
+                            }
                         }
                     }
 
-                    list == null -> Box(
-                        Modifier.fillMaxWidth().padding(space.lg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
+                    list == null -> {
+                        Box(
+                            Modifier.fillMaxWidth().padding(space.lg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
+                        }
                     }
 
                     else -> {
@@ -179,7 +185,7 @@ fun NotificationsInboxScreen(
                                 title = stringResource(R.string.space_notifications_empty),
                                 body = stringResource(R.string.space_notifications_empty_body),
                                 icon = { DuaEmptyIcon(DuaIcons.Bell) },
-                                modifier = Modifier.testTag("notifications_empty")
+                                modifier = Modifier.testTag("notifications_empty"),
                             )
                         }
                         listOf(R.string.notifications_today to todayRows, R.string.notifications_earlier to earlierRows)
@@ -190,9 +196,10 @@ fun NotificationsInboxScreen(
                                         stringResource(label).uppercase(),
                                         style = DuaGenAITextStyles.eyebrow,
                                         color = scheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .padding(horizontal = space.xs)
-                                            .semantics { heading() }
+                                        modifier =
+                                            Modifier
+                                                .padding(horizontal = space.xs)
+                                                .semantics { heading() },
                                     )
                                     DuaCard(Modifier.fillMaxWidth()) {
                                         Column {
@@ -201,18 +208,19 @@ fun NotificationsInboxScreen(
                                                 val open = openAction(item)
                                                 NotificationRow(
                                                     item = item,
-                                                    time = if (item.isFrom(today)) {
-                                                        formatIsoTime(item.createdAt)
-                                                    } else {
-                                                        item.createdAt.take(
-                                                            10
-                                                        )
-                                                    },
+                                                    time =
+                                                        if (item.isFrom(today)) {
+                                                            formatIsoTime(item.createdAt)
+                                                        } else {
+                                                            item.createdAt.take(
+                                                                10,
+                                                            )
+                                                        },
                                                     opens = open != null,
                                                     onClick = {
                                                         if (item.isUnread) onMarkRead(item.id)
                                                         open?.invoke()
-                                                    }
+                                                    },
                                                 )
                                             }
                                         }
@@ -225,13 +233,18 @@ fun NotificationsInboxScreen(
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
         )
     }
 }
 
 @Composable
-private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean, onClick: () -> Unit) {
+private fun NotificationRow(
+    item: NotificationItem,
+    time: String,
+    opens: Boolean,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
     val unread = item.isUnread
@@ -242,19 +255,19 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = space.md, vertical = space.md)
             .testTag("notification_${item.id}"),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.Top,
     ) {
         Box(
             Modifier
                 .size(40.dp)
                 .background(if (unread) scheme.primaryContainer else scheme.surfaceVariant, CircleShape),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 DuaIcons.Bell,
                 contentDescription = null,
                 tint = if (unread) teamilyPalette().accentText else scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
             )
         }
         Column(Modifier.weight(1f).padding(start = space.md), verticalArrangement = Arrangement.spacedBy(space.xs)) {
@@ -266,14 +279,14 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 if (time.isNotBlank()) {
                     Text(
                         time,
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = space.smd)
+                        modifier = Modifier.padding(start = space.smd),
                     )
                 }
                 if (unread) {
@@ -284,7 +297,7 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                             .size(8.dp)
                             .background(scheme.primary, CircleShape)
                             .semantics { contentDescription = unreadCd }
-                            .testTag("notification_unread_${item.id}")
+                            .testTag("notification_unread_${item.id}"),
                     )
                 }
             }
@@ -297,11 +310,12 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
                 DuaIcons.ChevronRight,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = space.xs)
-                    .size(20.dp)
-                    .align(Alignment.CenterVertically)
-                    .testTag("notification_opens_${item.id}")
+                modifier =
+                    Modifier
+                        .padding(start = space.xs)
+                        .size(20.dp)
+                        .align(Alignment.CenterVertically)
+                        .testTag("notification_opens_${item.id}"),
             )
         }
     }
@@ -312,10 +326,11 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
 private fun NotificationsInboxScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
         NotificationsInboxScreen(
-            items = listOf(
-                NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
-                NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z")
-            ),
+            items =
+                listOf(
+                    NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
+                    NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z"),
+                ),
             error = null,
             filter = NotificationFilter.All,
             snackbarHostState = remember { SnackbarHostState() },
@@ -323,7 +338,7 @@ private fun NotificationsInboxScreenPreview() {
             onRetry = {},
             onMarkAllRead = {},
             onMarkRead = {},
-            today = "2026-12-07"
+            today = "2026-12-07",
         )
     }
 }

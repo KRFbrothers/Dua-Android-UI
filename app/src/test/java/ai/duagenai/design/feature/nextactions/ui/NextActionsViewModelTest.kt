@@ -17,7 +17,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class NextActionsViewModelTest {
-
     private val store = ViewModelStore()
 
     @After
@@ -51,7 +50,11 @@ class NextActionsViewModelTest {
     fun theActionsAndLoadReadFromMemoryAreKept() {
         val vm = viewModel()
         vm.show(listOf(action("a"), action("b")), ListLoad.Loading, memoryLoaded = false, serverFiltered = false)
-        assertEquals(listOf("a", "b"), vm.uiState.value.actions.map { it.id })
+        assertEquals(
+            listOf("a", "b"),
+            vm.uiState.value.actions
+                .map { it.id },
+        )
         assertEquals(ListLoad.Loading, vm.uiState.value.load)
     }
 
@@ -60,7 +63,11 @@ class NextActionsViewModelTest {
         val vm = viewModel()
         vm.show(emptyList(), ListLoad.Loading, memoryLoaded = false, serverFiltered = false)
         vm.show(listOf(action("a")), ListLoad.Loaded, memoryLoaded = true, serverFiltered = false)
-        assertEquals(listOf("a"), vm.uiState.value.actions.map { it.id })
+        assertEquals(
+            listOf("a"),
+            vm.uiState.value.actions
+                .map { it.id },
+        )
         assertEquals(ListLoad.Loaded, vm.uiState.value.load)
     }
 

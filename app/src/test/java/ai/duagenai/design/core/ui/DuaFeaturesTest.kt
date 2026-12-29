@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.visibleAgentsTabs
 import org.junit.After
@@ -7,14 +8,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ai.duagenai.design.core.common.DuaFeatures
 
 /**
  * The app hides demo screens by default, and [DuaFeatures.showAllForTests]
  * brings them back for tests.
  */
 class DuaFeaturesTest {
-
     @After
     fun resetHiddenParts() = DuaFeatures.resetForTests()
 
@@ -56,8 +55,9 @@ class DuaFeaturesTest {
     fun sidebarHasTheMakeRow() {
         assertEquals(
             listOf(
-                DrawerDestination.NewChat, DrawerDestination.Me,
-                DrawerDestination.Make
+                DrawerDestination.NewChat,
+                DrawerDestination.Me,
+                DrawerDestination.Make,
             ),
             DrawerDestination.entries,
         )

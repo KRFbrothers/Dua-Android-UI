@@ -3,12 +3,12 @@ package ai.duagenai.design.core.common
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
+import androidx.compose.runtime.compositionLocalOf
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import androidx.compose.runtime.compositionLocalOf
 
 /**
  * The official agent's shown name (owner decision 23 Dec 2026; it was "Dua AI", which code comments still say).
@@ -20,13 +20,18 @@ internal const val DUA_AI_TITLE = "Dua Gen AI"
  * The name a screen shows for a chat. A chat with no name of its own is saved as "Dua" ([DUA_THREAD_TITLE]) and
  * reads [DUA_AI_TITLE] everywhere; the saved title does not change. A group keeps the name it was given.
  */
-internal fun shownChatTitle(title: String, isGroup: Boolean = false): String =
-    if (!isGroup && title.trim() == DUA_THREAD_TITLE) DUA_AI_TITLE else title
+internal fun shownChatTitle(
+    title: String,
+    isGroup: Boolean = false,
+): String = if (!isGroup && title.trim() == DUA_THREAD_TITLE) DUA_AI_TITLE else title
 
 internal fun shownChatTitle(item: ConversationItem): String = shownChatTitle(item.title, item.isGroup)
 
 /** The chat still has the title every new one is saved with, so its title does not tell it apart. */
-internal fun hasDefaultChatTitle(title: String, isGroup: Boolean = false): Boolean =
+internal fun hasDefaultChatTitle(
+    title: String,
+    isGroup: Boolean = false,
+): Boolean =
     !isGroup && title.trim().let { it.isEmpty() || it == DUA_THREAD_TITLE || it == DUA_AI_TITLE || it == "New chat" }
 
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
@@ -44,9 +49,10 @@ private val PREVIEW_ATTACHED_REGEX = Regex("\\[Attached \\w+: ([^\\]]+?)(?: \\([
 private val UTC_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
 
 // Avoid ThreadLocal.withInitial (API 26) because minSdk is 24 without desugaring.
-internal fun <T> threadLocal(initial: () -> T): ThreadLocal<T> = object : ThreadLocal<T>() {
-    override fun initialValue(): T = initial()
-}
+internal fun <T> threadLocal(initial: () -> T): ThreadLocal<T> =
+    object : ThreadLocal<T>() {
+        override fun initialValue(): T = initial()
+    }
 
 private val CHAT_ISO_PARSER = threadLocal { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US) }
 private val CHAT_TIME_TODAY_FORMAT = threadLocal { SimpleDateFormat("h:mm a", Locale.US) }
@@ -62,9 +68,10 @@ internal fun parseIsoTimestamp(raw: String): Date? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
     // SimpleDateFormat (minSdk 24) cannot read microseconds, so drop the fraction.
-    val normalized = trimmed.replace(ISO_FRACTIONAL_SECONDS_REGEX, "").let {
-        if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
-    }
+    val normalized =
+        trimmed.replace(ISO_FRACTIONAL_SECONDS_REGEX, "").let {
+            if (it.endsWith("Z")) it.dropLast(1) + "+00:00" else it
+        }
     val parser = CHAT_ISO_PARSER.get()!!
     parser.timeZone = UTC_TIME_ZONE
     return runCatching { parser.parse(normalized) }.getOrNull()
@@ -88,11 +95,12 @@ internal fun formatChatTime(
     val nowDay = cal.get(Calendar.DAY_OF_YEAR)
     cal.time = at
     val sameYear = cal.get(Calendar.ERA) == nowEra && cal.get(Calendar.YEAR) == nowYear
-    val formatter = when {
-        sameYear && cal.get(Calendar.DAY_OF_YEAR) == nowDay -> CHAT_TIME_TODAY_FORMAT.get()!!
-        sameYear -> CHAT_TIME_THIS_YEAR_FORMAT.get()!!
-        else -> CHAT_TIME_OLDER_FORMAT.get()!!
-    }
+    val formatter =
+        when {
+            sameYear && cal.get(Calendar.DAY_OF_YEAR) == nowDay -> CHAT_TIME_TODAY_FORMAT.get()!!
+            sameYear -> CHAT_TIME_THIS_YEAR_FORMAT.get()!!
+            else -> CHAT_TIME_OLDER_FORMAT.get()!!
+        }
     formatter.timeZone = zone
     return formatter.format(at)
 }
@@ -106,8 +114,11 @@ internal fun artifactTime(
     now: Date = Date(),
     zone: TimeZone = TimeZone.getDefault(),
 ): String =
-    if (artifact.createdAt.isNotBlank()) formatChatTime(artifact.createdAt, now, zone)
-    else artifact.timestamp.takeUnless { it.equals("Just now", ignoreCase = true) }.orEmpty()
+    if (artifact.createdAt.isNotBlank()) {
+        formatChatTime(artifact.createdAt, now, zone)
+    } else {
+        artifact.timestamp.takeUnless { it.equals("Just now", ignoreCase = true) }.orEmpty()
+    }
 
 /** Ids of chats whose last send failed (see `ChatTranscriptStore.failedChats`). */
 internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
@@ -117,9 +128,11 @@ internal val LocalFailedChatIds = compositionLocalOf { emptySet<String>() }
  * joined the lines, so heading marks and dividers go from the middle too.
  */
 internal fun chatPreviewText(raw: String): String {
-    val noBlockMarks = replyChartsAsTitles(raw).lineSequence()
-        .joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
-        .replace(PREVIEW_INLINE_MARK_REGEX, "")
-        .replace(PREVIEW_ATTACHED_REGEX, "$1")
+    val noBlockMarks =
+        replyChartsAsTitles(raw)
+            .lineSequence()
+            .joinToString(" ") { it.trim().replace(PREVIEW_BLOCK_MARK_REGEX, "") }
+            .replace(PREVIEW_INLINE_MARK_REGEX, "")
+            .replace(PREVIEW_ATTACHED_REGEX, "$1")
     return stripChatMarkdown(noBlockMarks).replace("```", "").replace("**", "").trim()
 }

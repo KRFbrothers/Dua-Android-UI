@@ -2,7 +2,13 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalGlassSource
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.LocalMainChatChrome
+import ai.duagenai.design.core.ui.MainChatChrome
+import ai.duagenai.design.feature.home.ui.HomeBottomNav
+import ai.duagenai.design.feature.home.ui.HomeDockFolded
+import ai.duagenai.design.feature.home.ui.homeDockTag
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.ViewGroup
@@ -44,19 +50,12 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
-import ai.duagenai.design.core.ui.LocalMainChatChrome
-import ai.duagenai.design.core.ui.MainChatChrome
-import ai.duagenai.design.feature.home.ui.HomeBottomNav
-import ai.duagenai.design.feature.home.ui.HomeDockFolded
-import ai.duagenai.design.core.model.HomeTab
-import ai.duagenai.design.feature.home.ui.homeDockTag
 
 /** Messages scroll behind the chat's glass bars, dimmed there by a soft fade, and come to rest clear of them. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatTransparentBarsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -66,7 +65,11 @@ class ChatTransparentBarsTest {
     private var canvas = Color.Unspecified
     private var chrome: MainChatChrome? = null
 
-    private fun open(messages: List<SavedMessage>, dark: Boolean = false, streaming: Boolean = false) {
+    private fun open(
+        messages: List<SavedMessage>,
+        dark: Boolean = false,
+        streaming: Boolean = false,
+    ) {
         state = state.copy(messages = messages, isStreaming = streaming)
         compose.setContent {
             DuaGenAITheme(darkTheme = dark) {
@@ -114,18 +117,20 @@ class ChatTransparentBarsTest {
         assertTrue(last.bottom <= tagged("chat_bottom_bar").top)
     }
 
-    private val longReply = (1..80).joinToString("\n") { "Line $it of a long reply that fills the whole card from edge to edge" }
+    private val longReply =
+        (1..80).joinToString("\n") { "Line $it of a long reply that fills the whole card from edge to edge" }
 
     private fun modeChip() = compose.onNodeWithContentDescription("Agent mode").getUnclippedBoundsInRoot()
 
     /** On the main screen, reading older messages folds the dock into a circle beside the composer. */
     @Test
     fun theMainScreensDockFoldsWhileOlderMessagesAreRead() {
-        chrome = MainChatChrome(
-            onOpenDrawer = {},
-            dock = { HomeBottomNav(selected = HomeTab.Dua, onSelect = {}) },
-            foldedDock = { onOpen -> HomeDockFolded(onClick = onOpen) }
-        )
+        chrome =
+            MainChatChrome(
+                onOpenDrawer = {},
+                dock = { HomeBottomNav(selected = HomeTab.Dua, onSelect = {}) },
+                foldedDock = { onOpen -> HomeDockFolded(onClick = onOpen) },
+            )
         open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
         val dock = compose.onNodeWithTag(homeDockTag(HomeTab.Space))
         val folded = compose.onNodeWithTag("home_dock_folded")
@@ -182,7 +187,11 @@ class ChatTransparentBarsTest {
         open(listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")), streaming = true)
         compose.mainClock.advanceTimeBy(1_000)
         compose.runOnIdle {
-            state = state.copy(isStreaming = false, replySuggestions = listOf("Best street food", "Best time to visit", "Where to stay"))
+            state =
+                state.copy(
+                    isStreaming = false,
+                    replySuggestions = listOf("Best street food", "Best time to visit", "Where to stay"),
+                )
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -200,7 +209,8 @@ class ChatTransparentBarsTest {
 
         // The planning card spins without end, so the clock is stepped by hand while it shows.
         compose.mainClock.autoAdvance = false
-        val plan = PlanCardUi(key = "k", taskId = null, title = "Trip", steps = emptyList(), phase = PlanCardPhase.Planning)
+        val plan =
+            PlanCardUi(key = "k", taskId = null, title = "Trip", steps = emptyList(), phase = PlanCardPhase.Planning)
         compose.runOnIdle { state = state.copy(planCards = listOf(plan)) }
         // Each stop delivers the new state and lays the list out, as every frame does on a phone.
         repeat(20) {
@@ -210,9 +220,18 @@ class ChatTransparentBarsTest {
         assertTrue(tagged("plan_card").bottom <= modeChip().top)
 
         compose.runOnIdle {
-            state = state.copy(
-                planCards = listOf(plan.copy(taskId = "t", steps = listOf("Research", "Check", "Write"), phase = PlanCardPhase.Ready)),
-            )
+            state =
+                state.copy(
+                    planCards =
+                        listOf(
+                            plan
+                                .copy(
+                                    taskId = "t",
+                                    steps = listOf("Research", "Check", "Write"),
+                                    phase = PlanCardPhase.Ready,
+                                ),
+                        ),
+                )
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
@@ -244,7 +263,9 @@ class ChatTransparentBarsTest {
     @Test
     fun anEmptyComposerIsOneCapsuleWithNoGapAboveIt() {
         open((1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
-        fun lastBottom() = compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
+
+        fun lastBottom() =
+            compose.onNodeWithText("Message 30", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom
         val barTop = tagged("chat_bottom_bar").top
         val end = lastBottom()
         assertTrue(tagged("chat_bar_capsule").top - barTop <= 8.dp)
@@ -265,10 +286,12 @@ class ChatTransparentBarsTest {
     @Test
     fun theComposerSitsOnTheKeyboard() {
         state = state.copy(messages = (1..30).map { SavedMessage(SavedMessage.USER, "Message $it", "10:00") })
-        val keyboard = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD))
-            .setVisible(WindowInsetsCompat.Type.ime(), true)
-            .build()
+        val keyboard =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD))
+                .setVisible(WindowInsetsCompat.Type.ime(), true)
+                .build()
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(keyboard)) {
                 DuaGenAITheme(darkTheme = false) {
@@ -310,9 +333,11 @@ class ChatTransparentBarsTest {
     private fun assertNoTextBehindTheStatusBar(dark: Boolean) {
         state = state.copy(messages = listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
         // One pixel is one dp on this test's screen.
-        val statusBar = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
-            .build()
+        val statusBar =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+                .build()
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(statusBar)) {
                 DuaGenAITheme(darkTheme = dark) {
@@ -339,9 +364,11 @@ class ChatTransparentBarsTest {
     /** The strip between the composer and the screen's edge is plain canvas, though the reply runs on behind it. */
     private fun assertNoTextUnderTheComposer(dark: Boolean) {
         state = state.copy(messages = listOf(SavedMessage(SavedMessage.AGENT, longReply, "10:00", serverId = "m-1")))
-        val navigationBar = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, NAVIGATION_BAR))
-            .build()
+        val navigationBar =
+            WindowInsetsCompat
+                .Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, NAVIGATION_BAR))
+                .build()
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(navigationBar)) {
                 DuaGenAITheme(darkTheme = dark) {
@@ -374,20 +401,25 @@ class ChatTransparentBarsTest {
     }
 
     /** The furthest any colour channel is from the canvas, in a box 24dp wide and [reach] above and below [middle]. */
-    private fun strongestInk(left: Dp, middle: Dp, reach: Dp = 6.dp): Int = compose.runOnIdle {
-        val view = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
-        val wanted = canvas.toArgb()
-        with(compose.density) {
-            (left.roundToPx() until (left + 24.dp).roundToPx()).maxOf { x ->
-                ((middle - reach).roundToPx() until (middle + reach).roundToPx()).maxOf { y ->
-                    val pixel = bitmap.getPixel(x, y)
-                    listOf(0, 8, 16).maxOf { abs(((wanted shr it) and 0xFF) - ((pixel shr it) and 0xFF)) }
+    private fun strongestInk(
+        left: Dp,
+        middle: Dp,
+        reach: Dp = 6.dp,
+    ): Int =
+        compose.runOnIdle {
+            val view = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            val wanted = canvas.toArgb()
+            with(compose.density) {
+                (left.roundToPx() until (left + 24.dp).roundToPx()).maxOf { x ->
+                    ((middle - reach).roundToPx() until (middle + reach).roundToPx()).maxOf { y ->
+                        val pixel = bitmap.getPixel(x, y)
+                        listOf(0, 8, 16).maxOf { abs(((wanted shr it) and 0xFF) - ((pixel shr it) and 0xFF)) }
+                    }
                 }
             }
         }
-    }
 
     private companion object {
         /** Full ink is about 200 steps from the canvas; behind a bar's controls at most a quarter of that is left. */

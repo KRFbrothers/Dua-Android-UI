@@ -187,24 +187,25 @@ internal fun HomeFilterSheetContent(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(bottom = spacing.lg),
+            modifier =
+                Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(bottom = spacing.lg),
         ) {
             Text(
                 text = stringResource(R.string.home_filter_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .padding(
-                        start = spacing.gutter,
-                        end = spacing.gutter,
-                        bottom = spacing.sm,
-                    )
-                    .semantics { heading() },
+                modifier =
+                    Modifier
+                        .padding(
+                            start = spacing.gutter,
+                            end = spacing.gutter,
+                            bottom = spacing.sm,
+                        ).semantics { heading() },
             )
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -217,16 +218,18 @@ internal fun HomeFilterSheetContent(
                     DuaChip(
                         selected = entry == filter,
                         onClick = { onFilterChange(entry) },
-                        modifier = Modifier
-                            .semantics { contentDescription = chipCd },
+                        modifier =
+                            Modifier
+                                .semantics { contentDescription = chipCd },
                         label = label,
                     )
                 }
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 horizontalArrangement = Arrangement.End,
             ) {
                 DuaTextButton(onClick = onClear, modifier = Modifier.minTouchTarget()) {
@@ -258,16 +261,18 @@ private fun HomeNoMatch(
     val sizes = LocalDuaGenAISizes.current
     val filterLabel = stringResource(filter.labelRes)
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("home_no_match_state"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("home_no_match_state"),
     ) {
         Text(
-            text = if (query.isNotBlank()) {
-                stringResource(R.string.home_no_match_query, query.trim())
-            } else {
-                stringResource(R.string.home_no_match_filter, filterLabel)
-            },
+            text =
+                if (query.isNotBlank()) {
+                    stringResource(R.string.home_no_match_query, query.trim())
+                } else {
+                    stringResource(R.string.home_no_match_filter, filterLabel)
+                },
             style = DuaGenAITextStyles.emptyTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -280,8 +285,9 @@ private fun HomeNoMatch(
         Spacer(Modifier.height(spacing.lg))
         DuaButton(
             onClick = onClear,
-            modifier = Modifier
-                .testTag("home_clear_filter_button"),
+            modifier =
+                Modifier
+                    .testTag("home_clear_filter_button"),
             variant = DuaButtonVariant.Tonal,
         ) {
             Text(
@@ -316,25 +322,25 @@ internal fun DuaAiHeroCard(
     val heroSubtitle = stringResource(R.string.dua_ai_hero_subtitle)
     val heroCd = stringResource(R.string.home_hero_cd, heroTitle, heroSubtitle)
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            // At least 75dp; grows vertically when font scale increases.
-            .heightIn(min = sizes.heroMin)
-            .testTag("home_hero_card")
-            .teamilyPressScale(interactionSource, rememberReduceMotion())
-            .clip(heroShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // At least 75dp; grows vertically when font scale increases.
+                .heightIn(min = sizes.heroMin)
+                .testTag("home_hero_card")
+                .teamilyPressScale(interactionSource, rememberReduceMotion())
+                .clip(heroShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    },
+                ).semantics {
+                    contentDescription = heroCd
                 },
-            )
-            .semantics {
-                contentDescription = heroCd
-            },
         shape = heroShape,
         color = palette.cardHeroColor,
         border = BorderStroke(sizes.strokeThin, palette.border),
@@ -397,36 +403,39 @@ private fun CanvasChatRow(
     val spacing = LocalDuaGenAISpacing.current
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val baseModifier = modifier
-        .fillMaxWidth()
-        .teamilyPressScale(interactionSource, rememberReduceMotion())
-    val clickModifier = if (onLongClick != null) {
-        baseModifier.combinedClickable(
-            interactionSource = interactionSource,
-            indication = LocalIndication.current,
-            role = Role.Button,
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            },
-            onLongClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLongClick()
-            },
-        )
-    } else {
-        baseModifier.clickable(
-            interactionSource = interactionSource,
-            indication = LocalIndication.current,
-            role = Role.Button,
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            },
-        )
-    }
-    val rowModifier = clickModifier
-        .padding(horizontal = spacing.homeGutter, vertical = spacing.s14)
+    val baseModifier =
+        modifier
+            .fillMaxWidth()
+            .teamilyPressScale(interactionSource, rememberReduceMotion())
+    val clickModifier =
+        if (onLongClick != null) {
+            baseModifier.combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
+        } else {
+            baseModifier.clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                },
+            )
+        }
+    val rowModifier =
+        clickModifier
+            .padding(horizontal = spacing.homeGutter, vertical = spacing.s14)
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -491,32 +500,33 @@ private fun SectionHeader(
     val reduceMotion = rememberReduceMotion()
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 0f else -90f,
-        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.durationSmall),
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.DURATION_SMALL),
         label = "chevron",
     )
     Row(
-        modifier = Modifier
-            // The whole row is the tap target, not just the ~100dp of content.
-            // `fillMaxWidth` comes BEFORE the outer padding so the row spans the
-            // list's full width and the padding insets the capsule inside it.
-            // The outer inset is the gutter minus the inner `spacing.sm`, so
-            // the header's glyph starts on the gutter: the same vertical line
-            // as the search row's filter button and the chat rows' avatars.
-            .fillMaxWidth()
-            .padding(horizontal = spacing.homeGutter - spacing.sm)
-            .clip(TeamilyShapes.capsule)
-            .clickable(role = Role.Button, onClick = onToggle)
-            // 48dp is the Material 3 / WCAG 2.5.8 minimum touch target. The
-            // content is only ~16dp tall, so the extra height is absorbed by
-            // `verticalAlignment = CenterVertically` and the text stays centred.
-            // The vertical padding is 0 so the 48dp is the row's real height and
-            // the gap to the rows below does not grow.
-            .sizeIn(minHeight = sizes.touchTarget)
-            .padding(horizontal = spacing.sm)
-            .semantics(mergeDescendants = true) {
-                heading()
-                stateDescription = if (expanded) expandedState else collapsedState
-            },
+        modifier =
+            Modifier
+                // The whole row is the tap target, not just the ~100dp of content.
+                // `fillMaxWidth` comes BEFORE the outer padding so the row spans the
+                // list's full width and the padding insets the capsule inside it.
+                // The outer inset is the gutter minus the inner `spacing.sm`, so
+                // the header's glyph starts on the gutter: the same vertical line
+                // as the search row's filter button and the chat rows' avatars.
+                .fillMaxWidth()
+                .padding(horizontal = spacing.homeGutter - spacing.sm)
+                .clip(TeamilyShapes.capsule)
+                .clickable(role = Role.Button, onClick = onToggle)
+                // 48dp is the Material 3 / WCAG 2.5.8 minimum touch target. The
+                // content is only ~16dp tall, so the extra height is absorbed by
+                // `verticalAlignment = CenterVertically` and the text stays centred.
+                // The vertical padding is 0 so the 48dp is the row's real height and
+                // the gap to the rows below does not grow.
+                .sizeIn(minHeight = sizes.touchTarget)
+                .padding(horizontal = spacing.sm)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    stateDescription = if (expanded) expandedState else collapsedState
+                },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Canvas(Modifier.size(sizes.iconSection)) {
@@ -526,24 +536,38 @@ private fun SectionHeader(
             when (icon) {
                 // A tilted push-pin.
                 SectionIcon.Pin -> {
-                    val p = Path().apply {
-                        moveTo(w * 0.58f, h * 0.10f)
-                        lineTo(w * 0.90f, h * 0.42f)
-                        lineTo(w * 0.78f, h * 0.48f)
-                        lineTo(w * 0.62f, h * 0.66f)
-                        lineTo(w * 0.62f, h * 0.80f)
-                        lineTo(w * 0.20f, h * 0.38f)
-                        lineTo(w * 0.34f, h * 0.38f)
-                        lineTo(w * 0.52f, h * 0.22f)
-                        close()
-                    }
+                    val p =
+                        Path().apply {
+                            moveTo(w * 0.58f, h * 0.10f)
+                            lineTo(w * 0.90f, h * 0.42f)
+                            lineTo(w * 0.78f, h * 0.48f)
+                            lineTo(w * 0.62f, h * 0.66f)
+                            lineTo(w * 0.62f, h * 0.80f)
+                            lineTo(w * 0.20f, h * 0.38f)
+                            lineTo(w * 0.34f, h * 0.38f)
+                            lineTo(w * 0.52f, h * 0.22f)
+                            close()
+                        }
                     drawPath(p, color = ink, style = stroke)
-                    drawLine(ink, Offset(w * 0.40f, h * 0.60f), Offset(w * 0.12f, h * 0.88f), stroke.width, StrokeCap.Round)
+                    drawLine(
+                        ink,
+                        Offset(w * 0.40f, h * 0.60f),
+                        Offset(w * 0.12f, h * 0.88f),
+                        stroke.width,
+                        StrokeCap.Round,
+                    )
                 }
+
                 // A round speech bubble with a tail.
                 SectionIcon.Chat -> {
                     drawCircle(ink, radius = w * 0.40f, center = Offset(w * 0.52f, h * 0.48f), style = stroke)
-                    drawLine(ink, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.12f, h * 0.90f), stroke.width, StrokeCap.Round)
+                    drawLine(
+                        ink,
+                        Offset(w * 0.22f, h * 0.72f),
+                        Offset(w * 0.12f, h * 0.90f),
+                        stroke.width,
+                        StrokeCap.Round,
+                    )
                 }
             }
         }
@@ -557,11 +581,12 @@ private fun SectionHeader(
         Canvas(Modifier.size(sizes.iconChevron).rotate(rotation)) {
             val w = size.width
             val h = size.height
-            val p = Path().apply {
-                moveTo(w * 0.2f, h * 0.38f)
-                lineTo(w * 0.5f, h * 0.66f)
-                lineTo(w * 0.8f, h * 0.38f)
-            }
+            val p =
+                Path().apply {
+                    moveTo(w * 0.2f, h * 0.38f)
+                    lineTo(w * 0.5f, h * 0.66f)
+                    lineTo(w * 0.8f, h * 0.38f)
+                }
             drawPath(p, color = ink, style = Stroke(width = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round))
         }
     }
@@ -577,7 +602,10 @@ internal fun AgentHomeList(
     modifier: Modifier = Modifier,
     onOpenDuaAiChat: () -> Unit = {},
     conversationsState: ConversationsUiState = ConversationsUiState.Loaded(emptyList()),
-    filteredConversations: List<ConversationItem> = (conversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty(),
+    filteredConversations: List<ConversationItem> =
+        (conversationsState as? ConversationsUiState.Loaded)
+            ?.conversations
+            .orEmpty(),
     hasActiveFilter: Boolean = false,
     activeQuery: String = "",
     activeFilter: HomeFilter = HomeFilter.All,
@@ -599,12 +627,13 @@ internal fun AgentHomeList(
     val conversations = filteredConversations
     val pinnedChats = remember(conversations) { conversations.filter { it.pinned } }
     val regularChats = remember(conversations) { conversations.filterNot { it.pinned } }
-    val heroModifier = Modifier.padding(
-        start = spacing.homeGutter,
-        end = spacing.homeGutter,
-        top = spacing.s12,
-        bottom = spacing.xxs,
-    )
+    val heroModifier =
+        Modifier.padding(
+            start = spacing.homeGutter,
+            end = spacing.homeGutter,
+            top = spacing.s12,
+            bottom = spacing.xxs,
+        )
 
     if (conversationsState is ConversationsUiState.Loading) {
         Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -638,10 +667,11 @@ internal fun AgentHomeList(
         // Nothing to scroll past the empty message, though the whole sheet
         // scrolls cleanly for pull-to-refresh and clear of the dock.
         Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = spacing.s112),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = spacing.s112),
         ) {
             DuaAiHeroCard(onClick = onOpenDuaAiChat, modifier = heroModifier)
             AgentHomeHeaderBlock(
@@ -654,11 +684,12 @@ internal fun AgentHomeList(
                 onOpenListedChat = onOpenListedChat,
             )
             if (chatsExpanded) {
-                val emptyMod = Modifier.padding(
-                    start = spacing.homeGutter,
-                    end = spacing.homeGutter,
-                    top = spacing.lg,
-                )
+                val emptyMod =
+                    Modifier.padding(
+                        start = spacing.homeGutter,
+                        end = spacing.homeGutter,
+                        top = spacing.lg,
+                    )
                 if (hasActiveFilter) {
                     HomeNoMatch(
                         query = activeQuery,
@@ -714,19 +745,20 @@ internal fun AgentHomeList(
                 if (regularChats.isEmpty()) {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = spacing.homeGutter, vertical = spacing.xxl),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = spacing.homeGutter, vertical = spacing.xxl),
                             contentAlignment = Alignment.Center,
                         ) {
                             DuaEmptyState(
-                        title = stringResource(R.string.agent_no_conversations),
-                        body = stringResource(R.string.home_empty_chats_body),
-                        modifier = Modifier.testTag("home_empty_chats_state"),
-                        icon = { DuaEmptyIcon(DuaIcons.Home) },
-                        actionLabel = stringResource(R.string.home_empty_chats_action),
-                        onAction = onStartChat,
-                    )
+                                title = stringResource(R.string.agent_no_conversations),
+                                body = stringResource(R.string.home_empty_chats_body),
+                                modifier = Modifier.testTag("home_empty_chats_state"),
+                                icon = { DuaEmptyIcon(DuaIcons.Home) },
+                                actionLabel = stringResource(R.string.home_empty_chats_action),
+                                onAction = onStartChat,
+                            )
                         }
                     }
                 } else {
@@ -762,9 +794,10 @@ private fun ListedConversationRow(
     val shareChooserTitle = stringResource(R.string.home_chat_share_chooser)
     val failed = item.id in LocalFailedChatIds.current
     val failedText = stringResource(R.string.home_last_message_failed)
-    val (title, subtitle) = remember(item.title, item.isGroup, item.lastMessagePreview, failed, failedText, emptyText) {
-        homeChatRowText(item, failed = failed, failedText = failedText, emptyText = emptyText)
-    }
+    val (title, subtitle) =
+        remember(item.title, item.isGroup, item.lastMessagePreview, failed, failedText, emptyText) {
+            homeChatRowText(item, failed = failed, failedText = failedText, emptyText = emptyText)
+        }
     val time = remember(item.lastMessageAt) { formatChatTime(item.lastMessageAt) }
     var menuOpen by remember { mutableStateOf(false) }
     Box {
@@ -796,7 +829,7 @@ private fun ListedConversationRow(
                         imageVector = DuaIcons.Pin,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconBase)
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 },
                 text = {
@@ -817,7 +850,7 @@ private fun ListedConversationRow(
                         imageVector = DuaIcons.Share2,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconBase)
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 },
                 text = { Text(stringResource(R.string.home_chat_share)) },
@@ -825,10 +858,11 @@ private fun ListedConversationRow(
                     menuOpen = false
                     // The platform share sheet: the chat's title and its latest line.
                     val body = if (subtitle.isBlank()) title else "$title\n\n$subtitle"
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, body)
-                    }
+                    val send =
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, body)
+                        }
                     context.startActivity(Intent.createChooser(send, shareChooserTitle))
                 },
             )
@@ -838,7 +872,7 @@ private fun ListedConversationRow(
                         imageVector = DuaIcons.Pencil,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconBase)
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 },
                 text = { Text(stringResource(R.string.home_chat_rename)) },
@@ -853,7 +887,7 @@ private fun ListedConversationRow(
                         imageVector = DuaIcons.Trash2,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(sizes.iconBase)
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 },
                 text = {
@@ -914,7 +948,7 @@ private fun AgentHomeHeaderBlock(
                         onOpen = { onOpenListedChat(item.id, item.title) },
                         onTogglePin = { onTogglePinConversation(item) },
                         onRequestDelete = { onRequestDeleteConversation(item) },
-                            onRequestRename = { onRequestRenameConversation(item) },
+                        onRequestRename = { onRequestRenameConversation(item) },
                     )
                 }
             }
@@ -926,14 +960,14 @@ private fun AgentHomeHeaderBlock(
             //   gutter (16) + icon (13) + xs (4) = 33dp
             val dividerInset = spacing.homeGutter + sizes.iconSection + spacing.xs
             DuaDivider(
-                modifier = Modifier
-                    .padding(
-                        start = dividerInset,
-                        end = dividerInset,
-                        top = spacing.sm,
-                        bottom = spacing.xxs,
-                    )
-                    .testTag("home_section_divider"),
+                modifier =
+                    Modifier
+                        .padding(
+                            start = dividerInset,
+                            end = dividerInset,
+                            top = spacing.sm,
+                            bottom = spacing.xxs,
+                        ).testTag("home_section_divider"),
             )
         }
         SectionHeader(
@@ -954,7 +988,12 @@ private fun AgentHomeHeaderBlock(
 internal fun hasDefaultChatTitle(item: ConversationItem): Boolean = hasDefaultChatTitle(item.title, item.isGroup)
 
 /** The Home row's title and subtitle, without Compose, so tests can call it. */
-internal fun homeChatRowText(item: ConversationItem, failed: Boolean, failedText: String, emptyText: String): Pair<String, String> {
+internal fun homeChatRowText(
+    item: ConversationItem,
+    failed: Boolean,
+    failedText: String,
+    emptyText: String,
+): Pair<String, String> {
     val preview = chatPreviewText(item.lastMessagePreview)
     val title = shownChatTitle(item).ifBlank { DUA_AI_TITLE }
     return when {

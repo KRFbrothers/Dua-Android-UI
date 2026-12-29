@@ -39,7 +39,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class CreateDocumentWiringTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -53,18 +52,20 @@ class CreateDocumentWiringTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     LoginRoute(
-                        onAuthenticated = { authenticatedCount++ }
+                        onAuthenticated = { authenticatedCount++ },
                     )
                 }
             }
 
             compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
             compose.waitForIdle()
-            compose.onNodeWithTag("login_token_input")
+            compose
+                .onNodeWithTag("login_token_input")
                 .performScrollTo()
                 .performTextInput("Bearer   dua_secret_token_987654321  ")
             compose.waitForIdle()
-            compose.onNodeWithTag("login_submit_button")
+            compose
+                .onNodeWithTag("login_submit_button")
                 .performScrollTo()
                 .performClick()
             compose.waitUntil(timeoutMillis = 5_000) {
@@ -74,21 +75,32 @@ class CreateDocumentWiringTest {
             compose.waitForIdle()
 
             val rootBounds =
-                compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().map { it.boundsInRoot }
+                compose
+                    .onAllNodes(
+                        androidx.compose.ui.test
+                            .isRoot(),
+                    ).fetchSemanticsNodes()
+                    .map { it.boundsInRoot }
             val inputNode = compose.onNodeWithTag("login_token_input").fetchSemanticsNode()
             val btnNode = compose.onNodeWithTag("login_submit_button").fetchSemanticsNode()
             val errNodes =
-                compose.onAllNodes(androidx.compose.ui.test.hasTestTag("login_error_text")).fetchSemanticsNodes().size
+                compose
+                    .onAllNodes(
+                        androidx.compose.ui.test
+                            .hasTestTag("login_error_text"),
+                    ).fetchSemanticsNodes()
+                    .size
             assertEquals(
                 "token=${TokenStore.token} encrypted=${EncryptedTokenStore.readToken(context)} errNodes=$errNodes rootBounds=$rootBounds inputBounds=${inputNode.boundsInRoot} btnBounds=${btnNode.boundsInRoot} btnConfig=${btnNode.config}",
                 1,
-                authenticatedCount
+                authenticatedCount,
             )
             assertEquals("dua_secret_token_987654321", TokenStore.token)
             assertEquals("dua_secret_token_987654321", EncryptedTokenStore.readToken(context))
             assertEquals("dua_secret_token_987654321", HttpClientProvider.client.authToken())
 
-            compose.onNodeWithTag("login_clear_token_button")
+            compose
+                .onNodeWithTag("login_clear_token_button")
                 .performScrollTo()
                 .performClick()
             compose.waitUntil(timeoutMillis = 5_000) {
@@ -115,7 +127,8 @@ class CreateDocumentWiringTest {
 
         compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("login_token_input")
+        compose
+            .onNodeWithTag("login_token_input")
             .performScrollTo()
             .performTextInput("secret")
         compose.waitForIdle()
@@ -136,9 +149,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createDocumentSavesADocumentCardAndVersionOne() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val result = runBlocking { repository.createDocument("mera school project") }
 
@@ -153,9 +167,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createDocumentRejectsAnEmptyTopic() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val result = runBlocking { repository.createDocument("   ") }
 
@@ -186,7 +201,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    }
+                    },
                 )
             }
         }
@@ -206,7 +221,7 @@ class CreateDocumentWiringTest {
                     kind = "document",
                     onBack = {},
                     signedIn = false,
-                    onBanao = { WriteResult.Success }
+                    onBanao = { WriteResult.Success },
                 )
             }
         }
@@ -217,9 +232,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createWebsiteSavesAWebsiteCardAndVersionOne() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val result =
             runBlocking { repository.createWebsite("mera cafe page", "Could not create the page. Nothing was saved.") }
@@ -237,9 +253,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createWebsiteRejectsAnEmptyTopic() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val result = runBlocking { repository.createWebsite("   ", "Could not create the page. Nothing was saved.") }
 
@@ -273,7 +290,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    }
+                    },
                 )
             }
         }
@@ -295,7 +312,7 @@ class CreateDocumentWiringTest {
                     kind = "website",
                     onBack = {},
                     signedIn = true,
-                    onBanao = { WriteResult.Failure("Could not create the page. Nothing was saved.") }
+                    onBanao = { WriteResult.Failure("Could not create the page. Nothing was saved.") },
                 )
             }
         }
@@ -317,7 +334,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = { opened = it }
+                        onOpenCreate = { opened = it },
                     )
                 }
             }
@@ -347,7 +364,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = { opened = it }
+                        onOpenCreate = { opened = it },
                     )
                 }
             }
@@ -372,7 +389,7 @@ class CreateDocumentWiringTest {
                         onOpenSkills = {},
                         onOpenMcp = {},
                         onDismiss = {},
-                        onOpenCreate = {}
+                        onOpenCreate = {},
                     )
                 }
             }
@@ -388,9 +405,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createSlidesSavesASlidesCardAndVersionOne() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val result =
             runBlocking {
@@ -411,9 +429,10 @@ class CreateDocumentWiringTest {
 
     @Test
     fun createSlidesRejectsAnEmptyOrTooLongTopic() {
-        val repository = ArtifactsRepository(
-            dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = InMemoryArtifactsDataSource(loadDelayMs = 0),
+            )
 
         val empty = runBlocking { repository.createSlides("   ", "Could not create the deck. Nothing was saved.") }
         val long =
@@ -449,7 +468,7 @@ class CreateDocumentWiringTest {
                     onBanao = { topic ->
                         sent = topic
                         WriteResult.Success
-                    }
+                    },
                 )
             }
         }
@@ -471,7 +490,7 @@ class CreateDocumentWiringTest {
                     onOpenMcp = {},
                     onDismiss = {},
                     onContext = null,
-                    onAttachMemory = null
+                    onAttachMemory = null,
                 )
             }
         }
@@ -493,7 +512,7 @@ class CreateDocumentWiringTest {
                     onOpenMcp = {},
                     onDismiss = {},
                     onContext = null,
-                    onAttachMemory = { attached = true }
+                    onAttachMemory = { attached = true },
                 )
             }
         }
@@ -502,7 +521,11 @@ class CreateDocumentWiringTest {
         compose.onNodeWithContentDescription("Memory").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Memory").assertDoesNotExist()
         compose.onNodeWithText("Recall").assertDoesNotExist()
-        compose.onNodeWithText("Attach memory").performScrollTo().assertExists().performClick()
+        compose
+            .onNodeWithText("Attach memory")
+            .performScrollTo()
+            .assertExists()
+            .performClick()
         assertTrue(attached)
     }
 
@@ -513,7 +536,7 @@ class CreateDocumentWiringTest {
                 QuickActionSheetContent(
                     onOpenSkills = {},
                     onOpenMcp = {},
-                    onDismiss = {}
+                    onDismiss = {},
                 )
             }
         }
@@ -541,6 +564,6 @@ private class BlankReviseSource : ArtifactsDataSource {
 
     override suspend fun reviseArtifact(
         artifactId: String,
-        instruction: String
+        instruction: String,
     ): Pair<ArtifactItem, ArtifactVersionItem>? = null
 }

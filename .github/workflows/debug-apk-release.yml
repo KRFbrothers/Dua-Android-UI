@@ -30,7 +30,7 @@ on:
       - "scripts/**"
       - ".githooks/**"
       - ".editorconfig"
-      - "ktlint-baseline.xml"
+      - ".git-blame-ignore-revs"
       - ".gitleaks.toml"
       - ".github/workflows/pr-checks.yml"
       - ".github/workflows/agents-md-check.yml"

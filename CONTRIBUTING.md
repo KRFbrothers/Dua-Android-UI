@@ -33,7 +33,7 @@ To catch stale documentation claims, Kotlin style issues, and staged secrets bef
 git config core.hooksPath .githooks
 ```
 
-`.githooks/pre-commit` runs `node scripts/check-agents-md.mjs`, runs `ktlint --baseline=ktlint-baseline.xml` on staged `.kt` and `.kts` files when `ktlint` (2.0.0) is on your `PATH`, and runs `gitleaks protect --staged --redact` when `gitleaks` is on your `PATH`. If `ktlint` or `gitleaks` is not installed locally, the hook prints an install hint and CI still checks every pull request.
+`.githooks/pre-commit` runs `node scripts/check-agents-md.mjs`, runs `ktlint` on staged `.kt` and `.kts` files when `ktlint` (2.0.0) is on your `PATH`, and runs `gitleaks protect --staged --redact` when `gitleaks` is on your `PATH`. If `ktlint` or `gitleaks` is not installed locally, the hook prints an install hint and CI still checks every pull request.
 
 ---
 

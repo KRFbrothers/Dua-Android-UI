@@ -1,13 +1,13 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.defaultNotificationState
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.model.NotificationSetting
-import ai.duagenai.design.core.model.defaultNotificationState
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -85,17 +85,19 @@ class DuaNotificationManager(
         ensureChannels(appContext)
         val navTarget = if (!chatId.isNullOrBlank()) "$NAV_TARGET_CHAT_PREFIX$chatId" else NAV_TARGET_NOTIFICATIONS
         val pendingIntent = createDeepLinkPendingIntent(navTarget, title)
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_CHAT_REPLIES)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setColor(brandAccentColor(appContext))
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
+        val notification =
+            NotificationCompat
+                .Builder(appContext, CHANNEL_CHAT_REPLIES)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setColor(brandAccentColor(appContext))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
         nm.notify(stableIntId("reply:$notificationId"), notification)
         return true
     }
@@ -118,15 +120,17 @@ class DuaNotificationManager(
         val nm = systemNotificationManager() ?: return false
         ensureChannels(appContext)
         val pendingIntent = createDeepLinkPendingIntent(navTarget, title)
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_GENERAL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setColor(brandAccentColor(appContext))
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
+        val notification =
+            NotificationCompat
+                .Builder(appContext, CHANNEL_GENERAL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setColor(brandAccentColor(appContext))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
         nm.notify(stableIntId("general:$notificationId"), notification)
         return true
     }
@@ -151,33 +155,34 @@ class DuaNotificationManager(
         val clamped = progressPercent.coerceIn(0, 100)
         val navTarget = if (!chatId.isNullOrBlank()) "$NAV_TARGET_CHAT_PREFIX$chatId" else NAV_TARGET_NOTIFICATIONS
         val pendingIntent = createDeepLinkPendingIntent(navTarget, agentName)
-        val notification = if (Build.VERSION.SDK_INT >= 36) {
-            buildApi36LiveUpdateNotification(
-                agentName = agentName,
-                stageLabel = stageLabel,
-                progressPercent = clamped,
-                isComplete = isComplete,
-                pendingIntent = pendingIntent,
-            )
-        } else {
-            NotificationCompat.Builder(appContext, CHANNEL_AGENT_LIVE)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(agentName)
-                .setContentText(stageLabel)
-                .setColor(brandAccentColor(appContext))
-                .setOngoing(!isComplete)
-                .setOnlyAlertOnce(!isComplete)
-                .setAutoCancel(isComplete)
-                .setContentIntent(pendingIntent)
-                .apply {
-                    if (isComplete) {
-                        setProgress(0, 0, false)
-                    } else {
-                        setProgress(100, clamped, false)
-                    }
-                }
-                .build()
-        }
+        val notification =
+            if (Build.VERSION.SDK_INT >= 36) {
+                buildApi36LiveUpdateNotification(
+                    agentName = agentName,
+                    stageLabel = stageLabel,
+                    progressPercent = clamped,
+                    isComplete = isComplete,
+                    pendingIntent = pendingIntent,
+                )
+            } else {
+                NotificationCompat
+                    .Builder(appContext, CHANNEL_AGENT_LIVE)
+                    .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                    .setContentTitle(agentName)
+                    .setContentText(stageLabel)
+                    .setColor(brandAccentColor(appContext))
+                    .setOngoing(!isComplete)
+                    .setOnlyAlertOnce(!isComplete)
+                    .setAutoCancel(isComplete)
+                    .setContentIntent(pendingIntent)
+                    .apply {
+                        if (isComplete) {
+                            setProgress(0, 0, false)
+                        } else {
+                            setProgress(100, clamped, false)
+                        }
+                    }.build()
+            }
         nm.notify(stableIntId("live:$runId"), notification)
         return true
     }
@@ -192,67 +197,71 @@ class DuaNotificationManager(
         mutedAgentIds: Set<String> = cachedMutedAgents,
     ): Boolean {
         if (!hasNotificationPermission()) return false
-        val replySent = postChatReply(
-            notificationId = "test-reply",
-            title = appContext.getString(R.string.notifications_test_reply_title),
-            body = appContext.getString(R.string.notifications_test_reply_body),
-            chatId = null,
-            notifications = notifications,
-            mutedAgentIds = mutedAgentIds,
-        )
+        val replySent =
+            postChatReply(
+                notificationId = "test-reply",
+                title = appContext.getString(R.string.notifications_test_reply_title),
+                body = appContext.getString(R.string.notifications_test_reply_body),
+                chatId = null,
+                notifications = notifications,
+                mutedAgentIds = mutedAgentIds,
+            )
         val liveEnabled = notifications[NotificationSetting.TaskUpdates] == true
         if (!liveEnabled) return replySent
 
         val agentName = appContext.getString(R.string.notifications_test_live_agent)
-        val stages = listOf(
-            15 to appContext.getString(R.string.notifications_test_live_stage_1),
-            45 to appContext.getString(R.string.notifications_test_live_stage_2),
-            80 to appContext.getString(R.string.notifications_test_live_stage_3),
-        )
+        val stages =
+            listOf(
+                15 to appContext.getString(R.string.notifications_test_live_stage_1),
+                45 to appContext.getString(R.string.notifications_test_live_stage_2),
+                80 to appContext.getString(R.string.notifications_test_live_stage_3),
+            )
         val doneStage = appContext.getString(R.string.notifications_test_live_stage_done)
 
         demoJob?.cancel()
-        val firstPosted = postAgentLiveUpdate(
-            runId = TEST_LIVE_RUN_ID,
-            agentName = agentName,
-            stageLabel = stages.first().second,
-            progressPercent = stages.first().first,
-            isComplete = false,
-            notifications = notifications,
-            mutedAgentIds = mutedAgentIds,
-        )
-        demoJob = demoScope.launch {
-            delay(1650L)
+        val firstPosted =
             postAgentLiveUpdate(
                 runId = TEST_LIVE_RUN_ID,
                 agentName = agentName,
-                stageLabel = stages[1].second,
-                progressPercent = stages[1].first,
+                stageLabel = stages.first().second,
+                progressPercent = stages.first().first,
                 isComplete = false,
                 notifications = notifications,
                 mutedAgentIds = mutedAgentIds,
             )
-            delay(1650L)
-            postAgentLiveUpdate(
-                runId = TEST_LIVE_RUN_ID,
-                agentName = agentName,
-                stageLabel = stages[2].second,
-                progressPercent = stages[2].first,
-                isComplete = false,
-                notifications = notifications,
-                mutedAgentIds = mutedAgentIds,
-            )
-            delay(1700L)
-            postAgentLiveUpdate(
-                runId = TEST_LIVE_RUN_ID,
-                agentName = agentName,
-                stageLabel = doneStage,
-                progressPercent = 100,
-                isComplete = true,
-                notifications = notifications,
-                mutedAgentIds = mutedAgentIds,
-            )
-        }
+        demoJob =
+            demoScope.launch {
+                delay(1650L)
+                postAgentLiveUpdate(
+                    runId = TEST_LIVE_RUN_ID,
+                    agentName = agentName,
+                    stageLabel = stages[1].second,
+                    progressPercent = stages[1].first,
+                    isComplete = false,
+                    notifications = notifications,
+                    mutedAgentIds = mutedAgentIds,
+                )
+                delay(1650L)
+                postAgentLiveUpdate(
+                    runId = TEST_LIVE_RUN_ID,
+                    agentName = agentName,
+                    stageLabel = stages[2].second,
+                    progressPercent = stages[2].first,
+                    isComplete = false,
+                    notifications = notifications,
+                    mutedAgentIds = mutedAgentIds,
+                )
+                delay(1700L)
+                postAgentLiveUpdate(
+                    runId = TEST_LIVE_RUN_ID,
+                    agentName = agentName,
+                    stageLabel = doneStage,
+                    progressPercent = 100,
+                    isComplete = true,
+                    notifications = notifications,
+                    mutedAgentIds = mutedAgentIds,
+                )
+            }
         return replySent || firstPosted
     }
 
@@ -265,26 +274,31 @@ class DuaNotificationManager(
         pendingIntent: PendingIntent,
     ): Notification {
         val accent = brandAccentColor(appContext)
-        val style = Notification.ProgressStyle()
-            .setStyledByProgress(true)
-            .setProgress(progressPercent)
-            .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
-            .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
-            .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
-            .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
-            .addProgressPoint(Notification.ProgressStyle.Point(25).setColor(accent))
-            .addProgressPoint(Notification.ProgressStyle.Point(50).setColor(accent))
-            .addProgressPoint(Notification.ProgressStyle.Point(75).setColor(accent))
-            .addProgressPoint(Notification.ProgressStyle.Point(100).setColor(accent))
-        val shortText = if (isComplete) {
-            appContext.getString(R.string.notif_live_short_done)
-        } else {
-            "$progressPercent%"
-        }
-        val extras = Bundle().apply {
-            putBoolean(NotificationCompat.EXTRA_REQUEST_PROMOTED_ONGOING, !isComplete)
-        }
-        return Notification.Builder(appContext, CHANNEL_AGENT_LIVE)
+        val style =
+            Notification
+                .ProgressStyle()
+                .setStyledByProgress(true)
+                .setProgress(progressPercent)
+                .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
+                .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
+                .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
+                .addProgressSegment(Notification.ProgressStyle.Segment(25).setColor(accent))
+                .addProgressPoint(Notification.ProgressStyle.Point(25).setColor(accent))
+                .addProgressPoint(Notification.ProgressStyle.Point(50).setColor(accent))
+                .addProgressPoint(Notification.ProgressStyle.Point(75).setColor(accent))
+                .addProgressPoint(Notification.ProgressStyle.Point(100).setColor(accent))
+        val shortText =
+            if (isComplete) {
+                appContext.getString(R.string.notif_live_short_done)
+            } else {
+                "$progressPercent%"
+            }
+        val extras =
+            Bundle().apply {
+                putBoolean(NotificationCompat.EXTRA_REQUEST_PROMOTED_ONGOING, !isComplete)
+            }
+        return Notification
+            .Builder(appContext, CHANNEL_AGENT_LIVE)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(agentName)
             .setContentText(stageLabel)
@@ -302,7 +316,10 @@ class DuaNotificationManager(
     private fun systemNotificationManager(): NotificationManager? =
         appContext.getSystemService(NotificationManager::class.java)
 
-    private fun createDeepLinkPendingIntent(navTarget: String, title: String?): PendingIntent {
+    private fun createDeepLinkPendingIntent(
+        navTarget: String,
+        title: String?,
+    ): PendingIntent {
         val intent = buildDeepLinkIntent(appContext, navTarget, title)
         return PendingIntent.getActivity(
             appContext,
@@ -324,36 +341,38 @@ class DuaNotificationManager(
 
         private const val TEST_LIVE_RUN_ID = "test-live-demo"
 
-        fun brandAccentColor(context: Context): Int =
-            ContextCompat.getColor(context, R.color.dua_brand_accent)
+        fun brandAccentColor(context: Context): Int = ContextCompat.getColor(context, R.color.dua_brand_accent)
 
         fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            val replies = NotificationChannel(
-                CHANNEL_CHAT_REPLIES,
-                context.getString(R.string.notif_channel_replies_name),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = context.getString(R.string.notif_channel_replies_desc)
-                lightColor = brandAccentColor(context)
-                enableLights(true)
-            }
-            val live = NotificationChannel(
-                CHANNEL_AGENT_LIVE,
-                context.getString(R.string.notif_channel_live_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = context.getString(R.string.notif_channel_live_desc)
-                setShowBadge(false)
-            }
-            val general = NotificationChannel(
-                CHANNEL_GENERAL,
-                context.getString(R.string.notif_channel_general_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = context.getString(R.string.notif_channel_general_desc)
-            }
+            val replies =
+                NotificationChannel(
+                    CHANNEL_CHAT_REPLIES,
+                    context.getString(R.string.notif_channel_replies_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = context.getString(R.string.notif_channel_replies_desc)
+                    lightColor = brandAccentColor(context)
+                    enableLights(true)
+                }
+            val live =
+                NotificationChannel(
+                    CHANNEL_AGENT_LIVE,
+                    context.getString(R.string.notif_channel_live_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = context.getString(R.string.notif_channel_live_desc)
+                    setShowBadge(false)
+                }
+            val general =
+                NotificationChannel(
+                    CHANNEL_GENERAL,
+                    context.getString(R.string.notif_channel_general_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = context.getString(R.string.notif_channel_general_desc)
+                }
             nm.createNotificationChannels(listOf(replies, live, general))
         }
 
@@ -361,13 +380,14 @@ class DuaNotificationManager(
             context: Context,
             navTarget: String,
             title: String? = null,
-        ): Intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_NAV_TARGET, navTarget)
-            if (!title.isNullOrBlank()) {
-                putExtra(EXTRA_NAV_TITLE, title)
+        ): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_NAV_TARGET, navTarget)
+                if (!title.isNullOrBlank()) {
+                    putExtra(EXTRA_NAV_TITLE, title)
+                }
             }
-        }
 
         fun parseNotificationNavKey(intent: Intent?): DuaNavKey? =
             parseNavTarget(
@@ -375,7 +395,10 @@ class DuaNotificationManager(
                 title = intent?.getStringExtra(EXTRA_NAV_TITLE),
             )
 
-        fun parseNavTarget(target: String?, title: String? = null): DuaNavKey? {
+        fun parseNavTarget(
+            target: String?,
+            title: String? = null,
+        ): DuaNavKey? {
             val cleaned = target?.trim().orEmpty()
             if (cleaned.isEmpty()) return null
             if (cleaned == NAV_TARGET_NOTIFICATIONS) {
@@ -384,14 +407,14 @@ class DuaNotificationManager(
             if (cleaned.startsWith(NAV_TARGET_CHAT_PREFIX)) {
                 val chatId = cleaned.removePrefix(NAV_TARGET_CHAT_PREFIX).trim()
                 if (chatId.isEmpty()) return null
-                val resolvedTitle = title?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: if (isOfficialAgentId(chatId)) DUA_AI_TITLE else DUA_THREAD_TITLE
+                val resolvedTitle =
+                    title?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: if (isOfficialAgentId(chatId)) DUA_AI_TITLE else DUA_THREAD_TITLE
                 return DuaNavKey.Chat(chatId = chatId, title = resolvedTitle)
             }
             return null
         }
 
-        internal fun stableIntId(key: String): Int =
-            (key.hashCode() and 0x7FFFFFFF).coerceAtLeast(1)
+        internal fun stableIntId(key: String): Int = (key.hashCode() and 0x7FFFFFFF).coerceAtLeast(1)
     }
 }

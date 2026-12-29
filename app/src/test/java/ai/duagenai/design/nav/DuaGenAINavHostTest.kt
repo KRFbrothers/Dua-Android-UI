@@ -1,103 +1,44 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.feature.home.ui.homeDockTag
-import ai.duagenai.design.core.common.DuaFeatures
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.isNotEnabled
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.isOff
-import androidx.compose.ui.test.isOn
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasNoClickAction
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import ai.duagenai.design.BuildConfig
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.common.circle
+import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.data.AgentsDataSource
+import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsDataSource
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.BaseRemoteRepository
-import ai.duagenai.design.core.network.HttpClientProvider
-import ai.duagenai.design.core.network.HttpStatusException
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.data.ConversationsDataSource
+import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.InMemoryAgentsDataSource
+import ai.duagenai.design.core.data.InMemoryConversationsDataSource
+import ai.duagenai.design.core.data.InMemorySkillsDataSource
 import ai.duagenai.design.core.data.MemoryDataSource
-import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
-import ai.duagenai.design.core.network.TokenProvider
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.RemoteArtifactsDataSource
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
-import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.data.ConversationsDataSource
-import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.data.InMemoryConversationsDataSource
-import ai.duagenai.design.core.data.AgentsDataSource
-import kotlinx.coroutines.CompletableDeferred
-import ai.duagenai.design.core.data.InMemoryAgentsDataSource
-import ai.duagenai.design.core.data.InMemorySkillsDataSource
-import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.data.SkillsRepository
+import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.parseMessages
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
-import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.HomeTab
-import ai.duagenai.design.feature.memory.ui.MemoryScreen
-import ai.duagenai.design.feature.memory.ui.MemorySharer
-import ai.duagenai.design.core.ui.sampleMemories
-import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.linesOf
 import ai.duagenai.design.core.model.madeAgentColorKey
 import ai.duagenai.design.core.model.madeAgentLine
@@ -105,21 +46,80 @@ import ai.duagenai.design.core.model.madeAgentName
 import ai.duagenai.design.core.model.madeAgentShapeKey
 import ai.duagenai.design.core.model.plusLine
 import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpClientProvider
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.TokenProvider
 import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
+import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.demoArtifacts
+import ai.duagenai.design.core.ui.sampleMemories
+import ai.duagenai.design.feature.artifacts.ui.ArtifactsScreen
+import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.HomeScreen
+import ai.duagenai.design.feature.home.ui.homeDockTag
+import ai.duagenai.design.feature.memory.ui.MemoryScreen
+import ai.duagenai.design.feature.memory.ui.MemorySharer
 import ai.duagenai.design.feature.settings.ui.ProfileScreen
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
-import ai.duagenai.design.core.ui.demoArtifacts
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.common.DUA_AI_HERO_SUBTITLE
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.feature.home.ui.HomeScreen
-import ai.duagenai.design.core.common.isOfficialAgentThread
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasNoClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch as coroutineLaunch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -133,7 +133,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.common.circle
+import kotlinx.coroutines.launch as coroutineLaunch
 
 /* ============================================================================
  *  The chat route, driven through the REAL navigation graph.
@@ -236,15 +236,16 @@ private data class ChatCase(
     val agent: Boolean,
 )
 
-private val CHATS = listOf(
-    ChatCase("chat_webpage_developer", "Webpage Developer", agent = true),
-    ChatCase("chat_design_team", "Design Team \u00b7 5", agent = false),
-    ChatCase("chat_slides_assistant", "Slides Assistant", agent = true),
-    ChatCase("chat_david_park", "David Park", agent = false),
-    ChatCase("chat_market_research", "Market Research", agent = true),
-    ChatCase("chat_accounting_assistant", "Accounting Assistant", agent = true),
-    ChatCase("chat_family", "Family \u00b7 8", agent = false),
-)
+private val CHATS =
+    listOf(
+        ChatCase("chat_webpage_developer", "Webpage Developer", agent = true),
+        ChatCase("chat_design_team", "Design Team \u00b7 5", agent = false),
+        ChatCase("chat_slides_assistant", "Slides Assistant", agent = true),
+        ChatCase("chat_david_park", "David Park", agent = false),
+        ChatCase("chat_market_research", "Market Research", agent = true),
+        ChatCase("chat_accounting_assistant", "Accounting Assistant", agent = true),
+        ChatCase("chat_family", "Family \u00b7 8", agent = false),
+    )
 
 /**
  * The cheapest unambiguous "this is ChatScreen" marker.
@@ -292,10 +293,11 @@ private const val HEADER_INNER_DP = 6f
 
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
+
 /** The app's name and, since 23 Dec 2026, the official agent's. */
 private const val APP_NAME_TEXT = "Dua Gen AI"
 
-/* The composer's controls, by their TalkBack descriptions. */
+// The composer's controls, by their TalkBack descriptions.
 private const val ATTACH_LABEL = "Attach"
 private const val SKILLS_LABEL = "Skills"
 private const val MCP_LABEL = "Connected Tools"
@@ -303,22 +305,30 @@ private const val SEND_LABEL = "Send message"
 private const val STOP_LABEL = "Stop"
 private const val VOICE_LABEL = "Voice input"
 
-/* The composer is ChatBar: its own labels. */
+// The composer is ChatBar: its own labels.
 private const val THREAD_VOICE_LABEL = "Voice message"
 private const val DICTATE_LABEL = "Dictate"
 
-/** Dua home (`Main.dc.html`) markers. */
+// Dua home (`Main.dc.html`) markers.
+
 /** Dua home's marker: the clean canvas that only Dua home draws. */
 private const val DUA_HOME_TAG = "dua_home_center"
+
 /** Dua home's quick composer hint (Dua-Duet `HomeScreen`). */
 private const val DUA_HOME_COMPOSER_HINT = "Message Dua"
 private const val DUA_HOME_SETTINGS_CD = "Open settings and profile"
 
 /** The MCP sheet's built-in tool chips. */
-private val BUILT_IN_TOOLS = listOf(
-    "google_search", "fetch_url", "run_python", "generate_image",
-    "remember", "recall", "search_documents",
-)
+private val BUILT_IN_TOOLS =
+    listOf(
+        "google_search",
+        "fetch_url",
+        "run_python",
+        "generate_image",
+        "remember",
+        "recall",
+        "search_documents",
+    )
 
 /** Chat composer hint (in-thread; Dua home has its own "Message Dua" composer). */
 private const val DUA_ASK_HINT = "Ask Dua..."
@@ -372,6 +382,7 @@ private val NOTIFICATION_SWITCHES =
 
 /** The drawer's footer settings circle: "Settings, Not signed in" / "Settings, Signed in". */
 private const val DRAWER_PROFILE = "Settings, "
+
 /** `drawer_close_cd`: the drawer has no X, the screen's visible strip (and Back) close it. */
 private const val CLOSE_DRAWER = "Close navigation menu"
 
@@ -523,6 +534,7 @@ private const val SIGN_IN_LABEL = "Sign in"
 private const val SETTINGS_EDIT_PROFILE_LABEL = "Edit profile"
 private const val SETTINGS_SIGN_IN_LABEL = "Sign in"
 private const val SETTINGS_SIGN_OUT_LABEL = "Sign out"
+
 /** The raw token field Profile used to show. It must not exist any more. */
 private const val SESSION_TOKEN_LABEL = "Session token"
 private const val EDIT_PROFILE_HELPER = "Profile editing is not available in this build."
@@ -557,7 +569,9 @@ private const val THREAD_HEADER_CUBES = 1
  * actually went through the source, and the failure count lets one test see both
  * the Error state and the Retry recovery.
  */
-private class FlakyArtifactsDataSource(private val failures: Int) : ArtifactsDataSource {
+private class FlakyArtifactsDataSource(
+    private val failures: Int,
+) : ArtifactsDataSource {
     var fetchCount: Int = 0
         private set
 
@@ -568,6 +582,7 @@ private class FlakyArtifactsDataSource(private val failures: Int) : ArtifactsDat
     }
 
     override suspend fun add(item: ArtifactItem): ArtifactItem = item
+
     override suspend fun delete(id: String) = Unit
 }
 
@@ -579,7 +594,9 @@ private class FlakyArtifactsDataSource(private val failures: Int) : ArtifactsDat
  * both the Error state and the Retry recovery. [addCount] / [deleteCount] prove
  * the undo and the delete reach the SOURCE, not just the screen's copy.
  */
-private class FlakyMemoryDataSource(private val failures: Int) : MemoryDataSource {
+private class FlakyMemoryDataSource(
+    private val failures: Int,
+) : MemoryDataSource {
     var fetchCount: Int = 0
         private set
     var addCount: Int = 0
@@ -677,6 +694,7 @@ private class FailingConversationsDataSource(
     private val error: ApiError,
 ) : ConversationsDataSource by InMemoryConversationsDataSource() {
     override suspend fun fetch(): List<ConversationItem> = throw error
+
     override suspend fun fetch(query: String?): List<ConversationItem> = throw error
 }
 
@@ -716,7 +734,12 @@ private class RecordingTransport(
     /** The JSON body of each call, in call order. */
     val bodies: MutableList<String?> = mutableListOf()
 
-    override fun execute(method: String, url: String, body: String?, token: String?): String {
+    override fun execute(
+        method: String,
+        url: String,
+        body: String?,
+        token: String?,
+    ): String {
         calls += method to url
         tokens += token
         bodies += body
@@ -736,19 +759,21 @@ private class RecordingTransport(
 private class RecordingSharer : MemorySharer {
     val shared: MutableList<Pair<String, String?>> = mutableListOf()
 
-    override fun share(text: String, url: String?) {
+    override fun share(
+        text: String,
+        url: String?,
+    ) {
         shared += text to url
     }
 }
 
-@RunWith(AndroidJUnit4::class)
 // Robolectric's default window is too short for this kit: the drawer footer,
 // the last artifact card and the last chat row sit below the fold, and
 // isOnScreen then reports them missing. A Pixel-class window keeps every
 // asserted row inside the root. It does not change what the app draws.
+@RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class DuaGenAINavHostTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -773,7 +798,9 @@ class DuaGenAINavHostTest {
     fun resetSessionAndHostOverrides() {
         // Mute / Pin now persist in the process-wide DataStore: a test that
         // toggles a built-in agent must not leak it into the next one.
-        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        val settings =
+            ai.duagenai.design.core.data
+                .SettingsStore(compose.activity.applicationContext)
         writeSettings { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
         TokenStore.token = null
         ApiConfig.overrideBaseUrl = null
@@ -802,9 +829,12 @@ class DuaGenAINavHostTest {
     /** A write queued by the app on the main thread must not block the next one; this used to hang CI. */
     @Test
     fun aSettingsWriteFinishesBehindOneQueuedOnTheMainThread() {
-        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        val settings =
+            ai.duagenai.design.core.data
+                .SettingsStore(compose.activity.applicationContext)
         val id = BUILT_IN_FLAG_IDS.first()
-        kotlinx.coroutines.CoroutineScope(Dispatchers.Main.immediate)
+        kotlinx.coroutines
+            .CoroutineScope(Dispatchers.Main.immediate)
             .coroutineLaunch { settings.setAgentMuted(id, true) }
         writeSettings { settings.setAgentPinned(id, true) }
         runBlocking {
@@ -863,8 +893,11 @@ class DuaGenAINavHostTest {
      */
     private fun SemanticsNodeInteraction.performClick(): SemanticsNodeInteraction {
         val click = fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)
-        return if (click != null) performSemanticsAction(SemanticsActions.OnClick)
-        else performTouchInput { click() }
+        return if (click != null) {
+            performSemanticsAction(SemanticsActions.OnClick)
+        } else {
+            performTouchInput { click() }
+        }
     }
 
     /**
@@ -899,8 +932,10 @@ class DuaGenAINavHostTest {
 
     /** How many nodes carrying [description] are actually visible. */
     private fun visibleDescCount(description: String): Int =
-        compose.onAllNodesWithContentDescription(description)
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+        compose
+            .onAllNodesWithContentDescription(description)
+            .fetchSemanticsNodes()
+            .count { isOnScreen(it) }
 
     /** Asserts Dua home's canvas is on screen, or nowhere on screen when [shown] is false. */
     private fun assertDuaHomeShown(shown: Boolean = true) {
@@ -928,8 +963,11 @@ class DuaGenAINavHostTest {
      */
     private fun assertTabSelected(label: String) {
         // Dock tabs are icon-only (Dua-Duet), so a tab is found by its TalkBack name.
-        val n = compose.onAllNodes(hasContentDescription(label) and isSelected())
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+        val n =
+            compose
+                .onAllNodes(hasContentDescription(label) and isSelected())
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertTrue("expected the \"$label\" tab to be the selected one", n >= 1)
     }
 
@@ -941,13 +979,19 @@ class DuaGenAINavHostTest {
      * distinctive fragment of it needs substring matching.
      */
     private fun assertVisibleSubstring(fragment: String) {
-        val n = compose.onAllNodes(hasText(fragment, substring = true))
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+        val n =
+            compose
+                .onAllNodes(hasText(fragment, substring = true))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertTrue("expected a visible node containing \"$fragment\"", n >= 1)
     }
 
     /** Asserts exactly [count] visible nodes carry [description]. */
-    private fun assertVisibleDescCount(description: String, count: Int) {
+    private fun assertVisibleDescCount(
+        description: String,
+        count: Int,
+    ) {
         assertEquals(
             "expected $count visible node(s) with description \"$description\"",
             count,
@@ -991,8 +1035,11 @@ class DuaGenAINavHostTest {
      *      composer.
      */
     private fun assertNoComposer() {
-        val editable = compose.onAllNodes(hasSetTextAction() and !hasTestTag("home_search_input"))
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+        val editable =
+            compose
+                .onAllNodes(hasSetTextAction() and !hasTestTag("home_search_input"))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertEquals("this surface must have no text input", 0, editable)
 
         assertNotVisible(COMPOSER_PLACEHOLDER)
@@ -1126,13 +1173,17 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+            compose
+                .onAllNodes(hasText(SIGN_IN_REQUIRED))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1
         }
         assertEquals(
             0,
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
-                .fetchSemanticsNodes().size,
+            compose
+                .onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes()
+                .size,
         )
     }
 
@@ -1140,32 +1191,71 @@ class DuaGenAINavHostTest {
 
     @Test
     fun colorSchemes_mapBrandPrimaryAndSurfaceRoles() {
-        val light = ai.duagenai.design.core.designsystem.DuaGenAITheme.lightScheme(
-            ai.duagenai.design.core.designsystem.TeamilyLightPalette,
-        )
-        val dark = ai.duagenai.design.core.designsystem.DuaGenAITheme.darkScheme(
-            ai.duagenai.design.core.designsystem.TeamilyDarkPalette,
-        )
+        val light =
+            ai.duagenai.design.core.designsystem.DuaGenAITheme.lightScheme(
+                ai.duagenai.design.core.designsystem.TeamilyLightPalette,
+            )
+        val dark =
+            ai.duagenai.design.core.designsystem.DuaGenAITheme.darkScheme(
+                ai.duagenai.design.core.designsystem.TeamilyDarkPalette,
+            )
         val lp = ai.duagenai.design.core.designsystem.TeamilyLightPalette
         val dp = ai.duagenai.design.core.designsystem.TeamilyDarkPalette
         // Light primary #14452F (onPrimary #F2EFE9); dark primary #52C488 (onPrimary #0E0F10).
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF14452F), light.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF52C488), dark.primary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFFF2EFE9), light.onPrimary)
-        org.junit.Assert.assertEquals(androidx.compose.ui.graphics.Color(0xFF0E0F10), dark.onPrimary)
+        org.junit.Assert.assertEquals(
+            androidx.compose.ui.graphics
+                .Color(0xFF14452F),
+            light.primary,
+        )
+        org.junit.Assert.assertEquals(
+            androidx.compose.ui.graphics
+                .Color(0xFF52C488),
+            dark.primary,
+        )
+        org.junit.Assert.assertEquals(
+            androidx.compose.ui.graphics
+                .Color(0xFFF2EFE9),
+            light.onPrimary,
+        )
+        org.junit.Assert.assertEquals(
+            androidx.compose.ui.graphics
+                .Color(0xFF0E0F10),
+            dark.onPrimary,
+        )
         org.junit.Assert.assertEquals(lp.bgLayerBase, light.surfaceContainerHigh)
         org.junit.Assert.assertEquals(dp.bgElevated, dark.surfaceContainerHigh)
-        val lightRoles = listOf(
-            light.surfaceContainerLowest, light.surfaceContainerLow, light.surfaceContainer,
-            light.surfaceContainerHigh, light.surfaceContainerHighest, light.surfaceDim,
-            light.surfaceBright, light.surfaceTint,
-        )
-        val darkRoles = listOf(
-            dark.surfaceContainerLowest, dark.surfaceContainerLow, dark.surfaceContainer,
-            dark.surfaceContainerHigh, dark.surfaceContainerHighest, dark.surfaceDim,
-            dark.surfaceBright, dark.surfaceTint,
-        )
-        val lightTokens = setOf(lp.bgSurface, lp.bgElevated, lp.bgLayerBase, lp.surfaceRecessed, lp.searchFill, lp.bgCanvas, lp.accent)
+        val lightRoles =
+            listOf(
+                light.surfaceContainerLowest,
+                light.surfaceContainerLow,
+                light.surfaceContainer,
+                light.surfaceContainerHigh,
+                light.surfaceContainerHighest,
+                light.surfaceDim,
+                light.surfaceBright,
+                light.surfaceTint,
+            )
+        val darkRoles =
+            listOf(
+                dark.surfaceContainerLowest,
+                dark.surfaceContainerLow,
+                dark.surfaceContainer,
+                dark.surfaceContainerHigh,
+                dark.surfaceContainerHighest,
+                dark.surfaceDim,
+                dark.surfaceBright,
+                dark.surfaceTint,
+            )
+        val lightTokens =
+            setOf(
+                lp.bgSurface,
+                lp.bgElevated,
+                lp.bgLayerBase,
+                lp.surfaceRecessed,
+                lp.searchFill,
+                lp.bgCanvas,
+                lp.accent,
+            )
         val darkTokens = setOf(dp.bgCanvas, dp.bgSurface, dp.bgElevated, dp.chromeFill, dp.accent)
         org.junit.Assert.assertTrue(lightTokens.containsAll(lightRoles))
         org.junit.Assert.assertTrue(darkTokens.containsAll(darkRoles))
@@ -1537,8 +1627,12 @@ class DuaGenAINavHostTest {
     fun sampleDataCarriesTheDemoLabel() {
         TokenStore.token = null
         launch()
-        fun demoCount() = compose.onAllNodes(hasText(DEMO_LABEL, substring = true))
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+
+        fun demoCount() =
+            compose
+                .onAllNodes(hasText(DEMO_LABEL, substring = true))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) }
 
         // Drawer (canvas Sidebar): rows only, no history, so no sample list.
         openDrawer()
@@ -1584,16 +1678,20 @@ class DuaGenAINavHostTest {
         compose.onNode(hasSetTextAction()).performTextInput("Hi")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+            compose
+                .onAllNodes(hasText(SIGN_IN_REQUIRED))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1
         }
         compose.waitForIdle()
         assertEquals("the sign-in sentence is not a demo reply", before, demoCount())
         assertEquals(
             "no canned agent reply",
             0,
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
-                .fetchSemanticsNodes().size,
+            compose
+                .onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes()
+                .size,
         )
     }
 
@@ -1671,9 +1769,11 @@ class DuaGenAINavHostTest {
             assertTabSelected(tab.label)
             assertEquals(
                 4,
-                compose.onAllNodes(
-                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
-                ).fetchSemanticsNodes().count { isOnScreen(it) },
+                compose
+                    .onAllNodes(
+                        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+                    ).fetchSemanticsNodes()
+                    .count { isOnScreen(it) },
             )
         }
 
@@ -1768,9 +1868,10 @@ class DuaGenAINavHostTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    ai.duagenai.design.core.ui.LocalTasksAttention provides attention.value
+                    ai.duagenai.design.core.ui.LocalTasksAttention provides attention.value,
                 ) {
-                    ai.duagenai.design.core.ui.DuaMenuCircle(onClick = {})
+                    ai.duagenai.design.core.ui
+                        .DuaMenuCircle(onClick = {})
                 }
             }
         }
@@ -1801,14 +1902,22 @@ class DuaGenAINavHostTest {
 
         val density = compose.density.density
         val minHeight = 48f * density - 1f
-        val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width
+        val rootWidth =
+            compose
+                .onAllNodes(isRoot())
+                .fetchSemanticsNodes()
+                .first()
+                .boundsInRoot.width
         // The capsule is inset by the gutter minus its inner padding on each
         // side, so its glyph starts on the gutter. 1dp of tolerance for rounding.
         val minWidth = rootWidth - 2f * (GUTTER_DP - HEADER_INNER_DP) * density - 1f
 
         for (label in listOf(CHATS_HEADER)) {
-            val b = compose.onNode(hasText(label) and hasClickAction())
-                .fetchSemanticsNode().boundsInRoot
+            val b =
+                compose
+                    .onNode(hasText(label) and hasClickAction())
+                    .fetchSemanticsNode()
+                    .boundsInRoot
             assertTrue(
                 "section header \"$label\" must be >= 48dp tall, was ${b.height / density}dp",
                 b.height >= minHeight,
@@ -1838,13 +1947,21 @@ class DuaGenAINavHostTest {
         // fraction of a pixel, and the hero card carries a 0.5dp border.
         val tolerance = 1f * density
 
-        val heroLeft = compose
-            .onNode(hasTestTag("home_hero_card") and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot.left
-        val chatsGlyphLeft = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot.left + HEADER_INNER_DP * density
-        val emptyLeft = compose.onNodeWithTag("home_empty_chats_state")
-            .fetchSemanticsNode().boundsInRoot.left
+        val heroLeft =
+            compose
+                .onNode(hasTestTag("home_hero_card") and hasClickAction())
+                .fetchSemanticsNode()
+                .boundsInRoot.left
+        val chatsGlyphLeft =
+            compose
+                .onNode(hasText(CHATS_HEADER) and hasClickAction())
+                .fetchSemanticsNode()
+                .boundsInRoot.left + HEADER_INNER_DP * density
+        val emptyLeft =
+            compose
+                .onNodeWithTag("home_empty_chats_state")
+                .fetchSemanticsNode()
+                .boundsInRoot.left
 
         for ((name, left) in listOf(
             "hero card" to heroLeft,
@@ -1883,12 +2000,21 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
 
         val density = compose.density.density
-        val viewport = compose.onNodeWithTag("home_pull_to_refresh")
-            .fetchSemanticsNode().boundsInRoot
-        val headerBottom = compose.onNode(hasText(CHATS_HEADER) and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot.bottom
-        val empty = compose.onNodeWithTag("home_empty_chats_state")
-            .fetchSemanticsNode().boundsInRoot
+        val viewport =
+            compose
+                .onNodeWithTag("home_pull_to_refresh")
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val headerBottom =
+            compose
+                .onNode(hasText(CHATS_HEADER) and hasClickAction())
+                .fetchSemanticsNode()
+                .boundsInRoot.bottom
+        val empty =
+            compose
+                .onNodeWithTag("home_empty_chats_state")
+                .fetchSemanticsNode()
+                .boundsInRoot
         val gap = empty.top - headerBottom
 
         assertTrue(
@@ -1922,8 +2048,10 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the divider must be absent when nothing is pinned",
             0,
-            compose.onAllNodesWithTag("home_section_divider", useUnmergedTree = true)
-                .fetchSemanticsNodes().size,
+            compose
+                .onAllNodesWithTag("home_section_divider", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size,
         )
     }
 
@@ -1933,19 +2061,32 @@ class DuaGenAINavHostTest {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
-                    conversations = listOf(
-                        ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
-                    ),
+                    conversations =
+                        listOf(
+                            ConversationItem(
+                                id = "chat_pin_1",
+                                title = "Launch Checklist",
+                                agentId = "writer-agent",
+                                pinned = true,
+                            ),
+                        ),
                 )
             }
         }
         compose.waitForIdle()
 
         val density = compose.density.density
-        val rootWidth = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.width
-        val divider = compose
-            .onNodeWithTag("home_section_divider", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
+        val rootWidth =
+            compose
+                .onAllNodes(isRoot())
+                .fetchSemanticsNodes()
+                .first()
+                .boundsInRoot.width
+        val divider =
+            compose
+                .onNodeWithTag("home_section_divider", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
 
         // 33dp: the "Pinned"/"Chats" label's left edge (gutter + 13dp glyph +
         // 4dp gap), used on BOTH sides.
@@ -1995,21 +2136,27 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
 
         val density = compose.density.density
-        val card = compose
-            .onNode(hasTestTag("home_hero_card") and hasClickAction())
-            .fetchSemanticsNode().boundsInRoot
+        val card =
+            compose
+                .onNode(hasTestTag("home_hero_card") and hasClickAction())
+                .fetchSemanticsNode()
+                .boundsInRoot
 
         // The old trailing-label slot must be gone entirely.
         assertEquals(
             "hero card must not render a trailing label any more",
             0,
-            compose.onAllNodesWithTag("home_hero_trailing_label", useUnmergedTree = true)
-                .fetchSemanticsNodes().size,
+            compose
+                .onAllNodesWithTag("home_hero_trailing_label", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size,
         )
 
-        val title = compose
-            .onNodeWithTag("home_hero_title", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
+        val title =
+            compose
+                .onNodeWithTag("home_hero_title", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
         assertTrue(
             "hero title must sit inside the card, title ${title.left / density}.." +
                 "${title.right / density}dp vs card ${card.left / density}.." +
@@ -2026,22 +2173,23 @@ class DuaGenAINavHostTest {
         // offered, so a short title like "Dua AI" never fills
         // the card even when nothing competes with it. Asserting a width
         // fraction tests the string, not the layout.
-        val textNodesInCard = compose
-            .onAllNodes(
-                SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
-                useUnmergedTree = true,
-            )
-            .fetchSemanticsNodes()
-            .map { it.boundsInRoot }
-            .filter { it.left >= card.left - 1f * density && it.right <= card.right + 1f * density }
-            // The card's own node can carry a merged Text key; it is the card,
-            // not a label, so drop anything that spans the whole card.
-            .filter { it.width < card.width - 1f * density }
+        val textNodesInCard =
+            compose
+                .onAllNodes(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+                .map { it.boundsInRoot }
+                .filter { it.left >= card.left - 1f * density && it.right <= card.right + 1f * density }
+                // The card's own node can carry a merged Text key; it is the card,
+                // not a label, so drop anything that spans the whole card.
+                .filter { it.width < card.width - 1f * density }
 
-        val titleLine = textNodesInCard.filter { node ->
-            val centreY = (node.top + node.bottom) / 2f
-            centreY >= title.top && centreY <= title.bottom
-        }
+        val titleLine =
+            textNodesInCard.filter { node ->
+                val centreY = (node.top + node.bottom) / 2f
+                centreY >= title.top && centreY <= title.bottom
+            }
         assertEquals(
             "hero card title line must carry exactly one text node (the title), " +
                 "found ${titleLine.size}: " +
@@ -2114,9 +2262,11 @@ class DuaGenAINavHostTest {
             }
         }
         compose.waitForIdle()
-        val tabs = compose.onAllNodes(
-            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
-        ).fetchSemanticsNodes()
+        val tabs =
+            compose
+                .onAllNodes(
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+                ).fetchSemanticsNodes()
         assertEquals(4, tabs.size)
         for (label in listOf("Chats", "Agents chats", "Space", "Computers")) {
             assertEquals(1, compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().size)
@@ -2205,8 +2355,10 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the filter must start unselected",
             0,
-            compose.onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes().count { isOnScreen(it) },
+            compose
+                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) },
         )
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
@@ -2218,8 +2370,10 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertTrue(
             "choosing a filter must select the filter button",
-            compose.onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1,
+            compose
+                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1,
         )
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
@@ -2229,8 +2383,10 @@ class DuaGenAINavHostTest {
         assertEquals(
             "clearing the filter must deselect the filter button",
             0,
-            compose.onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes().count { isOnScreen(it) },
+            compose
+                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) },
         )
     }
 
@@ -2243,14 +2399,20 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        val disabled = compose.onAllNodes(hasContentDescription("Search") and isNotEnabled())
-            .fetchSemanticsNodes().count { isOnScreen(it) }
+        val disabled =
+            compose
+                .onAllNodes(hasContentDescription("Search") and isNotEnabled())
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertEquals("the search field must be enabled", 0, disabled)
         compose.onNodeWithTag("home_search_input").assertIsEnabled()
 
-        val filterDisabled = compose.onAllNodes(
-            hasContentDescription(FILTER_LABEL) and isNotEnabled(),
-        ).fetchSemanticsNodes().count { isOnScreen(it) }
+        val filterDisabled =
+            compose
+                .onAllNodes(
+                    hasContentDescription(FILTER_LABEL) and isNotEnabled(),
+                ).fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertEquals("the filter must stay enabled", 0, filterDisabled)
     }
 
@@ -2321,8 +2483,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // The unfiltered list: a webpage and an image are both on screen.
-        assertVisible(ARTIFACTS_FIRST_ITEM)          // Q3 Launch Deck (Webpage)
-        assertVisible(ARTIFACTS_IMAGE_ITEM)          // Brand Hero Banner (Image)
+        assertVisible(ARTIFACTS_FIRST_ITEM) // Q3 Launch Deck (Webpage)
+        assertVisible(ARTIFACTS_IMAGE_ITEM) // Brand Hero Banner (Image)
 
         // The filter button opens the sheet.
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
@@ -2646,7 +2808,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         // Long-press the image row: the menu opens with its actions.
-        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
+        compose
+            .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
         assertVisibleDescCount(MENU_OPEN_IMAGE, 1)
@@ -2669,13 +2832,17 @@ class DuaGenAINavHostTest {
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
+        compose
+            .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
 
-        val enabled = compose.onAllNodes(
-            hasContentDescription(MENU_SHARE_IMAGE) and isEnabled(),
-        ).fetchSemanticsNodes().count { isOnScreen(it) }
+        val enabled =
+            compose
+                .onAllNodes(
+                    hasContentDescription(MENU_SHARE_IMAGE) and isEnabled(),
+                ).fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertTrue("the Share item must be announced as enabled", enabled >= 1)
     }
 
@@ -2694,7 +2861,8 @@ class DuaGenAINavHostTest {
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
+        compose
+            .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(MENU_DELETE_IMAGE).performClick()
@@ -2731,7 +2899,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
+        compose
+            .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
 
@@ -2773,13 +2942,17 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("$ARTIFACTS_LAST_ITEM, Document")
+        compose
+            .onNodeWithContentDescription("$ARTIFACTS_LAST_ITEM, Document")
             .performTouchInput { longClick() }
         compose.waitForIdle()
 
-        val disabled = compose.onAllNodes(
-            hasContentDescription(MENU_OPEN_NEW_TAB_NOTES) and isNotEnabled(),
-        ).fetchSemanticsNodes().count { isOnScreen(it) }
+        val disabled =
+            compose
+                .onAllNodes(
+                    hasContentDescription(MENU_OPEN_NEW_TAB_NOTES) and isNotEnabled(),
+                ).fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertTrue("the item must be announced as disabled", disabled >= 1)
         assertVisible(MENU_OPEN_NEW_TAB_HELPER)
 
@@ -2811,7 +2984,8 @@ class DuaGenAINavHostTest {
 
         assertVisible(MEMORY_PREFERENCE_ITEM)
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
             .performTouchInput { swipeLeft() }
         compose.waitForIdle()
 
@@ -2843,7 +3017,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
             .performTouchInput { swipeLeft() }
         compose.waitForIdle()
         assertVisible(MEMORY_DELETE_DIALOG_TITLE)
@@ -2960,7 +3135,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
             .performTouchInput { longClick() }
         compose.waitForIdle()
 
@@ -2987,7 +3163,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
             .performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(MEMORY_MENU_OPEN_NO_URL).performClick()
@@ -3016,7 +3193,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
             .performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(MEMORY_MENU_OPEN).performClick()
@@ -3045,7 +3223,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
             .performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(MEMORY_MENU_DELETE).performClick()
@@ -3138,7 +3317,11 @@ class DuaGenAINavHostTest {
         assertTrue(
             "the memory's text must reach the clipboard",
             clipboard.hasPrimaryClip() &&
-                clipboard.primaryClip!!.getItemAt(0).text.toString().contains(MEMORY_PROJECT_ITEM),
+                clipboard.primaryClip!!
+                    .getItemAt(0)
+                    .text
+                    .toString()
+                    .contains(MEMORY_PROJECT_ITEM),
         )
         assertVisible(MEMORY_COPIED_SNACK)
 
@@ -3342,14 +3525,16 @@ class DuaGenAINavHostTest {
 
     @Test
     fun everyChatsRowOpensTheSharedChatScreen() {
-        val conversations = listOf(
-            ConversationItem(id = "chat_regular_1", title = "Research notes", agentId = "writer-agent"),
-            ConversationItem(id = "group_team_1", title = "Launch team", agentId = "writer-agent", isGroup = true),
-        )
+        val conversations =
+            listOf(
+                ConversationItem(id = "chat_regular_1", title = "Research notes", agentId = "writer-agent"),
+                ConversationItem(id = "group_team_1", title = "Launch team", agentId = "writer-agent", isGroup = true),
+            )
         launch(
-            conversationsRepositoryOverride = ConversationsRepository(
-                InMemoryConversationsDataSource(conversations),
-            ),
+            conversationsRepositoryOverride =
+                ConversationsRepository(
+                    InMemoryConversationsDataSource(conversations),
+                ),
         )
         switchTo(HomeMode.Agent)
 
@@ -3506,7 +3691,12 @@ class DuaGenAINavHostTest {
     fun aSwipeOnDuaHomeSlidesTheScreenAsideAndBackBringsItBack() {
         launch()
         switchTo(HomeMode.Dua)
-        fun homeLeft() = compose.onNodeWithTag(DUA_HOME_TAG, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+
+        fun homeLeft() =
+            compose
+                .onNodeWithTag(DUA_HOME_TAG, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .positionInRoot.x
         val closedLeft = homeLeft()
 
         compose.onAllNodes(isRoot()).onFirst().performTouchInput {
@@ -3529,11 +3719,15 @@ class DuaGenAINavHostTest {
     @Test
     fun theEverythingChatIsTheMainScreen() {
         launch(
-            chatChannelsRepositoryOverride = ai.duagenai.design.core.data.ChatChannelsRepository(
-                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
-                    listOf(ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true))
-                )
-            )
+            chatChannelsRepositoryOverride =
+                ai.duagenai.design.core.data.ChatChannelsRepository(
+                    ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                        listOf(
+                            ai.duagenai.design.core.data
+                                .ChatChannel(id = "e", title = "Everything", everything = true),
+                        ),
+                    ),
+                ),
         )
         assertEquals(DuaNavKey.Home, currentKey())
         assertDuaHomeShown(false)
@@ -3559,18 +3753,23 @@ class DuaGenAINavHostTest {
     /** A channel in the Sidebar opens its Dua AI conversation (`dua-<uuid>`) with the channel's title. */
     @Test
     fun aSidebarChannelOpensItsChat() {
-        val email = ai.duagenai.design.core.data.ChatChannel(
-            id = "11111111-2222-4333-8444-555555555555", title = "Email checker", icon = "mail",
-        )
+        val email =
+            ai.duagenai.design.core.data.ChatChannel(
+                id = "11111111-2222-4333-8444-555555555555",
+                title = "Email checker",
+                icon = "mail",
+            )
         launch(
-            chatChannelsRepositoryOverride = ai.duagenai.design.core.data.ChatChannelsRepository(
-                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
-                    listOf(
-                        ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true),
-                        email,
+            chatChannelsRepositoryOverride =
+                ai.duagenai.design.core.data.ChatChannelsRepository(
+                    ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                        listOf(
+                            ai.duagenai.design.core.data
+                                .ChatChannel(id = "e", title = "Everything", everything = true),
+                            email,
+                        ),
                     ),
                 ),
-            ),
         )
         openDrawer()
         compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
@@ -3583,29 +3782,38 @@ class DuaGenAINavHostTest {
     /** In a channel chat the name pill opens Channel info with the saved rules, and Delete removes one. */
     @Test
     fun aChannelChatNamePillOpensChannelInfoWithItsRules() {
-        val email = ai.duagenai.design.core.data.ChatChannel(
-            id = "11111111-2222-4333-8444-555555555555", title = "Email checker", icon = "mail",
-        )
-        val repository = ai.duagenai.design.core.data.ChatChannelsRepository(
-            ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
-                seed = listOf(email),
-                rules = mapOf(
-                    email.id to listOf(
-                        ai.duagenai.design.core.data.ChannelRule("r1", "Only important mails"),
-                        ai.duagenai.design.core.data.ChannelRule("r2", "Update me at 8"),
-                    ),
+        val email =
+            ai.duagenai.design.core.data.ChatChannel(
+                id = "11111111-2222-4333-8444-555555555555",
+                title = "Email checker",
+                icon = "mail",
+            )
+        val repository =
+            ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                    seed = listOf(email),
+                    rules =
+                        mapOf(
+                            email.id to
+                                listOf(
+                                    ai.duagenai.design.core.data
+                                        .ChannelRule("r1", "Only important mails"),
+                                    ai.duagenai.design.core.data
+                                        .ChannelRule("r2", "Update me at 8"),
+                                ),
+                        ),
                 ),
-            ),
-        )
+            )
         launch(chatChannelsRepositoryOverride = repository)
         openDrawer()
         compose.onNodeWithTag("drawer_channel_${email.id}").performClick()
         compose.waitForIdle()
-        compose.onNode(
-            SemanticsMatcher("opens Email checker") {
-                it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Email checker profile"
-            },
-        ).performSemanticsAction(SemanticsActions.OnClick)
+        compose
+            .onNode(
+                SemanticsMatcher("opens Email checker") {
+                    it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Email checker profile"
+                },
+            ).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithTag("channel_info_title").assertTextEquals("Email checker")
         compose.onNodeWithTag("channel_rule_r1").assertExists()
@@ -3622,11 +3830,15 @@ class DuaGenAINavHostTest {
     /** New channel in the Sidebar creates the channel and opens its chat. */
     @Test
     fun theNewChannelDialogCreatesAndOpensTheChannel() {
-        val repository = ai.duagenai.design.core.data.ChatChannelsRepository(
-            ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
-                listOf(ai.duagenai.design.core.data.ChatChannel(id = "e", title = "Everything", everything = true)),
-            ),
-        )
+        val repository =
+            ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                    listOf(
+                        ai.duagenai.design.core.data
+                            .ChatChannel(id = "e", title = "Everything", everything = true),
+                    ),
+                ),
+            )
         launch(chatChannelsRepositoryOverride = repository)
         openDrawer()
         compose.onNodeWithTag("drawer_new_channel_button").performClick()
@@ -4065,7 +4277,6 @@ class DuaGenAINavHostTest {
         assertEquals(DUA_AI_TITLE, chatKey.title)
     }
 
-    /** One of the listed chats opens its own existing thread id. */
     /**
      * Agent home lists no conversations until real ones exist, so there is no
      * listed row to tap. Opening a listed chat's thread is pinned at the route
@@ -4146,14 +4357,18 @@ class DuaGenAINavHostTest {
         // \u2026and, signed out, the thread asks the user to sign in instead of
         // faking an agent reply.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+            compose
+                .onAllNodes(hasText(SIGN_IN_REQUIRED))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1
         }
         assertVisible(SIGN_IN_REQUIRED)
         assertEquals(
             0,
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
-                .fetchSemanticsNodes().size,
+            compose
+                .onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes()
+                .size,
         )
     }
 
@@ -4165,8 +4380,8 @@ class DuaGenAINavHostTest {
     @Test
     fun theChatBarToolbarOrderAndAll48dp() {
         openAgentThread()
-        fun bounds(desc: String) =
-            compose.onNodeWithContentDescription(desc).fetchSemanticsNode().boundsInRoot
+
+        fun bounds(desc: String) = compose.onNodeWithContentDescription(desc).fetchSemanticsNode().boundsInRoot
         val min = 48f * compose.density.density - 1f
         val attach = bounds(ATTACH_LABEL)
         val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
@@ -4190,14 +4405,26 @@ class DuaGenAINavHostTest {
     /** Quick Actions' Skills row opens the Skills sheet: server skills load and toggle. */
     @Test
     fun thePlusSheetOpensTheSkillsSheetAndTogglesASkill() {
-        val skills = SkillsRepository(
-            dataSource = InMemorySkillsDataSource(
-                listOf(
-                    SkillItem(id = "skill-alpha", title = "Skill Alpha", summary = "First skill", enabled = true),
-                    SkillItem(id = "skill-beta", title = "Skill Beta", summary = "Second skill", enabled = true),
-                ),
-            ),
-        )
+        val skills =
+            SkillsRepository(
+                dataSource =
+                    InMemorySkillsDataSource(
+                        listOf(
+                            SkillItem(
+                                id = "skill-alpha",
+                                title = "Skill Alpha",
+                                summary = "First skill",
+                                enabled = true,
+                            ),
+                            SkillItem(
+                                id = "skill-beta",
+                                title = "Skill Beta",
+                                summary = "Second skill",
+                                enabled = true,
+                            ),
+                        ),
+                    ),
+            )
         openAgentThread(skillsRepositoryOverride = skills)
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
@@ -4210,7 +4437,8 @@ class DuaGenAINavHostTest {
         }
         compose.onNode(hasText(titles.first())).performClick()
         compose.waitForIdle()
-        compose.onNode(hasText(titles.first()) and isOff())
+        compose
+            .onNode(hasText(titles.first()) and isOff())
             .assertExists()
     }
 
@@ -4265,18 +4493,20 @@ class DuaGenAINavHostTest {
             "Skills",
             "Connectors",
             "Memory",
-            "Voice note"
+            "Voice note",
         ).forEach { tile ->
             compose.onNode(hasText(tile) and hasContentDescription(tile)).assertExists()
         }
 
-        compose.onNode(hasText("Memory") and hasContentDescription("Memory"))
+        compose
+            .onNode(hasText("Memory") and hasContentDescription("Memory"))
             .performScrollTo()
             .performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Recall") and hasContentDescription("Recall")).assertExists()
         compose.onNode(hasText("Attach memory") and hasContentDescription("Attach memory")).assertExists()
-        compose.onNode(hasText("Memory") and hasContentDescription("Memory"))
+        compose
+            .onNode(hasText("Memory") and hasContentDescription("Memory"))
             .performScrollTo()
             .performClick()
         compose.waitForIdle()
@@ -4284,11 +4514,13 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Automate") and hasContentDescription("Automate"))
+        compose
+            .onNode(hasText("Automate") and hasContentDescription("Automate"))
             .performScrollTo()
             .performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Daily work brief") and hasContentDescription("Daily work brief"))
+        compose
+            .onNode(hasText("Daily work brief") and hasContentDescription("Daily work brief"))
             .performScrollTo()
             .performClick()
         compose.waitForIdle()
@@ -4316,8 +4548,10 @@ class DuaGenAINavHostTest {
         assertVisible(SIGN_IN_REQUIRED)
         assertEquals(
             0,
-            compose.onAllNodes(hasText("I've picked that up", substring = true))
-                .fetchSemanticsNodes().size
+            compose
+                .onAllNodes(hasText("I've picked that up", substring = true))
+                .fetchSemanticsNodes()
+                .size,
         )
         assertVisibleDescCount(STOP_LABEL, 0)
         assertVisibleDescCount(THREAD_VOICE_LABEL, 1)
@@ -4375,14 +4609,15 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 500)
         val client = JsonHttpClient(transport = transport, label = "Memory request")
 
-        val error = runCatching { client.request("GET", "https://api.example/v1/memories") }
-            .exceptionOrNull()
+        val error =
+            runCatching { client.request("GET", "https://api.example/v1/memories") }
+                .exceptionOrNull()
 
         assertTrue("a non-2xx must throw", error is IllegalStateException)
         assertEquals(
             "the failure must carry the feature label without raw HTTP status",
             "Memory request could not be completed. Try again.",
-            error?.message
+            error?.message,
         )
     }
 
@@ -4399,8 +4634,9 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 500)
         val client = JsonHttpClient(transport = transport, label = "Memory request")
 
-        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/memories") } }
-            .exceptionOrNull()
+        val error =
+            runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/memories") } }
+                .exceptionOrNull()
 
         assertTrue("a non-2xx must throw an ApiError", error is ApiError)
         val apiError = error as ApiError
@@ -4409,11 +4645,11 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the message must be the curated sentence, not the raw status",
             "Memory request: the server is unavailable.",
-            apiError.userMessage
+            apiError.userMessage,
         )
         assertTrue(
             "the raw status string must not leak into the user message",
-            !apiError.userMessage.contains("HTTP 500")
+            !apiError.userMessage.contains("HTTP 500"),
         )
     }
 
@@ -4428,15 +4664,16 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(failWith = 401)
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
-            .exceptionOrNull() as ApiError
+        val error =
+            runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
+                .exceptionOrNull() as ApiError
 
         assertEquals(401, error.status)
         assertTrue("a 401 must not be retryable", !error.retryable)
         assertEquals(
             "a 401 must say sign-in is required",
             "Artifacts request: sign-in required.",
-            error.userMessage
+            error.userMessage,
         )
     }
 
@@ -4451,19 +4688,20 @@ class DuaGenAINavHostTest {
         val transport = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val error = runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
-            .exceptionOrNull() as ApiError
+        val error =
+            runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") } }
+                .exceptionOrNull() as ApiError
 
         assertEquals("a network failure has no status", null, error.status)
         assertTrue("a network failure is retryable", error.retryable)
         assertEquals(
             "the message must be the curated sentence",
             "Artifacts request: no connection.",
-            error.userMessage
+            error.userMessage,
         )
         assertTrue(
             "the raw IOException text must not leak",
-            !error.userMessage.contains("no route to host")
+            !error.userMessage.contains("no route to host"),
         )
     }
 
@@ -4480,11 +4718,12 @@ class DuaGenAINavHostTest {
     @Test
     fun theTokenProviderReachesTheTransport() {
         val transport = RecordingTransport(response = "[]")
-        val client = JsonHttpClient(
-            transport = transport,
-            label = "Artifacts request",
-            tokenProvider = TokenProvider { "tok-123" }
-        )
+        val client =
+            JsonHttpClient(
+                transport = transport,
+                label = "Artifacts request",
+                tokenProvider = TokenProvider { "tok-123" },
+            )
 
         runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
@@ -4492,7 +4731,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "the provider's token must be handed to the transport",
             "tok-123",
-            transport.tokens[0]
+            transport.tokens[0],
         )
     }
 
@@ -4524,11 +4763,12 @@ class DuaGenAINavHostTest {
     fun theTokenIsReadPerRequestSoARefreshIsPickedUp() {
         val transport = RecordingTransport(response = "[]")
         var current: String? = "first"
-        val client = JsonHttpClient(
-            transport = transport,
-            label = "Request",
-            tokenProvider = TokenProvider { current }
-        )
+        val client =
+            JsonHttpClient(
+                transport = transport,
+                label = "Request",
+                tokenProvider = TokenProvider { current },
+            )
 
         runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
         current = "second"
@@ -4537,7 +4777,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "each request must read the provider again",
             listOf("first", "second"),
-            transport.tokens
+            transport.tokens,
         )
     }
 
@@ -4550,11 +4790,12 @@ class DuaGenAINavHostTest {
     @Test
     fun thePlainRequestAlsoSendsTheToken() {
         val transport = RecordingTransport(response = "[]")
-        val client = JsonHttpClient(
-            transport = transport,
-            label = "Request",
-            tokenProvider = TokenProvider { "tok-plain" }
-        )
+        val client =
+            JsonHttpClient(
+                transport = transport,
+                label = "Request",
+                tokenProvider = TokenProvider { "tok-plain" },
+            )
 
         client.request("GET", "https://api.example/v1/artifacts")
 
@@ -4598,7 +4839,7 @@ class DuaGenAINavHostTest {
             assertEquals(
                 "the shared client must read TokenStore",
                 "session-token",
-                HttpClientProvider.client.authToken()
+                HttpClientProvider.client.authToken(),
             )
         } finally {
             TokenStore.token = previous
@@ -4616,33 +4857,37 @@ class DuaGenAINavHostTest {
     fun theRemoteSourcesSurfaceATypedApiError() {
         val transport = RecordingTransport(failWith = 500)
         val client = JsonHttpClient(transport = transport, label = "Request")
-        val artifacts = RemoteArtifactsDataSource(
-            baseUrl = "https://api.example/v1/artifacts",
-            client = client
-        )
-        val memories = RemoteMemoryDataSource(
-            baseUrl = "https://api.example/v1/memories",
-            client = client
-        )
+        val artifacts =
+            RemoteArtifactsDataSource(
+                baseUrl = "https://api.example/v1/artifacts",
+                client = client,
+            )
+        val memories =
+            RemoteMemoryDataSource(
+                baseUrl = "https://api.example/v1/memories",
+                client = client,
+            )
 
-        val artifactsError = runCatching {
-            kotlinx.coroutines.runBlocking { artifacts.fetch() }
-        }.exceptionOrNull()
-        val memoriesError = runCatching {
-            kotlinx.coroutines.runBlocking { memories.fetch() }
-        }.exceptionOrNull()
+        val artifactsError =
+            runCatching {
+                kotlinx.coroutines.runBlocking { artifacts.fetch() }
+            }.exceptionOrNull()
+        val memoriesError =
+            runCatching {
+                kotlinx.coroutines.runBlocking { memories.fetch() }
+            }.exceptionOrNull()
 
         assertTrue("Artifacts must surface an ApiError", artifactsError is ApiError)
         assertTrue("Memory must surface an ApiError", memoriesError is ApiError)
         assertEquals(
             "the Artifacts label must survive",
             "Canvases request: the server is unavailable.",
-            (artifactsError as ApiError).userMessage
+            (artifactsError as ApiError).userMessage,
         )
         assertEquals(
             "the Memory label must survive",
             "Memory request: the server is unavailable.",
-            (memoriesError as ApiError).userMessage
+            (memoriesError as ApiError).userMessage,
         )
     }
 
@@ -4655,18 +4900,20 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun theRemoteArtifactsSourceParsesThroughTheSharedClient() {
-        val json = """
+        val json =
+            """
             [{"id":"art_1","title":"Q3 Launch Deck","type":"Webpage",
               "timestamp":"Aaj","sizeBytes":2411724,
               "url":"https://static.teamily.ai/sites/demo/q3/index.html"},
              {"id":"art_2","title":"Meeting Notes","type":"Document",
               "timestamp":"Aaj","sizeBytes":1024}]
-        """.trimIndent()
+            """.trimIndent()
         val transport = RecordingTransport(response = json)
-        val source = RemoteArtifactsDataSource(
-            baseUrl = "https://api.example/v1/artifacts",
-            client = JsonHttpClient(transport = transport, label = "Artifacts request")
-        )
+        val source =
+            RemoteArtifactsDataSource(
+                baseUrl = "https://api.example/v1/artifacts",
+                client = JsonHttpClient(transport = transport, label = "Artifacts request"),
+            )
 
         val items = kotlinx.coroutines.runBlocking { source.fetch() }
 
@@ -4676,7 +4923,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "a present url must survive",
             "https://static.teamily.ai/sites/demo/q3/index.html",
-            items[0].url
+            items[0].url,
         )
         assertTrue("an absent url must be null, not blank", items[1].url == null)
         assertEquals("GET", transport.calls[0].first)
@@ -4692,18 +4939,20 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun theRemoteMemorySourceParsesThroughTheSharedClient() {
-        val json = """
+        val json =
+            """
             [{"id":"mem_1","title":"Brand green is #087C45","summary":"Prefers green.",
               "timestamp":"4 din pehle","category":"Preference"},
              {"id":"mem_2","title":"Q3 launch","summary":"Current priority.",
               "timestamp":"2 din pehle","category":"Project",
               "url":"https://static.teamily.ai/sites/demo/q3/index.html"}]
-        """.trimIndent()
+            """.trimIndent()
         val transport = RecordingTransport(response = json)
-        val source = RemoteMemoryDataSource(
-            baseUrl = "https://api.example/v1/memories",
-            client = JsonHttpClient(transport = transport, label = "Memory request")
-        )
+        val source =
+            RemoteMemoryDataSource(
+                baseUrl = "https://api.example/v1/memories",
+                client = JsonHttpClient(transport = transport, label = "Memory request"),
+            )
 
         val items = kotlinx.coroutines.runBlocking { source.fetch() }
 
@@ -4713,7 +4962,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "a present url must survive",
             "https://static.teamily.ai/sites/demo/q3/index.html",
-            items[1].url
+            items[1].url,
         )
         assertEquals("GET", transport.calls[0].first)
         assertEquals("https://api.example/v1/memories", transport.calls[0].second)
@@ -4730,14 +4979,16 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = "[]")
         val client = JsonHttpClient(transport = transport, label = "Request")
 
-        val artifacts = RemoteArtifactsDataSource(
-            baseUrl = "https://api.example/v1/artifacts",
-            client = client
-        )
-        val memories = RemoteMemoryDataSource(
-            baseUrl = "https://api.example/v1/memories",
-            client = client
-        )
+        val artifacts =
+            RemoteArtifactsDataSource(
+                baseUrl = "https://api.example/v1/artifacts",
+                client = client,
+            )
+        val memories =
+            RemoteMemoryDataSource(
+                baseUrl = "https://api.example/v1/memories",
+                client = client,
+            )
 
         kotlinx.coroutines.runBlocking {
             artifacts.fetch()
@@ -4763,11 +5014,11 @@ class DuaGenAINavHostTest {
     fun bothRepositoriesShareTheBaseClass() {
         assertTrue(
             "ArtifactsRepository must extend the shared base",
-            ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0) is BaseRemoteRepository<*, *>
+            ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0) is BaseRemoteRepository<*, *>,
         )
         assertTrue(
             "MemoryRepository must extend the shared base",
-            MemoryRepository(seed = sampleMemories, loadDelayMs = 0) is BaseRemoteRepository<*, *>
+            MemoryRepository(seed = sampleMemories, loadDelayMs = 0) is BaseRemoteRepository<*, *>,
         )
     }
 
@@ -4794,17 +5045,18 @@ class DuaGenAINavHostTest {
         assertTrue("refresh must re-run load()", repository.loadCount > before)
         assertTrue(
             "refresh must not blank the list",
-            repository.state.value is ArtifactsUiState.Loaded
+            repository.state.value is ArtifactsUiState.Loaded,
         )
 
         // add prepends through the source.
-        val fresh = ArtifactItem(
-            id = "art_new",
-            title = "Fresh",
-            type = "Image",
-            timestamp = "Aaj",
-            sizeBytes = 1L
-        )
+        val fresh =
+            ArtifactItem(
+                id = "art_new",
+                title = "Fresh",
+                type = "Image",
+                timestamp = "Aaj",
+                sizeBytes = 1L,
+            )
         kotlinx.coroutines.runBlocking { repository.add(fresh) }
         val afterAdd = repository.state.value as ArtifactsUiState.Loaded
         assertEquals("add must prepend", "art_new", afterAdd.artifacts.first().id)
@@ -4814,7 +5066,7 @@ class DuaGenAINavHostTest {
         val afterDelete = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "delete must remove the item",
-            afterDelete.artifacts.none { it.id == "art_new" }
+            afterDelete.artifacts.none { it.id == "art_new" },
         )
     }
 
@@ -4843,20 +5095,20 @@ class DuaGenAINavHostTest {
         val loaded = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "a refused delete must NOT remove the row",
-            loaded.artifacts.any { it.id == item.id }
+            loaded.artifacts.any { it.id == item.id },
         )
 
         val message = (result as WriteResult.Failure).message
         assertEquals(
             "the failure must be the feature's own sentence",
             "Could not delete the canvas.",
-            message
+            message,
         )
         assertTrue("the raw exception text must not leak", !message.contains("boom"))
         assertEquals(
             "the failure must be published for the screen",
             message,
-            repository.lastWriteError.value
+            repository.lastWriteError.value,
         )
     }
 
@@ -4867,24 +5119,25 @@ class DuaGenAINavHostTest {
         val repository = ArtifactsRepository(dataSource = source)
         kotlinx.coroutines.runBlocking { repository.load() }
 
-        val fresh = ArtifactItem(
-            id = "art_refused",
-            title = "Refused",
-            type = "Image",
-            timestamp = "Aaj",
-            sizeBytes = 1L
-        )
+        val fresh =
+            ArtifactItem(
+                id = "art_refused",
+                title = "Refused",
+                type = "Image",
+                timestamp = "Aaj",
+                sizeBytes = 1L,
+            )
         val result = kotlinx.coroutines.runBlocking { repository.add(fresh) }
 
         assertTrue("a refused add must report Failure", result is WriteResult.Failure)
         val loaded = repository.state.value as ArtifactsUiState.Loaded
         assertTrue(
             "a refused add must NOT appear in the list",
-            loaded.artifacts.none { it.id == "art_refused" }
+            loaded.artifacts.none { it.id == "art_refused" },
         )
         assertEquals(
             "Could not save the canvas.",
-            (result as WriteResult.Failure).message
+            (result as WriteResult.Failure).message,
         )
     }
 
@@ -4896,9 +5149,10 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun aRefusedArtifactDeleteShowsAFailureAndNoUndo() {
-        val repository = ArtifactsRepository(
-            dataSource = FailingWriteArtifactsDataSource(failDelete = true)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = FailingWriteArtifactsDataSource(failDelete = true),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ArtifactsScreen(repository = repository)
@@ -4926,9 +5180,10 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun aRefusedMemoryDeleteShowsAFailureAndNoUndo() {
-        val repository = MemoryRepository(
-            dataSource = FailingWriteMemoryDataSource(failDelete = true)
-        )
+        val repository =
+            MemoryRepository(
+                dataSource = FailingWriteMemoryDataSource(failDelete = true),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 MemoryScreen(repository = repository)
@@ -4936,7 +5191,8 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
+        compose
+            .onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
             .performTouchInput { swipeLeft() }
         compose.waitForIdle()
         compose.onNodeWithText(ARTIFACT_DELETE_CONFIRM).performClick()
@@ -4956,9 +5212,10 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun aFailedUndoIsReportedInsteadOfSilentlyLosingTheRow() {
-        val repository = ArtifactsRepository(
-            dataSource = FailingWriteArtifactsDataSource(failDelete = false, failAdd = true)
-        )
+        val repository =
+            ArtifactsRepository(
+                dataSource = FailingWriteArtifactsDataSource(failDelete = false, failAdd = true),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ArtifactsScreen(repository = repository)
@@ -4998,15 +5255,15 @@ class DuaGenAINavHostTest {
 
         assertTrue(
             "the Artifacts source must default to the shared client",
-            artifacts.client === HttpClientProvider.client
+            artifacts.client === HttpClientProvider.client,
         )
         assertTrue(
             "the Memory source must default to the shared client",
-            memories.client === HttpClientProvider.client
+            memories.client === HttpClientProvider.client,
         )
         assertTrue(
             "both sources must share ONE client instance",
-            artifacts.client === memories.client
+            artifacts.client === memories.client,
         )
     }
 
@@ -5020,15 +5277,16 @@ class DuaGenAINavHostTest {
     fun theSharedClientIsStillInjectable() {
         val transport = RecordingTransport(response = "[]")
         val custom = JsonHttpClient(transport = transport, label = "Custom")
-        val source = RemoteArtifactsDataSource(
-            baseUrl = "https://api.example/v1/artifacts",
-            client = custom
-        )
+        val source =
+            RemoteArtifactsDataSource(
+                baseUrl = "https://api.example/v1/artifacts",
+                client = custom,
+            )
 
         assertTrue("an injected client must be used", source.client === custom)
         assertTrue(
             "an injected client must not be the shared one",
-            source.client !== HttpClientProvider.client
+            source.client !== HttpClientProvider.client,
         )
     }
 
@@ -5044,9 +5302,11 @@ class DuaGenAINavHostTest {
         try {
             System.clearProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
             ApiConfig.overrideEngineBaseUrl = null
-            val fromBuild = BuildConfig.ENGINE_BASE_URL.ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
-                .trim()
-                .trimEnd('/')
+            val fromBuild =
+                BuildConfig.ENGINE_BASE_URL
+                    .ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
+                    .trim()
+                    .trimEnd('/')
             assertEquals(fromBuild, ApiConfig.ENGINE_BASE_URL)
             assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("/api/chat"))
             assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("api/chat"))
@@ -5100,9 +5360,11 @@ class DuaGenAINavHostTest {
             System.setProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY, "   ")
             System.setProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY, "   ")
             val apiFromBuild = BuildConfig.API_BASE_URL.trim().trimEnd('/')
-            val engineFromBuild = BuildConfig.ENGINE_BASE_URL.ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
-                .trim()
-                .trimEnd('/')
+            val engineFromBuild =
+                BuildConfig.ENGINE_BASE_URL
+                    .ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
+                    .trim()
+                    .trimEnd('/')
             assertEquals(apiFromBuild, ApiConfig.BASE_URL)
             assertEquals(engineFromBuild, ApiConfig.ENGINE_BASE_URL)
         } finally {
@@ -5130,9 +5392,10 @@ class DuaGenAINavHostTest {
         TokenStore.token = null
         val seen = mutableListOf<String?>()
         runBlocking {
-            val job = coroutineLaunch(Dispatchers.Unconfined) {
-                TokenStore.state.collect { seen += it }
-            }
+            val job =
+                coroutineLaunch(Dispatchers.Unconfined) {
+                    TokenStore.state.collect { seen += it }
+                }
             try {
                 TokenStore.token = "  live-token  "
                 TokenStore.token = "   "
@@ -5150,18 +5413,22 @@ class DuaGenAINavHostTest {
     @Test
     fun emailLoginStoresTheSessionAccessToken() {
         ApiConfig.overrideBaseUrl = "https://api.example"
-        val transport = RecordingTransport(
-            response = """
-                {"configured":true,"session":{"accessToken":"  access-123  ","refreshToken":"r"}}
-            """.trimIndent()
-        )
-        val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign in")
-        )
+        val transport =
+            RecordingTransport(
+                response =
+                    """
+                    {"configured":true,"session":{"accessToken":"  access-123  ","refreshToken":"r"}}
+                    """.trimIndent(),
+            )
+        val source =
+            RemoteAccountDataSource(
+                client = JsonHttpClient(transport = transport, label = "Sign in"),
+            )
 
-        val token = kotlinx.coroutines.runBlocking {
-            source.emailLogin("  owner@dua.ai  ", "secret")
-        }
+        val token =
+            kotlinx.coroutines.runBlocking {
+                source.emailLogin("  owner@dua.ai  ", "secret")
+            }
 
         assertEquals("access-123", token)
         assertEquals("access-123", TokenStore.token)
@@ -5178,13 +5445,15 @@ class DuaGenAINavHostTest {
     fun emailLoginRefusesABodyWithoutAnAccessToken() {
         TokenStore.token = "keep-me"
         val transport = RecordingTransport(response = """{"session":{}}""")
-        val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign in")
-        )
+        val source =
+            RemoteAccountDataSource(
+                client = JsonHttpClient(transport = transport, label = "Sign in"),
+            )
 
-        val error = runCatching {
-            kotlinx.coroutines.runBlocking { source.emailLogin("a@b.c", "pw") }
-        }.exceptionOrNull()
+        val error =
+            runCatching {
+                kotlinx.coroutines.runBlocking { source.emailLogin("a@b.c", "pw") }
+            }.exceptionOrNull()
 
         assertTrue(error is ApiError)
         assertEquals("keep-me", TokenStore.token)
@@ -5196,9 +5465,10 @@ class DuaGenAINavHostTest {
         ApiConfig.overrideBaseUrl = "https://api.example"
         TokenStore.token = "session"
         val transport = RecordingTransport(failWith = 500)
-        val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign out")
-        )
+        val source =
+            RemoteAccountDataSource(
+                client = JsonHttpClient(transport = transport, label = "Sign out"),
+            )
 
         kotlinx.coroutines.runBlocking { source.logout() }
 
@@ -5217,27 +5487,32 @@ class DuaGenAINavHostTest {
     fun remoteChatRoutesAutoAndAgentAndParsesSse() {
         ApiConfig.overrideBaseUrl = "https://api.example"
         ApiConfig.overrideEngineBaseUrl = "https://engine.example"
-        val sse = listOf(
-            "event: text",
-            "data: {\"type\":\"text\",\"text\":\"Hello \"}",
-            "data: {\"type\":\"thinking\",\"text\":\"hmm\"}",
-            "data: {\"type\":\"text\",\"text\":\"world\"}",
-            ""
-        ).joinToString("\n")
-        val transport = RecordingTransport { url ->
-            if (url.endsWith("/api/agent/chat")) sse else """{"text":"from api"}"""
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request")
-        )
+        val sse =
+            listOf(
+                "event: text",
+                "data: {\"type\":\"text\",\"text\":\"Hello \"}",
+                "data: {\"type\":\"thinking\",\"text\":\"hmm\"}",
+                "data: {\"type\":\"text\",\"text\":\"world\"}",
+                "",
+            ).joinToString("\n")
+        val transport =
+            RecordingTransport { url ->
+                if (url.endsWith("/api/agent/chat")) sse else """{"text":"from api"}"""
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         val skills = setOf("skill-b", "skill-a")
 
-        val auto = kotlinx.coroutines.runBlocking {
-            source.sendMessage("chat_david_park", "Hi there", skills)
-        }
-        val agent = kotlinx.coroutines.runBlocking {
-            source.sendMessage(AGENT_CHAT_ID, "Build it", skills)
-        }
+        val auto =
+            kotlinx.coroutines.runBlocking {
+                source.sendMessage("chat_david_park", "Hi there", skills)
+            }
+        val agent =
+            kotlinx.coroutines.runBlocking {
+                source.sendMessage(AGENT_CHAT_ID, "Build it", skills)
+            }
 
         assertEquals("from api", auto)
         assertEquals("Hello world", agent)
@@ -5262,15 +5537,18 @@ class DuaGenAINavHostTest {
         assertEquals("skill-a", sentSkills.getString(0))
         assertEquals("skill-b", sentSkills.getString(1))
 
-        val plain = RemoteChatDataSource(
-            client = JsonHttpClient(
-                transport = RecordingTransport(response = """{"text":"plain agent"}"""),
-                label = "Chat request"
+        val plain =
+            RemoteChatDataSource(
+                client =
+                    JsonHttpClient(
+                        transport = RecordingTransport(response = """{"text":"plain agent"}"""),
+                        label = "Chat request",
+                    ),
             )
-        )
-        val fallback = kotlinx.coroutines.runBlocking {
-            plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("skill-a"))
-        }
+        val fallback =
+            kotlinx.coroutines.runBlocking {
+                plain.sendMessage(AGENT_CHAT_ID, "Hi", setOf("skill-a"))
+            }
         assertEquals("plain agent", fallback)
     }
 
@@ -5288,28 +5566,35 @@ class DuaGenAINavHostTest {
 
         assertVisible(SETTINGS_SIGN_IN_LABEL)
         assertVisible("Name, about, username and photo")
-        val editEnabled = compose.onAllNodes(
-            hasText(SETTINGS_EDIT_PROFILE_LABEL) and hasClickAction()
-        ).fetchSemanticsNodes().count { isOnScreen(it) }
+        val editEnabled =
+            compose
+                .onAllNodes(
+                    hasText(SETTINGS_EDIT_PROFILE_LABEL) and hasClickAction(),
+                ).fetchSemanticsNodes()
+                .count { isOnScreen(it) }
         assertTrue("Edit profile must open Profile", editEnabled >= 1)
         assertEquals(
             "No Sign out while signed out",
             0,
-            compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL)).fetchSemanticsNodes().size
+            compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL)).fetchSemanticsNodes().size,
         )
 
         compose.runOnIdle { TokenStore.token = "session-token" }
         compose.waitForIdle()
 
         assertNotVisible("Use your Dua account email and password.")
-        compose.onAllNodes(hasScrollAction()).onFirst()
+        compose
+            .onAllNodes(hasScrollAction())
+            .onFirst()
             .performScrollToNode(hasText(SETTINGS_SIGN_OUT_LABEL))
         compose.waitForIdle()
         assertEquals(
             "Exactly one Sign out once a session exists",
             1,
-            compose.onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL) and hasClickAction())
-                .fetchSemanticsNodes().size
+            compose
+                .onAllNodes(hasText(SETTINGS_SIGN_OUT_LABEL) and hasClickAction())
+                .fetchSemanticsNodes()
+                .size,
         )
         TokenStore.token = null
     }
@@ -5331,8 +5616,10 @@ class DuaGenAINavHostTest {
         assertVisible("Reserve username")
         assertEquals(
             0,
-            compose.onAllNodes(hasText(SIGN_IN_LABEL) and hasClickAction())
-                .fetchSemanticsNodes().size
+            compose
+                .onAllNodes(hasText(SIGN_IN_LABEL) and hasClickAction())
+                .fetchSemanticsNodes()
+                .size,
         )
         assertEquals(0, compose.onAllNodesWithText(SESSION_TOKEN_LABEL).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText(SETTINGS_SIGN_OUT_LABEL).fetchSemanticsNodes().size)
@@ -5347,9 +5634,10 @@ class DuaGenAINavHostTest {
         ApiConfig.overrideBaseUrl = "https://api.example"
         TokenStore.token = "session-token"
         val transport = RecordingTransport(response = "{}")
-        val source = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, label = "Sign out")
-        )
+        val source =
+            RemoteAccountDataSource(
+                client = JsonHttpClient(transport = transport, label = "Sign out"),
+            )
         var signedOut = false
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -5357,7 +5645,9 @@ class DuaGenAINavHostTest {
             }
         }
         compose.waitForIdle()
-        compose.onAllNodes(hasScrollAction()).onFirst()
+        compose
+            .onAllNodes(hasScrollAction())
+            .onFirst()
             .performScrollToNode(hasText(SETTINGS_SIGN_OUT_LABEL))
         compose.onNodeWithText(SETTINGS_SIGN_OUT_LABEL).performClick()
         compose.waitForIdle()
@@ -5393,8 +5683,10 @@ class DuaGenAINavHostTest {
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText(SIGN_IN_REQUIRED))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+            compose
+                .onAllNodes(hasText(SIGN_IN_REQUIRED))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1
         }
     }
 
@@ -5414,7 +5706,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace(AGENT_CHAT_ID, DUA_AI_TITLE, WorkspaceTabs.HUB),
-            currentKey()
+            currentKey(),
         )
         assertVisible("Agent workspace")
         assertVisible(DUA_AI_TITLE)
@@ -5475,8 +5767,10 @@ class DuaGenAINavHostTest {
         // so the dot cannot be asserted on the first frame: wait for the load to
         // land, which is exactly when the flag becomes true.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Space, New updates"))
-                .fetchSemanticsNodes().count { isOnScreen(it) } >= 1
+            compose
+                .onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } >= 1
         }
 
         // Opening Space is what marks them read.
@@ -5488,8 +5782,10 @@ class DuaGenAINavHostTest {
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Space, New updates"))
-                .fetchSemanticsNodes().count { isOnScreen(it) } == 0
+            compose
+                .onAllNodes(hasContentDescription("Space, New updates"))
+                .fetchSemanticsNodes()
+                .count { isOnScreen(it) } == 0
         }
     }
 
@@ -5557,7 +5853,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
-            currentKey()
+            currentKey(),
         )
     }
 
@@ -5641,7 +5937,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
-            currentKey()
+            currentKey(),
         )
         assertVisible("Agent workspace")
         assertVisible("Webpage Developer")
@@ -5651,7 +5947,7 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.OVERVIEW),
-            currentKey()
+            currentKey(),
         )
         assertVisible("Pick up where Webpage Developer left off")
         assertVisible("Webpage Developer")
@@ -5662,15 +5958,16 @@ class DuaGenAINavHostTest {
     @Test
     fun workspaceAndOverviewListOnlyThatAgentsChats() {
         launch(
-            conversationsRepositoryOverride = ConversationsRepository(
-                InMemoryConversationsDataSource(
-                    listOf(
-                        ConversationItem(id = "chat_own", title = "Slow query", agentId = "sql-agent"),
-                        ConversationItem(id = "chat_other", title = "Research notes", agentId = "writer-agent"),
-                        ConversationItem(id = "chat_dua", title = "Plan my trip", agentId = OFFICIAL_AGENT_ID)
-                    )
-                )
-            )
+            conversationsRepositoryOverride =
+                ConversationsRepository(
+                    InMemoryConversationsDataSource(
+                        listOf(
+                            ConversationItem(id = "chat_own", title = "Slow query", agentId = "sql-agent"),
+                            ConversationItem(id = "chat_other", title = "Research notes", agentId = "writer-agent"),
+                            ConversationItem(id = "chat_dua", title = "Plan my trip", agentId = OFFICIAL_AGENT_ID),
+                        ),
+                    ),
+                ),
         )
         for (tab in listOf(WorkspaceTabs.HUB, WorkspaceTabs.OVERVIEW)) {
             compose.runOnUiThread { backStack.add(DuaNavKey.AgentWorkspace("sql-agent", "SQL Helper", tab)) }
@@ -5739,31 +6036,39 @@ class DuaGenAINavHostTest {
         val beta = madeAgentIdOf("Beta")
         val gamma = madeAgentIdOf("Gamma")
         assertEquals(3, setOf(alpha, beta, gamma).size)
-        assertTrue(listOf(alpha, beta, gamma).all { ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent(it) })
+        assertTrue(
+            listOf(alpha, beta, gamma).all {
+                ai.duagenai.design.feature.agentprofile.ui
+                    .isUserMadeAgent(it)
+            },
+        )
 
         // Each agent's own data: a transcript line and its flags.
-        val transcripts = androidx.lifecycle.ViewModelProvider(compose.activity)[
-            ai.duagenai.design.core.data.ChatTranscriptStore::class.java
-        ]
+        val transcripts =
+            androidx.lifecycle.ViewModelProvider(compose.activity)[
+                ai.duagenai.design.core.data.ChatTranscriptStore::class.java,
+            ]
         compose.runOnUiThread {
             transcripts.append(
                 beta,
                 ai.duagenai.design.core.model.SavedMessage(
                     ai.duagenai.design.core.model.SavedMessage.USER,
                     "beta-only",
-                    "now"
-                )
+                    "now",
+                ),
             )
             transcripts.append(
                 gamma,
                 ai.duagenai.design.core.model.SavedMessage(
                     ai.duagenai.design.core.model.SavedMessage.USER,
                     "gamma-only",
-                    "now"
-                )
+                    "now",
+                ),
             )
         }
-        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        val settings =
+            ai.duagenai.design.core.data
+                .SettingsStore(compose.activity.applicationContext)
         writeSettings {
             settings.setAgentMuted(beta, true)
             settings.setAgentPinned(beta, true)
@@ -5796,10 +6101,21 @@ class DuaGenAINavHostTest {
             assertFalse(alpha in settings.mutedAgents.first())
         }
         // Transcripts: Beta's is gone, Gamma's still ends with its own line.
-        assertTrue(transcripts.threads.value[beta].orEmpty().isEmpty())
-        assertEquals("gamma-only", transcripts.threads.value[gamma]?.lastOrNull()?.text)
         assertTrue(
-            transcripts.threads.value[alpha].orEmpty().none { it.text == "beta-only" || it.text == "gamma-only" }
+            transcripts.threads.value[beta]
+                .orEmpty()
+                .isEmpty(),
+        )
+        assertEquals(
+            "gamma-only",
+            transcripts.threads.value[gamma]
+                ?.lastOrNull()
+                ?.text,
+        )
+        assertTrue(
+            transcripts.threads.value[alpha]
+                .orEmpty()
+                .none { it.text == "beta-only" || it.text == "gamma-only" },
         )
 
         // The list keeps Alpha and Gamma, with the SAME ids as before.
@@ -5833,27 +6149,49 @@ class DuaGenAINavHostTest {
     @Test
     fun madeAgentIdsAreStableAndLegacyLinesMigrate() {
         val legacy = "Old One\nOld Two\tStar\tPink\nOld Three"
-        val migrated = ai.duagenai.design.core.model.withMadeAgentIds(legacy)
+        val migrated =
+            ai.duagenai.design.core.model
+                .withMadeAgentIds(legacy)
         val lines = linesOf(migrated)
         assertEquals(
             listOf("made_agent_0", "made_agent_1", "made_agent_2"),
-            lines.mapIndexed { i, l -> ai.duagenai.design.core.model.madeAgentId(l, i) }
+            lines.mapIndexed { i, l ->
+                ai.duagenai.design.core.model
+                    .madeAgentId(l, i)
+            },
         )
         assertEquals(listOf("Old One", "Old Two", "Old Three"), lines.map { madeAgentName(it) })
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(lines[1])))
         // Idempotent.
-        assertEquals(migrated, ai.duagenai.design.core.model.withMadeAgentIds(migrated))
+        assertEquals(
+            migrated,
+            ai.duagenai.design.core.model
+                .withMadeAgentIds(migrated),
+        )
         // Deleting the middle keeps the third agent's id.
-        val after = linesOf(ai.duagenai.design.core.model.withoutMadeAgent(legacy, "made_agent_1"))
+        val after =
+            linesOf(
+                ai.duagenai.design.core.model
+                    .withoutMadeAgent(legacy, "made_agent_1"),
+            )
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
-            after.mapIndexed { i, l -> ai.duagenai.design.core.model.madeAgentId(l, i) }
+            after.mapIndexed { i, l ->
+                ai.duagenai.design.core.model
+                    .madeAgentId(l, i)
+            },
         )
         // New lines get a fresh id that can never look like a legacy index.
         val fresh = madeAgentLine("New", AgentSilhouette.Star.name, AgentSwatch.Pink.name)
-        val id = ai.duagenai.design.core.model.madeAgentId(fresh, 0)
+        val id =
+            ai.duagenai.design.core.model
+                .madeAgentId(fresh, 0)
         assertTrue(id.startsWith("made_agent_u"))
-        assertTrue(id != ai.duagenai.design.core.model.madeAgentId(madeAgentLine("New", "", ""), 0))
+        assertTrue(
+            id !=
+                ai.duagenai.design.core.model
+                    .madeAgentId(madeAgentLine("New", "", ""), 0),
+        )
     }
 
     /** An agent name with & ? / + survives the route encoding into its profile title. */
@@ -5878,22 +6216,29 @@ class DuaGenAINavHostTest {
      */
     @Test
     fun muteAndPinStayPerAgentAndSurviveHostRecreation() {
-        val settings = ai.duagenai.design.core.data.SettingsStore(compose.activity.applicationContext)
+        val settings =
+            ai.duagenai.design.core.data
+                .SettingsStore(compose.activity.applicationContext)
         writeSettings { BUILT_IN_FLAG_IDS.forEach { settings.forgetAgent(it) } }
-        val restorer = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        val restorer =
+            androidx.compose.ui.test.junit4
+                .StateRestorationTester(compose)
         restorer.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
             DuaGenAITheme(darkTheme = false) {
                 DuaGenAINavHost(
                     backStack = backStack,
                     signedOutArtifacts = demoArtifacts,
-                    signedOutMemories = sampleMemories
+                    signedOutMemories = sampleMemories,
                 )
             }
         }
         compose.waitForIdle()
 
-        fun openProfile(id: String, name: String) {
+        fun openProfile(
+            id: String,
+            name: String,
+        ) {
             compose.runOnUiThread {
                 backStack.add(DuaNavKey.AgentProfile(id, name))
             }
@@ -5929,7 +6274,9 @@ class DuaGenAINavHostTest {
     @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     fun theProfilePhotoSaveReplaceAndClearUpdateVersionAndPath() {
         val context = compose.activity.applicationContext
-        val settings = ai.duagenai.design.core.data.SettingsStore(context)
+        val settings =
+            ai.duagenai.design.core.data
+                .SettingsStore(context)
         runBlocking {
             settings.clearProfilePhoto()
             val v0 = settings.profilePhotoVersion.first()
@@ -5941,10 +6288,12 @@ class DuaGenAINavHostTest {
             val v1 = settings.profilePhotoVersion.first()
             assertTrue(v1 > v0)
             assertEquals(p1, settings.profilePhotoPath.first())
-            val shown = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p1)
+            val shown =
+                ai.duagenai.design.core.data.SettingsStore
+                    .decodeSampledFile(p1)
             assertTrue(
                 "decoded=${shown?.width}x${shown?.height} file=${java.io.File(p1).length()}",
-                shown != null && maxOf(shown.width, shown.height) <= 512
+                shown != null && maxOf(shown.width, shown.height) <= 512,
             )
 
             // Replace (gallery path): a NEW file, a higher version, the old file gone.
@@ -5956,15 +6305,17 @@ class DuaGenAINavHostTest {
             assertTrue(v2 > v1)
             assertEquals(p2, settings.profilePhotoPath.first())
             assertFalse(java.io.File(p1).exists())
-            val replaced = ai.duagenai.design.core.data.SettingsStore.decodeSampledFile(p2!!)
+            val replaced =
+                ai.duagenai.design.core.data.SettingsStore
+                    .decodeSampledFile(p2!!)
             assertTrue(replaced != null && maxOf(replaced.width, replaced.height) <= 1024)
 
             // An unreadable uri saves nothing.
             assertEquals(
                 null,
                 settings.saveProfilePhotoFromUri(
-                    android.net.Uri.fromFile(java.io.File(context.cacheDir, "missing.jpg"))
-                )
+                    android.net.Uri.fromFile(java.io.File(context.cacheDir, "missing.jpg")),
+                ),
             )
             assertEquals(p2, settings.profilePhotoPath.first())
 
@@ -5975,9 +6326,21 @@ class DuaGenAINavHostTest {
             assertTrue(settings.profilePhotoVersion.first() > v2)
         }
         // The sample size keeps the longest side at or above the target.
-        assertEquals(1, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(500, 300, 512))
-        assertEquals(2, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(1500, 800, 512))
-        assertEquals(8, ai.duagenai.design.core.data.SettingsStore.sampleSizeFor(4096, 3072, 512))
+        assertEquals(
+            1,
+            ai.duagenai.design.core.data.SettingsStore
+                .sampleSizeFor(500, 300, 512),
+        )
+        assertEquals(
+            2,
+            ai.duagenai.design.core.data.SettingsStore
+                .sampleSizeFor(1500, 800, 512),
+        )
+        assertEquals(
+            8,
+            ai.duagenai.design.core.data.SettingsStore
+                .sampleSizeFor(4096, 3072, 512),
+        )
     }
 
     /**
@@ -6015,7 +6378,8 @@ class DuaGenAINavHostTest {
     fun theOverviewHasNoRawAgentPlaceholders() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ai.duagenai.design.feature.agentprofile.ui.DuaAgentOverviewScreen()
+                ai.duagenai.design.feature.agentprofile.ui
+                    .DuaAgentOverviewScreen()
             }
         }
         compose.waitForIdle()
@@ -6029,7 +6393,9 @@ class DuaGenAINavHostTest {
     @Test
     fun theSessionPersistenceSavesAndClearsTheToken() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
+        val persistence =
+            ai.duagenai.design.core.auth.SessionPersistence
+                .get(context)
         runBlocking {
             persistence.write("tok-saved")
             assertEquals("tok-saved", persistence.read())
@@ -6046,7 +6412,9 @@ class DuaGenAINavHostTest {
     @Test
     fun persistToRestoresTheSavedTokenAndSignOutClearsIt() {
         val context = compose.activity.applicationContext
-        val persistence = ai.duagenai.design.core.auth.SessionPersistence.get(context)
+        val persistence =
+            ai.duagenai.design.core.auth.SessionPersistence
+                .get(context)
         runBlocking { persistence.write("tok-restored") }
         TokenStore.token = null
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
@@ -6080,18 +6448,24 @@ class DuaGenAINavHostTest {
     fun homeScreenRendersDuaAiHeroPinnedAndRegularChatsAndCollapse() {
         var duaAiClicks = 0
         val listedClicks = mutableListOf<Pair<String, String>>()
-        val items = listOf(
-            ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
-            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
-            ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false)
-        )
+        val items =
+            listOf(
+                ConversationItem(
+                    id = "chat_pin_1",
+                    title = "Launch Checklist",
+                    agentId = "writer-agent",
+                    pinned = true,
+                ),
+                ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
+                ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversations = items,
                     onOpenDuaAiChat = { duaAiClicks++ },
-                    onOpenListedChat = { chatId, title -> listedClicks += chatId to title }
+                    onOpenListedChat = { chatId, title -> listedClicks += chatId to title },
                 )
             }
         }
@@ -6104,7 +6478,7 @@ class DuaGenAINavHostTest {
         assertEquals(
             "Dua AI must render once, on the hero card only",
             1,
-            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) }
+            compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
         assertVisible("Pinned \u00b7 1")
         assertVisible("Launch Checklist")
@@ -6148,13 +6522,14 @@ class DuaGenAINavHostTest {
         assertFalse(isOfficialAgentThread(customAgentId))
         otherIds.forEach { assertFalse(it, isOfficialAgentThread(it)) }
 
-        val body = """
+        val body =
+            """
             {"messages":[
               {"role":"assistant","content":"hi","agentId":"dua-ai","createdAt":"1"},
               {"role":"assistant","content":"old","agentId":"old-agent","createdAt":"2"},
               {"role":"assistant","content":"custom","agentId":"$customAgentId","createdAt":"3"}
             ]}
-        """.trimIndent()
+            """.trimIndent()
         val parsed = parseMessages(body)
         assertEquals(3, parsed.size)
         assertEquals("Dua Gen AI", parsed[0].agentName)
@@ -6166,16 +6541,18 @@ class DuaGenAINavHostTest {
         try {
             ApiConfig.overrideBaseUrl = "https://api.example"
             ApiConfig.overrideEngineBaseUrl = "https://engine.example"
-            val transport = RecordingTransport { url ->
-                if (url.endsWith("/api/agent/chat")) {
-                    "data: {\"type\":\"text\",\"text\":\"ok\"}\n\n"
-                } else {
-                    """{"text":"auto"}"""
+            val transport =
+                RecordingTransport { url ->
+                    if (url.endsWith("/api/agent/chat")) {
+                        "data: {\"type\":\"text\",\"text\":\"ok\"}\n\n"
+                    } else {
+                        """{"text":"auto"}"""
+                    }
                 }
-            }
-            val source = RemoteChatDataSource(
-                client = JsonHttpClient(transport = transport, label = "Chat request")
-            )
+            val source =
+                RemoteChatDataSource(
+                    client = JsonHttpClient(transport = transport, label = "Chat request"),
+                )
             runBlocking {
                 source.sendMessage(OFFICIAL_AGENT_ID, "a", emptySet())
                 source.sendMessage("old-agent", "b", emptySet())
@@ -6189,13 +6566,15 @@ class DuaGenAINavHostTest {
             ApiConfig.overrideEngineBaseUrl = prevEngine
         }
 
-        val ds = InMemoryAgentsDataSource(
-            seed = listOf(
-                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE),
-                AgentItem(id = "old-agent", name = "Old"),
-                AgentItem(id = customAgentId, name = "Custom")
+        val ds =
+            InMemoryAgentsDataSource(
+                seed =
+                    listOf(
+                        AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE),
+                        AgentItem(id = "old-agent", name = "Old"),
+                        AgentItem(id = customAgentId, name = "Custom"),
+                    ),
             )
-        )
         runBlocking {
             val officialBlocked = runCatching { ds.delete(OFFICIAL_AGENT_ID) }.isFailure
             assertTrue(officialBlocked)
@@ -6218,11 +6597,12 @@ class DuaGenAINavHostTest {
 
     @Test
     fun agentHomeShowsRetryWhenConversationsFailAndNotTheEmptyCta() {
-        val repo = ConversationsRepository(
-            FailingConversationsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Could not load conversations.")
+        val repo =
+            ConversationsRepository(
+                FailingConversationsDataSource(
+                    ApiError(status = 500, retryable = true, userMessage = "Could not load conversations."),
+                ),
             )
-        )
         launch(conversationsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_conversations_error").assertExists()
@@ -6240,11 +6620,12 @@ class DuaGenAINavHostTest {
     @Test
     fun agentHomeShowsSignInWhenConversationsFailWithAuthError() {
         launch(
-            conversationsRepositoryOverride = ConversationsRepository(
-                FailingConversationsDataSource(
-                    ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required.")
-                )
-            )
+            conversationsRepositoryOverride =
+                ConversationsRepository(
+                    FailingConversationsDataSource(
+                        ApiError(status = 401, retryable = false, userMessage = "Conversations: sign-in required."),
+                    ),
+                ),
         )
         switchTo(HomeMode.Agent)
         assertVisible("Conversations: sign-in required.")
@@ -6268,11 +6649,12 @@ class DuaGenAINavHostTest {
 
     @Test
     fun agentsScreenShowsRetryWhenAgentsFailAndNotTheEmptyCta() {
-        val repo = AgentsRepository(
-            FailingAgentsDataSource(
-                ApiError(status = 500, retryable = true, userMessage = "Could not load agents.")
+        val repo =
+            AgentsRepository(
+                FailingAgentsDataSource(
+                    ApiError(status = 500, retryable = true, userMessage = "Could not load agents."),
+                ),
             )
-        )
         launch(agentsRepositoryOverride = repo)
         switchTo(HomeMode.Agent)
         openAgentsFromTopBar()
@@ -6288,15 +6670,16 @@ class DuaGenAINavHostTest {
 
     @Test
     fun homeKeepsLoadedConversationsVisibleWhileRefreshing() {
-        val items = listOf(
-            ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false)
-        )
+        val items =
+            listOf(
+                ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversationsState = ConversationsUiState.Loaded(items),
-                    isRefreshing = true
+                    isRefreshing = true,
                 )
             }
         }
@@ -6304,28 +6687,29 @@ class DuaGenAINavHostTest {
         assertVisible("Research Notes")
         assertEquals(
             0,
-            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size
+            compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
         )
         assertNotVisible("No conversations yet")
     }
 
     @Test
     fun homeSearchAndFilterFilterConversationsAndOfferClear() {
-        val items = listOf(
-            ConversationItem(id = "chat_pin_1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
-            ConversationItem(
-                id = "group_chat_1",
-                title = "Family group",
-                agentId = "writer-agent",
-                isGroup = true,
-                pinned = false
+        val items =
+            listOf(
+                ConversationItem(id = "chat_pin_1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
+                ConversationItem(
+                    id = "group_chat_1",
+                    title = "Family group",
+                    agentId = "writer-agent",
+                    isGroup = true,
+                    pinned = false,
+                ),
             )
-        )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
-                    conversationsState = ConversationsUiState.Loaded(items)
+                    conversationsState = ConversationsUiState.Loaded(items),
                 )
             }
         }
@@ -6379,7 +6763,9 @@ class DuaGenAINavHostTest {
      * for every conversation; [chat] is unused and kept so call sites stay
      * obvious if a thread ever needs its own hint again.
      */
-    private fun threadComposerHint(@Suppress("UNUSED_PARAMETER") chat: ChatCase) = AGENT_COMPOSER_HINT
+    private fun threadComposerHint(
+        @Suppress("UNUSED_PARAMETER") chat: ChatCase,
+    ) = AGENT_COMPOSER_HINT
 }
 
 /** Create Agent strings, as in res/values/strings.xml. */

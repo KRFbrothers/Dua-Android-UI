@@ -1,30 +1,31 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.core.ui.DuaTextField
-import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.foundation.border
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.heightIn
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,14 +35,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.DuaChip
+import androidx.compose.ui.text.font.FontWeight
+import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 
 /**
  * A new memory page, as Dua-Duet `MemoryEditorBottomSheet`: the title, the Title, Topic and
@@ -60,19 +61,21 @@ internal fun MemoryCreateSheetContent(
     var newTitle by rememberSaveable { mutableStateOf("") }
     var newTopic by rememberSaveable { mutableStateOf("") }
     var newBody by rememberSaveable { mutableStateOf("") }
-    val topics = listOf(
-        stringResource(R.string.memory_create_topic_work),
-        stringResource(R.string.memory_create_topic_personal),
-        stringResource(R.string.memory_create_topic_ideas),
-    )
+    val topics =
+        listOf(
+            stringResource(R.string.memory_create_topic_work),
+            stringResource(R.string.memory_create_topic_personal),
+            stringResource(R.string.memory_create_topic_ideas),
+        )
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.s20)
-            .padding(bottom = spacing.xxl)
-            .testTag("memory_create_sheet"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.s20)
+                .padding(bottom = spacing.xxl)
+                .testTag("memory_create_sheet"),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         Text(
@@ -110,11 +113,17 @@ internal fun MemoryCreateSheetContent(
                 Surface(
                     onClick = { newTopic = if (selected) "" else topic },
                     shape = CircleShape,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .heightIn(min = sizes.touchTarget)
-                        .semantics { this.selected = selected }
-                        .testTag("memory_create_topic_pill_$index"),
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    modifier =
+                        Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .semantics { this.selected = selected }
+                            .testTag("memory_create_topic_pill_$index"),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -123,7 +132,12 @@ internal fun MemoryCreateSheetContent(
                         Text(
                             text = topic,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                            color =
+                                if (selected) {
+                                    MaterialTheme.colorScheme.surface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                         )
                     }
                 }
@@ -140,10 +154,11 @@ internal fun MemoryCreateSheetContent(
             onClick = { onCreate(newTitle, newTopic, newBody) },
             enabled = newTitle.isNotBlank(),
             shape = CircleShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = sizes.touchTarget)
-                .testTag("memory_create_submit"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = sizes.touchTarget)
+                    .testTag("memory_create_submit"),
         ) {
             Text(stringResource(R.string.memory_create_submit), style = MaterialTheme.typography.titleSmall)
         }
@@ -151,16 +166,16 @@ internal fun MemoryCreateSheetContent(
             onClick = onCancel,
             shape = CircleShape,
             border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = sizes.touchTarget)
-                .testTag("memory_create_cancel"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = sizes.touchTarget)
+                    .testTag("memory_create_cancel"),
         ) {
             Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
-
 
 @Composable
 internal fun MemoryFilterSheet(
@@ -171,12 +186,13 @@ internal fun MemoryFilterSheet(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = spacing.gutter)
-            .padding(bottom = spacing.lg)
-            .testTag("memory_filter_sheet"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.gutter)
+                .padding(bottom = spacing.lg)
+                .testTag("memory_filter_sheet"),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         Text(
@@ -193,8 +209,9 @@ internal fun MemoryFilterSheet(
                     onClick = { onCategoryChange(entry) },
                     // A distinct description per chip: the rows also carry
                     // their category as text ("Project").
-                    modifier = Modifier
-                        .semantics { contentDescription = filterCd },
+                    modifier =
+                        Modifier
+                            .semantics { contentDescription = filterCd },
                     label = label,
                 )
             }

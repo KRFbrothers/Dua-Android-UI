@@ -1,17 +1,19 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.common.LocalFailedChatIds
+import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.SkillsUiState
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.network.LocalIsOnline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,15 +50,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.common.LocalFailedChatIds
-import ai.duagenai.design.core.common.chatPreviewText
-import ai.duagenai.design.core.network.LocalIsOnline
 
 /**
  * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
@@ -69,15 +69,16 @@ internal fun FilterBarsGlyph() {
     val ink = LocalContentColor.current
     Column(
         verticalArrangement = Arrangement.spacedBy(spacing.s3),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
             Box(
-                modifier = Modifier
-                    .width(w)
-                    .height(sizes.strokeBar)
-                    .clip(CircleShape)
-                    .background(ink)
+                modifier =
+                    Modifier
+                        .width(w)
+                        .height(sizes.strokeBar)
+                        .clip(CircleShape)
+                        .background(ink),
             )
         }
     }
@@ -93,20 +94,21 @@ internal fun VerifiedCheck() {
         Modifier
             // Reference measures 14×13 px (11–12dp). 12dp is the 4dp-grid size.
             .size(sizes.iconVerified)
-            .semantics { contentDescription = verifiedCd }
+            .semantics { contentDescription = verifiedCd },
     ) {
         val w = size.width
         val h = size.height
         drawCircle(palette.accent)
-        val p = Path().apply {
-            moveTo(w * 0.28f, h * 0.52f)
-            lineTo(w * 0.44f, h * 0.67f)
-            lineTo(w * 0.72f, h * 0.36f)
-        }
+        val p =
+            Path().apply {
+                moveTo(w * 0.28f, h * 0.52f)
+                lineTo(w * 0.44f, h * 0.67f)
+                lineTo(w * 0.72f, h * 0.36f)
+            }
         drawPath(
             p,
             color = palette.accentContrast,
-            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            style = Stroke(width = sizes.strokeThin.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
@@ -128,33 +130,35 @@ internal fun ListSearchRow(
     /** Drawn after the filter (the Space list / grid toggle). */
     trailing: (@Composable () -> Unit)? = null,
     /** Active filters, drawn as a small count badge on the filter button; 0 draws none. */
-    filterCount: Int = 0
+    filterCount: Int = 0,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = spacing.lg,
-                end = if (trailing != null) {
-                    spacing.lg
-                } else if (showFilter) {
-                    spacing.s12
-                } else {
-                    spacing.lg
-                },
-                top = spacing.smd,
-                bottom = spacing.s12
-            ),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = spacing.lg,
+                    end =
+                        if (trailing != null) {
+                            spacing.lg
+                        } else if (showFilter) {
+                            spacing.s12
+                        } else {
+                            spacing.lg
+                        },
+                    top = spacing.smd,
+                    bottom = spacing.s12,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = placeholder,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
@@ -166,13 +170,13 @@ internal fun ListSearchRow(
                         androidx.compose.material3.Badge(modifier = Modifier.testTag("filter_count_badge")) {
                             Text(text = filterCount.toString())
                         }
-                    }
+                    },
                 ) {
                     DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
                         Icon(
                             DuaIcons.SlidersHorizontal,
                             contentDescription = null,
-                            modifier = Modifier.size(sizes.iconBase)
+                            modifier = Modifier.size(sizes.iconBase),
                         )
                     }
                 }
@@ -181,7 +185,7 @@ internal fun ListSearchRow(
                     Icon(
                         DuaIcons.SlidersHorizontal,
                         contentDescription = null,
-                        modifier = Modifier.size(sizes.iconBase)
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 }
             }
@@ -195,7 +199,10 @@ internal fun ListSearchRow(
 
 /** A small pill: "Team" in primaryContainer for a shared team agent, "Personal" in surfaceVariant. */
 @Composable
-internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
+internal fun AgentKindBadge(
+    team: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val spacing = LocalDuaGenAISpacing.current
     Text(
@@ -203,10 +210,11 @@ internal fun AgentKindBadge(team: Boolean, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelSmall,
         color = if (team) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
         maxLines = 1,
-        modifier = modifier
-            .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
-            .padding(horizontal = spacing.smd, vertical = spacing.xxs)
-            .testTag(if (team) "agent_kind_team" else "agent_kind_personal")
+        modifier =
+            modifier
+                .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
+                .padding(horizontal = spacing.smd, vertical = spacing.xxs)
+                .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
     )
 }
 
@@ -218,38 +226,46 @@ sealed interface ListLoad {
     data object Loaded : ListLoad
 
     /** The load failed. [retryable] false means Sign in is offered instead of Retry. */
-    data class Failed(val message: String, val retryable: Boolean = true) : ListLoad
+    data class Failed(
+        val message: String,
+        val retryable: Boolean = true,
+    ) : ListLoad
 }
 
-internal fun ConversationsUiState.listLoad(): ListLoad = when (this) {
-    is ConversationsUiState.Loading -> ListLoad.Loading
-    is ConversationsUiState.Loaded -> ListLoad.Loaded
-    is ConversationsUiState.Error -> ListLoad.Failed(message, retryable)
-}
+internal fun ConversationsUiState.listLoad(): ListLoad =
+    when (this) {
+        is ConversationsUiState.Loading -> ListLoad.Loading
+        is ConversationsUiState.Loaded -> ListLoad.Loaded
+        is ConversationsUiState.Error -> ListLoad.Failed(message, retryable)
+    }
 
-internal fun AgentsUiState.listLoad(): ListLoad = when (this) {
-    is AgentsUiState.Loading -> ListLoad.Loading
-    is AgentsUiState.Loaded -> ListLoad.Loaded
-    is AgentsUiState.Error -> ListLoad.Failed(message, retryable)
-}
+internal fun AgentsUiState.listLoad(): ListLoad =
+    when (this) {
+        is AgentsUiState.Loading -> ListLoad.Loading
+        is AgentsUiState.Loaded -> ListLoad.Loaded
+        is AgentsUiState.Error -> ListLoad.Failed(message, retryable)
+    }
 
-internal fun ArtifactsUiState.listLoad(): ListLoad = when (this) {
-    is ArtifactsUiState.Loading -> ListLoad.Loading
-    is ArtifactsUiState.Loaded -> ListLoad.Loaded
-    is ArtifactsUiState.Error -> ListLoad.Failed(message, retryable)
-}
+internal fun ArtifactsUiState.listLoad(): ListLoad =
+    when (this) {
+        is ArtifactsUiState.Loading -> ListLoad.Loading
+        is ArtifactsUiState.Loaded -> ListLoad.Loaded
+        is ArtifactsUiState.Error -> ListLoad.Failed(message, retryable)
+    }
 
-internal fun MemoryUiState.listLoad(): ListLoad = when (this) {
-    is MemoryUiState.Loading -> ListLoad.Loading
-    is MemoryUiState.Loaded -> ListLoad.Loaded
-    is MemoryUiState.Error -> ListLoad.Failed(message, retryable)
-}
+internal fun MemoryUiState.listLoad(): ListLoad =
+    when (this) {
+        is MemoryUiState.Loading -> ListLoad.Loading
+        is MemoryUiState.Loaded -> ListLoad.Loaded
+        is MemoryUiState.Error -> ListLoad.Failed(message, retryable)
+    }
 
-internal fun SkillsUiState.listLoad(): ListLoad = when (this) {
-    is SkillsUiState.Loading -> ListLoad.Loading
-    is SkillsUiState.Loaded -> ListLoad.Loaded
-    is SkillsUiState.Error -> ListLoad.Failed(message, retryable)
-}
+internal fun SkillsUiState.listLoad(): ListLoad =
+    when (this) {
+        is SkillsUiState.Loading -> ListLoad.Loading
+        is SkillsUiState.Loaded -> ListLoad.Loaded
+        is SkillsUiState.Error -> ListLoad.Failed(message, retryable)
+    }
 
 /**
  * [ListLoadingState] or [ListErrorState] for [load], tagged `<tag>_loading` and
@@ -263,44 +279,55 @@ internal fun ListLoadStatus(
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     tag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     when (load) {
-        ListLoad.Loaded -> Unit
+        ListLoad.Loaded -> {
+            Unit
+        }
 
-        ListLoad.Loading -> ListLoadingState(
-            contentDescription = loadingText,
-            modifier = modifier.fillMaxWidth(),
-            testTag = "${tag}_loading"
-        )
+        ListLoad.Loading -> {
+            ListLoadingState(
+                contentDescription = loadingText,
+                modifier = modifier.fillMaxWidth(),
+                testTag = "${tag}_loading",
+            )
+        }
 
-        is ListLoad.Failed -> ListErrorState(
-            message = load.message,
-            onRetry = onRetry,
-            retryContentDescription = retryContentDescription,
-            signInContentDescription = stringResource(R.string.action_sign_in),
-            modifier = modifier.fillMaxWidth(),
-            retryable = load.retryable,
-            onSignIn = onSignIn,
-            testTag = "${tag}_error"
-        )
+        is ListLoad.Failed -> {
+            ListErrorState(
+                message = load.message,
+                onRetry = onRetry,
+                retryContentDescription = retryContentDescription,
+                signInContentDescription = stringResource(R.string.action_sign_in),
+                modifier = modifier.fillMaxWidth(),
+                retryable = load.retryable,
+                onSignIn = onSignIn,
+                testTag = "${tag}_error",
+            )
+        }
     }
 }
 
 /** The first-load state: a centred spinner, announced to TalkBack. */
 @Composable
-internal fun ListLoadingState(contentDescription: String, modifier: Modifier = Modifier, testTag: String? = null) {
+internal fun ListLoadingState(
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+) {
     Box(
-        modifier = modifier
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-            .semantics {
-                this.contentDescription = contentDescription
-                liveRegion = LiveRegionMode.Polite
-            },
-        contentAlignment = Alignment.TopCenter
+        modifier =
+            modifier
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+                .semantics {
+                    this.contentDescription = contentDescription
+                    liveRegion = LiveRegionMode.Polite
+                },
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg),
         ) {
             SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
             Text(
@@ -308,10 +335,11 @@ internal fun ListLoadingState(contentDescription: String, modifier: Modifier = M
                 style = DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = LocalDuaGenAISpacing.current.s12)
-                    .clearAndSetSemantics {}
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = LocalDuaGenAISpacing.current.s12)
+                        .clearAndSetSemantics {},
             )
         }
     }
@@ -322,13 +350,16 @@ private val SkeletonRowWidths = listOf(0.55f to 0.80f, 0.45f to 0.70f, 0.60f to 
 
 /** One placeholder row: a 40dp circle and two hairline-coloured bars. */
 @Composable
-private fun SkeletonRow(titleWidth: Float, lineWidth: Float) {
+private fun SkeletonRow(
+    titleWidth: Float,
+    lineWidth: Float,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val fill = MaterialTheme.colorScheme.outlineVariant
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s12),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s12)
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         Box(Modifier.size(40.dp).background(fill, CircleShape))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -351,7 +382,7 @@ internal fun ListErrorState(
     modifier: Modifier = Modifier,
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
-    testTag: String? = null
+    testTag: String? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
@@ -370,32 +401,34 @@ internal fun ListErrorState(
     }
     Box(
         modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = spacing.gutter),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             DuaStatusMessage(
                 text = message,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
-                liveRegionMode = LiveRegionMode.Assertive
+                liveRegionMode = LiveRegionMode.Assertive,
             )
             Spacer(Modifier.height(spacing.lg))
             DuaButton(
                 onClick = if (retryable) onRetry else onSignIn,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = actionCd }
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = actionCd },
             ) {
                 Text(
-                    text = stringResource(
-                        if (retryable) R.string.action_retry else R.string.action_sign_in
-                    ),
-                    style = DuaGenAITextStyles.button
+                    text =
+                        stringResource(
+                            if (retryable) R.string.action_retry else R.string.action_sign_in,
+                        ),
+                    style = DuaGenAITextStyles.button,
                 )
             }
         }
@@ -403,7 +436,10 @@ internal fun ListErrorState(
 }
 
 @Composable
-internal fun chatRowSubtitle(item: ConversationItem, emptyText: String): String =
+internal fun chatRowSubtitle(
+    item: ConversationItem,
+    emptyText: String,
+): String =
     if (item.id in LocalFailedChatIds.current) {
         stringResource(R.string.home_last_message_failed)
     } else {

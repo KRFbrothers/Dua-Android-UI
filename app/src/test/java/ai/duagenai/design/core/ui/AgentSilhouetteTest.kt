@@ -9,14 +9,25 @@ import org.junit.Test
  * get a new outline.
  */
 class AgentSilhouetteTest {
-
     @Test
     fun `picker order keeps the polygons that were not renamed`() {
         assertEquals(
             listOf(
-                "Circle", "Teardrop", "Tile", "Starburst", "Cloud",
-                "Pebble", "Badge", "Clover", "Pill", "Triangle",
-                "Hexagon", "Star", "Flower", "Diamond", "Sunburst",
+                "Circle",
+                "Teardrop",
+                "Tile",
+                "Starburst",
+                "Cloud",
+                "Pebble",
+                "Badge",
+                "Clover",
+                "Pill",
+                "Triangle",
+                "Hexagon",
+                "Star",
+                "Flower",
+                "Diamond",
+                "Sunburst",
             ),
             AgentSilhouette.entries.map { it.name },
         )

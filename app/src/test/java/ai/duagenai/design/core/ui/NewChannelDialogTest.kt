@@ -22,11 +22,13 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class NewChannelDialogTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun dialog(failed: Boolean = false, onCreate: (NewChatChannel) -> Unit = {}) {
+    private fun dialog(
+        failed: Boolean = false,
+        onCreate: (NewChatChannel) -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 NewChannelDialog(onDismiss = {}, onCreate = onCreate, failed = failed)
@@ -64,8 +66,13 @@ class NewChannelDialogTest {
         click("new_channel_create_button")
         assertEquals(
             listOf(
-                NewChatChannel(title = "Email checker", group = "Work", icon = "mail", color = "blue",
-                    subtitle = "Important mails only"),
+                NewChatChannel(
+                    title = "Email checker",
+                    group = "Work",
+                    icon = "mail",
+                    color = "blue",
+                    subtitle = "Important mails only",
+                ),
             ),
             made,
         )

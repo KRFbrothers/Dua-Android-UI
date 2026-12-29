@@ -36,11 +36,12 @@ val defaultEngineBaseUrl = "https://dua-ai-engine-228305912525.us-central1.run.a
  * @param buildTypeSuffix the per-build-type property suffix ("Debug" / "Release").
  */
 fun apiBaseUrlFor(buildTypeSuffix: String): String {
-    val candidates = listOf(
-        providers.gradleProperty("duaApiBaseUrl$buildTypeSuffix").orNull,
-        providers.gradleProperty("duaApiBaseUrl").orNull,
-        providers.environmentVariable("DUA_API_BASE_URL").orNull
-    )
+    val candidates =
+        listOf(
+            providers.gradleProperty("duaApiBaseUrl$buildTypeSuffix").orNull,
+            providers.gradleProperty("duaApiBaseUrl").orNull,
+            providers.environmentVariable("DUA_API_BASE_URL").orNull,
+        )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultApiBaseUrl
 }
@@ -52,10 +53,11 @@ fun apiBaseUrlFor(buildTypeSuffix: String): String {
  * `GOOGLE_CLIENT_ID` environment variable. Blank disables the button.
  */
 fun googleWebClientId(): String {
-    val candidates = listOf(
-        providers.gradleProperty("duaGoogleWebClientId").orNull,
-        providers.environmentVariable("GOOGLE_CLIENT_ID").orNull
-    )
+    val candidates =
+        listOf(
+            providers.gradleProperty("duaGoogleWebClientId").orNull,
+            providers.environmentVariable("GOOGLE_CLIENT_ID").orNull,
+        )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty()
 }
 
@@ -68,11 +70,12 @@ fun googleWebClientId(): String {
  * @param buildTypeSuffix the per-build-type property suffix ("Debug" / "Release").
  */
 fun engineBaseUrlFor(buildTypeSuffix: String): String {
-    val candidates = listOf(
-        providers.gradleProperty("duaEngineBaseUrl$buildTypeSuffix").orNull,
-        providers.gradleProperty("duaEngineBaseUrl").orNull,
-        providers.environmentVariable("DUA_ENGINE_BASE_URL").orNull
-    )
+    val candidates =
+        listOf(
+            providers.gradleProperty("duaEngineBaseUrl$buildTypeSuffix").orNull,
+            providers.gradleProperty("duaEngineBaseUrl").orNull,
+            providers.environmentVariable("DUA_ENGINE_BASE_URL").orNull,
+        )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultEngineBaseUrl
 }
@@ -117,7 +120,8 @@ fun engineBaseUrlFor(buildTypeSuffix: String): String {
  * line with `#` comments, which is a subset of what Properties accepts.
  */
 val keystoreProperties: Provider<Map<String, String>> =
-    providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
         .asText
         // `orElse("")` is required, not cosmetic: when the file does not exist
         // `asText` is a provider with NO value, and `.get()` on it throws
@@ -126,7 +130,8 @@ val keystoreProperties: Provider<Map<String, String>> =
         // whole build script fails before any task runs.
         .orElse("")
         .map { text ->
-            text.lineSequence()
+            text
+                .lineSequence()
                 .map { it.trim() }
                 .filter { it.isNotEmpty() && !it.startsWith("#") }
                 .mapNotNull { line ->
@@ -137,12 +142,14 @@ val keystoreProperties: Provider<Map<String, String>> =
                         line.substring(0, separator).trim() to
                             line.substring(separator + 1).trim()
                     }
-                }
-                .toMap()
+                }.toMap()
         }
 
 /** One signing value: `keystore.properties` first, then the environment. */
-fun signingValue(propertyKey: String, envKey: String): String? =
+fun signingValue(
+    propertyKey: String,
+    envKey: String,
+): String? =
     keystoreProperties.get()[propertyKey]?.takeIf { it.isNotBlank() }
         ?: providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
 
@@ -157,12 +164,14 @@ val releaseKeyPassword: String? = signingValue("keyPassword", "DUA_KEY_PASSWORD"
  * A provider, so `checkReleaseSigning` evaluates it at execution time against
  * the real filesystem rather than against a cached configuration.
  */
-val hasReleaseKeystore: Provider<Boolean> = providers.provider {
-    val path = releaseKeystorePath ?: return@provider false
-    val complete = listOf(releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
-        .all { !it.isNullOrBlank() }
-    complete && rootProject.file(path).isFile
-}
+val hasReleaseKeystore: Provider<Boolean> =
+    providers.provider {
+        val path = releaseKeystorePath ?: return@provider false
+        val complete =
+            listOf(releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+                .all { !it.isNullOrBlank() }
+        complete && rootProject.file(path).isFile
+    }
 
 android {
     namespace = "ai.duagenai.design"
@@ -235,7 +244,7 @@ android {
             signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
             buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Release")}\"")
             buildConfigField("String", "ENGINE_BASE_URL", "\"${engineBaseUrlFor("Release")}\"")
@@ -302,9 +311,10 @@ kotlin {
 // Not on the test classpath. Robolectric loads this jar in its own sandbox.
 // Gradle 9 accepts dependencies only on a dependency scope, not on a resolvable view.
 val robolectricAndroidAllDeps = configurations.dependencyScope("robolectricAndroidAllDeps")
-val robolectricAndroidAll = configurations.resolvable("robolectricAndroidAll") {
-    extendsFrom(robolectricAndroidAllDeps.get())
-}
+val robolectricAndroidAll =
+    configurations.resolvable("robolectricAndroidAll") {
+        extendsFrom(robolectricAndroidAllDeps.get())
+    }
 
 dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
@@ -358,17 +368,18 @@ dependencies {
 }
 
 // Robolectric 4.18.1 skips its own download only when this exact jar is already in ~/.m2.
-val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll") {
-    from(robolectricAndroidAll.get())
-    into(
-        providers.systemProperty("user.home").map { home ->
-            File(
-                home,
-                ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
-            )
-        }
-    )
-}
+val copyRobolectricAndroidAll =
+    tasks.register<Copy>("copyRobolectricAndroidAll") {
+        from(robolectricAndroidAll.get())
+        into(
+            providers.systemProperty("user.home").map { home ->
+                File(
+                    home,
+                    ".m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7",
+                )
+            },
+        )
+    }
 
 /**
  * Closed local port passed to JVM unit tests as `dua.test.apiBaseUrl` and
@@ -377,11 +388,15 @@ val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll"
  */
 val defaultTestOfflineUrl = "https://127.0.0.1:9"
 
-fun testBaseUrlFor(propertyName: String, envName: String): String {
-    val candidates = listOf(
-        providers.gradleProperty(propertyName).orNull,
-        providers.environmentVariable(envName).orNull
-    )
+fun testBaseUrlFor(
+    propertyName: String,
+    envName: String,
+): String {
+    val candidates =
+        listOf(
+            providers.gradleProperty(propertyName).orNull,
+            providers.environmentVariable(envName).orNull,
+        )
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
         ?: defaultTestOfflineUrl
 }
@@ -409,22 +424,24 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
  *  safe, which `gradle.properties` requires.
  * ==========================================================================*/
 
-val checkReleaseSigning = tasks.register("checkReleaseSigning") {
-    group = "verification"
-    description = "Fails when a release build would have no signing key."
-    doLast {
-        if (!hasReleaseKeystore.get()) {
-            throw GradleException(
-                "No release keystore configured, so a release build cannot be signed. " +
-                    "Provide keystore.properties at the repo root (storeFile, storePassword, " +
-                    "keyAlias, keyPassword) or the DUA_KEYSTORE_PATH, DUA_KEYSTORE_PASSWORD, " +
-                    "DUA_KEY_ALIAS and DUA_KEY_PASSWORD environment variables. " +
-                    "An unsigned APK installs nowhere, and one signed with the debug key " +
-                    "cannot update an install signed with the release key."
-            )
+val checkReleaseSigning =
+    tasks.register("checkReleaseSigning") {
+        group = "verification"
+        description = "Fails when a release build would have no signing key."
+        doLast {
+            if (!hasReleaseKeystore.get()) {
+                throw GradleException(
+                    "No release keystore configured, so a release build cannot be signed. " +
+                        "Provide keystore.properties at the repo root (storeFile, storePassword, " +
+                        "keyAlias, keyPassword) or the DUA_KEYSTORE_PATH, DUA_KEYSTORE_PASSWORD, " +
+                        "DUA_KEY_ALIAS and DUA_KEY_PASSWORD environment variables. " +
+                        "An unsigned APK installs nowhere, and one signed with the debug key " +
+                        "cannot update an install signed with the release key.",
+                )
+            }
         }
     }
-}
 
-tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
+tasks
+    .matching { it.name == "assembleRelease" || it.name == "bundleRelease" }
     .configureEach { dependsOn(checkReleaseSigning) }

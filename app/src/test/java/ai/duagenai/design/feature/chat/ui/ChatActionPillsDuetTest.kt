@@ -12,8 +12,8 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,7 +28,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatActionPillsDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -39,15 +38,17 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", serverId = "m-1"),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                                    SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", serverId = "m-1"),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onRegenerateMessage = { regenerated += it.text },
@@ -56,7 +57,13 @@ class ChatActionPillsDuetTest {
             }
         }
         compose.waitForIdle()
-        listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate", "chat_message_more").forEach { tag ->
+        listOf(
+            "chat_feedback_copy",
+            "chat_feedback_up",
+            "chat_feedback_down",
+            "chat_feedback_regenerate",
+            "chat_message_more",
+        ).forEach { tag ->
             assertEquals(tag, 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
         }
 
@@ -75,8 +82,19 @@ class ChatActionPillsDuetTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp")
     fun aPinnedReplyKeepsAllFiveActionsOnOneLineOnANarrowPhone() {
         showUnnamedChat()
-        val tops = listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate", "chat_message_more")
-            .map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        val tops =
+            listOf(
+                "chat_feedback_copy",
+                "chat_feedback_up",
+                "chat_feedback_down",
+                "chat_feedback_regenerate",
+                "chat_message_more",
+            ).map {
+                compose
+                    .onNodeWithTag(it)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
+            }
         assertEquals(tops.toString(), 1, tops.toSet().size)
     }
 
@@ -86,16 +104,18 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.AGENT, "Older reply", "10:00", serverId = "m-1"),
-                            SavedMessage(SavedMessage.USER, "And now?", "10:01"),
-                            SavedMessage(SavedMessage.AGENT, "Newest reply", "10:01", serverId = "m-2"),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.AGENT, "Older reply", "10:00", serverId = "m-1"),
+                                    SavedMessage(SavedMessage.USER, "And now?", "10:01"),
+                                    SavedMessage(SavedMessage.AGENT, "Newest reply", "10:01", serverId = "m-2"),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onRateFeedback = { msg, rating -> rated += "${msg.serverId}:$rating" },
@@ -103,7 +123,12 @@ class ChatActionPillsDuetTest {
             }
         }
         compose.waitForIdle()
-        listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate").forEach { tag ->
+        listOf(
+            "chat_feedback_copy",
+            "chat_feedback_up",
+            "chat_feedback_down",
+            "chat_feedback_regenerate",
+        ).forEach { tag ->
             assertEquals(tag, 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
         }
         assertEquals(2, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)
@@ -120,15 +145,22 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.AGENT, "**TL;DR:** use `GROUP BY`", "10:00", serverId = "m-1"),
-                            SavedMessage(SavedMessage.USER, "And now?", "10:01"),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "**TL;DR:** use `GROUP BY`",
+                                        "10:00",
+                                        serverId = "m-1",
+                                    ),
+                                    SavedMessage(SavedMessage.USER, "And now?", "10:01"),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                 )
@@ -161,14 +193,21 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.AGENT, "**Book flights** before Friday", "10:00", serverId = "m-1"),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "**Book flights** before Friday",
+                                        "10:00",
+                                        serverId = "m-1",
+                                    ),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onSaveMessageToMemory = { savedMemories += it },
@@ -199,15 +238,17 @@ class ChatActionPillsDuetTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     ChatScreen(
-                        uiState = ChatUiState(
-                            chatId = "dua-actions",
-                            chatTitle = "Dua AI",
-                            messages = listOf(
-                                SavedMessage(SavedMessage.AGENT, "First half", "10:00", serverId = "m-1"),
+                        uiState =
+                            ChatUiState(
+                                chatId = "dua-actions",
+                                chatTitle = "Dua AI",
+                                messages =
+                                    listOf(
+                                        SavedMessage(SavedMessage.AGENT, "First half", "10:00", serverId = "m-1"),
+                                    ),
+                                isOfficialAgent = true,
+                                isStreaming = true,
                             ),
-                            isOfficialAgent = true,
-                            isStreaming = true,
-                        ),
                         draftState = TextFieldState(),
                         snackbarHostState = SnackbarHostState(),
                     )
@@ -229,14 +270,16 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "agent-123",
-                        chatTitle = "Researcher",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.AGENT, "Summary notes", "10:00", serverId = "m-1"),
+                    uiState =
+                        ChatUiState(
+                            chatId = "agent-123",
+                            chatTitle = "Researcher",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.AGENT, "Summary notes", "10:00", serverId = "m-1"),
+                                ),
+                            isOfficialAgent = false,
                         ),
-                        isOfficialAgent = false,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                 )
@@ -254,15 +297,23 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", serverId = "m-1", pinned = true),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "Here is the plan.",
+                                        "10:00",
+                                        serverId = "m-1",
+                                        pinned = true,
+                                    ),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                 )
@@ -300,13 +351,19 @@ class ChatActionPillsDuetTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp")
     fun onANarrowPhoneTheIconsStayOnOneLineAndTheWholeLabelStaysOnTheRight() {
         showAnswered(AnsweredBy.SubAgents(listOf("Research", "Code")))
-        val tops = listOf(
-            "chat_feedback_copy",
-            "chat_feedback_up",
-            "chat_feedback_down",
-            "chat_feedback_regenerate",
-            "chat_message_more"
-        ).map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        val tops =
+            listOf(
+                "chat_feedback_copy",
+                "chat_feedback_up",
+                "chat_feedback_down",
+                "chat_feedback_regenerate",
+                "chat_message_more",
+            ).map {
+                compose
+                    .onNodeWithTag(it)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
+            }
         assertEquals(tops.toString(), 1, tops.toSet().size)
         val label = compose.onNodeWithTag("chat_answered_by").fetchSemanticsNode()
         val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -325,23 +382,25 @@ class ChatActionPillsDuetTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-actions",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                            SavedMessage(
-                                SavedMessage.AGENT,
-                                "Here is the plan.",
-                                "10:00",
-                                serverId = "m-1",
-                                answeredBy = answeredBy
-                            )
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-actions",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "Here is the plan.",
+                                        "10:00",
+                                        serverId = "m-1",
+                                        answeredBy = answeredBy,
+                                    ),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true
-                    ),
                     draftState = TextFieldState(),
-                    snackbarHostState = SnackbarHostState()
+                    snackbarHostState = SnackbarHostState(),
                 )
             }
         }

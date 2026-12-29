@@ -20,13 +20,15 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class DuaMakeLoadTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var retries = 0
 
-    private fun screen(load: ListLoad, filtered: Boolean = false) {
+    private fun screen(
+        load: ListLoad,
+        filtered: Boolean = false,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaMakeScreen(

@@ -32,7 +32,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppShellViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
 
@@ -52,138 +51,147 @@ class AppShellViewModelTest {
         tasksAttention: MutableStateFlow<Boolean> = MutableStateFlow(false),
         fetchTasks: suspend () -> List<DuaTask> = { emptyList() },
         updateTaskAttention: (List<DuaTask>) -> Unit = {},
-        clearTaskAttention: () -> Unit = {}
+        clearTaskAttention: () -> Unit = {},
     ): AppShellViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                AppShellViewModel(
-                    sessionExpiredEvents = sessionExpiredEvents,
-                    tasksAttention = tasksAttention,
-                    fetchTasks = fetchTasks,
-                    updateTaskAttention = updateTaskAttention,
-                    clearTaskAttention = clearTaskAttention
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    AppShellViewModel(
+                        sessionExpiredEvents = sessionExpiredEvents,
+                        tasksAttention = tasksAttention,
+                        fetchTasks = fetchTasks,
+                        updateTaskAttention = updateTaskAttention,
+                        clearTaskAttention = clearTaskAttention,
+                    )
+                }
             }
-        }
         return ViewModelProvider(store, factory)[AppShellViewModel::class.java]
     }
 
     @Test
-    fun onSessionChangedDoesNotWipeOnInitialSessionButWipesOnSignOutAndAccountSwitch() = runTest(dispatcher) {
-        val wipedTokens = mutableListOf<Boolean>()
-        var localClears = 0
-        val vm = createViewModel()
+    fun onSessionChangedDoesNotWipeOnInitialSessionButWipesOnSignOutAndAccountSwitch() =
+        runTest(dispatcher) {
+            val wipedTokens = mutableListOf<Boolean>()
+            var localClears = 0
+            val vm = createViewModel()
 
-        // Initial signed-in session should not trigger a wipe.
-        vm.onSessionChanged(
-            sessionKey = "user-a",
-            clearLocalUiState = { localClears += 1 },
-            wipeLocalAccountData = { wipedTokens += it }
-        )
-        assertEquals(0, localClears)
-        assertTrue(wipedTokens.isEmpty())
+            // Initial signed-in session should not trigger a wipe.
+            vm.onSessionChanged(
+                sessionKey = "user-a",
+                clearLocalUiState = { localClears += 1 },
+                wipeLocalAccountData = { wipedTokens += it },
+            )
+            assertEquals(0, localClears)
+            assertTrue(wipedTokens.isEmpty())
 
-        // Account switch: wipes local data but keeps the new session token (clearToken = false).
-        vm.onSessionChanged(
-            sessionKey = "user-b",
-            clearLocalUiState = { localClears += 1 },
-            wipeLocalAccountData = { wipedTokens += it }
-        )
-        assertEquals(1, localClears)
-        assertEquals(listOf(false), wipedTokens)
+            // Account switch: wipes local data but keeps the new session token (clearToken = false).
+            vm.onSessionChanged(
+                sessionKey = "user-b",
+                clearLocalUiState = { localClears += 1 },
+                wipeLocalAccountData = { wipedTokens += it },
+            )
+            assertEquals(1, localClears)
+            assertEquals(listOf(false), wipedTokens)
 
-        // Sign-out: wipes local data and clears the token (clearToken = true).
-        vm.onSessionChanged(
-            sessionKey = null,
-            clearLocalUiState = { localClears += 1 },
-            wipeLocalAccountData = { wipedTokens += it }
-        )
-        assertEquals(2, localClears)
-        assertEquals(listOf(false, true), wipedTokens)
-    }
-
-    @Test
-    fun clearAccountSessionRunsLocalUiClearBeforeWipe() = runTest(dispatcher) {
-        val order = mutableListOf<String>()
-        val vm = createViewModel()
-
-        vm.clearAccountSession(
-            clearToken = true,
-            clearLocalUiState = { order += "ui" },
-            wipeLocalAccountData = { clearToken -> order += "wipe:$clearToken" }
-        )
-
-        assertEquals(listOf("ui", "wipe:true"), order)
-    }
+            // Sign-out: wipes local data and clears the token (clearToken = true).
+            vm.onSessionChanged(
+                sessionKey = null,
+                clearLocalUiState = { localClears += 1 },
+                wipeLocalAccountData = { wipedTokens += it },
+            )
+            assertEquals(2, localClears)
+            assertEquals(listOf(false, true), wipedTokens)
+        }
 
     @Test
-    fun sessionExpiredEmitsShowEventAndSignInDismissesIt() = runTest(dispatcher) {
-        val expiredFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-        val vm = createViewModel(sessionExpiredEvents = expiredFlow)
-        val received = mutableListOf<AppShellEvent>()
-        val job = launch { vm.events.collect { received += it } }
-        advanceUntilIdle()
+    fun clearAccountSessionRunsLocalUiClearBeforeWipe() =
+        runTest(dispatcher) {
+            val order = mutableListOf<String>()
+            val vm = createViewModel()
 
-        expiredFlow.emit(Unit)
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.sessionExpiredVisible)
-        assertEquals(listOf(AppShellEvent.ShowSessionExpired), received)
+            vm.clearAccountSession(
+                clearToken = true,
+                clearLocalUiState = { order += "ui" },
+                wipeLocalAccountData = { clearToken -> order += "wipe:$clearToken" },
+            )
 
-        vm.onSessionChanged(
-            sessionKey = "user-a",
-            clearLocalUiState = {},
-            wipeLocalAccountData = {}
-        )
-        advanceUntilIdle()
-        assertFalse(vm.uiState.value.sessionExpiredVisible)
-        assertEquals(
-            listOf(AppShellEvent.ShowSessionExpired, AppShellEvent.DismissSessionExpired),
-            received
-        )
-
-        job.cancel()
-    }
+            assertEquals(listOf("ui", "wipe:true"), order)
+        }
 
     @Test
-    fun refreshTaskAttentionUpdatesWhenSignedInClearsWhenSignedOutAndIgnoresNonFatalErrors() = runTest(dispatcher) {
-        val sampleTask = DuaTask(
-            id = "t1",
-            title = "Review spec",
-            state = DuaTaskState.Queued,
-            createdAtMs = 1_000L
-        )
-        var cleared = 0
-        val updated = mutableListOf<List<DuaTask>>()
-        var shouldFail = false
-        val vm = createViewModel(
-            fetchTasks = {
-                if (shouldFail) throw IllegalStateException("offline")
-                listOf(sampleTask)
-            },
-            updateTaskAttention = { updated += it },
-            clearTaskAttention = { cleared += 1 }
-        )
+    fun sessionExpiredEmitsShowEventAndSignInDismissesIt() =
+        runTest(dispatcher) {
+            val expiredFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+            val vm = createViewModel(sessionExpiredEvents = expiredFlow)
+            val received = mutableListOf<AppShellEvent>()
+            val job = launch { vm.events.collect { received += it } }
+            advanceUntilIdle()
 
-        vm.refreshTaskAttention(sessionKey = null)
-        assertEquals(1, cleared)
-        assertTrue(updated.isEmpty())
+            expiredFlow.emit(Unit)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.sessionExpiredVisible)
+            assertEquals(listOf(AppShellEvent.ShowSessionExpired), received)
 
-        vm.refreshTaskAttention(sessionKey = "user-a")
-        assertEquals(1, updated.size)
-        assertEquals(listOf(sampleTask), updated.single())
+            vm.onSessionChanged(
+                sessionKey = "user-a",
+                clearLocalUiState = {},
+                wipeLocalAccountData = {},
+            )
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.sessionExpiredVisible)
+            assertEquals(
+                listOf(AppShellEvent.ShowSessionExpired, AppShellEvent.DismissSessionExpired),
+                received,
+            )
 
-        shouldFail = true
-        vm.refreshTaskAttention(sessionKey = "user-a")
-        assertEquals(1, updated.size)
-    }
+            job.cancel()
+        }
+
+    @Test
+    fun refreshTaskAttentionUpdatesWhenSignedInClearsWhenSignedOutAndIgnoresNonFatalErrors() =
+        runTest(dispatcher) {
+            val sampleTask =
+                DuaTask(
+                    id = "t1",
+                    title = "Review spec",
+                    state = DuaTaskState.Queued,
+                    createdAtMs = 1_000L,
+                )
+            var cleared = 0
+            val updated = mutableListOf<List<DuaTask>>()
+            var shouldFail = false
+            val vm =
+                createViewModel(
+                    fetchTasks = {
+                        if (shouldFail) throw IllegalStateException("offline")
+                        listOf(sampleTask)
+                    },
+                    updateTaskAttention = { updated += it },
+                    clearTaskAttention = { cleared += 1 },
+                )
+
+            vm.refreshTaskAttention(sessionKey = null)
+            assertEquals(1, cleared)
+            assertTrue(updated.isEmpty())
+
+            vm.refreshTaskAttention(sessionKey = "user-a")
+            assertEquals(1, updated.size)
+            assertEquals(listOf(sampleTask), updated.single())
+
+            shouldFail = true
+            vm.refreshTaskAttention(sessionKey = "user-a")
+            assertEquals(1, updated.size)
+        }
 
     @Test(expected = CancellationException::class)
-    fun refreshTaskAttentionRethrowsCancellationException() = runTest(dispatcher) {
-        val vm = createViewModel(
-            fetchTasks = { throw CancellationException("cancelled") }
-        )
-        vm.refreshTaskAttention(sessionKey = "user-a")
-    }
+    fun refreshTaskAttentionRethrowsCancellationException() =
+        runTest(dispatcher) {
+            val vm =
+                createViewModel(
+                    fetchTasks = { throw CancellationException("cancelled") },
+                )
+            vm.refreshTaskAttention(sessionKey = "user-a")
+        }
 
     @Test
     fun resolveMainChatKeyAndLoadFollowEverythingChannelAndPersistedFallback() {
@@ -197,8 +205,8 @@ class AppShellViewModelTest {
                 channels = listOf(everything),
                 savedMainChannelId = "old",
                 sessionKey = "user-a",
-                defaultTitle = "Fallback"
-            )
+                defaultTitle = "Fallback",
+            ),
         )
         assertEquals(
             DuaNavKey.Chat(chatId = "dua-ev-2", title = "Fallback"),
@@ -206,8 +214,8 @@ class AppShellViewModelTest {
                 channels = listOf(blankTitleEverything),
                 savedMainChannelId = "",
                 sessionKey = "user-a",
-                defaultTitle = "Fallback"
-            )
+                defaultTitle = "Fallback",
+            ),
         )
         assertEquals(
             DuaNavKey.Chat(chatId = "dua-cached", title = "Fallback"),
@@ -215,16 +223,16 @@ class AppShellViewModelTest {
                 channels = emptyList(),
                 savedMainChannelId = "cached",
                 sessionKey = "user-a",
-                defaultTitle = "Fallback"
-            )
+                defaultTitle = "Fallback",
+            ),
         )
         assertNull(
             vm.resolveMainChatKey(
                 channels = emptyList(),
                 savedMainChannelId = "cached",
                 sessionKey = null,
-                defaultTitle = "Fallback"
-            )
+                defaultTitle = "Fallback",
+            ),
         )
 
         assertEquals(MainChatLoad.SignedOut, vm.resolveMainChatLoad(sessionKey = null, channelsLoadEnded = false))
@@ -233,34 +241,35 @@ class AppShellViewModelTest {
     }
 
     @Test
-    fun createChannelEmitsOpenChannelOnSuccessAndSetsFailedOnNull() = runTest(dispatcher) {
-        val vm = createViewModel()
-        val received = mutableListOf<AppShellEvent>()
-        val job = launch { vm.events.collect { received += it } }
+    fun createChannelEmitsOpenChannelOnSuccessAndSetsFailedOnNull() =
+        runTest(dispatcher) {
+            val vm = createViewModel()
+            val received = mutableListOf<AppShellEvent>()
+            val job = launch { vm.events.collect { received += it } }
 
-        vm.openNewChannelDialog()
-        assertTrue(vm.uiState.value.newChannelOpen)
-        assertFalse(vm.uiState.value.newChannelFailed)
+            vm.openNewChannelDialog()
+            assertTrue(vm.uiState.value.newChannelOpen)
+            assertFalse(vm.uiState.value.newChannelFailed)
 
-        val failingRepo = ChatChannelsRepository(dataSource = null)
-        vm.createChannel(failingRepo, NewChatChannel(title = "Design"))
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.newChannelOpen)
-        assertFalse(vm.uiState.value.newChannelSaving)
-        assertTrue(vm.uiState.value.newChannelFailed)
-        assertTrue(received.isEmpty())
+            val failingRepo = ChatChannelsRepository(dataSource = null)
+            vm.createChannel(failingRepo, NewChatChannel(title = "Design"))
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.newChannelOpen)
+            assertFalse(vm.uiState.value.newChannelSaving)
+            assertTrue(vm.uiState.value.newChannelFailed)
+            assertTrue(received.isEmpty())
 
-        val succeedingRepo = ChatChannelsRepository(InMemoryChatChannelsDataSource())
-        vm.createChannel(succeedingRepo, NewChatChannel(title = "Design"))
-        advanceUntilIdle()
-        assertFalse(vm.uiState.value.newChannelOpen)
-        assertFalse(vm.uiState.value.newChannelSaving)
-        assertFalse(vm.uiState.value.newChannelFailed)
-        val openEvent = received.single() as AppShellEvent.OpenChannel
-        assertEquals("Design", openEvent.channel.title)
+            val succeedingRepo = ChatChannelsRepository(InMemoryChatChannelsDataSource())
+            vm.createChannel(succeedingRepo, NewChatChannel(title = "Design"))
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.newChannelOpen)
+            assertFalse(vm.uiState.value.newChannelSaving)
+            assertFalse(vm.uiState.value.newChannelFailed)
+            val openEvent = received.single() as AppShellEvent.OpenChannel
+            assertEquals("Design", openEvent.channel.title)
 
-        job.cancel()
-    }
+            job.cancel()
+        }
 
     @Test
     fun onConnectivityChangedTriggersResumeOnlyOnOfflineToOnlineWhileSignedIn() {

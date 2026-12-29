@@ -8,7 +8,6 @@ package ai.duagenai.design.core.ui
  * first grapheme instead.
  */
 object Monogram {
-
     /** The monogram for [name], or null when the name is blank. */
     fun initial(name: String?): String? {
         val trimmed = name?.trim().orEmpty()
@@ -30,7 +29,10 @@ object Monogram {
         while (i < s.length) {
             val cp = s.codePointAt(i)
             when {
-                isExtend(cp) -> i += Character.charCount(cp)
+                isExtend(cp) -> {
+                    i += Character.charCount(cp)
+                }
+
                 cp == ZWJ -> {
                     val after = i + 1
                     if (after >= s.length) {
@@ -45,35 +47,48 @@ object Monogram {
                     }
                     i = after + Character.charCount(next)
                 }
-                else -> break
+
+                else -> {
+                    break
+                }
             }
         }
         return i
     }
 
-    private fun isExtend(cp: Int): Boolean = when {
-        Character.getType(cp) == Character.NON_SPACING_MARK.toInt() -> true
-        Character.getType(cp) == Character.ENCLOSING_MARK.toInt() -> true
-        // Spacing vowel signs (Devanagari ा ी, and the same class in other scripts).
-        Character.getType(cp) == Character.COMBINING_SPACING_MARK.toInt() -> true
-        cp in 0xFE00..0xFE0F -> true
-        cp in 0xE0100..0xE01EF -> true
-        cp in 0x1F3FB..0x1F3FF -> true
-        cp == 0x20E3 -> true
-        cp in 0xE0020..0xE007F -> true
-        else -> false
-    }
+    private fun isExtend(cp: Int): Boolean =
+        when {
+            Character.getType(cp) == Character.NON_SPACING_MARK.toInt() -> true
+
+            Character.getType(cp) == Character.ENCLOSING_MARK.toInt() -> true
+
+            // Spacing vowel signs (Devanagari ा ी, and the same class in other scripts).
+            Character.getType(cp) == Character.COMBINING_SPACING_MARK.toInt() -> true
+
+            cp in 0xFE00..0xFE0F -> true
+
+            cp in 0xE0100..0xE01EF -> true
+
+            cp in 0x1F3FB..0x1F3FF -> true
+
+            cp == 0x20E3 -> true
+
+            cp in 0xE0020..0xE007F -> true
+
+            else -> false
+        }
 
     /** Emoji blocks a ZWJ sequence may continue into. Not a full Unicode property. */
-    private fun isPictograph(cp: Int): Boolean = when (cp) {
-        in 0x2600..0x27BF -> true
-        in 0x1F300..0x1F5FF -> true
-        in 0x1F600..0x1F64F -> true
-        in 0x1F680..0x1F6FF -> true
-        in 0x1F900..0x1F9FF -> true
-        in 0x1FA70..0x1FAFF -> true
-        else -> false
-    }
+    private fun isPictograph(cp: Int): Boolean =
+        when (cp) {
+            in 0x2600..0x27BF -> true
+            in 0x1F300..0x1F5FF -> true
+            in 0x1F600..0x1F64F -> true
+            in 0x1F680..0x1F6FF -> true
+            in 0x1F900..0x1F9FF -> true
+            in 0x1FA70..0x1FAFF -> true
+            else -> false
+        }
 
     private fun isRegionalIndicator(cp: Int): Boolean = cp in 0x1F1E6..0x1F1FF
 

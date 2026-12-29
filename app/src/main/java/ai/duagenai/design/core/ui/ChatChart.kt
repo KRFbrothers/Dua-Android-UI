@@ -59,25 +59,37 @@ private val ChartLineHeight = 160.dp
  * being written (or cut by Stop) is one quiet line, and one that cannot be read stays visible as code.
  */
 @Composable
-internal fun ChatFence(block: ChatBlock.Code, body: TextStyle, ink: Color) {
+internal fun ChatFence(
+    block: ChatBlock.Code,
+    body: TextStyle,
+    ink: Color,
+) {
     if (block.language != REPLY_CHART_LANGUAGE) {
         CodeBlock(block = block, body = body, ink = ink)
         return
     }
     val chart = remember(block.text) { parseReplyChart(block.text) }
     when {
-        chart != null && chart.isDrawable -> ChatChartCard(chart)
+        chart != null && chart.isDrawable -> {
+            ChatChartCard(chart)
+        }
 
-        chart != null -> ChatMarkdown(raw = remember(chart) { chart.asMarkdownTable() })
+        chart != null -> {
+            ChatMarkdown(raw = remember(chart) { chart.asMarkdownTable() })
+        }
 
-        block.text.trimEnd().endsWith("}") -> CodeBlock(block = block, body = body, ink = ink)
+        block.text.trimEnd().endsWith("}") -> {
+            CodeBlock(block = block, body = body, ink = ink)
+        }
 
-        else -> Text(
-            text = stringResource(R.string.chat_chart_incomplete),
-            style = MaterialTheme.typography.bodyMedium,
-            color = teamilyPalette().textSecondary,
-            modifier = Modifier.testTag("chat_chart_incomplete")
-        )
+        else -> {
+            Text(
+                text = stringResource(R.string.chat_chart_incomplete),
+                style = MaterialTheme.typography.bodyMedium,
+                color = teamilyPalette().textSecondary,
+                modifier = Modifier.testTag("chat_chart_incomplete"),
+            )
+        }
     }
 }
 
@@ -90,20 +102,21 @@ private fun ChatChartCard(chart: ReplyChart) {
         shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("chat_chart")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("chat_chart"),
     ) {
         Column(
             modifier = Modifier.padding(spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.smd)
+            verticalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             if (chart.title.isNotEmpty()) {
                 Text(
                     text = chart.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.textPrimary,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.semantics { heading() },
                 )
             }
             if (chart.isLine) ChartLine(chart) else ChartBars(chart)
@@ -123,7 +136,10 @@ private fun ChartBars(chart: ReplyChart) {
     val max = chart.points.maxOf { it.value }
 
     // One width for every row, so the bars start and end on the same lines.
-    fun columnWidth(texts: List<String>, style: TextStyle) = with(density) {
+    fun columnWidth(
+        texts: List<String>,
+        style: TextStyle,
+    ) = with(density) {
         (texts.maxOf { measurer.measure(it, style, maxLines = 1).size.width } + 1).toDp()
     }.coerceAtMost(ChartTextMaxWidth)
 
@@ -133,15 +149,16 @@ private fun ChartBars(chart: ReplyChart) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
         ) {
             Text(
                 text = point.label,
                 style = labelStyle,
                 color = palette.textSecondary,
-                modifier = Modifier.width(labelWidth)
+                modifier = Modifier.width(labelWidth),
             )
             Box(Modifier.weight(1f)) {
                 if (point.value > 0) {
@@ -149,7 +166,7 @@ private fun ChartBars(chart: ReplyChart) {
                         Modifier
                             .fillMaxWidth((point.value / max).toFloat().coerceAtLeast(0.01f))
                             .height(14.dp)
-                            .background(palette.accent, ChartBarShape)
+                            .background(palette.accent, ChartBarShape),
                     )
                 }
             }
@@ -158,7 +175,7 @@ private fun ChartBars(chart: ReplyChart) {
                 style = valueStyle,
                 color = palette.textPrimary,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(valueWidth)
+                modifier = Modifier.width(valueWidth),
             )
         }
     }
@@ -173,27 +190,32 @@ private fun ChartLine(chart: ReplyChart) {
     val palette = teamilyPalette()
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val axisStyle = MaterialTheme.typography.labelMedium.copy(color = palette.textSecondary)
-    val valueStyle = MaterialTheme.typography.labelMedium.copy(
-        color = palette.textPrimary,
-        fontWeight = FontWeight.SemiBold
-    )
+    val valueStyle =
+        MaterialTheme.typography.labelMedium.copy(
+            color = palette.textPrimary,
+            fontWeight = FontWeight.SemiBold,
+        )
     val surface = MaterialTheme.colorScheme.surface
     val description = remember(chart) { chart.asText() }
     Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ChartLineHeight)
-            .testTag("chat_chart_line")
-            .semantics { contentDescription = description }
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(ChartLineHeight)
+                .testTag("chat_chart_line")
+                .semantics { contentDescription = description },
     ) {
         val textLimit = Constraints(maxWidth = (size.width / 3).toInt().coerceAtLeast(1))
 
-        fun measure(text: String, style: TextStyle) = measurer.measure(
+        fun measure(
+            text: String,
+            style: TextStyle,
+        ) = measurer.measure(
             text = text,
             style = style,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
-            constraints = textLimit
+            constraints = textLimit,
         )
 
         val gap = 6.dp.toPx()
@@ -203,23 +225,30 @@ private fun ChartLine(chart: ReplyChart) {
         val top = measure(chart.format(values.max()), valueStyle).size.height + gap * 2
         val floor = size.height - names.maxOf { it.size.height } - gap
         val max = values.max().takeIf { it > 0 } ?: 1.0
-        val dots = values.mapIndexed { index, value ->
-            Offset(
-                x = inset + index * (size.width - inset * 2) / values.lastIndex,
-                y = floor - (value / max).toFloat() * (floor - top)
-            )
-        }
+        val dots =
+            values.mapIndexed { index, value ->
+                Offset(
+                    x = inset + index * (size.width - inset * 2) / values.lastIndex,
+                    y = floor - (value / max).toFloat() * (floor - top),
+                )
+            }
 
         drawLine(palette.border, Offset(0f, floor), Offset(size.width, floor), strokeWidth = 1.dp.toPx())
-        val line = Path().apply {
-            moveTo(dots.first().x, dots.first().y)
-            dots.drop(1).forEach { lineTo(it.x, it.y) }
-        }
+        val line =
+            Path().apply {
+                moveTo(dots.first().x, dots.first().y)
+                dots.drop(1).forEach { lineTo(it.x, it.y) }
+            }
         drawPath(line, palette.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
         val taken = mutableListOf<Rect>()
 
-        fun textBox(width: Int, height: Int, centerX: Float, y: Float): Rect? {
+        fun textBox(
+            width: Int,
+            height: Int,
+            centerX: Float,
+            y: Float,
+        ): Rect? {
             val left = (centerX - width / 2f).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
             val box = Rect(Offset(left, y), Size(width.toFloat(), height.toFloat()))
             return box.takeIf { taken.none(box.inflate(gap / 2)::overlaps) }?.also { taken += it }

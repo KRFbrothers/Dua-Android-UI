@@ -27,7 +27,7 @@ fun AgentsRoute(
     /** Non-null renders the Agent Teams sub-tab; see `AgentsScreen`. */
     teamsPane: (@Composable (query: String, contentPadding: PaddingValues) -> Unit)? = null,
     /** Opens the Schedule screen after [AgentsViewModel.openSchedule] has set the filter. */
-    onScheduleNavigate: () -> Unit = {}
+    onScheduleNavigate: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     AgentsScreen(
@@ -51,56 +51,59 @@ fun AgentsRoute(
         onSortChange = viewModel::setSort,
         visibleAgents = uiState.visibleAgents,
         readyMade = uiState.readyMade,
-        readyMadeActions = ReadyMadeActions(
-            onShow = viewModel::showReadyMade,
-            onRetry = viewModel::loadReadyMade,
-            onLoadMore = viewModel::loadMoreReadyMade,
-            onOpenDetail = viewModel::openReadyMadeDetail,
-            onCloseDetail = viewModel::closeReadyMadeDetail,
-            onAdd = viewModel::addReadyMade,
-            onChat = { agentId, name ->
-                viewModel.closeReadyMadeDetail()
-                // The owner may have renamed the agent after adding it.
-                onOpenReadyMadeChat(agentId, uiState.agents.firstOrNull { it.id == agentId }?.name ?: name)
-            }
-        ),
-        automations = uiState.automationsAgentId?.let { id ->
-            uiState.agents.firstOrNull { it.id == id }?.let { agent ->
-                AgentAutomationsUi(
-                    agent = agent,
-                    triggers = uiState.triggers,
-                    loading = uiState.triggersLoading,
-                    busy = uiState.triggerBusy,
-                    notice = uiState.automationsNotice,
-                    error = uiState.automationsError,
-                    draftPrompt = uiState.automationsDraft
-                )
-            }
-        },
+        readyMadeActions =
+            ReadyMadeActions(
+                onShow = viewModel::showReadyMade,
+                onRetry = viewModel::loadReadyMade,
+                onLoadMore = viewModel::loadMoreReadyMade,
+                onOpenDetail = viewModel::openReadyMadeDetail,
+                onCloseDetail = viewModel::closeReadyMadeDetail,
+                onAdd = viewModel::addReadyMade,
+                onChat = { agentId, name ->
+                    viewModel.closeReadyMadeDetail()
+                    // The owner may have renamed the agent after adding it.
+                    onOpenReadyMadeChat(agentId, uiState.agents.firstOrNull { it.id == agentId }?.name ?: name)
+                },
+            ),
+        automations =
+            uiState.automationsAgentId?.let { id ->
+                uiState.agents.firstOrNull { it.id == id }?.let { agent ->
+                    AgentAutomationsUi(
+                        agent = agent,
+                        triggers = uiState.triggers,
+                        loading = uiState.triggersLoading,
+                        busy = uiState.triggerBusy,
+                        notice = uiState.automationsNotice,
+                        error = uiState.automationsError,
+                        draftPrompt = uiState.automationsDraft,
+                    )
+                }
+            },
         onOpenSchedule = { agentId ->
             viewModel.openSchedule(agentId)
             onScheduleNavigate()
         },
         onCloseAutomations = viewModel::closeAutomations,
         teamsPane = teamsPane,
-        myAutomations = MyAutomationsUi(
-            triggers = uiState.allTriggers,
-            loading = uiState.allTriggersLoading,
-            busy = uiState.triggerBusy,
-            error = uiState.allTriggersError,
-            errorRetryable = uiState.allTriggersRetryable,
-            workflowRuns = uiState.workflowRuns,
-            workflowRunsLoading = uiState.workflowRunsLoading,
-            workflowRunsError = uiState.workflowRunsError,
-            workflowRunsErrorRetryable = uiState.workflowRunsRetryable,
-            workflowRunBusy = uiState.workflowRunBusy
-        ),
+        myAutomations =
+            MyAutomationsUi(
+                triggers = uiState.allTriggers,
+                loading = uiState.allTriggersLoading,
+                busy = uiState.triggerBusy,
+                error = uiState.allTriggersError,
+                errorRetryable = uiState.allTriggersRetryable,
+                workflowRuns = uiState.workflowRuns,
+                workflowRunsLoading = uiState.workflowRunsLoading,
+                workflowRunsError = uiState.workflowRunsError,
+                workflowRunsErrorRetryable = uiState.workflowRunsRetryable,
+                workflowRunBusy = uiState.workflowRunBusy,
+            ),
         onLoadMyAutomations = viewModel::loadAllTriggers,
         onStartTemplate = { prompt ->
             if (viewModel.startTemplate(prompt)) onScheduleNavigate()
         },
         onLoadWorkflowRuns = viewModel::loadWorkflowRuns,
         onCancelWorkflowRun = viewModel::cancelWorkflowRun,
-        onRetryWorkflowRun = viewModel::retryWorkflowRun
+        onRetryWorkflowRun = viewModel::retryWorkflowRun,
     )
 }

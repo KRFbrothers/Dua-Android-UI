@@ -4,7 +4,7 @@
 # with `contents: write`. PR checks stay read-only (`contents: read`).
 #
 # Why not `assembleDebug`: PRs only need to verify compilation, unit tests, lint
-# (against app/lint-baseline.xml), R8 keep rules, and Kotlin style (against ktlint-baseline.xml).
+# (against app/lint-baseline.xml), R8 keep rules, and Kotlin style.
 #
 # Why three check jobs behind a path filter and status gate: a lightweight `changes`
 # job detects Markdown-only PRs in-workflow so Gradle and ktlint jobs skip when only
@@ -157,7 +157,7 @@ jobs:
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
 
       - name: Run ktlint
-        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts"
+        run: ktlint "app/src/**/*.kt" "**/*.kts"
 
   pr-checks-gate:
     name: PR checks gate

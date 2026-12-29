@@ -64,15 +64,16 @@ Kotlin with Compose Material 3 and Navigation 3, `minSdk` 24, `compileSdk` 37, J
 
 ## 3. Commands
 
-Safe to run here:
+Safe to run here (no Gradle or Android SDK needed):
 
 ```bash
-node scripts/check-agents-md.mjs                                   # checks this file and docs/ against the code, takes seconds
-ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts" # standalone Kotlin style check (ktlint 2.0.0, no Gradle, 6.18)
-git config core.hooksPath .githooks                                # opt-in local pre-commit hook (check-agents-md + ktlint + gitleaks, no Gradle)
-git status --short && git diff                                     # read both before every commit
-gh pr checks <number>                                              # result of the checks on GitHub
-gh run view <run-id> --log-failed                                  # why a check failed
+node scripts/check-agents-md.mjs             # checks this file and docs/ against the code, takes seconds
+ktlint "app/src/**/*.kt" "**/*.kts"          # standalone Kotlin style check (ktlint 2.0.0, no Gradle, matches CI kotlin-style, 6.18)
+ktlint --format "app/src/**/*.kt" "**/*.kts" # auto-formats Kotlin sources and scripts to match .editorconfig (ktlint_official)
+git config core.hooksPath .githooks          # opt-in local pre-commit hook (check-agents-md + ktlint + gitleaks, no Gradle)
+git status --short && git diff               # read both before every commit
+gh pr checks <number>                        # result of the checks on GitHub
+gh run view <run-id> --log-failed            # why a check failed
 ```
 
 GitHub Actions only, never on the owner's machine (6.18): `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:minifyReleaseWithR8`, `:app:assembleDebug`. Push a branch and open a draft PR to run them.

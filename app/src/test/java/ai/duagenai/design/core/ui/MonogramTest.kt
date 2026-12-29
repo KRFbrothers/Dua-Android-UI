@@ -6,7 +6,6 @@ import org.junit.Test
 
 /** Avatar monogram. A leading emoji must stay one grapheme, not half a surrogate pair. */
 class MonogramTest {
-
     @Test
     fun `plain names give an uppercase first letter`() {
         assertEquals("A", Monogram.initial("ada"))

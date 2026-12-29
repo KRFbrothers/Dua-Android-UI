@@ -16,8 +16,10 @@ import org.junit.Test
  * themes once the glass is composited over the canvas.
  */
 class FrostedChromeTest {
-
-    private fun contrast(a: Color, b: Color): Double {
+    private fun contrast(
+        a: Color,
+        b: Color,
+    ): Double {
         val la = a.luminance() + 0.05
         val lb = b.luminance() + 0.05
         return if (la > lb) la / lb else lb / la
@@ -117,7 +119,8 @@ class FrostedChromeTest {
     @Test
     fun reducedMotionShimmer_secondaryText_meetsAA() {
         val light = TeamilyLightPalette
-        val lightShimmer = light.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(light.bgCanvas)
+        val lightShimmer =
+            light.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(light.bgCanvas)
         assertTrue(contrast(lightShimmer, light.bgCanvas) >= 4.71)
 
         val dark = TeamilyDarkPalette

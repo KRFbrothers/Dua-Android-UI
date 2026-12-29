@@ -81,16 +81,14 @@ fun RequestNotificationPermissionOnOpen(state: NotificationPermissionState) {
  * so rotations do not nag the user.
  */
 @Composable
-fun rememberAudioPermission(): AudioPermissionState =
-    rememberRuntimePermission(Manifest.permission.RECORD_AUDIO)
+fun rememberAudioPermission(): AudioPermissionState = rememberRuntimePermission(Manifest.permission.RECORD_AUDIO)
 
 /**
  * The `CAMERA` runtime grant for Voice Live's camera vision mode. Asked only
  * when the user taps the camera toggle, never on arrival.
  */
 @Composable
-fun rememberCameraPermission(): RuntimePermissionState =
-    rememberRuntimePermission(Manifest.permission.CAMERA)
+fun rememberCameraPermission(): RuntimePermissionState = rememberRuntimePermission(Manifest.permission.CAMERA)
 
 @Composable
 private fun rememberRuntimePermission(permission: String): RuntimePermissionState {
@@ -106,24 +104,27 @@ private fun rememberRuntimePermission(permission: String): RuntimePermissionStat
     var askedOnOpen by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val nowGranted = context.checkSelfPermission(permission) ==
-                    PackageManager.PERMISSION_GRANTED
-                granted = nowGranted
-                if (nowGranted) denied = false
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    val nowGranted =
+                        context.checkSelfPermission(permission) ==
+                            PackageManager.PERMISSION_GRANTED
+                    granted = nowGranted
+                    if (nowGranted) denied = false
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { result ->
-        granted = result
-        denied = !result
-    }
+    val launcher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { result ->
+            granted = result
+            denied = !result
+        }
 
     return RuntimePermissionState(
         granted = granted,
@@ -141,10 +142,11 @@ private fun rememberRuntimePermission(permission: String): RuntimePermissionStat
             }
         },
         openSettings = {
-            val intent = Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intent =
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(intent)
             } catch (_: ActivityNotFoundException) {

@@ -23,7 +23,7 @@ enum class NextActionsRetry {
     ClearMemoryFilter,
 
     /** More memory pages are left, or loading one failed: load the next page. */
-    LoadMoreMemories
+    LoadMoreMemories,
 }
 
 /** Everything the Next Actions route owns, produced only by [NextActionsViewModel]. */
@@ -33,7 +33,7 @@ data class NextActionsUiState(
     /** Loading, loaded, or failed (with Sign in when signed out), from `nextActionsLoad`. */
     val load: ListLoad = ListLoad.Loaded,
     /** What Retry does right now. */
-    val retry: NextActionsRetry = NextActionsRetry.ReloadMemories
+    val retry: NextActionsRetry = NextActionsRetry.ReloadMemories,
 )
 
 /**
@@ -45,7 +45,6 @@ data class NextActionsUiState(
  * saved and the snackbar for a failed save.
  */
 class NextActionsViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(NextActionsUiState())
     val uiState: StateFlow<NextActionsUiState> = _uiState.asStateFlow()
 
@@ -53,18 +52,28 @@ class NextActionsViewModel : ViewModel() {
      * The route's latest reading of the memory page. [memoryLoaded] is false while the memories are
      * loading or failed; [serverFiltered] is true when a memory search or topic narrows them.
      */
-    fun show(actions: List<NextAction>, load: ListLoad, memoryLoaded: Boolean, serverFiltered: Boolean) {
-        val retry = when {
-            !memoryLoaded -> NextActionsRetry.ReloadMemories
-            serverFiltered -> NextActionsRetry.ClearMemoryFilter
-            else -> NextActionsRetry.LoadMoreMemories
-        }
+    fun show(
+        actions: List<NextAction>,
+        load: ListLoad,
+        memoryLoaded: Boolean,
+        serverFiltered: Boolean,
+    ) {
+        val retry =
+            when {
+                !memoryLoaded -> NextActionsRetry.ReloadMemories
+                serverFiltered -> NextActionsRetry.ClearMemoryFilter
+                else -> NextActionsRetry.LoadMoreMemories
+            }
         val next = NextActionsUiState(actions = actions, load = load, retry = retry)
         if (_uiState.value != next) _uiState.value = next
     }
 
     /** Retry, as the old entry did it: reload the memories, clear the memory filter, or load more. */
-    fun retry(reloadMemories: () -> Unit, clearMemoryFilter: () -> Unit, loadMoreMemories: () -> Unit) {
+    fun retry(
+        reloadMemories: () -> Unit,
+        clearMemoryFilter: () -> Unit,
+        loadMoreMemories: () -> Unit,
+    ) {
         when (_uiState.value.retry) {
             NextActionsRetry.ReloadMemories -> reloadMemories()
             NextActionsRetry.ClearMemoryFilter -> clearMemoryFilter()
@@ -74,9 +83,10 @@ class NextActionsViewModel : ViewModel() {
 
     companion object {
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/nextactions`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NextActionsViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { NextActionsViewModel() }
+            }
     }
 }
 
@@ -99,7 +109,7 @@ fun NextActionsRoute(
     onSignIn: () -> Unit = {},
     onBack: () -> Unit = {},
     onAdd: () -> Unit = {},
-    onDoneChange: (NextAction, Boolean, (String?) -> Unit) -> Unit = { _, _, _ -> }
+    onDoneChange: (NextAction, Boolean, (String?) -> Unit) -> Unit = { _, _, _ -> },
 ) {
     SideEffect { viewModel.show(actions, load, memoryLoaded, serverFiltered) }
     // Collected so the route follows the ViewModel; the screen shows this frame's own reading.
@@ -113,6 +123,6 @@ fun NextActionsRoute(
         onSignIn = onSignIn,
         onBack = onBack,
         onAdd = onAdd,
-        onDoneChange = onDoneChange
+        onDoneChange = onDoneChange,
     )
 }

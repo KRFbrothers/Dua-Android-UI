@@ -1,18 +1,18 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.model.ConversationItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Dua AI's chats stay on its own screen: the Chats list never shows them. */
 class HomeConversationsFilterTest {
-
-    private val chats = listOf(
-        ConversationItem(id = "dua", title = "Help me make a new artifact", agentId = OFFICIAL_AGENT_ID),
-        ConversationItem(id = "agent", title = "Research notes", agentId = "writer-agent"),
-        ConversationItem(id = "team", title = "Launch team", agentId = "team-agent", isGroup = true, pinned = true),
-    )
+    private val chats =
+        listOf(
+            ConversationItem(id = "dua", title = "Help me make a new artifact", agentId = OFFICIAL_AGENT_ID),
+            ConversationItem(id = "agent", title = "Research notes", agentId = "writer-agent"),
+            ConversationItem(id = "team", title = "Launch team", agentId = "team-agent", isGroup = true, pinned = true),
+        )
 
     @Test
     fun duaAiChatsAreHiddenInEveryFilter() {

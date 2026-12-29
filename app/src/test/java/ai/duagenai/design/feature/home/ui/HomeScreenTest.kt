@@ -51,7 +51,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class HomeScreenTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -105,48 +104,58 @@ class HomeScreenTest {
         assertEquals("Yesterday", formatChatTime("Yesterday", now, utc))
 
         // artifactTime delegates to formatChatTime and suppresses stale "Just now".
-        val withCreatedAt = ArtifactItem(
-            id = "a1",
-            title = "Spec",
-            type = "Doc",
-            timestamp = "Just now",
-            sizeBytes = 1,
-            createdAt = "2026-12-07T19:29:48.500Z",
-        )
+        val withCreatedAt =
+            ArtifactItem(
+                id = "a1",
+                title = "Spec",
+                type = "Doc",
+                timestamp = "Just now",
+                sizeBytes = 1,
+                createdAt = "2026-12-07T19:29:48.500Z",
+            )
         assertEquals("7:29 PM", artifactTime(withCreatedAt, now, utc))
-        val staleJustNow = ArtifactItem(id = "a2", title = "Spec", type = "Doc", timestamp = "Just now", sizeBytes = 1, createdAt = "")
+        val staleJustNow =
+            ArtifactItem(id = "a2", title = "Spec", type = "Doc", timestamp = "Just now", sizeBytes = 1, createdAt = "")
         assertEquals("", artifactTime(staleJustNow, now, utc))
-        val fallbackLabel = ArtifactItem(id = "a3", title = "Spec", type = "Doc", timestamp = "2 Dec", sizeBytes = 1, createdAt = "")
+        val fallbackLabel =
+            ArtifactItem(id = "a3", title = "Spec", type = "Doc", timestamp = "2 Dec", sizeBytes = 1, createdAt = "")
         assertEquals("2 Dec", artifactTime(fallbackLabel, now, utc))
     }
 
     @Test
     fun chatPreviewTextMatchesFormatChatMarkdownPlainText() {
         val channelUuid = "123e4567-e89b-12d3-a456-426614174000"
-        val samples = listOf(
-            "## **TL;DR:** done\n`now`",
-            "> * **Heading:** use `code` and *nested **bold** text*\n- second line",
-            "Hello — 2 * 3 and 2*3*4 and *.kt",
-            "Saved **[Trip plan](dua://canvas/art_1)** for you.",
-            "See [Open in Email](dua://channel/$channelUuid) and [bad](dua://canvas/a b)",
-            "Web [link](https://example.com) and https://example.com/a",
-            "```kotlin\nval x = 1\n```\n**unclosed bold",
-            "### Heading\n> Quote\n* bullet\n- dash",
-            "",
-        )
+        val samples =
+            listOf(
+                "## **TL;DR:** done\n`now`",
+                "> * **Heading:** use `code` and *nested **bold** text*\n- second line",
+                "Hello — 2 * 3 and 2*3*4 and *.kt",
+                "Saved **[Trip plan](dua://canvas/art_1)** for you.",
+                "See [Open in Email](dua://channel/$channelUuid) and [bad](dua://canvas/a b)",
+                "Web [link](https://example.com) and https://example.com/a",
+                "```kotlin\nval x = 1\n```\n**unclosed bold",
+                "### Heading\n> Quote\n* bullet\n- dash",
+                "",
+            )
         val blockMarkRegex = Regex("^(#{1,6}|>)\\s+")
         samples.forEach { raw ->
             val noBlockMarks = raw.lineSequence().joinToString(" ") { it.trim().replace(blockMarkRegex, "") }
-            val expected = formatChatMarkdown(noBlockMarks).text.replace("```", "").replace("**", "").trim()
+            val expected =
+                formatChatMarkdown(noBlockMarks)
+                    .text
+                    .replace("```", "")
+                    .replace("**", "")
+                    .trim()
             assertEquals("Parity mismatch for: $raw", expected, chatPreviewText(raw))
         }
 
         // Verify homeChatRowText preserves preview formatting and fallback behavior.
-        val item = ConversationItem(
-            id = "c-md",
-            title = "Dua",
-            lastMessagePreview = "## **Plan:** 2 * 3 with [Spec](dua://canvas/art_1)",
-        )
+        val item =
+            ConversationItem(
+                id = "c-md",
+                title = "Dua",
+                lastMessagePreview = "## **Plan:** 2 * 3 with [Spec](dua://canvas/art_1)",
+            )
         assertEquals(
             "Plan: 2 * 3 with Spec" to "Dua Gen AI",
             homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open"),
@@ -158,18 +167,22 @@ class HomeScreenTest {
         val utc = java.util.TimeZone.getTimeZone("UTC")
         val now = java.util.Date(1796672400000L)
         val channelUuid = "123e4567-e89b-12d3-a456-426614174000"
-        val rows = List(1_000) { i ->
-            ConversationItem(
-                id = "c-$i",
-                title = if (i % 3 == 0) "Dua" else "Conversation $i",
-                lastMessagePreview = "## **Summary $i:** *check* `code_$i` (2 * 3) [Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
-                lastMessageAt = when (i % 3) {
-                    0 -> "2026-12-07T19:29:48.830326+00:00"
-                    1 -> "2026-12-02T12:25:43.120Z"
-                    else -> "2025-01-03T08:00:00+00:00"
-                },
-            )
-        }
+        val rows =
+            List(1_000) { i ->
+                ConversationItem(
+                    id = "c-$i",
+                    title = if (i % 3 == 0) "Dua" else "Conversation $i",
+                    lastMessagePreview =
+                        "## **Summary $i:** *check* `code_$i` (2 * 3) " +
+                            "[Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
+                    lastMessageAt =
+                        when (i % 3) {
+                            0 -> "2026-12-07T19:29:48.830326+00:00"
+                            1 -> "2026-12-02T12:25:43.120Z"
+                            else -> "2025-01-03T08:00:00+00:00"
+                        },
+                )
+            }
         // Warm up once before timing.
         rows.take(50).forEach { item ->
             homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open")
@@ -178,7 +191,13 @@ class HomeScreenTest {
         val startNs = System.nanoTime()
         var checksum = 0
         rows.forEach { item ->
-            val (title, subtitle) = homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open")
+            val (title, subtitle) =
+                homeChatRowText(
+                    item,
+                    failed = false,
+                    failedText = "Failed",
+                    emptyText = "Tap to open",
+                )
             val time = formatChatTime(item.lastMessageAt, now, utc)
             checksum += title.length + subtitle.length + time.length
         }
@@ -189,7 +208,9 @@ class HomeScreenTest {
 
     @Test
     fun theStoreMarksAFailedChatUnderBothItsIds() {
-        val store = ai.duagenai.design.core.data.ChatTranscriptStore()
+        val store =
+            ai.duagenai.design.core.data
+                .ChatTranscriptStore()
         val uuid = "123e4567-e89b-12d3-a456-426614174000"
         store.setFailed(uuid, true)
         assertEquals(setOf(uuid), store.failedChats.value)
@@ -233,7 +254,8 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithTag("home_hero_card")
+        compose
+            .onNodeWithTag("home_hero_card")
             .assertIsDisplayed()
             .performClick()
 
@@ -284,18 +306,19 @@ class HomeScreenTest {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
-                    conversationsState = ConversationsUiState.Loaded(
-                        listOf(
-                            ConversationItem(
-                                id = "c1",
-                                title = "Trip plan",
-                                // Dua AI chats never show in the Chats list, so use another agent.
-                                agentId = "writer-agent",
-                                lastMessagePreview = "Book the train",
+                    conversationsState =
+                        ConversationsUiState.Loaded(
+                            listOf(
+                                ConversationItem(
+                                    id = "c1",
+                                    title = "Trip plan",
+                                    // Dua AI chats never show in the Chats list, so use another agent.
+                                    agentId = "writer-agent",
+                                    lastMessagePreview = "Book the train",
+                                ),
                             ),
                         ),
-                    ),
-                    onRenameConversation = { item, newTitle -> renamed += item.id to newTitle }
+                    onRenameConversation = { item, newTitle -> renamed += item.id to newTitle },
                 )
             }
         }
@@ -337,7 +360,7 @@ class HomeScreenTest {
                 ConversationRenameDialog(
                     item = item,
                     onDismiss = {},
-                    onConfirm = { renamed += it }
+                    onConfirm = { renamed += it },
                 )
             }
         }
@@ -379,7 +402,8 @@ class HomeScreenTest {
 
         val actionLabel = compose.activity.getString(R.string.home_empty_chats_action)
         compose.onNodeWithTag("home_empty_chats_state").assertIsDisplayed()
-        compose.onNodeWithText(actionLabel)
+        compose
+            .onNodeWithText(actionLabel)
             .assertIsDisplayed()
             .performClick()
         compose.waitForIdle()
@@ -393,11 +417,12 @@ class HomeScreenTest {
             DuaGenAITheme(darkTheme = true) {
                 HomeScreen(
                     mode = HomeMode.Dua,
-                    conversationsState = ConversationsUiState.Loaded(
-                        listOf(
-                            ConversationItem(id = "t2", title = "Other agent chat", agentId = "agent-x"),
+                    conversationsState =
+                        ConversationsUiState.Loaded(
+                            listOf(
+                                ConversationItem(id = "t2", title = "Other agent chat", agentId = "agent-x"),
+                            ),
                         ),
-                    ),
                 )
             }
         }
@@ -429,7 +454,8 @@ class HomeScreenTest {
         compose.waitForIdle()
 
         // The dock draws icons only, so the tab is found by its tag and its TalkBack name.
-        compose.onNodeWithTag(homeDockTag(HomeTab.Chats))
+        compose
+            .onNodeWithTag(homeDockTag(HomeTab.Chats))
             .assertContentDescriptionEquals(compose.activity.getString(R.string.home_tab_chats))
             .assertIsDisplayed()
             .performClick()
@@ -445,7 +471,8 @@ class HomeScreenTest {
         val computers = compose.onNodeWithTag(homeDockTag(HomeTab.Computers)).getUnclippedBoundsInRoot()
         assertEquals((computers.bottom - computers.top).value, (computers.right - computers.left).value, 0.5f)
         listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space, HomeTab.Computers).forEach { tab ->
-            compose.onNodeWithTag(homeDockTag(tab))
+            compose
+                .onNodeWithTag(homeDockTag(tab))
                 .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
                 .assert(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))
         }
@@ -462,7 +489,7 @@ class HomeScreenTest {
                 HomeScreen(
                     mode = HomeMode.Dua,
                     onOpenDrawer = { drawerOpened = true },
-                    onSelectTab = { selected += it }
+                    onSelectTab = { selected += it },
                 )
             }
         }
@@ -470,9 +497,11 @@ class HomeScreenTest {
 
         compose.onNodeWithTag("dua_home_top_agents").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_top_plugins").assertDoesNotExist()
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
+        compose
+            .onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
             .assertDoesNotExist()
-        compose.onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
+        compose
+            .onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))
             .assertIsDisplayed()
             .performClick()
         assertTrue(drawerOpened)
@@ -495,7 +524,7 @@ class HomeScreenTest {
                     mode = HomeMode.Dua,
                     mainChatLoad = load,
                     onRetryMainChat = { retries++ },
-                    onSignIn = { signIns++ }
+                    onSignIn = { signIns++ },
                 )
             }
         }
@@ -516,14 +545,15 @@ class HomeScreenTest {
 
     @Test
     fun `search filters conversations and shows clearable no match state`() {
-        val sampleConversations = listOf(
-            ConversationItem(
-                id = "c1",
-                title = "Sprint planning",
-                agentId = "writer-agent",
-                lastMessagePreview = "Backlog review",
-            ),
-        )
+        val sampleConversations =
+            listOf(
+                ConversationItem(
+                    id = "c1",
+                    title = "Sprint planning",
+                    agentId = "writer-agent",
+                    lastMessagePreview = "Backlog review",
+                ),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
@@ -549,14 +579,15 @@ class HomeScreenTest {
 
     @Test
     fun `Chats home hero card scrolls up with the conversation list`() {
-        val many = (1..20).map { idx ->
-            ConversationItem(
-                id = "c-$idx",
-                title = "Conversation $idx",
-                agentId = "writer-agent",
-                lastMessagePreview = "Preview $idx",
-            )
-        }
+        val many =
+            (1..20).map { idx ->
+                ConversationItem(
+                    id = "c-$idx",
+                    title = "Conversation $idx",
+                    agentId = "writer-agent",
+                    lastMessagePreview = "Preview $idx",
+                )
+            }
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
@@ -567,11 +598,20 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        val initialTop = compose.onNodeWithTag("home_hero_card").fetchSemanticsNode().boundsInRoot.top
+        val initialTop =
+            compose
+                .onNodeWithTag("home_hero_card")
+                .fetchSemanticsNode()
+                .boundsInRoot.top
         compose.onNodeWithTag("home_pull_to_refresh").performTouchInput { swipeUp() }
         compose.waitForIdle()
 
-        val nodesAfter = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("home_hero_card")).fetchSemanticsNodes()
+        val nodesAfter =
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasTestTag("home_hero_card"),
+                ).fetchSemanticsNodes()
         assertTrue(nodesAfter.isEmpty() || nodesAfter.first().boundsInRoot.top < initialTop)
     }
 }

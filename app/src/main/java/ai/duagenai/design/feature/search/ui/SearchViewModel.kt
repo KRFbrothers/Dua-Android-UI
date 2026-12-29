@@ -26,7 +26,7 @@ data class SearchUiState(
     /** The chats the server's search found for [query]. */
     val remoteConversations: List<ConversationItem> = emptyList(),
     /** The server search's own load: Loading while it waits or runs, Failed when it failed. */
-    val remoteLoad: ListLoad = ListLoad.Loaded
+    val remoteLoad: ListLoad = ListLoad.Loaded,
 )
 
 /**
@@ -36,7 +36,6 @@ data class SearchUiState(
  * The route passes the server call in, so this class never builds a repository itself.
  */
 class SearchViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
@@ -55,7 +54,11 @@ class SearchViewModel : ViewModel() {
      * The field changed to [text]. [serverSearch] is false when signed out, where there is no server to
      * search, so the server search is cleared instead. [fetch] is the latest server call.
      */
-    fun onQueryChange(text: String, serverSearch: Boolean, fetch: suspend (String) -> List<ConversationItem>) {
+    fun onQueryChange(
+        text: String,
+        serverSearch: Boolean,
+        fetch: suspend (String) -> List<ConversationItem>,
+    ) {
         this.fetch = fetch
         _uiState.update { it.copy(query = text) }
         chatSearch.search(if (serverSearch) text else "")
@@ -69,9 +72,10 @@ class SearchViewModel : ViewModel() {
 
     companion object {
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/search`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { SearchViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { SearchViewModel() }
+            }
     }
 }
 
@@ -91,7 +95,7 @@ fun SearchRoute(
     onOpen: (SearchResult) -> Unit = {},
     load: ListLoad = ListLoad.Loaded,
     onRetry: () -> Unit = {},
-    onSignIn: () -> Unit = {}
+    onSignIn: () -> Unit = {},
 ) {
     // Collected so the route follows the ViewModel; results and load already carry its output.
     viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +109,6 @@ fun SearchRoute(
         onQueryChange = { text -> viewModel.onQueryChange(text, TokenStore.token != null) { currentFetch(it) } },
         load = load,
         onRetry = onRetry,
-        onSignIn = onSignIn
+        onSignIn = onSignIn,
     )
 }

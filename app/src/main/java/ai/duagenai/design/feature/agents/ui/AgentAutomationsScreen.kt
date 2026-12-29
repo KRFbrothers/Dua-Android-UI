@@ -109,12 +109,13 @@ fun AgentAutomationsScreen(
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
             Column(
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .imePadding()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 val message = state.error?.asString() ?: state.notice?.let { stringResource(it.messageRes()) }
@@ -122,8 +123,22 @@ fun AgentAutomationsScreen(
                     DuaStatusMessage(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.error != null) MaterialTheme.colorScheme.error else teamilyPalette().accentText,
-                        liveRegionMode = if (state.error != null) LiveRegionMode.Assertive else LiveRegionMode.Polite,
+                        color =
+                            if (state.error !=
+                                null
+                            ) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                teamilyPalette().accentText
+                            },
+                        liveRegionMode =
+                            if (state.error !=
+                                null
+                            ) {
+                                LiveRegionMode.Assertive
+                            } else {
+                                LiveRegionMode.Polite
+                            },
                         modifier = Modifier.testTag("automation_message"),
                     )
                 }
@@ -134,19 +149,27 @@ fun AgentAutomationsScreen(
                     Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
                 }
                 when {
-                    state.loading -> DuaStatusMessage(
-                        text = stringResource(R.string.automation_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        liveRegionMode = LiveRegionMode.Polite,
-                    )
-                    state.triggers.isEmpty() -> Text(
-                        text = stringResource(R.string.automation_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    else -> state.triggers.forEach { trigger ->
-                        ReadOnlyTriggerRow(trigger = trigger, onOpen = onOpenSchedule)
+                    state.loading -> {
+                        DuaStatusMessage(
+                            text = stringResource(R.string.automation_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            liveRegionMode = LiveRegionMode.Polite,
+                        )
+                    }
+
+                    state.triggers.isEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.automation_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    else -> {
+                        state.triggers.forEach { trigger ->
+                            ReadOnlyTriggerRow(trigger = trigger, onOpen = onOpenSchedule)
+                        }
                     }
                 }
             }
@@ -154,15 +177,19 @@ fun AgentAutomationsScreen(
     }
 }
 
-private fun AutomationsNotice.messageRes(): Int = when (this) {
-    AutomationsNotice.Saved -> R.string.automation_notice_saved
-    AutomationsNotice.Deleted -> R.string.automation_notice_deleted
-    AutomationsNotice.Ran -> R.string.automation_notice_ran
-}
+private fun AutomationsNotice.messageRes(): Int =
+    when (this) {
+        AutomationsNotice.Saved -> R.string.automation_notice_saved
+        AutomationsNotice.Deleted -> R.string.automation_notice_deleted
+        AutomationsNotice.Ran -> R.string.automation_notice_ran
+    }
 
 /** One schedule, display only. A tap opens it on the Schedule screen. */
 @Composable
-private fun ReadOnlyTriggerRow(trigger: AgentTriggerItem, onOpen: () -> Unit) {
+private fun ReadOnlyTriggerRow(
+    trigger: AgentTriggerItem,
+    onOpen: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
     val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
@@ -180,14 +207,21 @@ private fun ReadOnlyTriggerRow(trigger: AgentTriggerItem, onOpen: () -> Unit) {
             )
             Text(
                 text = schedule,
-                style = if (presetRes == null) DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle) else DuaGenAITextStyles.snippet,
+                style =
+                    if (presetRes ==
+                        null
+                    ) {
+                        DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle)
+                    } else {
+                        DuaGenAITextStyles.snippet
+                    },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
-/* ---------------------------------------------------------------- Automations sub-tab */
+// ---------------------------------------------------------------- Automations sub-tab
 
 /** What "My Automations" shows: every agent's schedules, or why it has none yet. */
 data class MyAutomationsUi(
@@ -201,57 +235,63 @@ data class MyAutomationsUi(
     val workflowRunsLoading: Boolean = false,
     val workflowRunsError: UiText? = null,
     val workflowRunsErrorRetryable: Boolean = true,
-    val workflowRunBusy: Boolean = false
+    val workflowRunBusy: Boolean = false,
 )
 
 /** A fixed starter template on the Work or Life chip: glyph, title and the prompt it starts. */
-internal data class AutomationTemplate(val icon: ImageVector, val titleRes: Int, val promptRes: Int)
-
-internal val WORK_TEMPLATES: List<AutomationTemplate> = listOf(
-    AutomationTemplate(
-        DuaIcons.Bell,
-        R.string.automation_tpl_meeting_title,
-        R.string.automation_tpl_meeting_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.FileText,
-        R.string.automation_tpl_brief_title,
-        R.string.automation_tpl_brief_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.Eye,
-        R.string.automation_tpl_competitor_title,
-        R.string.automation_tpl_competitor_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.FlaskConical,
-        R.string.automation_tpl_research_title,
-        R.string.automation_tpl_research_prompt
-    )
+internal data class AutomationTemplate(
+    val icon: ImageVector,
+    val titleRes: Int,
+    val promptRes: Int,
 )
 
-internal val LIFE_TEMPLATES: List<AutomationTemplate> = listOf(
-    AutomationTemplate(
-        DuaIcons.Newspaper,
-        R.string.automation_tpl_news_title,
-        R.string.automation_tpl_news_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.Dumbbell,
-        R.string.automation_tpl_workout_title,
-        R.string.automation_tpl_workout_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.ReceiptText,
-        R.string.automation_tpl_bills_title,
-        R.string.automation_tpl_bills_prompt
-    ),
-    AutomationTemplate(
-        DuaIcons.Calendar,
-        R.string.automation_tpl_weekend_title,
-        R.string.automation_tpl_weekend_prompt
+internal val WORK_TEMPLATES: List<AutomationTemplate> =
+    listOf(
+        AutomationTemplate(
+            DuaIcons.Bell,
+            R.string.automation_tpl_meeting_title,
+            R.string.automation_tpl_meeting_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.FileText,
+            R.string.automation_tpl_brief_title,
+            R.string.automation_tpl_brief_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.Eye,
+            R.string.automation_tpl_competitor_title,
+            R.string.automation_tpl_competitor_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.FlaskConical,
+            R.string.automation_tpl_research_title,
+            R.string.automation_tpl_research_prompt,
+        ),
     )
-)
+
+internal val LIFE_TEMPLATES: List<AutomationTemplate> =
+    listOf(
+        AutomationTemplate(
+            DuaIcons.Newspaper,
+            R.string.automation_tpl_news_title,
+            R.string.automation_tpl_news_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.Dumbbell,
+            R.string.automation_tpl_workout_title,
+            R.string.automation_tpl_workout_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.ReceiptText,
+            R.string.automation_tpl_bills_title,
+            R.string.automation_tpl_bills_prompt,
+        ),
+        AutomationTemplate(
+            DuaIcons.Calendar,
+            R.string.automation_tpl_weekend_title,
+            R.string.automation_tpl_weekend_prompt,
+        ),
+    )
 
 /**
  * The Automations sub-tab: My Automations / Work / Life
@@ -272,7 +312,7 @@ internal fun AutomationsTabContent(
     onSignIn: () -> Unit = {},
     onLoadWorkflowRuns: () -> Unit = {},
     onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
-    onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {}
+    onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var segment by rememberSaveable { mutableStateOf(AutomationsSegment.Mine) }
@@ -283,7 +323,7 @@ internal fun AutomationsTabContent(
     LazyColumn(
         modifier = modifier.testTag("automations_tab"),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(spacing.s12)
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         item(key = "segments") { AutomationsSegments(segment, onSelect = { segment = it }) }
         when (segment) {
@@ -291,50 +331,58 @@ internal fun AutomationsTabContent(
                 item(key = "open_schedule") {
                     DuaButton(
                         onClick = { onOpenSchedule(null) },
-                        modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automations_open_schedule")
+                        modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automations_open_schedule"),
                     ) {
                         Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
                     }
                 }
                 val shown = state.triggers?.filter { triggerMatches(it, query) }
                 when {
-                    state.error != null -> item(key = "error") {
-                        ListErrorState(
-                            message = state.error.asString(),
-                            onRetry = onLoad,
-                            retryable = state.errorRetryable,
-                            onSignIn = onSignIn,
-                            retryContentDescription = stringResource(R.string.automation_retry_cd),
-                            signInContentDescription = stringResource(R.string.action_sign_in),
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "automations_error"
-                        )
+                    state.error != null -> {
+                        item(key = "error") {
+                            ListErrorState(
+                                message = state.error.asString(),
+                                onRetry = onLoad,
+                                retryable = state.errorRetryable,
+                                onSignIn = onSignIn,
+                                retryContentDescription = stringResource(R.string.automation_retry_cd),
+                                signInContentDescription = stringResource(R.string.action_sign_in),
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "automations_error",
+                            )
+                        }
                     }
 
-                    shown == null -> item(key = "loading") {
-                        ListLoadingState(
-                            contentDescription = stringResource(R.string.automation_loading),
-                            modifier = Modifier.fillMaxWidth().padding(spacing.lg),
-                            testTag = "automations_loading"
-                        )
+                    shown == null -> {
+                        item(key = "loading") {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.automation_loading),
+                                modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                                testTag = "automations_loading",
+                            )
+                        }
                     }
 
-                    shown.isEmpty() -> item(key = "empty") {
-                        Text(
-                            text = stringResource(R.string.automations_mine_empty),
-                            style = DuaGenAITextStyles.cardBody,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd)
-                        )
+                    shown.isEmpty() -> {
+                        item(key = "empty") {
+                            Text(
+                                text = stringResource(R.string.automations_mine_empty),
+                                style = DuaGenAITextStyles.cardBody,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd),
+                            )
+                        }
                     }
 
-                    else -> items(shown, key = { it.id }) { trigger ->
-                        val agent = agents.firstOrNull { it.id == trigger.agentId }
-                        MyAutomationRow(
-                            trigger = trigger,
-                            agentName = agent?.name.orEmpty(),
-                            onOpen = { onOpenSchedule(trigger.agentId) }
-                        )
+                    else -> {
+                        items(shown, key = { it.id }) { trigger ->
+                            val agent = agents.firstOrNull { it.id == trigger.agentId }
+                            MyAutomationRow(
+                                trigger = trigger,
+                                agentName = agent?.name.orEmpty(),
+                                onOpen = { onOpenSchedule(trigger.agentId) },
+                            )
+                        }
                     }
                 }
             }
@@ -344,56 +392,65 @@ internal fun AutomationsTabContent(
                 items(templates, key = { it.titleRes }) { template ->
                     AutomationTemplateRow(
                         template = template,
-                        onPick = onStartTemplate
+                        onPick = onStartTemplate,
                     )
                 }
             }
 
             AutomationsSegment.History -> {
                 val needle = query.trim()
-                val shownRuns = state.workflowRuns?.filter {
-                    needle.isEmpty() ||
-                        it.title.contains(needle, ignoreCase = true) ||
-                        it.status.contains(needle, ignoreCase = true)
-                }
+                val shownRuns =
+                    state.workflowRuns?.filter {
+                        needle.isEmpty() ||
+                            it.title.contains(needle, ignoreCase = true) ||
+                            it.status.contains(needle, ignoreCase = true)
+                    }
                 when {
-                    state.workflowRunsError != null -> item(key = "wf_error") {
-                        ListErrorState(
-                            message = state.workflowRunsError.asString(),
-                            onRetry = onLoadWorkflowRuns,
-                            retryable = state.workflowRunsErrorRetryable,
-                            onSignIn = onSignIn,
-                            retryContentDescription = stringResource(R.string.automations_runs_retry_cd),
-                            signInContentDescription = stringResource(R.string.action_sign_in),
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "workflow_runs_error"
-                        )
+                    state.workflowRunsError != null -> {
+                        item(key = "wf_error") {
+                            ListErrorState(
+                                message = state.workflowRunsError.asString(),
+                                onRetry = onLoadWorkflowRuns,
+                                retryable = state.workflowRunsErrorRetryable,
+                                onSignIn = onSignIn,
+                                retryContentDescription = stringResource(R.string.automations_runs_retry_cd),
+                                signInContentDescription = stringResource(R.string.action_sign_in),
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "workflow_runs_error",
+                            )
+                        }
                     }
 
-                    shownRuns == null || state.workflowRunsLoading -> item(key = "wf_loading") {
-                        ListLoadingState(
-                            contentDescription = stringResource(R.string.automation_loading),
-                            modifier = Modifier.fillMaxWidth().padding(spacing.lg),
-                            testTag = "workflow_runs_loading"
-                        )
+                    shownRuns == null || state.workflowRunsLoading -> {
+                        item(key = "wf_loading") {
+                            ListLoadingState(
+                                contentDescription = stringResource(R.string.automation_loading),
+                                modifier = Modifier.fillMaxWidth().padding(spacing.lg),
+                                testTag = "workflow_runs_loading",
+                            )
+                        }
                     }
 
-                    shownRuns.isEmpty() -> item(key = "wf_empty") {
-                        Text(
-                            text = stringResource(R.string.automations_runs_empty),
-                            style = DuaGenAITextStyles.cardBody,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd)
-                        )
+                    shownRuns.isEmpty() -> {
+                        item(key = "wf_empty") {
+                            Text(
+                                text = stringResource(R.string.automations_runs_empty),
+                                style = DuaGenAITextStyles.cardBody,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.smd),
+                            )
+                        }
                     }
 
-                    else -> items(shownRuns, key = { it.id }) { run ->
-                        WorkflowRunRow(
-                            run = run,
-                            busy = state.workflowRunBusy,
-                            onCancel = { onCancelWorkflowRun(run) },
-                            onRetry = { onRetryWorkflowRun(run) }
-                        )
+                    else -> {
+                        items(shownRuns, key = { it.id }) { run ->
+                            WorkflowRunRow(
+                                run = run,
+                                busy = state.workflowRunBusy,
+                                onCancel = { onCancelWorkflowRun(run) },
+                                onRetry = { onRetryWorkflowRun(run) },
+                            )
+                        }
                     }
                 }
             }
@@ -403,26 +460,30 @@ internal fun AutomationsTabContent(
 
 /** The My Automations / Work / Life / Runs chips: the active one on `navSelected`. */
 @Composable
-private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (AutomationsSegment) -> Unit) {
+private fun AutomationsSegments(
+    selected: AutomationsSegment,
+    onSelect: (AutomationsSegment) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         AutomationsSegment.entries.forEach { option ->
             DuaChip(
-                label = stringResource(
-                    when (option) {
-                        AutomationsSegment.Mine -> R.string.automations_seg_mine
-                        AutomationsSegment.Work -> R.string.automations_seg_work
-                        AutomationsSegment.Life -> R.string.automations_seg_life
-                        AutomationsSegment.History -> R.string.automations_seg_history
-                    }
-                ),
+                label =
+                    stringResource(
+                        when (option) {
+                            AutomationsSegment.Mine -> R.string.automations_seg_mine
+                            AutomationsSegment.Work -> R.string.automations_seg_work
+                            AutomationsSegment.Life -> R.string.automations_seg_life
+                            AutomationsSegment.History -> R.string.automations_seg_history
+                        },
+                    ),
                 selected = option == selected,
                 onClick = { onSelect(option) },
-                role = Role.Tab
+                role = Role.Tab,
             )
         }
     }
@@ -430,7 +491,11 @@ private fun AutomationsSegments(selected: AutomationsSegment, onSelect: (Automat
 
 /** One of the owner's schedules: bolt circle, what it does, when and which agent. A tap opens the Schedule screen. */
 @Composable
-private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen: () -> Unit) {
+private fun MyAutomationRow(
+    trigger: AgentTriggerItem,
+    agentName: String,
+    onOpen: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
@@ -438,60 +503,66 @@ private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen
     val meta = if (agentName.isBlank()) schedule else stringResource(R.string.automation_row_meta, schedule, agentName)
     DuaCard(
         onClick = onOpen,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("my_automation_${trigger.id}")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("my_automation_${trigger.id}"),
     ) {
         Row(
-            modifier = Modifier.padding(start = spacing.s14, end = spacing.smd, top = spacing.s14, bottom = spacing.s14),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .padding(start = spacing.s14, end = spacing.smd, top = spacing.s14, bottom = spacing.s14),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .size(sizes.avatarCard - spacing.xs)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .size(sizes.avatarCard - spacing.xs)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     DuaIcons.Zap,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.size(sizes.iconXl)
+                    modifier = Modifier.size(sizes.iconXl),
                 )
             }
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = spacing.s14)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(horizontal = spacing.s14),
             ) {
                 Text(
                     text = trigger.prompt,
                     style = DuaGenAITextStyles.cardTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         DuaIcons.Clock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(sizes.iconSection)
+                        modifier = Modifier.size(sizes.iconSection),
                     )
                     Spacer(Modifier.width(spacing.xs))
                     Text(
                         text = meta,
-                        style = if (presetRes ==
-                            null
-                        ) {
-                            DuaGenAITextStyles.cardBody.merge(TeamilyMonoStyle)
-                        } else {
-                            DuaGenAITextStyles.cardBody
-                        },
+                        style =
+                            if (presetRes ==
+                                null
+                            ) {
+                                DuaGenAITextStyles.cardBody.merge(TeamilyMonoStyle)
+                            } else {
+                                DuaGenAITextStyles.cardBody
+                            },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 val nextRun = if (trigger.enabled) nextRunSummary(trigger.cronExpr)?.asString() else null
@@ -501,7 +572,7 @@ private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen
                         style = DuaGenAITextStyles.meta.withTabularNumbers(),
                         color = teamilyPalette().accentText,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 trigger.lastRunAt?.let(::formatLastRunAt)?.let { lastRun ->
@@ -510,7 +581,7 @@ private fun MyAutomationRow(trigger: AgentTriggerItem, agentName: String, onOpen
                         style = DuaGenAITextStyles.meta.withTabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -525,40 +596,48 @@ private val LAST_RUN_AT_FORMAT = threadLocal { SimpleDateFormat("d MMM, h:mm a",
  * time zone, e.g. "14 Dec, 9:25 PM". Null when it is not an ISO timestamp, so no raw value shows.
  * SimpleDateFormat, like [formatChatTime], because java.time needs API 26 and minSdk is 24.
  */
-internal fun formatLastRunAt(raw: String, zone: TimeZone = TimeZone.getDefault()): String? {
+internal fun formatLastRunAt(
+    raw: String,
+    zone: TimeZone = TimeZone.getDefault(),
+): String? {
     val at = parseIsoTimestamp(raw) ?: return null
     return LAST_RUN_AT_FORMAT.get()!!.apply { timeZone = zone }.format(at)
 }
 
 /** One starter template: glyph on `templateIconFill`, title and prompt. Tap starts a schedule with it. */
 @Composable
-private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt: String) -> Unit) {
+private fun AutomationTemplateRow(
+    template: AutomationTemplate,
+    onPick: (prompt: String) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val prompt = stringResource(template.promptRes)
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     DuaCard(
         onClick = { onPick(prompt) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("automation_template_${template.titleRes}")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("automation_template_${template.titleRes}"),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = spacing.s14, vertical = spacing.s14),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .size(sizes.avatarCard - spacing.xs)
-                    .clip(CircleShape)
-                    .background(palette.templateIconFill),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .size(sizes.avatarCard - spacing.xs)
+                        .clip(CircleShape)
+                        .background(palette.templateIconFill),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     template.icon,
                     contentDescription = null,
                     tint = palette.tabIndicator,
-                    modifier = Modifier.size(sizes.iconXl)
+                    modifier = Modifier.size(sizes.iconXl),
                 )
             }
             Column(Modifier.weight(1f).padding(start = spacing.s14)) {
@@ -567,14 +646,14 @@ private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt:
                     style = DuaGenAITextStyles.cardTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = prompt,
                     style = DuaGenAITextStyles.cardBody,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -582,24 +661,30 @@ private fun AutomationTemplateRow(template: AutomationTemplate, onPick: (prompt:
 }
 
 @Composable
-private fun WorkflowRunRow(run: WorkflowExecutionItem, busy: Boolean, onCancel: () -> Unit, onRetry: () -> Unit) {
+private fun WorkflowRunRow(
+    run: WorkflowExecutionItem,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val status = run.status.lowercase()
     val canCancel = status in setOf("queued", "running", "waiting")
     val canRetry = status in setOf("failed", "cancelled", "stopped", "timed_out")
     DuaCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("workflow_run_${run.id}")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("workflow_run_${run.id}"),
     ) {
         Column(
             modifier = Modifier.padding(spacing.s14),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = run.title,
@@ -607,12 +692,12 @@ private fun WorkflowRunRow(run: WorkflowExecutionItem, busy: Boolean, onCancel: 
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = run.status,
                     style = DuaGenAITextStyles.meta,
-                    color = teamilyPalette().accentText
+                    color = teamilyPalette().accentText,
                 )
             }
             run.error?.let { err ->
@@ -622,7 +707,7 @@ private fun WorkflowRunRow(run: WorkflowExecutionItem, busy: Boolean, onCancel: 
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    liveRegionMode = LiveRegionMode.Polite
+                    liveRegionMode = LiveRegionMode.Polite,
                 )
             }
             if (canCancel || canRetry) {
@@ -631,7 +716,7 @@ private fun WorkflowRunRow(run: WorkflowExecutionItem, busy: Boolean, onCancel: 
                         DuaTextButton(
                             onClick = onCancel,
                             enabled = !busy,
-                            modifier = Modifier.minTouchTarget()
+                            modifier = Modifier.minTouchTarget(),
                         ) {
                             Text(stringResource(R.string.automations_run_cancel), style = DuaGenAITextStyles.button)
                         }
@@ -640,7 +725,7 @@ private fun WorkflowRunRow(run: WorkflowExecutionItem, busy: Boolean, onCancel: 
                         DuaButton(
                             onClick = onRetry,
                             enabled = !busy,
-                            modifier = Modifier.minTouchTarget()
+                            modifier = Modifier.minTouchTarget(),
                         ) {
                             Text(stringResource(R.string.automations_run_retry), style = DuaGenAITextStyles.button)
                         }
@@ -659,14 +744,20 @@ internal fun nextRunSummary(cronExpr: String?): UiText? {
     val min = parts[0].toIntOrNull()
     val hour = parts[1].toIntOrNull()
     return when {
-        parts[0] == "0" && parts[1] == "*" -> UiText.StringResource(R.string.automations_next_run_hourly)
+        parts[0] == "0" && parts[1] == "*" -> {
+            UiText.StringResource(R.string.automations_next_run_hourly)
+        }
 
-        parts[0].startsWith("*/") && parts[1] == "*" ->
+        parts[0].startsWith("*/") && parts[1] == "*" -> {
             UiText.StringResource(R.string.automations_next_run_interval, parts[0].drop(2))
+        }
 
-        min != null && hour != null && hour in 0..23 && min in 0..59 ->
+        min != null && hour != null && hour in 0..23 && min in 0..59 -> {
             UiText.StringResource(R.string.automations_next_run_daily, hour, min)
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }

@@ -22,7 +22,7 @@ fun ComputersRoute(
     onOpenDrawer: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
-    bottomBar: @Composable () -> Unit = {}
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pairCode by viewModel.pairCode.collectAsStateWithLifecycle()
@@ -35,10 +35,11 @@ fun ComputersRoute(
     }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val text = when (event) {
-                is ComputersUiEvent.Removed -> removedText
-                is ComputersUiEvent.Failed -> event.message ?: failedText
-            }
+            val text =
+                when (event) {
+                    is ComputersUiEvent.Removed -> removedText
+                    is ComputersUiEvent.Failed -> event.message ?: failedText
+                }
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(text)
         }
@@ -55,6 +56,6 @@ fun ComputersRoute(
         onSignIn = onSignIn,
         modifier = modifier,
         snackbar = snackbar,
-        bottomBar = bottomBar
+        bottomBar = bottomBar,
     )
 }

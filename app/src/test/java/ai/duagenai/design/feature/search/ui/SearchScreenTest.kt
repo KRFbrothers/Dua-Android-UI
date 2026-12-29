@@ -1,12 +1,18 @@
 package ai.duagenai.design.feature.search.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.TeamilyDarkPalette
 import ai.duagenai.design.core.designsystem.TeamilyLightPalette
-import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.feature.agentprofile.ui.matches
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,14 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
-import ai.duagenai.design.core.model.ArtifactItem
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,13 +32,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.agentprofile.ui.matches
 
 /** Search: quick commands, scope chips, typed filtering and opening a result. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SearchScreenTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -49,11 +48,12 @@ class SearchScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val results = listOf(
-        SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
-        SearchResult("a1", SearchKind.Agent, "Research helper", "Agent"),
-        SearchResult("s1", SearchKind.Space, "Launch brief", "Space · document"),
-    )
+    private val results =
+        listOf(
+            SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
+            SearchResult("a1", SearchKind.Agent, "Research helper", "Agent"),
+            SearchResult("s1", SearchKind.Space, "Launch brief", "Space · document"),
+        )
     private val commands = mutableListOf<SearchCommand>()
     private val opened = mutableListOf<SearchResult>()
 
@@ -113,10 +113,13 @@ class SearchScreenTest {
     /** A document is in Artifacts, Files and Docs; the All tab still shows it once. */
     @Test
     fun theAllTabShowsACanvasOnce() {
-        val doc = SearchResult(
-            "d1", SearchKind.Space, "Notes",
-            scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
-        )
+        val doc =
+            SearchResult(
+                "d1",
+                SearchKind.Space,
+                "Notes",
+                scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+            )
         compose.setContent { DuaGenAITheme(darkTheme = false) { SearchScreen(results = listOf(doc)) } }
         compose.onNodeWithTag("search_field").performTextInput("not")
         compose.onNodeWithTag("search_section_Artifacts").assertIsDisplayed()
@@ -138,8 +141,10 @@ class SearchScreenTest {
         screen()
         compose.onNodeWithTag("search_field").performTextInput("r")
         compose.onNodeWithTag("search_section_Agents").assertIsDisplayed()
-        compose.onNode(hasText("View all") and hasAnyAncestor(hasTestTag("search_section_Agents")))
-            .performScrollTo().performClick()
+        compose
+            .onNode(hasText("View all") and hasAnyAncestor(hasTestTag("search_section_Agents")))
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithTag("search_section_Agents").assertDoesNotExist()
         compose.onNodeWithText("Research helper").assertIsDisplayed()
         compose.onNodeWithText("Roadmap planning").assertDoesNotExist()
@@ -147,8 +152,19 @@ class SearchScreenTest {
 
     @Test
     fun artifactScopesFollowFileAndKind() {
-        fun item(type: String, kind: String = "", filePath: String? = null) =
-            ArtifactItem(id = "x", title = "t", type = type, timestamp = "", sizeBytes = 0, kind = kind, filePath = filePath)
+        fun item(
+            type: String,
+            kind: String = "",
+            filePath: String? = null,
+        ) = ArtifactItem(
+            id = "x",
+            title = "t",
+            type = type,
+            timestamp = "",
+            sizeBytes = 0,
+            kind = kind,
+            filePath = filePath,
+        )
         assertEquals(setOf(SearchScope.Artifacts), item("Webpage", kind = "website").searchScopes())
         assertEquals(
             setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
@@ -225,42 +241,43 @@ class SearchScreenTest {
 
     @Test
     fun singlePassFilterAndCountsMatchReferenceAcrossAllScopes() {
-        val mixed = listOf(
-            SearchResult("c1", SearchKind.Chat, "Launch plan", "Chat"),
-            SearchResult(
-                id = "msg_c1_0",
-                kind = SearchKind.Chat,
-                title = "Launch plan",
-                meta = "Discuss launch timeline",
-                scopes = setOf(SearchScope.Messages, SearchScope.Chats),
-                conversationId = "c1",
-            ),
-            SearchResult("t1", SearchKind.Task, "Prepare launch checklist", "Running"),
-            SearchResult("a1", SearchKind.Agent, "Launch strategist", "Agent"),
-            SearchResult("m1", SearchKind.Memory, "Q4 launch notes", "Memory"),
-            SearchResult(
-                id = "s_doc",
-                kind = SearchKind.Space,
-                title = "Launch brief.md",
-                meta = "Space · document",
-                scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
-            ),
-            SearchResult(
-                id = "s_media",
-                kind = SearchKind.Space,
-                title = "Launch banner.png",
-                meta = "Space · image",
-                scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Media),
-            ),
-            SearchResult(
-                id = "s_link",
-                kind = SearchKind.Space,
-                title = "Launch portal",
-                meta = "Space · link",
-                scopes = setOf(SearchScope.Artifacts, SearchScope.Links),
-            ),
-            SearchResult("c2", SearchKind.Chat, "Unrelated topic", "Chat"),
-        )
+        val mixed =
+            listOf(
+                SearchResult("c1", SearchKind.Chat, "Launch plan", "Chat"),
+                SearchResult(
+                    id = "msg_c1_0",
+                    kind = SearchKind.Chat,
+                    title = "Launch plan",
+                    meta = "Discuss launch timeline",
+                    scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+                    conversationId = "c1",
+                ),
+                SearchResult("t1", SearchKind.Task, "Prepare launch checklist", "Running"),
+                SearchResult("a1", SearchKind.Agent, "Launch strategist", "Agent"),
+                SearchResult("m1", SearchKind.Memory, "Q4 launch notes", "Memory"),
+                SearchResult(
+                    id = "s_doc",
+                    kind = SearchKind.Space,
+                    title = "Launch brief.md",
+                    meta = "Space · document",
+                    scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+                ),
+                SearchResult(
+                    id = "s_media",
+                    kind = SearchKind.Space,
+                    title = "Launch banner.png",
+                    meta = "Space · image",
+                    scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Media),
+                ),
+                SearchResult(
+                    id = "s_link",
+                    kind = SearchKind.Space,
+                    title = "Launch portal",
+                    meta = "Space · link",
+                    scopes = setOf(SearchScope.Artifacts, SearchScope.Links),
+                ),
+                SearchResult("c2", SearchKind.Chat, "Unrelated topic", "Chat"),
+            )
 
         val q = "  LAUNCH  ".trim()
         val pass = filterAndCountSearchResults(mixed, q)
@@ -268,11 +285,12 @@ class SearchScreenTest {
         // Compare against reference SearchResult.matches across all 11 SearchScope entries.
         SearchScope.entries.forEach { scope ->
             val expectedRows = mixed.filter { it.matches(q, scope) }
-            val actualRows = if (scope == SearchScope.All) {
-                pass.textMatched
-            } else {
-                pass.textMatched.filter { scope in it.scopes }
-            }
+            val actualRows =
+                if (scope == SearchScope.All) {
+                    pass.textMatched
+                } else {
+                    pass.textMatched.filter { scope in it.scopes }
+                }
             assertEquals("Mismatch in rows for $scope", expectedRows, actualRows)
             assertEquals("Mismatch in count for $scope", expectedRows.size, pass.counts[scope])
         }
@@ -301,15 +319,30 @@ class SearchScreenTest {
     @Test
     fun groupAllSectionsFollowsAllOrderAndHandlesMultiScopeItems() {
         val chat = SearchResult("c1", SearchKind.Chat, "Chat", "meta")
-        val msg = SearchResult("m1", SearchKind.Chat, "Chat", "hello", scopes = setOf(SearchScope.Messages, SearchScope.Chats))
+        val msg =
+            SearchResult(
+                "m1",
+                SearchKind.Chat,
+                "Chat",
+                "hello",
+                scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+            )
         val task = SearchResult("t1", SearchKind.Task, "Task", "meta")
-        val doc = SearchResult(
-            "s1",
-            SearchKind.Space,
-            "Doc",
-            "meta",
-            scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs, SearchScope.Media, SearchScope.Links),
-        )
+        val doc =
+            SearchResult(
+                "s1",
+                SearchKind.Space,
+                "Doc",
+                "meta",
+                scopes =
+                    setOf(
+                        SearchScope.Artifacts,
+                        SearchScope.Files,
+                        SearchScope.Docs,
+                        SearchScope.Media,
+                        SearchScope.Links,
+                    ),
+            )
 
         val grouped = groupAllSections(listOf(doc, chat, msg, task))
 
@@ -326,11 +359,12 @@ class SearchScreenTest {
 
     @Test
     fun duplicateKindAndIdItemsGetUniqueKeysAndRenderSafely() {
-        val duplicates = listOf(
-            SearchResult("dup", SearchKind.Chat, "First chat", "Chat"),
-            SearchResult("dup", SearchKind.Chat, "Second chat", "Chat"),
-            SearchResult("dup#1", SearchKind.Chat, "Third chat", "Chat"),
-        )
+        val duplicates =
+            listOf(
+                SearchResult("dup", SearchKind.Chat, "First chat", "Chat"),
+                SearchResult("dup", SearchKind.Chat, "Second chat", "Chat"),
+                SearchResult("dup#1", SearchKind.Chat, "Third chat", "Chat"),
+            )
         val keys = searchItemKeys(duplicates)
         assertEquals(duplicates.size, keys.toSet().size)
         assertEquals("Chat_dup", keys[0])
@@ -348,37 +382,56 @@ class SearchScreenTest {
 
     @Test
     fun singlePassRegressionAndBenchmarkOverFiveThousandItems() {
-        val corpus = List(5_000) { i ->
-            when (i % 6) {
-                0 -> SearchResult("c$i", SearchKind.Chat, "Roadmap chat $i", "Discussion $i")
-                1 -> SearchResult(
-                    "msg_$i",
-                    SearchKind.Chat,
-                    "Roadmap chat $i",
-                    "Message body about launch $i",
-                    scopes = setOf(SearchScope.Messages, SearchScope.Chats),
-                )
-                2 -> SearchResult("a$i", SearchKind.Agent, "Research agent $i", "Helps with launch $i")
-                3 -> SearchResult(
-                    "s$i",
-                    SearchKind.Space,
-                    "Launch doc $i.md",
-                    "Space · document",
-                    scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
-                )
-                4 -> SearchResult("t$i", SearchKind.Task, "Task launch $i", "Running")
-                else -> SearchResult("m$i", SearchKind.Memory, "Memory note $i", "Launch summary")
+        val corpus =
+            List(5_000) { i ->
+                when (i % 6) {
+                    0 -> {
+                        SearchResult("c$i", SearchKind.Chat, "Roadmap chat $i", "Discussion $i")
+                    }
+
+                    1 -> {
+                        SearchResult(
+                            "msg_$i",
+                            SearchKind.Chat,
+                            "Roadmap chat $i",
+                            "Message body about launch $i",
+                            scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+                        )
+                    }
+
+                    2 -> {
+                        SearchResult("a$i", SearchKind.Agent, "Research agent $i", "Helps with launch $i")
+                    }
+
+                    3 -> {
+                        SearchResult(
+                            "s$i",
+                            SearchKind.Space,
+                            "Launch doc $i.md",
+                            "Space · document",
+                            scopes = setOf(SearchScope.Artifacts, SearchScope.Files, SearchScope.Docs),
+                        )
+                    }
+
+                    4 -> {
+                        SearchResult("t$i", SearchKind.Task, "Task launch $i", "Running")
+                    }
+
+                    else -> {
+                        SearchResult("m$i", SearchKind.Memory, "Memory note $i", "Launch summary")
+                    }
+                }
             }
-        }
         val query = "launch"
-        val allOrderScopes = listOf(
-            SearchScope.Tasks,
-            SearchScope.Agents,
-            SearchScope.Chats,
-            SearchScope.Messages,
-            SearchScope.Memory,
-            SearchScope.Artifacts,
-        )
+        val allOrderScopes =
+            listOf(
+                SearchScope.Tasks,
+                SearchScope.Agents,
+                SearchScope.Chats,
+                SearchScope.Messages,
+                SearchScope.Memory,
+                SearchScope.Artifacts,
+            )
 
         // Warm-up
         repeat(3) {
@@ -394,10 +447,11 @@ class SearchScreenTest {
         repeat(iterations) {
             legacyShown = corpus.filter { it.matches(query, SearchScope.All) }
             legacyCounts = SearchScope.entries.associateWith { option -> corpus.count { it.matches(query, option) } }
-            legacySections = allOrderScopes.mapNotNull { section ->
-                val inSection = legacyShown.filter { section in it.scopes }
-                if (inSection.isNotEmpty()) section to inSection else null
-            }
+            legacySections =
+                allOrderScopes.mapNotNull { section ->
+                    val inSection = legacyShown.filter { section in it.scopes }
+                    if (inSection.isNotEmpty()) section to inSection else null
+                }
         }
         val legacyAvgMs = (System.nanoTime() - legacyStartNs) / (iterations * 1_000_000.0)
 

@@ -44,11 +44,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class HubMorphHeaderTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private data class OrbInvocation(val orbSize: Dp, val showAmbientHalo: Boolean, val isCompact: Boolean)
+    private data class OrbInvocation(
+        val orbSize: Dp,
+        val showAmbientHalo: Boolean,
+        val isCompact: Boolean,
+    )
 
     @Test
     fun hubMorphHeaderEverythingSpecHasZeroRootRecompositionsAndConstantOrbSize() {
@@ -93,10 +96,29 @@ class HubMorphHeaderTest {
         compose.onNodeWithTag("test_pill").assertDoesNotExist()
 
         // Sweep full collapse (0 -> 1) and expand (1 -> 0) in fine steps.
-        val steps = listOf(
-            0.1f, 0.2f, 0.3f, 0.4f, 0.49f, 0.51f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f,
-            0.9f, 0.8f, 0.7f, 0.6f, 0.51f, 0.49f, 0.3f, 0.1f, 0.0f,
-        )
+        val steps =
+            listOf(
+                0.1f,
+                0.2f,
+                0.3f,
+                0.4f,
+                0.49f,
+                0.51f,
+                0.6f,
+                0.7f,
+                0.8f,
+                0.9f,
+                1.0f,
+                0.9f,
+                0.8f,
+                0.7f,
+                0.6f,
+                0.51f,
+                0.49f,
+                0.3f,
+                0.1f,
+                0.0f,
+            )
         for (step in steps) {
             compose.runOnIdle { progress.floatValue = step }
             compose.waitForIdle()
@@ -113,8 +135,12 @@ class HubMorphHeaderTest {
         }
 
         val recompositionsDuringSweep = parentCompositions - initialParentCompositions
-        println("METRIC HubMorphHeader(Everything) parent recompositions across ${steps.size} scroll steps: $recompositionsDuringSweep")
-        println("METRIC HubMorphHeader(Everything) orb recompositions across ${steps.size} scroll steps: ${orbInvocations.size - 1}")
+        println(
+            "METRIC HubMorphHeader(Everything) parent recompositions across ${steps.size} scroll steps: $recompositionsDuringSweep",
+        )
+        println(
+            "METRIC HubMorphHeader(Everything) orb recompositions across ${steps.size} scroll steps: ${orbInvocations.size - 1}",
+        )
 
         assertEquals("Parent must not recompose during scroll", 0, recompositionsDuringSweep)
         assertTrue("Orb must be composed at least once", orbInvocations.isNotEmpty())
@@ -199,8 +225,12 @@ class HubMorphHeaderTest {
         }
 
         val recompositionsDuringSweep = parentCompositions - initialParentCompositions
-        println("METRIC HubMorphHeader(ChannelInfo) parent recompositions across ${steps.size} scroll steps: $recompositionsDuringSweep")
-        println("METRIC HubMorphHeader(ChannelInfo) orb recompositions across ${steps.size} scroll steps: ${orbInvocations.size - 1}")
+        println(
+            "METRIC HubMorphHeader(ChannelInfo) parent recompositions across ${steps.size} scroll steps: $recompositionsDuringSweep",
+        )
+        println(
+            "METRIC HubMorphHeader(ChannelInfo) orb recompositions across ${steps.size} scroll steps: ${orbInvocations.size - 1}",
+        )
 
         assertEquals(0, recompositionsDuringSweep)
         assertTrue(orbInvocations.all { it.orbSize == HubMorphOrbSize })
@@ -210,15 +240,29 @@ class HubMorphHeaderTest {
     @Test
     fun everythingHubScreenScrollsWithZeroRootBodyRecompositionsAndPillReturnsToTop() {
         var rootBodyCompositions = 0
-        val tasks = (1..3).map { DuaTask(id = "f$it", title = "Task f$it", state = DuaTaskState.Failed, createdAtMs = it.toLong()) } +
-            (4..6).map { DuaTask(id = "d$it", title = "Task d$it", state = DuaTaskState.Completed, createdAtMs = it.toLong()) }
+        val tasks =
+            (1..3).map {
+                DuaTask(id = "f$it", title = "Task f$it", state = DuaTaskState.Failed, createdAtMs = it.toLong())
+            } +
+                (4..6).map {
+                    DuaTask(id = "d$it", title = "Task d$it", state = DuaTaskState.Completed, createdAtMs = it.toLong())
+                }
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 EverythingHubScreen(
                     tasks = tasks,
                     tasksLoad = HubTasksLoad.Loaded,
-                    artifacts = listOf(ArtifactItem(id = "a1", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)),
+                    artifacts =
+                        listOf(
+                            ArtifactItem(
+                                id = "a1",
+                                title = "Trip plan",
+                                type = "Doc",
+                                timestamp = "2 d ago",
+                                sizeBytes = 0L,
+                            ),
+                        ),
                     onBack = {},
                     onOpenTasks = {},
                     onOpenTask = {},
@@ -242,6 +286,7 @@ class HubMorphHeaderTest {
 
         val baselineCompositions = rootBodyCompositions
         val scroll = compose.onNodeWithTag("everything_hub_scroll")
+
         fun axis() = scroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         val fold = with(compose.density) { 110.dp.roundToPx() }
         val range = hubCollapseRange(fold, axis().maxValue().toInt())
@@ -263,7 +308,9 @@ class HubMorphHeaderTest {
         compose.onNodeWithTag("everything_hub_collapsed_pill").assertDoesNotExist()
 
         val rootRecompositionsDuringScroll = rootBodyCompositions - baselineCompositions
-        println("METRIC EverythingHubScreen root body recompositions during full collapse+expand scroll: $rootRecompositionsDuringScroll")
+        println(
+            "METRIC EverythingHubScreen root body recompositions during full collapse+expand scroll: $rootRecompositionsDuringScroll",
+        )
         assertEquals(
             "EverythingHubScreen root body must not recompose during scroll",
             0,
@@ -273,8 +320,13 @@ class HubMorphHeaderTest {
 
     @Test
     fun channelInfoContentKeepsConstantHeroLayoutSizeAndPreservesDetentSnapOnScroll() {
-        val tasks = (1..4).map { DuaTask(id = "t$it", title = "Task $it", state = DuaTaskState.Running, createdAtMs = it.toLong()) } +
-            (5..7).map { DuaTask(id = "c$it", title = "Done $it", state = DuaTaskState.Completed, createdAtMs = it.toLong()) }
+        val tasks =
+            (1..4).map {
+                DuaTask(id = "t$it", title = "Task $it", state = DuaTaskState.Running, createdAtMs = it.toLong())
+            } +
+                (5..7).map {
+                    DuaTask(id = "c$it", title = "Done $it", state = DuaTaskState.Completed, createdAtMs = it.toLong())
+                }
         val rules = (1..8).map { ChannelRule(id = "r$it", rule = "Rule number $it for this channel") }
 
         compose.setContent {
@@ -298,6 +350,7 @@ class HubMorphHeaderTest {
         val initialHeroSize = compose.onNodeWithTag("channel_info_hero").fetchSemanticsNode().size
 
         val scroll = compose.onNode(hasScrollAction())
+
         fun axis() = scroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         val thresholdPx = with(compose.density) { 84.dp.toPx() }
         assertTrue("ChannelInfoContent must scroll past threshold", axis().maxValue() > thresholdPx)

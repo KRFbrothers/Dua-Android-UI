@@ -23,7 +23,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTextShimmerTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -100,13 +99,14 @@ class DuaTextShimmerTest {
     @Test
     fun `duaTextShimmer modifier returns receiver unchanged at full opacity under reduced motion`() {
         val base: Modifier = Modifier
-        val result = base.duaTextShimmer(
-            progress = mutableFloatStateOf(0.5f),
-            highlightColor = Color.Unspecified,
-            highlightAlpha = 0.85f,
-            reduceMotion = true,
-            enabled = true,
-        )
+        val result =
+            base.duaTextShimmer(
+                progress = mutableFloatStateOf(0.5f),
+                highlightColor = Color.Unspecified,
+                highlightAlpha = 0.85f,
+                reduceMotion = true,
+                enabled = true,
+            )
         assertSame(base, result)
     }
 

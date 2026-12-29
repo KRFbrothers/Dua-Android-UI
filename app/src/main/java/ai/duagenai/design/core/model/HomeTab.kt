@@ -9,7 +9,9 @@ import androidx.annotation.StringRes
  * [Computers]; [Managed] (Agents) is the robot button in the Agents chats top
  * bar, not a dock tab. The Everything Hub opens from the Sidebar.
  */
-enum class HomeTab(@param:StringRes val labelRes: Int) {
+enum class HomeTab(
+    @param:StringRes val labelRes: Int,
+) {
     /** The Dua AI home (greeting, composer), labelled "Chats". Same route as [Chats]; the mode tells them apart. */
     Dua(R.string.home_tab_dua),
 
@@ -23,5 +25,5 @@ enum class HomeTab(@param:StringRes val labelRes: Int) {
     Computers(R.string.dua_bar_computers),
 
     /** The Agents screen, opened from the Agents chats top bar's robot button. */
-    Managed(R.string.home_tab_agents)
+    Managed(R.string.home_tab_agents),
 }

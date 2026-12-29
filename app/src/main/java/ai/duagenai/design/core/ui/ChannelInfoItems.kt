@@ -1,12 +1,12 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.data.ChannelRule
-import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -51,24 +51,27 @@ internal fun ImportantTaskItem(
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val status = hubTaskStatus(task.state, palette)
-    val statusRes = when (task.state) {
-        DuaTaskState.Queued -> R.string.channel_hub_status_queued
-        DuaTaskState.Running -> R.string.channel_hub_status_running
-        DuaTaskState.Failed -> R.string.channel_hub_status_failed
-        DuaTaskState.TimedOut -> R.string.channel_hub_status_timed_out
-        DuaTaskState.Completed -> R.string.channel_hub_status_ready
-        DuaTaskState.Stopped -> R.string.channel_hub_status_stopped
-    }
-    val caption = task.error?.takeIf { it.isNotBlank() }
-        ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
-        ?: task.prompt
+    val statusRes =
+        when (task.state) {
+            DuaTaskState.Queued -> R.string.channel_hub_status_queued
+            DuaTaskState.Running -> R.string.channel_hub_status_running
+            DuaTaskState.Failed -> R.string.channel_hub_status_failed
+            DuaTaskState.TimedOut -> R.string.channel_hub_status_timed_out
+            DuaTaskState.Completed -> R.string.channel_hub_status_ready
+            DuaTaskState.Stopped -> R.string.channel_hub_status_stopped
+        }
+    val caption =
+        task.error?.takeIf { it.isNotBlank() }
+            ?: task.thoughtsSummary.takeIf { it.isNotBlank() }
+            ?: task.prompt
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp)
-            .testTag("channel_hub_task_${task.id}"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 4.dp)
+                .testTag("channel_hub_task_${task.id}"),
         horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         verticalAlignment = Alignment.Top,
     ) {
@@ -98,9 +101,10 @@ internal fun ImportantTaskItem(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(status.ink, CircleShape),
+                            modifier =
+                                Modifier
+                                    .size(6.dp)
+                                    .background(status.ink, CircleShape),
                         )
                         Text(
                             text = stringResource(statusRes),
@@ -160,12 +164,17 @@ internal fun ArtifactMiniCard(
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
-    val tag = artifact.kind.ifBlank { artifact.type }.uppercase().take(12)
+    val tag =
+        artifact.kind
+            .ifBlank { artifact.type }
+            .uppercase()
+            .take(12)
     Column(
-        modifier = Modifier
-            .width(156.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag("channel_hub_artifact_${artifact.id}"),
+        modifier =
+            Modifier
+                .width(156.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .testTag("channel_hub_artifact_${artifact.id}"),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Surface(
@@ -213,8 +222,10 @@ internal fun ArtifactMiniCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = listOf(artifact.type, artifactTime(artifact)).filter { it.isNotBlank() }
-                .joinToString(stringResource(R.string.meta_separator)),
+            text =
+                listOf(artifact.type, artifactTime(artifact))
+                    .filter { it.isNotBlank() }
+                    .joinToString(stringResource(R.string.meta_separator)),
             style = MaterialTheme.typography.bodySmall,
             color = palette.textSecondary,
             maxLines = 1,
@@ -234,26 +245,33 @@ internal fun ScheduleRow(trigger: AgentTriggerItem) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
-                style = MaterialTheme.typography.titleSmall,
-                color = palette.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = cronSummaryText(trigger.cronExpr),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.textSecondary,
-            )
-        }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = cronSummaryText(trigger.cronExpr),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary,
+                )
+            }
             Surface(
                 shape = CircleShape,
                 color = if (trigger.enabled) palette.accentSoft else MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Text(
-                    text = stringResource(if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused),
+                    text =
+                        stringResource(
+                            if (trigger.enabled) {
+                                R.string.automation_status_active
+                            } else {
+                                R.string.automation_status_paused
+                            },
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (trigger.enabled) palette.accentText else palette.textSecondary,
@@ -266,7 +284,10 @@ internal fun ScheduleRow(trigger: AgentTriggerItem) {
 
 /** One saved rule: its text in a hairline card, and Delete. */
 @Composable
-internal fun RuleRow(rule: ChannelRule, onDelete: () -> Unit) {
+internal fun RuleRow(
+    rule: ChannelRule,
+    onDelete: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
     Box(Modifier.fillMaxWidth().testTag("channel_rule_${rule.id}")) {

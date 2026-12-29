@@ -45,21 +45,23 @@ fun VoiceLiveRoute(
     voiceViewModel: VoiceLiveViewModel? = null,
     onSignIn: () -> Unit = {},
     transcriptStore: ChatTranscriptStore? = null,
-    onOpenChat: ((String) -> Unit)? = null
+    onOpenChat: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val handoffChatIdRef = remember { AtomicReference<String?>(null) }
-    val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = remember(transcriptStore) {
-        { turns ->
-            if (transcriptStore != null && turns.isNotEmpty()) {
-                val chatId = handoffChatIdRef.updateAndGet { it ?: newDuaChatId() }!!
-                appendVoiceTranscript(transcriptStore, chatId, turns)
+    val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit =
+        remember(transcriptStore) {
+            { turns ->
+                if (transcriptStore != null && turns.isNotEmpty()) {
+                    val chatId = handoffChatIdRef.updateAndGet { it ?: newDuaChatId() }!!
+                    appendVoiceTranscript(transcriptStore, chatId, turns)
+                }
             }
         }
-    }
-    val vm = voiceViewModel ?: viewModel {
-        VoiceLiveViewModel.create(context, onTranscriptReady = onTranscriptReady)
-    }
+    val vm =
+        voiceViewModel ?: viewModel {
+            VoiceLiveViewModel.create(context, onTranscriptReady = onTranscriptReady)
+        }
     val uiState by vm.uiState.collectAsStateWithLifecycle()
 
     val audioPermission = rememberAudioPermission()
@@ -111,9 +113,13 @@ fun VoiceLiveRoute(
         onCaptionsToggle = vm::toggleCaptions,
         onCameraToggle = {
             when {
-                uiState.cameraOn -> vm.setCameraOn(false)
+                uiState.cameraOn -> {
+                    vm.setCameraOn(false)
+                }
 
-                cameraPermission.granted -> vm.setCameraOn(true)
+                cameraPermission.granted -> {
+                    vm.setCameraOn(true)
+                }
 
                 else -> {
                     cameraWanted = true
@@ -128,7 +134,7 @@ fun VoiceLiveRoute(
         onSignIn = {
             vm.stop()
             onSignIn()
-        }
+        },
     )
 }
 
@@ -153,15 +159,16 @@ internal fun appendVoiceTranscript(
     store: ChatTranscriptStore,
     chatId: String,
     turns: List<VoiceTranscriptTurn>,
-    time: String = nowLabel()
+    time: String = nowLabel(),
 ) {
     for (turn in turns) {
         val text = turn.text.trim()
         if (text.isEmpty()) continue
-        val who = when (turn.speaker) {
-            VoiceTranscriptSpeaker.User -> SavedMessage.USER
-            VoiceTranscriptSpeaker.Assistant -> SavedMessage.AGENT
-        }
+        val who =
+            when (turn.speaker) {
+                VoiceTranscriptSpeaker.User -> SavedMessage.USER
+                VoiceTranscriptSpeaker.Assistant -> SavedMessage.AGENT
+            }
         store.append(chatId, SavedMessage(who = who, text = text, time = time))
     }
 }

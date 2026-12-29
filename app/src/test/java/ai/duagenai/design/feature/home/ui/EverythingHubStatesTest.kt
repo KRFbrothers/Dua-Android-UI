@@ -51,7 +51,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class EverythingHubStatesTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -67,7 +66,7 @@ class EverythingHubStatesTest {
         onRetry: () -> Unit = {},
         onSignIn: () -> Unit = {},
         artifacts: List<ArtifactItem> = emptyList(),
-        opened: MutableList<String> = mutableListOf()
+        opened: MutableList<String> = mutableListOf(),
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -87,7 +86,7 @@ class EverythingHubStatesTest {
                     onAsk = { opened += "ask:$it" },
                     onAttach = { opened += "attach" },
                     onOpenVoiceLive = { opened += "voice" },
-                    bottomBar = { HomeBottomNav(selected = null, onSelect = { opened += "tab:${it.name}" }) }
+                    bottomBar = { HomeBottomNav(selected = null, onSelect = { opened += "tab:${it.name}" }) },
                 )
             }
         }
@@ -107,7 +106,8 @@ class EverythingHubStatesTest {
             compose.onNodeWithTag(homeDockTag(tab)).assertIsNotSelected()
         }
         compose.onNodeWithTag(homeDockTag(HomeTab.Space)).performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithContentDescription(string(R.string.everything_hub_back_cd))
+        compose
+            .onNodeWithContentDescription(string(R.string.everything_hub_back_cd))
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("tab:Space", "back"), opened)
     }
@@ -126,7 +126,8 @@ class EverythingHubStatesTest {
         compose.onNodeWithTag("everything_hub_tasks_loading").assertDoesNotExist()
         compose.onNodeWithText(string(R.string.tasks_load_error)).assertExists()
         compose.onNodeWithText(empty).assertDoesNotExist()
-        compose.onNodeWithContentDescription(string(R.string.everything_hub_tasks_retry_cd))
+        compose
+            .onNodeWithContentDescription(string(R.string.everything_hub_tasks_retry_cd))
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, retries)
@@ -144,7 +145,8 @@ class EverythingHubStatesTest {
         compose.onNodeWithTag("everything_hub_signed_out_card").assertExists()
         compose.onNodeWithText(string(R.string.everything_hub_signed_out_title)).assertExists()
         compose.onNodeWithText(string(R.string.everything_hub_important_empty)).assertDoesNotExist()
-        compose.onNodeWithTag("everything_hub_sign_in_button")
+        compose
+            .onNodeWithTag("everything_hub_sign_in_button")
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, signIns)
@@ -154,7 +156,7 @@ class EverythingHubStatesTest {
     fun aFailedRefreshKeepsTheTasksAlreadyShown() {
         hub(
             tasks = listOf(DuaTask(id = "q", title = "Plan the week", state = DuaTaskState.Queued, createdAtMs = 1)),
-            load = { HubTasksLoad.Failed }
+            load = { HubTasksLoad.Failed },
         )
         compose.onNodeWithTag("everything_hub_tasks_error").assertExists()
         compose.onNodeWithText("Plan the week").assertExists()
@@ -179,7 +181,8 @@ class EverythingHubStatesTest {
         compose.onNode(hasSetTextAction() and inHub).performTextInput("What is left today?")
         compose.waitForIdle()
         compose.onNode(hasContentDescription(string(R.string.voice_note_cd)) and inHub).assertDoesNotExist()
-        compose.onNode(hasContentDescription(string(R.string.chat_send_cd)) and inHub)
+        compose
+            .onNode(hasContentDescription(string(R.string.chat_send_cd)) and inHub)
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("ask:What is left today?"), opened)
@@ -205,22 +208,29 @@ class EverythingHubStatesTest {
         }
     }
 
-    private fun task(id: String, state: DuaTaskState, at: Long) =
-        DuaTask(id = id, title = "Task $id", state = state, createdAtMs = at)
+    private fun task(
+        id: String,
+        state: DuaTaskState,
+        at: Long,
+    ) = DuaTask(id = id, title = "Task $id", state = state, createdAtMs = at)
 
-    private fun quantity(id: Int, n: Int) = compose.activity.resources.getQuantityString(id, n, n)
+    private fun quantity(
+        id: Int,
+        n: Int,
+    ) = compose.activity.resources.getQuantityString(id, n, n)
 
     /** Important is the top three that need the owner; a running task and the rest are counted in All tasks. */
     @Test
     fun importantListsOnlyTheTopThreeThatNeedTheOwner() {
         hub(
-            tasks = listOf(
-                task("run", DuaTaskState.Running, 9),
-                task("q1", DuaTaskState.Queued, 1),
-                task("q2", DuaTaskState.Queued, 2),
-                task("q3", DuaTaskState.Queued, 3),
-                task("bad", DuaTaskState.Failed, 0)
-            )
+            tasks =
+                listOf(
+                    task("run", DuaTaskState.Running, 9),
+                    task("q1", DuaTaskState.Queued, 1),
+                    task("q2", DuaTaskState.Queued, 2),
+                    task("q3", DuaTaskState.Queued, 3),
+                    task("bad", DuaTaskState.Failed, 0),
+                ),
         )
         for (shown in listOf("bad", "q3", "q2")) compose.onNodeWithText("Task $shown").assertExists()
         for (hidden in listOf("q1", "run")) compose.onNodeWithText("Task $hidden").assertDoesNotExist()
@@ -233,10 +243,11 @@ class EverythingHubStatesTest {
         val opened = mutableListOf<String>()
         hub(
             tasks = listOf(task("f", DuaTaskState.Failed, 1), task("d", DuaTaskState.Completed, 2)),
-            artifacts = listOf(
-                ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)
-            ),
-            opened = opened
+            artifacts =
+                listOf(
+                    ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L),
+                ),
+            opened = opened,
         )
 
         fun tap(text: String) = compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
@@ -244,7 +255,8 @@ class EverythingHubStatesTest {
         tap(string(R.string.channel_hub_all_tasks))
         compose.onNodeWithTag("everything_hub_resolved_d").performSemanticsAction(SemanticsActions.OnClick)
         tap("Trip plan")
-        compose.onNodeWithContentDescription(string(R.string.everything_hub_search_cd))
+        compose
+            .onNodeWithContentDescription(string(R.string.everything_hub_search_cd))
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("task:f", "tasks", "task:d", "artifact:a7", "search"), opened)
@@ -320,13 +332,15 @@ class EverythingHubStatesTest {
     @Test
     fun theHubHeaderNeverRestsHalfFolded() {
         // A short hub fits this 891dp screen and cannot scroll, so this one is full.
-        val tasks = (1..3).map { task("f$it", DuaTaskState.Failed, it.toLong()) } +
-            (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
+        val tasks =
+            (1..3).map { task("f$it", DuaTaskState.Failed, it.toLong()) } +
+                (4..6).map { task("d$it", DuaTaskState.Completed, it.toLong()) }
         hub(
             tasks = tasks,
-            artifacts = listOf(
-                ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L)
-            )
+            artifacts =
+                listOf(
+                    ArtifactItem(id = "a7", title = "Trip plan", type = "Doc", timestamp = "2 d ago", sizeBytes = 0L),
+                ),
         )
         val scroll = compose.onNodeWithTag("everything_hub_scroll")
 
@@ -344,7 +358,10 @@ class EverythingHubStatesTest {
         assertEquals(0f, axis().value(), 1f)
     }
 
-    private fun contrast(a: Color, b: Color): Float {
+    private fun contrast(
+        a: Color,
+        b: Color,
+    ): Float {
         val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
         return (light + 0.05f) / (dark + 0.05f)
     }

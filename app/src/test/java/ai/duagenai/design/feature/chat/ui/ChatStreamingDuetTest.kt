@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatStreamingDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -31,27 +30,30 @@ class ChatStreamingDuetTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     ChatScreen(
-                        uiState = ChatUiState(
-                            chatId = "dua-streaming",
-                            chatTitle = "Dua AI",
-                            messages = listOf(SavedMessage(SavedMessage.USER, "Plan my trip", "10:00")),
-                            isStreaming = true,
-                            liveThinking = "Comparing two routes.",
-                            isOfficialAgent = true
-                        ),
+                        uiState =
+                            ChatUiState(
+                                chatId = "dua-streaming",
+                                chatTitle = "Dua AI",
+                                messages = listOf(SavedMessage(SavedMessage.USER, "Plan my trip", "10:00")),
+                                isStreaming = true,
+                                liveThinking = "Comparing two routes.",
+                                isOfficialAgent = true,
+                            ),
                         draftState = TextFieldState(),
-                        snackbarHostState = SnackbarHostState()
+                        snackbarHostState = SnackbarHostState(),
                     )
                 }
             }
             compose.mainClock.advanceTimeBy(1_000)
-            val streaming = compose
-                .onAllNodes(hasTestTag("chat_streaming_card"), useUnmergedTree = true)
-                .fetchSemanticsNodes()
+            val streaming =
+                compose
+                    .onAllNodes(hasTestTag("chat_streaming_card"), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
             assertEquals(1, streaming.size)
-            val thought = compose
-                .onAllNodes(hasTestTag("chat_thought_card"), useUnmergedTree = true)
-                .fetchSemanticsNodes()
+            val thought =
+                compose
+                    .onAllNodes(hasTestTag("chat_thought_card"), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
             assertEquals(1, thought.size)
         } finally {
             compose.mainClock.autoAdvance = true
@@ -66,11 +68,11 @@ class ChatStreamingDuetTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     CompositionLocalProvider(
-                        LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ }
+                        LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ },
                     ) {
                         TypingBubble(
                             chatTitle = "Dua AI",
-                            thinking = "Comparing **two** routes for the trip."
+                            thinking = "Comparing **two** routes for the trip.",
                         )
                     }
                 }
@@ -92,11 +94,12 @@ class ChatStreamingDuetTest {
             assertEquals(
                 "ThoughtCard pulse must not recompose markdown content",
                 0,
-                extraRecompositions
+                extraRecompositions,
             )
-            val thoughtBody = compose
-                .onAllNodes(hasTestTag("chat_thought_body"), useUnmergedTree = true)
-                .fetchSemanticsNodes()
+            val thoughtBody =
+                compose
+                    .onAllNodes(hasTestTag("chat_thought_body"), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
             assertEquals(1, thoughtBody.size)
         } finally {
             compose.mainClock.autoAdvance = true
@@ -106,11 +109,12 @@ class ChatStreamingDuetTest {
     @Test
     fun thoughtCardRespectsReduceMotionWithZeroExtraRecompositions() {
         val resolver = compose.activity.contentResolver
-        val previous = Settings.Global.getFloat(
-            resolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
+        val previous =
+            Settings.Global.getFloat(
+                resolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         var thoughtBodyCompositions = 0
         compose.mainClock.autoAdvance = false
@@ -118,11 +122,11 @@ class ChatStreamingDuetTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
                     CompositionLocalProvider(
-                        LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ }
+                        LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ },
                     ) {
                         TypingBubble(
                             chatTitle = "Dua AI",
-                            thinking = "Static thought under reduced motion."
+                            thinking = "Static thought under reduced motion.",
                         )
                     }
                 }
@@ -137,9 +141,10 @@ class ChatStreamingDuetTest {
             }
 
             assertEquals(0, thoughtBodyCompositions - baseline)
-            val thoughtBody = compose
-                .onAllNodes(hasTestTag("chat_thought_body"), useUnmergedTree = true)
-                .fetchSemanticsNodes()
+            val thoughtBody =
+                compose
+                    .onAllNodes(hasTestTag("chat_thought_body"), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
             assertEquals(1, thoughtBody.size)
         } finally {
             compose.mainClock.autoAdvance = true

@@ -11,7 +11,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
  * Pure Compose haptic feedback helper backed by [LocalHapticFeedback].
  */
 @Immutable
-class DuaHaptics(private val haptic: HapticFeedback) {
+class DuaHaptics(
+    private val haptic: HapticFeedback,
+) {
     fun confirm() = haptic.performHapticFeedback(HapticFeedbackType.Confirm)
 
     fun reject() = haptic.performHapticFeedback(HapticFeedbackType.Reject)

@@ -35,7 +35,6 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatEdgesTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -44,22 +43,32 @@ class ChatEdgesTest {
     private fun described(id: Int) =
         compose.onNodeWithContentDescription(compose.activity.getString(id)).getUnclippedBoundsInRoot()
 
-    private fun assertDp(expected: Float, actual: Dp) = assertEquals(expected, actual.value, 0.6f)
+    private fun assertDp(
+        expected: Float,
+        actual: Dp,
+    ) = assertEquals(expected, actual.value, 0.6f)
 
     @Before
     fun openChat() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-edges",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Here is a plan.", "10:01", thinking = "Comparing two routes."),
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-edges",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "Here is a plan.",
+                                        "10:01",
+                                        thinking = "Comparing two routes.",
+                                    ),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                 )
@@ -116,7 +125,6 @@ class ChatEdgesTest {
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatAgentHintTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -154,7 +162,6 @@ class ChatAgentHintTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w363dp-h800dp")
 class ChatHeaderNameTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -184,7 +191,8 @@ class ChatHeaderNameTest {
     fun theWholeNameShowsOnANarrowPhone() {
         header(onOpenTaskHistory = {})
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("Everything", useUnmergedTree = true)
+        compose
+            .onNodeWithText("Everything", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertFalse(layouts.single().isLineEllipsized(0))
     }

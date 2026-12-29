@@ -1,46 +1,50 @@
 
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.model.nextActionsFromMemoryBody
-import ai.duagenai.design.core.ui.SpaceNewItemRequest
-import ai.duagenai.design.core.ui.SpaceNewItemSheet
-import ai.duagenai.design.core.ui.DuaSheet
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.core.model.MemoryReorganizeResult
+import ai.duagenai.design.R
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
-import ai.duagenai.design.core.model.MemoryVersion
-import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
-import ai.duagenai.design.R
-import androidx.annotation.StringRes
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryReorganizeResult
+import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaEmptyState
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaSegment
+import ai.duagenai.design.core.ui.DuaSegmentedControl
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.ScrollableCentered
+import ai.duagenai.design.core.ui.SpaceListSkeleton
+import ai.duagenai.design.core.ui.SpaceNewItemRequest
+import ai.duagenai.design.core.ui.SpaceNewItemSheet
+import ai.duagenai.design.core.ui.SpacePagingFooter
+import ai.duagenai.design.core.ui.SpaceShell
+import ai.duagenai.design.core.ui.UrlLauncher
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberUrlOpener
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,65 +53,62 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.lifecycle.viewmodel.MutableCreationExtras
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.foundation.layout.widthIn
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.UrlLauncher
-import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.core.ui.DuaSegment
-import ai.duagenai.design.core.ui.DuaSegmentedControl
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.model.ArtifactPane
-import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.ScrollableCentered
-import ai.duagenai.design.core.ui.SpaceListSkeleton
-import ai.duagenai.design.core.ui.SpacePagingFooter
-import ai.duagenai.design.core.ui.SpaceShell
+import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 
 /* ============================================================================
  *  Memory — M3 components used:
@@ -209,13 +210,17 @@ import ai.duagenai.design.core.ui.SpaceShell
  * only the three populated categories every chip matched something and that
  * state could never be seen.
  */
-enum class MemoryCategory(val label: String, @StringRes val labelRes: Int) {
+enum class MemoryCategory(
+    val label: String,
+    @StringRes val labelRes: Int,
+) {
     All("All", R.string.memory_category_all),
     Project("Project", R.string.memory_category_project),
     Preference("Preference", R.string.memory_category_preference),
     Finance("Finance", R.string.memory_category_finance),
     Task("Task", R.string.memory_category_task),
-    Note("Note", R.string.memory_category_note);
+    Note("Note", R.string.memory_category_note),
+    ;
 
     /** True when [item] passes this filter. */
     fun matches(item: MemoryItem): Boolean = this == All || item.category == label
@@ -234,7 +239,10 @@ enum class MemoryCategory(val label: String, @StringRes val labelRes: Int) {
  *   implementation appends it to the shared text when present.
  */
 fun interface MemorySharer {
-    fun share(text: String, url: String?)
+    fun share(
+        text: String,
+        url: String?,
+    )
 }
 
 /**
@@ -252,10 +260,11 @@ fun rememberMemorySharer(sharer: MemorySharer? = null): MemorySharer {
     return remember(sharer, context, chooserTitle) {
         sharer ?: MemorySharer { text, url ->
             val body = if (url.isNullOrBlank()) text else "$text\n\n$url"
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, body)
-            }
+            val send =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, body)
+                }
             context.startActivity(Intent.createChooser(send, chooserTitle))
         }
     }
@@ -295,13 +304,15 @@ fun MemoryScreen(
     /** The app's bottom dock. The nav host passes the shared [HomeBottomNav]. */
     bottomBar: @Composable () -> Unit = {},
 ) {
-    val viewModel: MemoryViewModel = viewModel(
-        key = "memory:${System.identityHashCode(repository)}",
-        factory = MemoryViewModel.Factory,
-        extras = MutableCreationExtras().apply {
-            set(MemoryViewModel.REPOSITORY_KEY, repository)
-        },
-    )
+    val viewModel: MemoryViewModel =
+        viewModel(
+            key = "memory:${System.identityHashCode(repository)}",
+            factory = MemoryViewModel.Factory,
+            extras =
+                MutableCreationExtras().apply {
+                    set(MemoryViewModel.REPOSITORY_KEY, repository)
+                },
+        )
     androidx.compose.runtime.LaunchedEffect(repository) {
         viewModel.bind(repository)
         repository.load()
@@ -380,17 +391,19 @@ fun MemoryScreen(
         val restoredMessage = stringResource(R.string.memory_history_restored)
         val exportedMdMsg = stringResource(R.string.memory_exported_md)
         val exportMdFailedMsg = stringResource(R.string.memory_export_md_failed)
-        val exportLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("text/markdown"),
-        ) { uri ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            val ok = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(memoryMarkdown(page).toByteArray(Charsets.UTF_8))
-                } != null
-            }.getOrDefault(false)
-            onShowSnackbar(if (ok) exportedMdMsg else exportMdFailedMsg)
-        }
+        val exportLauncher =
+            rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("text/markdown"),
+            ) { uri ->
+                if (uri == null) return@rememberLauncherForActivityResult
+                val ok =
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(memoryMarkdown(page).toByteArray(Charsets.UTF_8))
+                        } != null
+                    }.getOrDefault(false)
+                onShowSnackbar(if (ok) exportedMdMsg else exportMdFailedMsg)
+            }
         MemoryPageScreen(
             memory = page,
             saving = uiState.pageSaving,
@@ -398,12 +411,13 @@ fun MemoryScreen(
             onBack = onClosePage,
             onSave = { edit -> onSavePage(page, edit, savedMessage) },
             modifier = modifier,
-            history = MemoryPageHistory(
-                open = uiState.historyOpen,
-                loading = uiState.historyLoading,
-                versions = uiState.history,
-                restoring = uiState.restoring,
-            ),
+            history =
+                MemoryPageHistory(
+                    open = uiState.historyOpen,
+                    loading = uiState.historyLoading,
+                    versions = uiState.history,
+                    restoring = uiState.restoring,
+                ),
             onOpenHistory = { onOpenHistory(page) },
             onCloseHistory = onCloseHistory,
             onRestore = { version -> onRestoreVersion(page, version, restoredMessage) },
@@ -411,7 +425,12 @@ fun MemoryScreen(
                 memorySharer.share(memoryMarkdown(page), page.url)
             },
             onSaveMarkdown = {
-                val slug = page.title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "memory" }
+                val slug =
+                    page.title
+                        .lowercase()
+                        .replace(Regex("[^a-z0-9]+"), "-")
+                        .trim('-')
+                        .ifBlank { "memory" }
                 exportLauncher.launch("$slug.md")
             },
             onDelete = {
@@ -451,7 +470,6 @@ fun MemoryScreen(
     // menu's "Open" uses when the memory has no URL to hand to the platform.
     var detailFor by remember { mutableStateOf<MemoryItem?>(null) }
 
-
     val palette = teamilyPalette()
     // List (shortcut cards + topic groups) or Overview (counts, Reorganize, graph).
     var overview by rememberSaveable { mutableStateOf(false) }
@@ -469,30 +487,41 @@ fun MemoryScreen(
                 SpaceNewItemRequest.pending = SpaceNewItemRequest.Kind.Upload
                 onSelectArtifact()
             },
-            onNewMemoryPage = if (onCreatePage != null) { { createOpen = true } } else null,
+            onNewMemoryPage =
+                if (onCreatePage != null) {
+                    { createOpen = true }
+                } else {
+                    null
+                },
             onMake = onNew,
         )
     }
     // The open count on the Next Actions shortcut comes from the page Dua wrote.
-    val openActions = remember(uiState.nextActionsPage?.body) {
-        nextActionsFromMemoryBody(uiState.nextActionsPage?.body.orEmpty()).count { !it.done }
-    }
-    val unfiltered = query.isEmpty() && category == MemoryCategory.All &&
-        uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates
+    val openActions =
+        remember(uiState.nextActionsPage?.body) {
+            nextActionsFromMemoryBody(uiState.nextActionsPage?.body.orEmpty()).count { !it.done }
+        }
+    val unfiltered =
+        query.isEmpty() && category == MemoryCategory.All &&
+            uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates
 
     var dockVisible by remember { mutableStateOf(true) }
-    val dockScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -8f) {
-                    dockVisible = false
-                } else if (available.y > 8f) {
-                    dockVisible = true
+    val dockScrollConnection =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (available.y < -8f) {
+                        dockVisible = false
+                    } else if (available.y > 8f) {
+                        dockVisible = true
+                    }
+                    return Offset.Zero
                 }
-                return Offset.Zero
             }
         }
-    }
     val glassSource = LocalGlassSource.current ?: rememberHazeState()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomPadding = 104.dp + navBarBottom
@@ -503,10 +532,11 @@ fun MemoryScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner)
-                .nestedScroll(dockScrollConnection)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner)
+                    .nestedScroll(dockScrollConnection),
         ) {
             SpaceShell(
                 pane = ArtifactPane.Memory,
@@ -517,7 +547,11 @@ fun MemoryScreen(
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.memory_search_placeholder),
-                filterActive = !(category == MemoryCategory.All && uiState.topic == null && uiState.tag == null && !uiState.sortByUpdates),
+                filterActive =
+                    !(
+                        category == MemoryCategory.All && uiState.topic == null && uiState.tag == null &&
+                            !uiState.sortByUpdates
+                    ),
                 onOpenFilter = { filterOpen = true },
                 filterCd = stringResource(R.string.memory_filters_cd),
                 isRefreshing = isRefreshing,
@@ -525,10 +559,14 @@ fun MemoryScreen(
                 modifier = Modifier.fillMaxSize(),
                 viewToggle = {
                     DuaSegmentedControl(
-                        segments = listOf(
-                            DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
-                            DuaSegment(label = stringResource(R.string.memory_view_overview), icon = DuaIcons.Network),
-                        ),
+                        segments =
+                            listOf(
+                                DuaSegment(label = stringResource(R.string.memory_view_list), icon = DuaIcons.List),
+                                DuaSegment(
+                                    label = stringResource(R.string.memory_view_overview),
+                                    icon = DuaIcons.Network,
+                                ),
+                            ),
                         selectedIndex = if (overview) 1 else 0,
                         onSelect = { overview = it == 1 },
                         role = Role.RadioButton,
@@ -562,142 +600,154 @@ fun MemoryScreen(
                     is MemoryUiState.Loaded -> {
                         when {
                             // A fresh account: the original empty state, verbatim.
-                            s.memories.isEmpty() -> ScrollableCentered {
-                                DuaEmptyState(
-                                    title = stringResource(R.string.memory_empty_title),
-                                    body = stringResource(R.string.memory_empty_body),
-                                    modifier = Modifier.padding(horizontal = spacing.gutter),
-                                    icon = {
-                                        MemoryGlyph(
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(28.dp),
-                                        )
-                                    },
-                                )
+                            s.memories.isEmpty() -> {
+                                ScrollableCentered {
+                                    DuaEmptyState(
+                                        title = stringResource(R.string.memory_empty_title),
+                                        body = stringResource(R.string.memory_empty_body),
+                                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                                        icon = {
+                                            MemoryGlyph(
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(28.dp),
+                                            )
+                                        },
+                                    )
+                                }
                             }
 
                             // Overview: counts, Reorganize, the generated pages and the graph.
-                            overview -> LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .hazeSource(glassSource),
-                                contentPadding = PaddingValues(
-                                    start = spacing.gutter,
-                                    end = spacing.gutter,
-                                    top = spacing.gutter,
-                                    bottom = listBottomPadding
-                                )
-                            ) {
-                                item(key = "memory_overview") {
-                                    MemoryOverview(
-                                        uiState = uiState,
-                                        onReorganize = onReorganize,
-                                        onOpenPage = onOpenPage,
-                                    )
+                            overview -> {
+                                LazyColumn(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .hazeSource(glassSource),
+                                    contentPadding =
+                                        PaddingValues(
+                                            start = spacing.gutter,
+                                            end = spacing.gutter,
+                                            top = spacing.gutter,
+                                            bottom = listBottomPadding,
+                                        ),
+                                ) {
+                                    item(key = "memory_overview") {
+                                        MemoryOverview(
+                                            uiState = uiState,
+                                            onReorganize = onReorganize,
+                                            onOpenPage = onOpenPage,
+                                        )
+                                    }
                                 }
                             }
 
                             // The search + filter hid everything. An explicit
                             // panel with a way out — never a blank area that
                             // looks like a broken list.
-                            visible.isEmpty() -> ScrollableCentered {
-                                MemoryNoMatch(
-                                    onClear = {
-                                        onQueryChange("")
-                                        onCategoryChange(MemoryCategory.All)
-                                        onTopicChange(null)
-                                        onTagChange(null)
-                                        onSortByUpdatesChange(false)
-                                    },
-                                    modifier = Modifier.padding(horizontal = spacing.gutter),
-                                )
+                            visible.isEmpty() -> {
+                                ScrollableCentered {
+                                    MemoryNoMatch(
+                                        onClear = {
+                                            onQueryChange("")
+                                            onCategoryChange(MemoryCategory.All)
+                                            onTopicChange(null)
+                                            onTagChange(null)
+                                            onSortByUpdatesChange(false)
+                                        },
+                                        modifier = Modifier.padding(horizontal = spacing.gutter),
+                                    )
+                                }
                             }
 
-                            else -> LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .hazeSource(glassSource),
-                                contentPadding = PaddingValues(
-                                    start = spacing.gutter,
-                                    end = spacing.gutter,
-                                    top = spacing.lg,
-                                    bottom = listBottomPadding
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                            ) {
-                                // The two shortcut cards sit above the list only while
-                                // nothing is filtered, so a search result is never pushed down.
-                                if (unfiltered) {
-                                    item(key = "memory_shortcuts") {
-                                        MemoryShortcutCards(
-                                            onProfile = {
-                                                uiState.profilePage?.let(onOpenPage) ?: run { overview = true }
+                            else -> {
+                                LazyColumn(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .hazeSource(glassSource),
+                                    contentPadding =
+                                        PaddingValues(
+                                            start = spacing.gutter,
+                                            end = spacing.gutter,
+                                            top = spacing.lg,
+                                            bottom = listBottomPadding,
+                                        ),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                                ) {
+                                    // The two shortcut cards sit above the list only while
+                                    // nothing is filtered, so a search result is never pushed down.
+                                    if (unfiltered) {
+                                        item(key = "memory_shortcuts") {
+                                            MemoryShortcutCards(
+                                                onProfile = {
+                                                    uiState.profilePage?.let(onOpenPage) ?: run { overview = true }
+                                                },
+                                                onNextActions = {
+                                                    uiState.nextActionsPage?.let(onOpenPage) ?: run { overview = true }
+                                                },
+                                                openActions = openActions,
+                                            )
+                                        }
+                                    }
+                                    if (uiState.topics.isNotEmpty()) {
+                                        item(key = "memory_topics") {
+                                            MemoryTopicStrip(uiState = uiState, onTopicChange = onTopicChange)
+                                        }
+                                    }
+                                    items(visible, key = { it.id }) { memory ->
+                                        SwipeToDeleteMemoryRow(
+                                            memory = memory,
+                                            badge = memoryBadge(memory, nowMs),
+                                            onEditPage = {
+                                                menuFor = null
+                                                onMarkRead(memory)
+                                                onOpenPage(memory)
                                             },
-                                            onNextActions = {
-                                                uiState.nextActionsPage?.let(onOpenPage) ?: run { overview = true }
+                                            onSwipeDelete = { pendingDeleteId = memory.id },
+                                            menuOpen = menuFor?.id == memory.id,
+                                            onOpenMenu = { menuFor = memory },
+                                            onMenuDismiss = { menuFor = null },
+                                            // Open: the SHARED helper first. A URL
+                                            // goes to the platform; no URL falls back
+                                            // to the detail dialog, so the tap is
+                                            // never a silent no-op.
+                                            onOpen = {
+                                                menuFor = null
+                                                onMarkRead(memory)
+                                                if (!urlOpener.open(memory.url)) detailFor = memory
                                             },
-                                            openActions = openActions,
+                                            // Delete: the SAME pending-delete state
+                                            // the swipe sets, so both gestures share
+                                            // one confirmation and one repository call.
+                                            onDelete = {
+                                                menuFor = null
+                                                pendingDeleteId = memory.id
+                                            },
+                                            onForget = {
+                                                menuFor = null
+                                                pendingForgetId = memory.id
+                                            },
+                                            onToggleScope = {
+                                                menuFor = null
+                                                onToggleScope(memory)
+                                            },
+                                            // A plain tap opens the detail dialog,
+                                            // which is where the "Open source" button
+                                            // lives when the memory has a URL.
+                                            onOpenDetail = {
+                                                onMarkRead(memory)
+                                                detailFor = memory
+                                            },
                                         )
                                     }
-                                }
-                                if (uiState.topics.isNotEmpty()) {
-                                    item(key = "memory_topics") {
-                                        MemoryTopicStrip(uiState = uiState, onTopicChange = onTopicChange)
+                                    item(key = "memory_paging_footer") {
+                                        SpacePagingFooter(
+                                            paging = uiState.paging,
+                                            loadedCount = all.size,
+                                            onLoadMore = onLoadMore,
+                                            onRetry = onRetryLoadMore,
+                                        )
                                     }
-                                }
-                                items(visible, key = { it.id }) { memory ->
-                                    SwipeToDeleteMemoryRow(
-                                        memory = memory,
-                                        badge = memoryBadge(memory, nowMs),
-                                        onEditPage = {
-                                            menuFor = null
-                                            onMarkRead(memory)
-                                            onOpenPage(memory)
-                                        },
-                                        onSwipeDelete = { pendingDeleteId = memory.id },
-                                        menuOpen = menuFor?.id == memory.id,
-                                        onOpenMenu = { menuFor = memory },
-                                        onMenuDismiss = { menuFor = null },
-                                        // Open: the SHARED helper first. A URL
-                                        // goes to the platform; no URL falls back
-                                        // to the detail dialog, so the tap is
-                                        // never a silent no-op.
-                                        onOpen = {
-                                            menuFor = null
-                                            onMarkRead(memory)
-                                            if (!urlOpener.open(memory.url)) detailFor = memory
-                                        },
-                                        // Delete: the SAME pending-delete state
-                                        // the swipe sets, so both gestures share
-                                        // one confirmation and one repository call.
-                                        onDelete = {
-                                            menuFor = null
-                                            pendingDeleteId = memory.id
-                                        },
-                                        onForget = {
-                                            menuFor = null
-                                            pendingForgetId = memory.id
-                                        },
-                                        onToggleScope = {
-                                            menuFor = null
-                                            onToggleScope(memory)
-                                        },
-                                        // A plain tap opens the detail dialog,
-                                        // which is where the "Open source" button
-                                        // lives when the memory has a URL.
-                                        onOpenDetail = {
-                                            onMarkRead(memory)
-                                            detailFor = memory
-                                        },
-                                    )
-                                }
-                                item(key = "memory_paging_footer") {
-                                    SpacePagingFooter(
-                                        paging = uiState.paging,
-                                        loadedCount = all.size,
-                                        onLoadMore = onLoadMore,
-                                        onRetry = onRetryLoadMore,
-                                    )
                                 }
                             }
                         }
@@ -706,21 +756,22 @@ fun MemoryScreen(
             }
             // Subtle bottom scrim + floating frosted dock hiding on scroll down (matches HomeScreen).
             Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(104.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, palette.memoryCanvas.copy(alpha = 0.92f))
-                        )
-                    )
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(104.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, palette.memoryCanvas.copy(alpha = 0.92f)),
+                            ),
+                        ),
             )
             DuaAnimatedVisibility(
                 visible = dockVisible,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     bottomBar()
@@ -728,10 +779,11 @@ fun MemoryScreen(
             }
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 96.dp)
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 96.dp),
             )
         }
     }
@@ -759,7 +811,8 @@ fun MemoryScreen(
             title = { Text(stringResource(R.string.memory_delete_title)) },
             text = { Text(stringResource(R.string.memory_delete_body, memory.title)) },
             confirmButton = {
-                DuaButton(variant = DuaButtonVariant.Destructive,
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
                     onClick = {
                         pendingDeleteId = null
                         // The ONE delete + undo + failure flow, shared with
@@ -823,10 +876,11 @@ fun MemoryScreen(
                     Spacer(Modifier.height(spacing.md))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            modifier = Modifier
-                                .clip(DuaGenAITheme.shapes.pill)
-                                .background(DuaGenAITheme.colors.brandSoft)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier =
+                                Modifier
+                                    .clip(DuaGenAITheme.shapes.pill)
+                                    .background(DuaGenAITheme.colors.brandSoft)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = memory.category,
@@ -858,11 +912,12 @@ fun MemoryScreen(
                             urlOpener.open(memory.url)
                             detailFor = null
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .semantics {
-                                contentDescription = openSourceCd
-                            },
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .semantics {
+                                    contentDescription = openSourceCd
+                                },
                     ) {
                         Text(stringResource(R.string.memory_action_open_source), style = DuaGenAITextStyles.button)
                     }
@@ -877,10 +932,14 @@ fun MemoryScreen(
                 val copiedText = stringResource(R.string.memory_copied_toast)
                 val copyMemoryCd = stringResource(R.string.memory_copy_text_cd)
                 val shareMemoryCd = stringResource(R.string.memory_share_cd)
-                val scopeLabel = stringResource(
-                    if (memory.scope.startsWith("group")) R.string.memory_scope_make_global
-                    else R.string.memory_scope_make_group,
-                )
+                val scopeLabel =
+                    stringResource(
+                        if (memory.scope.startsWith("group")) {
+                            R.string.memory_scope_make_global
+                        } else {
+                            R.string.memory_scope_make_group
+                        },
+                    )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
@@ -891,9 +950,10 @@ fun MemoryScreen(
                             detailFor = null
                             onOpenPage(memory)
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .testTag("memory_detail_edit_page"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .testTag("memory_detail_edit_page"),
                     ) {
                         Text(stringResource(R.string.memory_action_edit_page), style = DuaGenAITextStyles.button)
                     }
@@ -903,9 +963,10 @@ fun MemoryScreen(
                             detailFor = null
                             onToggleScope(memory)
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .testTag("memory_detail_toggle_scope"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .testTag("memory_detail_toggle_scope"),
                     ) {
                         Text(scopeLabel, style = DuaGenAITextStyles.button)
                     }
@@ -919,11 +980,12 @@ fun MemoryScreen(
                             detailFor = null
                             onShowSnackbar(copiedText)
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .semantics {
-                                contentDescription = copyMemoryCd
-                            },
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .semantics {
+                                    contentDescription = copyMemoryCd
+                                },
                     ) {
                         Text(stringResource(R.string.memory_action_copy_text), style = DuaGenAITextStyles.button)
                     }
@@ -941,11 +1003,12 @@ fun MemoryScreen(
                             )
                             detailFor = null
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .semantics {
-                                contentDescription = shareMemoryCd
-                            },
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .semantics {
+                                    contentDescription = shareMemoryCd
+                                },
                     ) {
                         Text(stringResource(R.string.memory_action_share), style = DuaGenAITextStyles.button)
                     }
@@ -956,9 +1019,10 @@ fun MemoryScreen(
                                 detailFor = null
                                 onOpenSourceChat(memory)
                             },
-                            modifier = Modifier
-                                .minTouchTarget()
-                                .testTag("memory_open_source_chat"),
+                            modifier =
+                                Modifier
+                                    .minTouchTarget()
+                                    .testTag("memory_open_source_chat"),
                         ) {
                             Text(stringResource(R.string.space_open_source_chat), style = DuaGenAITextStyles.button)
                         }
@@ -969,9 +1033,10 @@ fun MemoryScreen(
                             detailFor = null
                             pendingForgetId = memory.id
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .testTag("memory_detail_forget"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .testTag("memory_detail_forget"),
                     ) {
                         Text(stringResource(R.string.memory_forget), style = DuaGenAITextStyles.button)
                     }
@@ -982,9 +1047,10 @@ fun MemoryScreen(
                             detailFor = null
                             pendingDeleteId = memory.id
                         },
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .testTag("memory_detail_delete"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .testTag("memory_detail_delete"),
                     ) {
                         Text(stringResource(R.string.action_delete), style = DuaGenAITextStyles.button)
                     }
@@ -1003,10 +1069,11 @@ fun MemoryScreen(
         val createFailedMsg = stringResource(R.string.memory_create_failed)
         ModalBottomSheet(
             onDismissRequest = { createOpen = false },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
+            sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
             MemoryCreateSheetContent(
@@ -1026,15 +1093,19 @@ fun MemoryScreen(
  * only shows while something is unread.
  */
 @Composable
-private fun MemoryUnreadHeader(unreadCount: Int, onMarkAllRead: (String) -> Unit) {
+private fun MemoryUnreadHeader(
+    unreadCount: Int,
+    onMarkAllRead: (String) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val failedText = stringResource(R.string.memory_mark_all_read_failed)
     Row(
-        modifier = Modifier
-            .widthIn(max = MaxContentWidth)
-            .fillMaxWidth()
-            .padding(horizontal = spacing.lg)
-            .testTag("memory_unread_header"),
+        modifier =
+            Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg)
+                .testTag("memory_unread_header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1045,9 +1116,10 @@ private fun MemoryUnreadHeader(unreadCount: Int, onMarkAllRead: (String) -> Unit
         )
         DuaTextButton(
             onClick = { onMarkAllRead(failedText) },
-            modifier = Modifier
-                .minTouchTarget()
-                .testTag("memory_mark_all_read"),
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .testTag("memory_mark_all_read"),
         ) {
             Text(text = stringResource(R.string.memory_mark_all_read), style = DuaGenAITextStyles.button)
         }

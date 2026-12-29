@@ -1,16 +1,26 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaTextField
-import androidx.compose.ui.semantics.LiveRegionMode
-import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.SessionWiper
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.RemoteAccountDataSource
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.frostedGlass
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.SettingsRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,9 +33,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,31 +56,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.statusBarsPadding
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.frostedGlass
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import androidx.compose.ui.text.style.TextOverflow
-import ai.duagenai.design.core.ui.SettingsRow
-import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Settings — the landing page behind Dua home's gear.
@@ -117,7 +117,7 @@ fun SettingsScreen(
     onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
     autoAgent: Boolean = true,
     onToggleAutoAgent: (Boolean) -> Unit = {},
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -135,18 +135,19 @@ fun SettingsScreen(
     if (showEmbeddedLogin) {
         embeddedLogin(
             { showEmbeddedLogin = false },
-            { showEmbeddedLogin = false }
+            { showEmbeddedLogin = false },
         )
         return
     }
 
     val headerName = displayName.ifBlank { stringResource(R.string.profile_not_signed_in) }
     val openProfileLabel = stringResource(R.string.profile_open)
-    val avatarCd = if (photoPath != null) {
-        stringResource(R.string.profile_photo_cd)
-    } else {
-        stringResource(R.string.profile_avatar_cd)
-    }
+    val avatarCd =
+        if (photoPath != null) {
+            stringResource(R.string.profile_photo_cd)
+        } else {
+            stringResource(R.string.profile_avatar_cd)
+        }
 
     Scaffold(
         modifier = modifier,
@@ -154,53 +155,57 @@ fun SettingsScreen(
         topBar = {
             // The Back circle, the title beside it and the search circle.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = spacing.lg, vertical = spacing.smd),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = spacing.lg, vertical = spacing.smd),
                 horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsHeaderCircle(
                     icon = DuaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
                     onClick = onBack,
-                    tag = "settings_back_button"
+                    tag = "settings_back_button",
                 )
                 Text(
                     text = stringResource(R.string.settings_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 SettingsHeaderCircle(
                     icon = DuaIcons.Search,
                     contentDescription = stringResource(R.string.settings_search_action),
                     onClick = { searchFocus.requestFocus() },
-                    tag = "settings_header_search_button"
+                    tag = "settings_header_search_button",
                 )
             }
-        }
+        },
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
-            contentAlignment = Alignment.TopCenter
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
+            contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize()
+                        .verticalScroll(scroll),
             ) {
                 Column(
-                    modifier = Modifier.padding(
-                        horizontal = spacing.gutter,
-                        vertical = spacing.md
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                    modifier =
+                        Modifier.padding(
+                            horizontal = spacing.gutter,
+                            vertical = spacing.md,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
                     // Dua-Duet's identity card: a muted 22dp card with the avatar, the name
                     // and a chevron; the whole card opens Profile.
@@ -208,22 +213,23 @@ fun SettingsScreen(
                         onClick = onOpenProfile,
                         shape = MaterialTheme.shapes.extraLarge,
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_profile_card")
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = openProfileLabel
-                            }
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_profile_card")
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = openProfileLabel
+                                },
                     ) {
                         Row(
-                                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s14),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.s14),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             DuaAvatar(
                                 photoPath = photoPath,
                                 photoVersion = photoVersion,
                                 size = 48.dp,
-                                contentDescription = avatarCd
+                                contentDescription = avatarCd,
                             )
                             Spacer(Modifier.width(spacing.s14))
                             Column(Modifier.weight(1f)) {
@@ -232,21 +238,21 @@ fun SettingsScreen(
                                     style = DuaGenAITextStyles.cardTitle,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = stringResource(R.string.settings_edit_profile_subtitle),
                                     style = DuaGenAITextStyles.snippet,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                                Icon(
+                            Icon(
                                 DuaIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -266,21 +272,21 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_sign_in_subtitle),
                                 icon = DuaIcons.LogIn,
                                 onClick = openTokenLoginAction,
-                                modifier = Modifier.testTag("settings_sign_in_row")
+                                modifier = Modifier.testTag("settings_sign_in_row"),
                             )
                             DuaDivider()
                             SettingsRow(
                                 title = stringResource(R.string.settings_edit_profile_label),
                                 subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                 icon = DuaIcons.User,
-                                onClick = onOpenProfile
+                                onClick = onOpenProfile,
                             )
                         } else {
                             SettingsRow(
                                 title = stringResource(R.string.settings_edit_profile_label),
                                 subtitle = stringResource(R.string.settings_edit_profile_subtitle),
                                 icon = DuaIcons.User,
-                                onClick = onOpenProfile
+                                onClick = onOpenProfile,
                             )
                             DuaDivider()
                             SettingsRow(
@@ -288,7 +294,7 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_token_manage_subtitle),
                                 icon = DuaIcons.KeyRound,
                                 onClick = openTokenLoginAction,
-                                    modifier = Modifier.testTag("settings_token_login_row")
+                                modifier = Modifier.testTag("settings_token_login_row"),
                             )
                             DuaDivider()
                             SettingsRow(
@@ -300,7 +306,7 @@ fun SettingsScreen(
                                     deleteAccountError = null
                                     showDeleteAccount = true
                                 },
-                                modifier = Modifier.testTag("settings_delete_account_row")
+                                modifier = Modifier.testTag("settings_delete_account_row"),
                             )
                         }
                     }
@@ -310,12 +316,12 @@ fun SettingsScreen(
                             Text(
                                 text = stringResource(R.string.settings_about_app_name),
                                 style = DuaGenAITextStyles.rowTitle,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = stringResource(R.string.settings_about_kit),
                                 style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -326,8 +332,8 @@ fun SettingsScreen(
                                 subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
                                 icon = DuaIcons.Info,
                                 onClick = onReplayOnboarding,
-                                modifier = Modifier.testTag("settings_replay_onboarding_row")
-                                )
+                                modifier = Modifier.testTag("settings_replay_onboarding_row"),
+                            )
                         }
                     }
 
@@ -342,7 +348,7 @@ fun SettingsScreen(
                         taskCompletionAlerts = taskCompletionAlerts,
                         onToggleTaskCompletionAlerts = onToggleTaskCompletionAlerts,
                         autoAgent = autoAgent,
-                            onToggleAutoAgent = onToggleAutoAgent,
+                        onToggleAutoAgent = onToggleAutoAgent,
                         onSignOut = {
                             if (onPerformSignOut != null) {
                                 onPerformSignOut()
@@ -360,7 +366,7 @@ fun SettingsScreen(
                                 }
                             }
                         },
-                        searchFocusRequester = searchFocus
+                        searchFocusRequester = searchFocus,
                     )
                 }
             }
@@ -377,7 +383,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.settings_delete_account_confirm_body),
                         style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     DuaTextField(
                         value = deleteConfirmationText,
@@ -388,14 +394,14 @@ fun SettingsScreen(
                         singleLine = true,
                         enabled = !deletingAccount,
                         label = { Text(stringResource(R.string.settings_delete_account_hint)) },
-                        modifier = Modifier.fillMaxWidth().testTag("delete_account_confirm_field")
+                        modifier = Modifier.fillMaxWidth().testTag("delete_account_confirm_field"),
                     )
                     deleteAccountError?.let {
                         DuaStatusMessage(
                             text = it,
                             style = DuaGenAITextStyles.meta,
                             color = MaterialTheme.colorScheme.error,
-                            liveRegionMode = LiveRegionMode.Assertive
+                            liveRegionMode = LiveRegionMode.Assertive,
                         )
                     }
                 }
@@ -426,7 +432,7 @@ fun SettingsScreen(
                             }
                         }
                     },
-                    modifier = Modifier.testTag("delete_account_confirm_button")
+                    modifier = Modifier.testTag("delete_account_confirm_button"),
                 ) {
                     Text(stringResource(R.string.settings_delete_account_action))
                 }
@@ -435,29 +441,35 @@ fun SettingsScreen(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     enabled = !deletingAccount,
-                    onClick = { showDeleteAccount = false }
+                    onClick = { showDeleteAccount = false },
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
-            }
+            },
         )
     }
 }
 
 /** A 48dp frosted sage glass circle in the Settings top row (Dua Warm 5). */
 @Composable
-private fun SettingsHeaderCircle(icon: ImageVector, contentDescription: String, onClick: () -> Unit, tag: String) {
+private fun SettingsHeaderCircle(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tag: String,
+) {
     val sizes = LocalDuaGenAISizes.current
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier
-            .size(sizes.touchTarget)
-            .frostedChromeShadow(CircleShape)
-            .frostedGlass(CircleShape)
-            .testTag(tag)
-            .semantics { this.contentDescription = contentDescription }
+        modifier =
+            Modifier
+                .size(sizes.touchTarget)
+                .frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
+                .testTag(tag)
+                .semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
@@ -467,13 +479,16 @@ private fun SettingsHeaderCircle(icon: ImageVector, contentDescription: String, 
 
 /** Dua Warm 5 Settings group card: 20dp surfaceVariant card with 1dp hairline border. */
 @Composable
-internal fun SettingsDuetCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SettingsDuetCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val palette = teamilyPalette()
     Surface(
         shape = DuagenAIShapeTokens.card,
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column { content() }
     }

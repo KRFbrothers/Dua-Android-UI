@@ -1,15 +1,14 @@
 package ai.duagenai.design.core.data
 
-
+import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.CursorPage
+import ai.duagenai.design.core.network.isInvalidCursor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import ai.duagenai.design.core.model.PagingState
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.CursorPage
-import ai.duagenai.design.core.network.isInvalidCursor
 
 /* ============================================================================
  *  The shared repository engine — load / refresh / add / delete, once.
@@ -111,7 +110,9 @@ sealed interface WriteResult {
      * The source rejected the write. The list is UNCHANGED, and [message] is
      * safe to show.
      */
-    data class Failure(val message: String) : WriteResult
+    data class Failure(
+        val message: String,
+    ) : WriteResult
 }
 
 /**
@@ -136,7 +137,6 @@ internal val Exception.isOwnerOnlyDenial: Boolean
 abstract class BaseRemoteRepository<T : Identifiable, S>(
     protected val source: RemoteDataSource<T>,
 ) {
-
     // ---- the three state constructors plus the list accessor: the ONLY
     // ---- things a concrete repository must supply.
 
@@ -147,7 +147,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     protected abstract fun loadedState(items: List<T>): S
 
     /** The state wrapping a failure message, shown with a Retry action. */
-    protected abstract fun errorState(message: String, retryable: Boolean): S
+    protected abstract fun errorState(
+        message: String,
+        retryable: Boolean,
+    ): S
 
     /** The Loaded list inside [state], or null when the state is Loading / Error. */
     protected abstract fun itemsOf(state: S): List<T>?
@@ -160,7 +163,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * rejects it and the undo silently fails. A fresh id makes the restore a
      * genuine new row.
      */
-    protected abstract fun withId(item: T, id: String): T
+    protected abstract fun withId(
+        item: T,
+        id: String,
+    ): T
 
     /** The message used when an exception carries none of its own. */
     protected abstract val errorFallback: String
@@ -187,7 +193,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * by the feature's own fallback: the user gets "couldn't delete" instead of
      * `java.net.UnknownHostException: api.example.com`.
      */
-    protected open fun writeFailureMessage(e: Exception, deleting: Boolean): String =
+    protected open fun writeFailureMessage(
+        e: Exception,
+        deleting: Boolean,
+    ): String =
         when (e) {
             is ApiError -> e.userMessage
             else -> if (deleting) deleteFailureFallback else addFailureFallback
@@ -223,26 +232,24 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * retryable, because the honest default for an unknown failure is "try
      * again", not "this will never work".
      */
-    protected open fun isRetryable(e: Exception): Boolean =
-        (e as? ApiError)?.retryable ?: true
+    protected open fun isRetryable(e: Exception): Boolean = (e as? ApiError)?.retryable ?: true
 
     /**
      * The Error state for a failed load of page 1. The default is
      * [errorState] with [loadFailureMessage] and [isRetryable]; Memory and
      * Artifacts also mark a 403 as owner-only (see [isOwnerOnlyDenial]).
      */
-    protected open fun errorStateFor(e: Exception): S =
-        errorState(loadFailureMessage(e), isRetryable(e))
+    protected open fun errorStateFor(e: Exception): S = errorState(loadFailureMessage(e), isRetryable(e))
 
     // ---- shared state. `loadingState()` returns a bare object singleton in
     // ---- both concrete repositories, so calling it here — before the subclass
     // ---- has finished constructing — is safe. A subclass must never read its
     // ---- own fields from the state constructors.
 
-    protected val _state = MutableStateFlow(loadingState())
+    protected val mutableState = MutableStateFlow(loadingState())
 
     /** The current state. The screen collects this; it never reads the source. */
-    val state: StateFlow<S> = _state.asStateFlow()
+    val state: StateFlow<S> = mutableState.asStateFlow()
 
     /**
      * True while a pull-to-refresh is in flight.
@@ -261,12 +268,12 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * on purpose: a failed delete must NOT replace the list with an Error
      * screen — the list is still valid, only the write failed.
      */
-    protected val _lastWriteError = MutableStateFlow<String?>(null)
-    val lastWriteError: StateFlow<String?> = _lastWriteError.asStateFlow()
+    protected val mutableLastWriteError = MutableStateFlow<String?>(null)
+    val lastWriteError: StateFlow<String?> = mutableLastWriteError.asStateFlow()
 
     /** Clears [lastWriteError] once the screen has shown it. */
     fun clearWriteError() {
-        _lastWriteError.value = null
+        mutableLastWriteError.value = null
     }
 
     /**
@@ -292,16 +299,22 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     private var pageGeneration: Int = 0
 
     private sealed interface FirstPageOutcome<out T> {
-        data class Success<T>(val items: List<T>, val queryVersion: Long) : FirstPageOutcome<T>
+        data class Success<T>(
+            val items: List<T>,
+            val queryVersion: Long,
+        ) : FirstPageOutcome<T>
 
-        data class Failure(val error: Exception, val queryVersion: Long) : FirstPageOutcome<Nothing>
+        data class Failure(
+            val error: Exception,
+            val queryVersion: Long,
+        ) : FirstPageOutcome<Nothing>
 
         data object Cancelled : FirstPageOutcome<Nothing>
     }
 
     private class InFlightFirstPage<T>(
         val queryVersion: Long,
-        val deferred: CompletableDeferred<FirstPageOutcome<T>> = CompletableDeferred()
+        val deferred: CompletableDeferred<FirstPageOutcome<T>> = CompletableDeferred(),
     )
 
     private val firstPageLock = Any()
@@ -329,7 +342,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     protected open suspend fun fetchPage(cursor: String?): CursorPage<T>? = null
 
     /** Called after a page landed; [first] is true for page 1. Memory reads `unread_count` here. */
-    protected open fun onPageLoaded(page: CursorPage<T>, first: Boolean) {}
+    protected open fun onPageLoaded(
+        page: CursorPage<T>,
+        first: Boolean,
+    ) {}
 
     /** Page 1 for [load] and [refresh]: [fetchPage] when the repository pages, else [RemoteDataSource.fetch]. */
     private suspend fun fetchFirstPage(): List<T> {
@@ -377,9 +393,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                     ) {
                         cachedOutcome = lastCompletedOutcome
                     } else {
-                        leader = InFlightFirstPage<T>(targetVersion).also {
-                            activeFirstPage = it
-                        }
+                        leader =
+                            InFlightFirstPage<T>(targetVersion).also {
+                                activeFirstPage = it
+                            }
                     }
                 }
             }
@@ -396,11 +413,12 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
                     continue
                 }
                 val latestVersion = synchronized(firstPageLock) { queryVersion }
-                val outcomeVersion = when (outcome) {
-                    is FirstPageOutcome.Success -> outcome.queryVersion
-                    is FirstPageOutcome.Failure -> outcome.queryVersion
-                    FirstPageOutcome.Cancelled -> -1L
-                }
+                val outcomeVersion =
+                    when (outcome) {
+                        is FirstPageOutcome.Success -> outcome.queryVersion
+                        is FirstPageOutcome.Failure -> outcome.queryVersion
+                        FirstPageOutcome.Cancelled -> -1L
+                    }
                 if (outcomeVersion == latestVersion) {
                     return outcome
                 }
@@ -409,43 +427,46 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
             }
 
             val current = leader!!
-            val outcome: FirstPageOutcome<T> = try {
-                synchronized(firstPageLock) { loadCount++ }
-                val items = fetchFirstPage()
-                FirstPageOutcome.Success(items, current.queryVersion)
-            } catch (e: CancellationException) {
-                synchronized(firstPageLock) {
-                    if (activeFirstPage === current) activeFirstPage = null
+            val outcome: FirstPageOutcome<T> =
+                try {
+                    synchronized(firstPageLock) { loadCount++ }
+                    val items = fetchFirstPage()
+                    FirstPageOutcome.Success(items, current.queryVersion)
+                } catch (e: CancellationException) {
+                    synchronized(firstPageLock) {
+                        if (activeFirstPage === current) activeFirstPage = null
+                    }
+                    current.deferred.complete(FirstPageOutcome.Cancelled)
+                    throw e
+                } catch (e: Exception) {
+                    FirstPageOutcome.Failure(e, current.queryVersion)
+                } catch (t: Throwable) {
+                    synchronized(firstPageLock) {
+                        if (activeFirstPage === current) activeFirstPage = null
+                    }
+                    current.deferred.completeExceptionally(t)
+                    throw t
                 }
-                current.deferred.complete(FirstPageOutcome.Cancelled)
-                throw e
-            } catch (e: Exception) {
-                FirstPageOutcome.Failure(e, current.queryVersion)
-            } catch (t: Throwable) {
-                synchronized(firstPageLock) {
-                    if (activeFirstPage === current) activeFirstPage = null
-                }
-                current.deferred.completeExceptionally(t)
-                throw t
-            }
 
             var nextLeader: InFlightFirstPage<T>? = null
-            val isFresh = synchronized(firstPageLock) {
-                if (queryVersion == current.queryVersion) {
-                    if (activeFirstPage === current) activeFirstPage = null
-                    lastCompletedVersion = current.queryVersion
-                    lastCompletedOutcome = outcome
-                    true
-                } else {
-                    // Atomically hand off to a single trailing fetch before waking waiters.
-                    if (activeFirstPage === current) {
-                        nextLeader = InFlightFirstPage<T>(queryVersion).also {
-                            activeFirstPage = it
+            val isFresh =
+                synchronized(firstPageLock) {
+                    if (queryVersion == current.queryVersion) {
+                        if (activeFirstPage === current) activeFirstPage = null
+                        lastCompletedVersion = current.queryVersion
+                        lastCompletedOutcome = outcome
+                        true
+                    } else {
+                        // Atomically hand off to a single trailing fetch before waking waiters.
+                        if (activeFirstPage === current) {
+                            nextLeader =
+                                InFlightFirstPage<T>(queryVersion).also {
+                                    activeFirstPage = it
+                                }
                         }
+                        false
                     }
-                    false
                 }
-            }
             current.deferred.complete(outcome)
 
             if (isFresh) {
@@ -470,15 +491,15 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         val current = _paging.value
         val cursor = current.nextCursor
         if (!current.hasMore || cursor == null || current.loadingMore) return WriteResult.Success
-        if (itemsOf(_state.value) == null) return WriteResult.Success
+        if (itemsOf(mutableState.value) == null) return WriteResult.Success
         val generation = pageGeneration
         _paging.value = current.copy(loadingMore = true, loadMoreError = null)
         return try {
             val page = fetchPage(cursor) ?: CursorPage(emptyList())
             if (generation != pageGeneration) return WriteResult.Success
-            val items = itemsOf(_state.value).orEmpty()
+            val items = itemsOf(mutableState.value).orEmpty()
             val seen = items.mapTo(HashSet()) { it.id }
-            _state.value = loadedState(items + page.items.filter { seen.add(it.id) })
+            mutableState.value = loadedState(items + page.items.filter { seen.add(it.id) })
             _paging.value = PagingState(nextCursor = page.nextCursor, hasMore = page.hasMore)
             onPageLoaded(page, first = false)
             WriteResult.Success
@@ -505,7 +526,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     private suspend fun reloadFirstPageQuietly(): WriteResult {
         _paging.value = PagingState(loadingMore = true)
         return try {
-            _state.value = loadedState(fetchFirstPage())
+            mutableState.value = loadedState(fetchFirstPage())
             WriteResult.Success
         } catch (e: CancellationException) {
             _paging.value = PagingState()
@@ -526,18 +547,22 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * screen while the indicator spins.
      */
     suspend fun load(showLoading: Boolean = true) {
-        if (showLoading) _state.value = loadingState()
+        if (showLoading) mutableState.value = loadingState()
         when (val outcome = awaitFirstPage()) {
-            is FirstPageOutcome.Success -> _state.value = loadedState(outcome.items)
+            is FirstPageOutcome.Success -> {
+                mutableState.value = loadedState(outcome.items)
+            }
 
             is FirstPageOutcome.Failure -> {
                 // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
                 // UnknownHostException message is not a sentence for a user, and the
                 // hostname one leaks the backend's address onto the screen.
-                _state.value = errorStateFor(outcome.error)
+                mutableState.value = errorStateFor(outcome.error)
             }
 
-            FirstPageOutcome.Cancelled -> Unit
+            FirstPageOutcome.Cancelled -> {
+                Unit
+            }
         }
     }
 
@@ -569,22 +594,24 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         try {
             when (val outcome = awaitFirstPage()) {
                 is FirstPageOutcome.Success -> {
-                    _state.value = loadedState(outcome.items)
-                    _lastWriteError.value = null
+                    mutableState.value = loadedState(outcome.items)
+                    mutableLastWriteError.value = null
                 }
 
                 is FirstPageOutcome.Failure -> {
                     val message = loadFailureMessage(outcome.error)
                     // Keep whatever is on screen. Only surface a full Error when
                     // there is no list to keep.
-                    if (itemsOf(_state.value) == null) {
-                        _state.value = errorStateFor(outcome.error)
+                    if (itemsOf(mutableState.value) == null) {
+                        mutableState.value = errorStateFor(outcome.error)
                     } else {
-                        _lastWriteError.value = message
+                        mutableLastWriteError.value = message
                     }
                 }
 
-                FirstPageOutcome.Cancelled -> Unit
+                FirstPageOutcome.Cancelled -> {
+                    Unit
+                }
             }
         } finally {
             synchronized(firstPageLock) {
@@ -600,8 +627,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * Deliberately NOT the deleted id: see [withId]. The suffix keeps the
      * original id readable in a log while making the value unique.
      */
-    protected open fun freshIdFor(originalId: String): String =
-        "${originalId}_restored_${System.currentTimeMillis()}"
+    protected open fun freshIdFor(originalId: String): String = "${originalId}_restored_${System.currentTimeMillis()}"
 
     /**
      * Adds [item] to the top of the list, through the data source.
@@ -614,7 +640,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * honest result, and the one the screen can act on.
      */
     suspend fun add(item: T): WriteResult {
-        val current = _state.value
+        val current = mutableState.value
         val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
         return try {
             // The source returns what it actually stored. A real backend assigns
@@ -622,14 +648,14 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
             // the client's guess meant a later DELETE used an id the server had
             // never issued.
             val stored = source.add(item)
-            _state.value = loadedState(listOf(stored) + items)
-            _lastWriteError.value = null
+            mutableState.value = loadedState(listOf(stored) + items)
+            mutableLastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val message = writeFailureMessage(e, deleting = false)
-            _lastWriteError.value = message
+            mutableLastWriteError.value = message
             WriteResult.Failure(message)
         }
     }
@@ -661,18 +687,18 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * user cannot see.
      */
     suspend fun delete(id: String): WriteResult {
-        val current = _state.value
+        val current = mutableState.value
         val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
         return try {
             source.delete(id)
-            _state.value = loadedState(items.filterNot { it.id == id })
-            _lastWriteError.value = null
+            mutableState.value = loadedState(items.filterNot { it.id == id })
+            mutableLastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val message = writeFailureMessage(e, deleting = true)
-            _lastWriteError.value = message
+            mutableLastWriteError.value = message
             WriteResult.Failure(message)
         }
     }
@@ -692,17 +718,17 @@ fun isOfficialAgentId(id: String?): Boolean = id == OFFICIAL_AGENT_ID
  *  Agents, Instructions, & Triggers
  * ==========================================================================*/
 
-/* ---------------------------------------------------------------- agent catalog */
+// ---------------------------------------------------------------- agent catalog
 
-/* ---------------------------------------------------------------- agent teams */
+// ---------------------------------------------------------------- agent teams
 
 /* ============================================================================
  *  Skills
  * ==========================================================================*/
 
-/* ---------------------------------------------------------------- catalog */
+// ---------------------------------------------------------------- catalog
 
-/* ---------------------------------------------------------------- SKILL.md */
+// ---------------------------------------------------------------- SKILL.md
 
 // ---------------------------------------------------------------------------
 // Account sign-in, sign-out & notifications
@@ -711,4 +737,3 @@ fun isOfficialAgentId(id: String?): Boolean = id == OFFICIAL_AGENT_ID
 // ---------------------------------------------------------------------------
 // Write feedback — delete + undo + failure flow
 // ---------------------------------------------------------------------------
-

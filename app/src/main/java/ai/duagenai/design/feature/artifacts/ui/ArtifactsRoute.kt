@@ -1,9 +1,9 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactPane
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -12,14 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import ai.duagenai.design.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 
 /**
  * Artifacts (Space) destination: collects [ArtifactsViewModel] state and
@@ -60,8 +60,9 @@ fun ArtifactsRoute(
     val realtimeEvents = container?.realtimeEvents
     // Space is owner-only: a non-owner (ai_access false) sees the owner-only state, never "Sign in".
     val aiAccess by (container?.aiAccess ?: remember { MutableStateFlow<Boolean?>(null) }).collectAsStateWithLifecycle()
-    val ownerOnly = aiAccess == false ||
-        (uiState.loadState as? ArtifactsLoadState.Error)?.ownerOnly == true
+    val ownerOnly =
+        aiAccess == false ||
+            (uiState.loadState as? ArtifactsLoadState.Error)?.ownerOnly == true
     val currentOwnerOnly by rememberUpdatedState(ownerOnly)
     LaunchedEffect(realtimeEvents) {
         realtimeEvents?.collect { event ->
@@ -83,28 +84,33 @@ fun ArtifactsRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is ArtifactsUiEvent.Deleted -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = event.undoLabel.asString(context),
-                        duration = SnackbarDuration.Short,
-                    )
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = event.undoLabel.asString(context),
+                            duration = SnackbarDuration.Short,
+                        )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete()
                 }
-                is ArtifactsUiEvent.ShowSnackbar -> scope.launch {
-                    snackbarHostState.showSnackbar(
-                        message = event.message,
-                        duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
-                    )
+
+                is ArtifactsUiEvent.ShowSnackbar -> {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
+                        )
+                    }
                 }
             }
         }
     }
     ArtifactsScreen(
-        uiState = if (aiAccess == false) {
-            uiState.copy(loadState = ArtifactsLoadState.Error(message = "", retryable = false, ownerOnly = true))
-        } else {
-            uiState
-        },
+        uiState =
+            if (aiAccess == false) {
+                uiState.copy(loadState = ArtifactsLoadState.Error(message = "", retryable = false, ownerOnly = true))
+            } else {
+                uiState
+            },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         onQueryChange = viewModel::setQuery,
@@ -133,12 +139,13 @@ fun ArtifactsRoute(
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
-        onOpenSourceChat = onOpenChat?.let { open ->
-            { artifact: ArtifactItem ->
-                val chatId = artifact.conversationId
-                if (chatId != null) open(chatId, artifact.title)
-            }
-        },
+        onOpenSourceChat =
+            onOpenChat?.let { open ->
+                { artifact: ArtifactItem ->
+                    val chatId = artifact.conversationId
+                    if (chatId != null) open(chatId, artifact.title)
+                }
+            },
         memoryUnreadCount = memoryUnreadCount,
         openArtifactId = uiState.openArtifactId,
         onOpenArtifactConsumed = viewModel::consumeOpenArtifact,

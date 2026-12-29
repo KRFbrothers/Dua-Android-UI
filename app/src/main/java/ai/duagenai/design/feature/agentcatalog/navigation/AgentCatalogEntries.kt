@@ -1,15 +1,15 @@
 package ai.duagenai.design.feature.agentcatalog.navigation
 
-import ai.duagenai.design.core.ui.agentShapeKey
-import ai.duagenai.design.core.ui.parseProfileLook
 import ai.duagenai.design.core.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.core.data.AGENT_KIND_TEAM
-import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.canCreateTeamAgents
-import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.newMadeAgentId
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.agentShapeKey
+import ai.duagenai.design.core.ui.parseProfileLook
+import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds

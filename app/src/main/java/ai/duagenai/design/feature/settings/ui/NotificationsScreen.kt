@@ -1,9 +1,24 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.core.notifications.DuaNotificationManager
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.NotificationPermissionState
+import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.rememberDuaHaptics
+import ai.duagenai.design.core.ui.rememberNotificationPermission
 import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,22 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.NotificationPermissionState
-import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.core.ui.rememberDuaHaptics
-import ai.duagenai.design.core.ui.rememberNotificationPermission
-import ai.duagenai.design.core.model.NotificationSetting
-import ai.duagenai.design.core.model.defaultNotificationState
 
 // ---------------------------------------------------------------------------
 // Notifications
@@ -86,10 +86,11 @@ fun NotificationsScreen(
     val permission = notificationPermission ?: rememberNotificationPermission()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val notificationManager = remember(context) {
-        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.notificationManager
-            ?: DuaNotificationManager(context.applicationContext ?: context)
-    }
+    val notificationManager =
+        remember(context) {
+            (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.notificationManager
+                ?: DuaNotificationManager(context.applicationContext ?: context)
+        }
     val testSentMsg = stringResource(R.string.notifications_test_sent)
     val testPermissionMsg = stringResource(R.string.notifications_test_permission_needed)
     val testDisabledMsg = stringResource(R.string.notifications_test_disabled_hint)
@@ -107,161 +108,175 @@ fun NotificationsScreen(
         },
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
             contentAlignment = Alignment.TopCenter,
         ) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = spacing.gutter,
-                end = spacing.gutter,
-                top = spacing.sm,
-                bottom = spacing.xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            if (!permission.granted) {
-                item {
-                    DuaCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("notifications_permission_banner"),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(spacing.smd),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.notifications_permission_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (permission.denied) {
-                                        R.string.notifications_permission_denied_body
-                                    } else {
-                                        R.string.notifications_permission_body
-                                    },
-                                ),
-                                style = DuaGenAITextStyles.snippet,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            DuaButton(
-                                variant = DuaButtonVariant.Tonal,
-                                onClick = {
-                                    if (permission.denied) {
-                                        permission.openSettings()
-                                    } else {
-                                        permission.request()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .minTouchTarget()
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        top = spacing.sm,
+                        bottom = spacing.xxl,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                if (!permission.granted) {
+                    item {
+                        DuaCard(
+                            modifier =
+                                Modifier
                                     .fillMaxWidth()
-                                    .testTag("notifications_permission_action"),
+                                    .testTag("notifications_permission_banner"),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(spacing.lg),
+                                verticalArrangement = Arrangement.spacedBy(spacing.smd),
                             ) {
                                 Text(
-                                    text = stringResource(
+                                    text = stringResource(R.string.notifications_permission_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text =
+                                        stringResource(
+                                            if (permission.denied) {
+                                                R.string.notifications_permission_denied_body
+                                            } else {
+                                                R.string.notifications_permission_body
+                                            },
+                                        ),
+                                    style = DuaGenAITextStyles.snippet,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                DuaButton(
+                                    variant = DuaButtonVariant.Tonal,
+                                    onClick = {
                                         if (permission.denied) {
-                                            R.string.notifications_permission_open_settings
+                                            permission.openSettings()
                                         } else {
-                                            R.string.notifications_permission_allow
-                                        },
-                                    ),
-                                    style = DuaGenAITextStyles.button,
+                                            permission.request()
+                                        }
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .minTouchTarget()
+                                            .fillMaxWidth()
+                                            .testTag("notifications_permission_action"),
+                                ) {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                if (permission.denied) {
+                                                    R.string.notifications_permission_open_settings
+                                                } else {
+                                                    R.string.notifications_permission_allow
+                                                },
+                                            ),
+                                        style = DuaGenAITextStyles.button,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = DuaGenAITheme.shapes.card,
+                        color = MaterialTheme.colorScheme.surface,
+                    ) {
+                        val haptics = rememberDuaHaptics()
+                        Column {
+                            NotificationSetting.values().forEachIndexed { index, setting ->
+                                if (index > 0) DuaDivider()
+                                DuaSwitchRow(
+                                    title = setting.label,
+                                    checked = enabled[setting] == true,
+                                    onCheckedChange = { checked ->
+                                        haptics.toggle(checked)
+                                        onToggle(setting, checked)
+                                        if (checked && !permission.granted) {
+                                            permission.request()
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
                                 )
                             }
                         }
                     }
                 }
-            }
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DuaGenAITheme.shapes.card,
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    val haptics = rememberDuaHaptics()
-                    Column {
-                        NotificationSetting.values().forEachIndexed { index, setting ->
-                            if (index > 0) DuaDivider()
-                            DuaSwitchRow(
-                                title = setting.label,
-                                checked = enabled[setting] == true,
-                                onCheckedChange = { checked ->
-                                    haptics.toggle(checked)
-                                    onToggle(setting, checked)
-                                    if (checked && !permission.granted) {
-                                        permission.request()
-                                    }
-                                },
-                                contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
-                            )
-                        }
-                    }
+                item {
+                    Text(
+                        text = notificationSummaryText(enabled),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-            item {
-                Text(
-                    text = notificationSummaryText(enabled),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            item {
-                DuaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(spacing.smd),
-                    ) {
-                        DuaButton(
-                            variant = DuaButtonVariant.Outline,
-                            onClick = {
-                                if (onSendTestNotification != null) {
-                                    onSendTestNotification()
-                                } else {
-                                    val needsPermission =
-                                        !permission.granted || !notificationManager.hasNotificationPermission()
-                                    val msg = when {
-                                        needsPermission -> testPermissionMsg
-                                        notificationManager.runTestNotificationDemo(notifications = enabled) -> testSentMsg
-                                        else -> testDisabledMsg
-                                    }
-                                    scope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = msg,
-                                            actionLabel = if (needsPermission) openSettingsLabel else null,
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            permission.openSettings()
+                item {
+                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                        ) {
+                            DuaButton(
+                                variant = DuaButtonVariant.Outline,
+                                onClick = {
+                                    if (onSendTestNotification != null) {
+                                        onSendTestNotification()
+                                    } else {
+                                        val needsPermission =
+                                            !permission.granted || !notificationManager.hasNotificationPermission()
+                                        val msg =
+                                            when {
+                                                needsPermission -> testPermissionMsg
+
+                                                notificationManager.runTestNotificationDemo(
+                                                    notifications = enabled,
+                                                ) -> testSentMsg
+
+                                                else -> testDisabledMsg
+                                            }
+                                        scope.launch {
+                                            snackbarHostState.currentSnackbarData?.dismiss()
+                                            val result =
+                                                snackbarHostState.showSnackbar(
+                                                    message = msg,
+                                                    actionLabel = if (needsPermission) openSettingsLabel else null,
+                                                )
+                                            if (result == SnackbarResult.ActionPerformed) {
+                                                permission.openSettings()
+                                            }
                                         }
                                     }
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("notifications_test_button"),
-                        ) {
+                                },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .testTag("notifications_test_button"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.notifications_test_button),
+                                    style = DuaGenAITextStyles.button,
+                                )
+                            }
                             Text(
-                                text = stringResource(R.string.notifications_test_button),
-                                style = DuaGenAITextStyles.button,
+                                text = stringResource(R.string.notifications_test_summary),
+                                style = DuaGenAITextStyles.snippet,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.notifications_test_summary),
-                            style = DuaGenAITextStyles.snippet,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
-        }
         }
     }
 }

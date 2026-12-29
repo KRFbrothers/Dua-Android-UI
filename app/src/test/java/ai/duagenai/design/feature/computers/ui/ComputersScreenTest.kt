@@ -21,7 +21,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ComputersScreenTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -32,7 +31,10 @@ class ComputersScreenTest {
     private var signIns = 0
     private var dismissed = 0
 
-    private fun screen(state: ComputersUiState, pairCode: PairCode? = null) {
+    private fun screen(
+        state: ComputersUiState,
+        pairCode: PairCode? = null,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ComputersScreen(

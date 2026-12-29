@@ -1,24 +1,25 @@
 package ai.duagenai.design.feature.tasks.ui
 
-import ai.duagenai.design.core.ui.TaskStateGlyph
-import ai.duagenai.design.core.ui.taskStateLabel
-import ai.duagenai.design.core.ui.ChatMarkdown
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.ui.ChatMarkdown
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaShimmerStyle
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextShimmer
-import androidx.compose.ui.semantics.LiveRegionMode
+import ai.duagenai.design.core.ui.TaskStateGlyph
+import ai.duagenai.design.core.ui.taskStateLabel
+import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +48,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
-import android.content.ClipData
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,7 +73,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.ui.DuaIcons
 import kotlinx.coroutines.launch
 
 /**
@@ -111,10 +111,11 @@ internal fun TaskDetailSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = palette.textPrimary,
         shape = TeamilyShapes.sheetTop,
@@ -133,12 +134,13 @@ internal fun TaskDetailSheet(
                     shape = CircleShape,
                     color = Color.Transparent,
                     shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .size(sizes.touchTarget)
-                        .frostedChromeShadow(CircleShape)
-                        .frostedGlass(CircleShape)
-                        .testTag("task_view_back_button")
-                        .semantics { contentDescription = backCd },
+                    modifier =
+                        Modifier
+                            .size(sizes.touchTarget)
+                            .frostedChromeShadow(CircleShape)
+                            .frostedGlass(CircleShape)
+                            .testTag("task_view_back_button")
+                            .semantics { contentDescription = backCd },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
@@ -179,7 +181,11 @@ internal fun TaskDetailSheet(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.tasks_detail_copy)) },
                             onClick = {
-                                val textToCopy = listOf(task.title, summary).filter { it.isNotBlank() }.distinct().joinToString("\n\n")
+                                val textToCopy =
+                                    listOf(task.title, summary)
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                        .joinToString("\n\n")
                                 scope.launch {
                                     clipboard.setClipEntry(ClipData.newPlainText(task.title, textToCopy).toClipEntry())
                                 }
@@ -231,22 +237,28 @@ internal fun TaskDetailSheet(
                     ) {
                         if (onAction != null) {
                             when (task.state) {
-                                DuaTaskState.Queued -> TaskSheetPill(
-                                    label = stringResource(R.string.tasks_action_start),
-                                    icon = DuaIcons.Play,
-                                    primary = true,
-                                    enabled = !busy,
-                                    onClick = { onAction(DuaTaskAction.Start) },
-                                    tag = "task_view_start_button",
-                                )
-                                DuaTaskState.Running -> TaskSheetPill(
-                                    label = stringResource(R.string.tasks_detail_stop),
-                                    icon = DuaIcons.Square,
-                                    muted = true,
-                                    enabled = !busy,
-                                    onClick = { onAction(DuaTaskAction.Cancel) },
-                                    tag = "task_view_stop_button",
-                                )
+                                DuaTaskState.Queued -> {
+                                    TaskSheetPill(
+                                        label = stringResource(R.string.tasks_action_start),
+                                        icon = DuaIcons.Play,
+                                        primary = true,
+                                        enabled = !busy,
+                                        onClick = { onAction(DuaTaskAction.Start) },
+                                        tag = "task_view_start_button",
+                                    )
+                                }
+
+                                DuaTaskState.Running -> {
+                                    TaskSheetPill(
+                                        label = stringResource(R.string.tasks_detail_stop),
+                                        icon = DuaIcons.Square,
+                                        muted = true,
+                                        enabled = !busy,
+                                        onClick = { onAction(DuaTaskAction.Cancel) },
+                                        tag = "task_view_stop_button",
+                                    )
+                                }
+
                                 DuaTaskState.Failed, DuaTaskState.Stopped, DuaTaskState.TimedOut -> {
                                     TaskSheetPill(
                                         label = stringResource(R.string.tasks_detail_retry),
@@ -264,7 +276,10 @@ internal fun TaskDetailSheet(
                                         tag = "task_view_continue_button",
                                     )
                                 }
-                                DuaTaskState.Completed -> Unit
+
+                                DuaTaskState.Completed -> {
+                                    Unit
+                                }
                             }
                         }
                         if (hasStudio) {
@@ -280,7 +295,11 @@ internal fun TaskDetailSheet(
                 }
 
                 if (running) {
-                    Surface(shape = DuagenAIShapeTokens.row, color = palette.accentSoft, modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = DuagenAIShapeTokens.row,
+                        color = palette.accentSoft,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Row(
                             Modifier.padding(horizontal = spacing.s14, vertical = spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
@@ -325,20 +344,36 @@ internal fun TaskDetailSheet(
 
                 // Duet's deliverable card: what Dua wrote for this task.
                 if (written.isNotBlank()) {
-                    val readCd = stringResource(if (resultOpen) R.string.tasks_detail_result_collapse_cd else R.string.tasks_detail_result_read_cd)
+                    val readCd =
+                        stringResource(
+                            if (resultOpen) {
+                                R.string.tasks_detail_result_collapse_cd
+                            } else {
+                                R.string.tasks_detail_result_read_cd
+                            },
+                        )
                     Surface(
                         onClick = { resultOpen = !resultOpen },
                         shape = DuagenAIShapeTokens.pulseCard,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(sizes.strokeThin, palette.border),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("task_view_deliverable_card")
-                            .semantics { contentDescription = readCd },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("task_view_deliverable_card")
+                                .semantics { contentDescription = readCd },
                     ) {
                         Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                                Icon(DuaIcons.FileText, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(sizes.iconChevron))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                            ) {
+                                Icon(
+                                    DuaIcons.FileText,
+                                    contentDescription = null,
+                                    tint = palette.accentText,
+                                    modifier = Modifier.size(sizes.iconChevron),
+                                )
                                 Text(
                                     stringResource(R.string.tasks_detail_result),
                                     style = MaterialTheme.typography.bodyLarge,
@@ -403,16 +438,26 @@ internal fun TaskDetailSheet(
                             border = BorderStroke(sizes.strokeThin, palette.border),
                             modifier = Modifier.fillMaxWidth().testTag("task_view_steps"),
                         ) {
-                            Column(Modifier.padding(spacing.s14), verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                            Column(
+                                Modifier.padding(spacing.s14),
+                                verticalArrangement = Arrangement.spacedBy(spacing.smd),
+                            ) {
                                 task.steps.forEach { step ->
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                                    ) {
                                         Box(
                                             Modifier
                                                 .size(spacing.smd)
                                                 .clip(CircleShape)
                                                 .background(MaterialTheme.colorScheme.primary),
                                         )
-                                        Text(step, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                                        Text(
+                                            step,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = palette.textPrimary,
+                                        )
                                     }
                                 }
                             }
@@ -439,11 +484,12 @@ private fun TaskSheetPill(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
-    val (fill: Color, ink: Color) = when {
-        muted -> scheme.surfaceVariant to palette.textPrimary
-        primary -> scheme.primary to scheme.onPrimary
-        else -> scheme.surface to palette.textPrimary
-    }
+    val (fill: Color, ink: Color) =
+        when {
+            muted -> scheme.surfaceVariant to palette.textPrimary
+            primary -> scheme.primary to scheme.onPrimary
+            else -> scheme.surface to palette.textPrimary
+        }
     Surface(
         onClick = onClick,
         enabled = enabled,

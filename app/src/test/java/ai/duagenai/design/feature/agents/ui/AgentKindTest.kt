@@ -1,11 +1,13 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.data.AGENT_KIND_PERSONAL
 import ai.duagenai.design.core.data.AGENT_KIND_TEAM
 import ai.duagenai.design.core.data.canCreateTeamAgents
 import ai.duagenai.design.core.data.parseAgents
 import ai.duagenai.design.core.data.parseSingleAgent
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.AgentKindBadge
+import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,27 +26,25 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.core.ui.AgentKindBadge
 
 /** Team agents (backend `kind` and `editable`): parsing, the owner check, the badge and the create switch. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentKindTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun `kind and editable are read from the agents list`() {
-        val agents = parseAgents(
-            """{"agents":[
+        val agents =
+            parseAgents(
+                """{"agents":[
               {"id":"dua-ai","name":"Dua AI","isOfficial":true},
               {"id":"agent_a","name":"Mine","kind":"personal","editable":true},
               {"id":"agent_t","name":"Shared","kind":"team","editable":false},
               {"id":"agent_old","name":"Older server"}
             ]}""",
-        )
+            )
         assertFalse("official without the flag is not editable", agents[0].editable)
         assertEquals(AGENT_KIND_PERSONAL, agents[1].kind)
         assertTrue(agents[1].editable)

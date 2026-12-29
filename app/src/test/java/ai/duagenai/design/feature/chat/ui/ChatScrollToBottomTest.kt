@@ -23,7 +23,6 @@ import org.robolectric.annotation.Config
 
 /** Unit tests for the pixel-accurate scroll-to-bottom visibility calculation. */
 class ChatScrollToBottomCalculationTest {
-
     private val thresholdPx = 360
 
     @Test
@@ -35,8 +34,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 0,
                 visibleEndOffset = 800,
                 canScrollForward = false,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -49,8 +48,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 0,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -63,8 +62,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 420,
                 visibleEndOffset = 800,
                 canScrollForward = false,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -77,8 +76,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 800,
                 visibleEndOffset = 800,
                 canScrollForward = false,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -91,8 +90,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 800 + thresholdPx - 1,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -105,8 +104,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 800 + thresholdPx,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -121,8 +120,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 1700,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
         assertTrue(
             shouldShowScrollToBottom(
@@ -131,8 +130,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 1700,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -145,8 +144,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 650,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -159,8 +158,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 1700,
                 visibleEndOffset = 800,
                 canScrollForward = false,
-                thresholdPx = thresholdPx
-            )
+                thresholdPx = thresholdPx,
+            ),
         )
     }
 
@@ -173,8 +172,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 800,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = 0
-            )
+                thresholdPx = 0,
+            ),
         )
         assertTrue(
             shouldShowScrollToBottom(
@@ -183,8 +182,8 @@ class ChatScrollToBottomCalculationTest {
                 lastVisibleItemEndOffset = 801,
                 visibleEndOffset = 800,
                 canScrollForward = true,
-                thresholdPx = 0
-            )
+                thresholdPx = 0,
+            ),
         )
     }
 }
@@ -193,7 +192,6 @@ class ChatScrollToBottomCalculationTest {
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatScrollToBottomUiTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -205,17 +203,19 @@ class ChatScrollToBottomUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-short",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Hello", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Hi there!", "10:01")
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-short",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Hello", "10:00"),
+                                    SavedMessage(SavedMessage.AGENT, "Hi there!", "10:01"),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true
-                    ),
                     draftState = TextFieldState(),
-                    snackbarHostState = SnackbarHostState()
+                    snackbarHostState = SnackbarHostState(),
                 )
             }
         }
@@ -225,23 +225,26 @@ class ChatScrollToBottomUiTest {
 
     @Test
     fun longSingleAssistantTurnShowsButtonWhenScrolledUpAndHidesAfterTap() {
-        val longReply = (1..80).joinToString("\n\n") { idx ->
-            "Section $idx: Detailed explanation paragraph with enough content to span multiple lines in the chat view."
-        }
+        val longReply =
+            (1..80).joinToString("\n\n") { idx ->
+                "Section $idx: Detailed explanation paragraph with enough content to span multiple lines in the chat view."
+            }
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = "dua-long-turn",
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Explain everything in detail.", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, longReply, "10:01")
+                    uiState =
+                        ChatUiState(
+                            chatId = "dua-long-turn",
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Explain everything in detail.", "10:00"),
+                                    SavedMessage(SavedMessage.AGENT, longReply, "10:01"),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true
-                    ),
                     draftState = TextFieldState(),
-                    snackbarHostState = SnackbarHostState()
+                    snackbarHostState = SnackbarHostState(),
                 )
             }
         }

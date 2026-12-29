@@ -1,29 +1,28 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
 
 /** Tasks screen data: `GET /api/tasks` read through [RemoteAccountDataSource.fetchDuaTasks]. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTasksClientTest {
-
     /** The Tasks dock dot: only a task the owner has to start or retry lights it. */
     @Test
     fun `task attention lights for queued failed and timed out tasks only`() {
@@ -45,18 +44,41 @@ class DuaTasksClientTest {
     /** The server copies a task's title from the prompt, which can be a reply's Markdown cut at 80 characters. */
     @Test
     fun `a task title is plain text and its prompt stays as written`() {
-        val body = JSONObject()
-            .put("tasks", org.json.JSONArray().put(JSONObject().put("id", "t1").put("title", "**TL;DR:** Pack **light").put("prompt", "**TL;DR:** Pack **light**")))
+        val body =
+            JSONObject()
+                .put(
+                    "tasks",
+                    org.json
+                        .JSONArray()
+                        .put(
+                            JSONObject()
+                                .put("id", "t1")
+                                .put("title", "**TL;DR:** Pack **light")
+                                .put("prompt", "**TL;DR:** Pack **light**"),
+                        ),
+                )
         val task = parseDuaTasks(body.toString()).single()
         assertEquals("TL;DR: Pack light", task.title)
         assertEquals("**TL;DR:** Pack **light**", task.prompt)
     }
 
-    private data class Call(val method: String, val url: String, val body: String?)
+    private data class Call(
+        val method: String,
+        val url: String,
+        val body: String?,
+    )
 
-    private class FakeServer(private val answer: (Call) -> String) : HttpTransport {
+    private class FakeServer(
+        private val answer: (Call) -> String,
+    ) : HttpTransport {
         val calls = mutableListOf<Call>()
-        override fun execute(method: String, url: String, body: String?, token: String?): String {
+
+        override fun execute(
+            method: String,
+            url: String,
+            body: String?,
+            token: String?,
+        ): String {
             val call = Call(method, url, body)
             calls += call
             return answer(call)
@@ -75,7 +97,8 @@ class DuaTasksClientTest {
         TokenStore.clear()
     }
 
-    private val listJson = """
+    private val listJson =
+        """
         {"tasks":[
           {"id":"t1","title":"Plan the trip","prompt":"plan","status":"waiting","lifecycleStatus":"queued","createdAtMs":1800000000000,"error":null},
           {"id":"t2","title":"","prompt":"Summarise the PR","status":"running","lifecycleStatus":"running","createdAtMs":1800000001000},
@@ -86,36 +109,38 @@ class DuaTasksClientTest {
           {"id":"t7","title":"Broke","status":"failed","lifecycleStatus":"failed","error":"Engine said no.","createdAtMs":5},
           {"title":"No id is skipped","lifecycleStatus":"queued"}
         ]}
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
-    fun `fetchDuaTasks calls GET api tasks and maps every lifecycle status`() = runBlocking {
-        val server = FakeServer { listJson }
-        val source = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+    fun `fetchDuaTasks calls GET api tasks and maps every lifecycle status`() =
+        runBlocking {
+            val server = FakeServer { listJson }
+            val source =
+                RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
 
-        val tasks = source.fetchDuaTasks()
+            val tasks = source.fetchDuaTasks()
 
-        assertEquals(1, server.calls.size)
-        assertEquals("GET", server.calls[0].method)
-        assertEquals("https://api.example/api/tasks", server.calls[0].url)
-        assertEquals(listOf("t1", "t2", "t3", "t4", "t5", "t6", "t7"), tasks.map { it.id })
-        assertEquals(
-            listOf(
-                DuaTaskState.Queued,
-                DuaTaskState.Running,
-                DuaTaskState.Completed,
-                DuaTaskState.TimedOut,
-                DuaTaskState.Stopped,
-                DuaTaskState.Stopped,
-                DuaTaskState.Failed,
-            ),
-            tasks.map { it.state },
-        )
-        assertEquals("Summarise the PR", tasks[1].title)
-        assertEquals(1_800_000_000_000L, tasks[0].createdAtMs)
-        assertNull(tasks[0].error)
-        assertEquals("This task reached its 10 minute limit.", tasks[3].error)
-    }
+            assertEquals(1, server.calls.size)
+            assertEquals("GET", server.calls[0].method)
+            assertEquals("https://api.example/api/tasks", server.calls[0].url)
+            assertEquals(listOf("t1", "t2", "t3", "t4", "t5", "t6", "t7"), tasks.map { it.id })
+            assertEquals(
+                listOf(
+                    DuaTaskState.Queued,
+                    DuaTaskState.Running,
+                    DuaTaskState.Completed,
+                    DuaTaskState.TimedOut,
+                    DuaTaskState.Stopped,
+                    DuaTaskState.Stopped,
+                    DuaTaskState.Failed,
+                ),
+                tasks.map { it.state },
+            )
+            assertEquals("Summarise the PR", tasks[1].title)
+            assertEquals(1_800_000_000_000L, tasks[0].createdAtMs)
+            assertNull(tasks[0].error)
+            assertEquals("This task reached its 10 minute limit.", tasks[3].error)
+        }
 
     @Test
     fun `an empty list is an empty list`() {
@@ -124,102 +149,135 @@ class DuaTasksClientTest {
 
     @Test
     fun `a task keeps step titles and an empty plan stays empty`() {
-        val withSteps = parseSingleDuaTask(
-            """{"task":{"id":"t","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1,"steps":[{"title":"Look up trains","status":"pending"},{"agent":"checker","title":""}]}}""",
-        )
+        val withSteps =
+            parseSingleDuaTask(
+                """{"task":{"id":"t","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1,"steps":[{"title":"Look up trains","status":"pending"},{"agent":"checker","title":""}]}}""",
+            )
         assertEquals(listOf("Look up trains", "checker"), withSteps?.steps)
-        val noSteps = parseSingleDuaTask(
-            """{"task":{"id":"t2","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1}}""",
-        )
+        val noSteps =
+            parseSingleDuaTask(
+                """{"task":{"id":"t2","title":"Trip","status":"waiting","lifecycleStatus":"queued","createdAtMs":1}}""",
+            )
         assertEquals(emptyList<String>(), noSteps?.steps)
     }
 
     @Test
-    fun `fetchOne reads GET api tasks id`() = runBlocking {
-        val server = FakeServer {
-            """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10,"steps":[{"title":"Research"},{"title":"Write"}]}}"""
+    fun `fetchOne reads GET api tasks id`() =
+        runBlocking {
+            val server =
+                FakeServer {
+                    """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10,"steps":[{"title":"Research"},{"title":"Write"}]}}"""
+                }
+            val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+
+            val task = tasks.fetchOne("t10")
+
+            assertEquals("GET", server.calls.single().method)
+            assertEquals("https://api.example/api/tasks/t10", server.calls.single().url)
+            assertEquals(listOf("Research", "Write"), task.steps)
+            assertEquals(DuaTaskState.Queued, task.state)
         }
-        val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-
-        val task = tasks.fetchOne("t10")
-
-        assertEquals("GET", server.calls.single().method)
-        assertEquals("https://api.example/api/tasks/t10", server.calls.single().url)
-        assertEquals(listOf("Research", "Write"), task.steps)
-        assertEquals(DuaTaskState.Queued, task.state)
-    }
 
     @Test
-    fun `RemoteTasksDataSource supports create start continue cancel and retry`() = runBlocking {
-        val server = FakeServer { call ->
-            when {
-                call.url.endsWith("/api/tasks") && call.method == "POST" ->
-                    """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
-                call.url.endsWith("/api/tasks/t10/start") ->
-                    """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"running","lifecycleStatus":"running","createdAtMs":10}}"""
-                call.url.endsWith("/api/tasks/t10/continue") ->
-                    """{"task":{"id":"t10","title":"Write doc","prompt":"Add summary","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
-                call.url.endsWith("/api/tasks/t10/cancel") ->
-                    """{"task":{"id":"t10","title":"Write doc","status":"cancelled","lifecycleStatus":"stopped","createdAtMs":10}}"""
-                call.url.endsWith("/api/tasks/t10/retry") ->
-                    """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
-                else -> """{"tasks":[]}"""
-            }
+    fun `RemoteTasksDataSource supports create start continue cancel and retry`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    when {
+                        call.url.endsWith("/api/tasks") && call.method == "POST" -> {
+                            """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                        }
+
+                        call.url.endsWith("/api/tasks/t10/start") -> {
+                            """{"task":{"id":"t10","title":"Write doc","prompt":"Write doc","status":"running","lifecycleStatus":"running","createdAtMs":10}}"""
+                        }
+
+                        call.url.endsWith("/api/tasks/t10/continue") -> {
+                            """{"task":{"id":"t10","title":"Write doc","prompt":"Add summary","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                        }
+
+                        call.url.endsWith("/api/tasks/t10/cancel") -> {
+                            """{"task":{"id":"t10","title":"Write doc","status":"cancelled","lifecycleStatus":"stopped","createdAtMs":10}}"""
+                        }
+
+                        call.url.endsWith("/api/tasks/t10/retry") -> {
+                            """{"task":{"id":"t10","title":"Write doc","status":"waiting","lifecycleStatus":"queued","createdAtMs":10}}"""
+                        }
+
+                        else -> {
+                            """{"tasks":[]}"""
+                        }
+                    }
+                }
+            val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+            assertEquals("t10", tasks.create(prompt = "Write doc", requestId = "req-10").id)
+            assertEquals(DuaTaskState.Running, tasks.start("t10").state)
+            assertEquals(DuaTaskState.Queued, tasks.continueTask("t10").state)
+            assertEquals(DuaTaskState.Stopped, tasks.cancel("t10").state)
+            assertEquals(DuaTaskState.Queued, tasks.retry("t10").state)
+            assertEquals(5, server.calls.size)
+            assertEquals("POST", server.calls[0].method)
         }
-        val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-        assertEquals("t10", tasks.create(prompt = "Write doc", requestId = "req-10").id)
-        assertEquals(DuaTaskState.Running, tasks.start("t10").state)
-        assertEquals(DuaTaskState.Queued, tasks.continueTask("t10").state)
-        assertEquals(DuaTaskState.Stopped, tasks.cancel("t10").state)
-        assertEquals(DuaTaskState.Queued, tasks.retry("t10").state)
-        assertEquals(5, server.calls.size)
-        assertEquals("POST", server.calls[0].method)
-    }
 
     @Test
-    fun `workflow execution parser and RemoteWorkflowsDataSource support list, cancel, and retry`() = runBlocking {
-        val runsJson = """
-            {"runs":[
-              {"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"running","attempt":2,"cancelRequested":false,"createdAt":"2026-12-13T08:00:00Z"},
-              {"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"failed","attempt":1,"error":"Timeout"}
-            ]}
-        """.trimIndent()
-        val parsed = parseWorkflowExecutions(runsJson)
-        assertEquals(2, parsed.size)
-        assertEquals("run_1", parsed[0].id)
-        assertEquals("running", parsed[0].status)
-        assertEquals(2, parsed[0].attempt)
-        assertEquals("Timeout", parsed[1].error)
+    fun `workflow execution parser and RemoteWorkflowsDataSource support list, cancel, and retry`() =
+        runBlocking {
+            val runsJson =
+                """
+                {"runs":[
+                  {"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"running","attempt":2,"cancelRequested":false,"createdAt":"2026-12-13T08:00:00Z"},
+                  {"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"failed","attempt":1,"error":"Timeout"}
+                ]}
+                """.trimIndent()
+            val parsed = parseWorkflowExecutions(runsJson)
+            assertEquals(2, parsed.size)
+            assertEquals("run_1", parsed[0].id)
+            assertEquals("running", parsed[0].status)
+            assertEquals(2, parsed[0].attempt)
+            assertEquals("Timeout", parsed[1].error)
 
-        val server = FakeServer { call ->
-            when {
-                call.url.endsWith("/api/workflow-executions") && call.method == "GET" -> runsJson
-                call.url.endsWith("/api/workflow-executions/run_1/cancel") ->
-                    """{"run":{"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"cancelled","attempt":2,"cancelRequested":true}}"""
-                call.url.endsWith("/api/workflow-executions/run_2/retry") ->
-                    """{"run":{"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"queued","attempt":2}}"""
-                else -> """{"runs":[]}"""
-            }
+            val server =
+                FakeServer { call ->
+                    when {
+                        call.url.endsWith("/api/workflow-executions") && call.method == "GET" -> {
+                            runsJson
+                        }
+
+                        call.url.endsWith("/api/workflow-executions/run_1/cancel") -> {
+                            """{"run":{"id":"run_1","workflowId":"wf_daily","title":"Morning brief","status":"cancelled","attempt":2,"cancelRequested":true}}"""
+                        }
+
+                        call.url.endsWith("/api/workflow-executions/run_2/retry") -> {
+                            """{"run":{"id":"run_2","workflowId":"wf_daily","title":"Morning brief","status":"queued","attempt":2}}"""
+                        }
+
+                        else -> {
+                            """{"runs":[]}"""
+                        }
+                    }
+                }
+            val workflows =
+                RemoteWorkflowsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+            assertEquals(2, workflows.fetchExecutions().size)
+            val cancelled = workflows.cancel("run_1", expectedAttempt = 2)
+            assertEquals("cancelled", cancelled.status)
+            assertEquals(2, JSONObject(server.calls[1].body!!).getInt("expectedAttempt"))
+            val retried = workflows.retry("run_2", expectedAttempt = 1)
+            assertEquals("queued", retried.status)
+            assertEquals(2, retried.attempt)
+            assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
         }
-        val workflows = RemoteWorkflowsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-        assertEquals(2, workflows.fetchExecutions().size)
-        val cancelled = workflows.cancel("run_1", expectedAttempt = 2)
-        assertEquals("cancelled", cancelled.status)
-        assertEquals(2, JSONObject(server.calls[1].body!!).getInt("expectedAttempt"))
-        val retried = workflows.retry("run_2", expectedAttempt = 1)
-        assertEquals("queued", retried.status)
-        assertEquals(2, retried.attempt)
-        assertEquals(1, JSONObject(server.calls[2].body!!).getInt("expectedAttempt"))
-    }
 
     /** A completed task carries its document as `artifact: { title, text, mime }`, with no id or link. */
     @Test
     fun aCompletedTaskKeepsItsWrittenResult() {
-        val done = parseSingleDuaTask(
-            """{"task":{"id":"t1","title":"Trip","lifecycleStatus":"completed","artifact":{"title":"Trip","text":"# Plan\nDay one","mime":"text/markdown"}}}""",
-        )
+        val done =
+            parseSingleDuaTask(
+                """{"task":{"id":"t1","title":"Trip","lifecycleStatus":"completed","artifact":{"title":"Trip","text":"# Plan\nDay one","mime":"text/markdown"}}}""",
+            )
         assertEquals("# Plan\nDay one", done?.result)
-        val waiting = parseSingleDuaTask("""{"task":{"id":"t2","title":"Trip","lifecycleStatus":"queued","artifact":null}}""")
+        val waiting =
+            parseSingleDuaTask("""{"task":{"id":"t2","title":"Trip","lifecycleStatus":"queued","artifact":null}}""")
         assertEquals("", waiting?.result)
     }
 }

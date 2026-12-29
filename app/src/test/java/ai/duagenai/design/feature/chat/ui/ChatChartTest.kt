@@ -25,14 +25,13 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ChatChartTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun json(
         points: String = """["Mon",400],["Tue",1700.5]""",
         type: String = "bar",
-        title: String = "Spending"
+        title: String = "Spending",
     ) = """{"type":"$type","title":"$title","unit":"₹","points":[$points]}"""
 
     private fun fence(body: String) = "```dua-chart\n$body\n```"
@@ -63,7 +62,7 @@ class ChatChartTest {
             json(points = """["",400],["Tue",1]"""),
             json(points = """["Mon",1e300],["Tue",1]"""),
             json(points = "1,2"),
-            """{"type":"bar"}"""
+            """{"type":"bar"}""",
         ).forEach { assertNull(it, parseReplyChart(it)) }
     }
 
@@ -89,7 +88,8 @@ class ChatChartTest {
     @Test
     fun `a line tells TalkBack every number`() {
         show(fence(json(type = "line", points = """["Jan",3],["Feb",0],["Mar",2]""")))
-        compose.onNodeWithTag("chat_chart_line")
+        compose
+            .onNodeWithTag("chat_chart_line")
             .assertIsDisplayed()
             .assertContentDescriptionEquals("Spending\nJan: ₹3\nFeb: ₹0\nMar: ₹2")
     }
@@ -126,7 +126,7 @@ class ChatChartTest {
     fun `copy gives plain lines and keeps what it cannot read`() {
         assertEquals(
             "Before\nSpending\nMon: ₹400\nTue: ₹1,700.5\nAfter",
-            replyChartsAsText("Before\n${fence(json())}\nAfter")
+            replyChartsAsText("Before\n${fence(json())}\nAfter"),
         )
         val broken = fence(json(type = "pie"))
         assertEquals(broken, replyChartsAsText(broken))

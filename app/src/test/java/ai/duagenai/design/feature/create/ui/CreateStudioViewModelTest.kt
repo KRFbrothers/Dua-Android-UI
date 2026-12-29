@@ -46,7 +46,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class CreateStudioViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
 
@@ -58,13 +57,19 @@ class CreateStudioViewModelTest {
         var askCalls = 0
         var prCalls = 0
 
-        override suspend fun ask(repository: String, request: String): BuildReply {
+        override suspend fun ask(
+            repository: String,
+            request: String,
+        ): BuildReply {
             askCalls += 1
             failAsk?.let { throw it }
             return nextReply
         }
 
-        override suspend fun createPullRequest(proposal: BuildProposal, title: String): BuildPullRequest {
+        override suspend fun createPullRequest(
+            proposal: BuildProposal,
+            title: String,
+        ): BuildPullRequest {
             prCalls += 1
             failPr?.let { throw it }
             return nextPr
@@ -80,7 +85,10 @@ class CreateStudioViewModelTest {
         var failVideo: Exception? = null
         var pollCalls = 0
 
-        override suspend fun generateImage(prompt: String, aspectRatio: String): ImagineImage {
+        override suspend fun generateImage(
+            prompt: String,
+            aspectRatio: String,
+        ): ImagineImage {
             failImage?.let { throw it }
             return nextImage
         }
@@ -94,7 +102,7 @@ class CreateStudioViewModelTest {
             prompt: String,
             duration: Int,
             aspectRatio: String,
-            resolution: String
+            resolution: String,
         ): ImagineVideoJob {
             failVideo?.let { throw it }
             return nextVideoJob
@@ -126,227 +134,245 @@ class CreateStudioViewModelTest {
         buildApi: BuildApi = FakeBuildApi(),
         decodeImage: suspend (ByteArray) -> ImageBitmap? = {
             Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
-        }
+        },
     ): CreateStudioViewModel {
-        val factory = viewModelFactory {
-            initializer {
-                CreateStudioViewModel(
-                    imagineApi = imagineApi,
-                    buildApi = buildApi,
-                    decodeImage = decodeImage
-                )
+        val factory =
+            viewModelFactory {
+                initializer {
+                    CreateStudioViewModel(
+                        imagineApi = imagineApi,
+                        buildApi = buildApi,
+                        decodeImage = decodeImage,
+                    )
+                }
             }
-        }
         return ViewModelProvider(store, factory)[CreateStudioViewModel::class.java]
     }
 
     @Test
-    fun askBuildRetainsProposalAndCreatePrRetainsLink() = runTest(dispatcher) {
-        val build = FakeBuildApi()
-        val vm = createViewModel(buildApi = build)
+    fun askBuildRetainsProposalAndCreatePrRetainsLink() =
+        runTest(dispatcher) {
+            val build = FakeBuildApi()
+            val vm = createViewModel(buildApi = build)
 
-        vm.askBuild("owner/repo", "Add README section", "Build failed")
-        advanceUntilIdle()
+            vm.askBuild("owner/repo", "Add README section", "Build failed")
+            advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.error)
-        assertEquals(build.nextReply, vm.uiState.value.reply)
-        assertNull(vm.uiState.value.pullRequest)
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.error)
+            assertEquals(build.nextReply, vm.uiState.value.reply)
+            assertNull(vm.uiState.value.pullRequest)
 
-        val proposal = requireNotNull(vm.uiState.value.reply?.proposal)
-        vm.createBuildPullRequest(proposal, "PR failed")
-        advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.error)
-        assertEquals(build.nextReply, vm.uiState.value.reply)
-        assertEquals(build.nextPr, vm.uiState.value.pullRequest)
-        assertEquals(1, build.askCalls)
-        assertEquals(1, build.prCalls)
-    }
-
-    @Test
-    fun askBuildAndCreatePrHandleApiErrorFallbackAndValidation() = runTest(dispatcher) {
-        val build = FakeBuildApi()
-        val vm = createViewModel(buildApi = build)
-
-        // Invalid repo and blank request are ignored without hitting the API.
-        vm.askBuild("invalid-repo", "Change code", "Build failed")
-        vm.askBuild("owner/repo", "   ", "Build failed")
-        advanceUntilIdle()
-        assertEquals(0, build.askCalls)
-
-        // ApiError surfaces its safe userMessage.
-        build.failAsk = ApiError(status = 403, retryable = false, userMessage = "Owner only.")
-        vm.askBuild("owner/repo", "Update app", "Build failed")
-        advanceUntilIdle()
-        assertEquals("Owner only.", vm.uiState.value.error)
-        assertFalse(vm.uiState.value.busy)
-
-        // Non-ApiError falls back to the provided localized fallback string.
-        build.failAsk = IllegalStateException("internal stack")
-        vm.askBuild("owner/repo", "Update app", "Build failed")
-        advanceUntilIdle()
-        assertEquals("Build failed", vm.uiState.value.error)
-
-        // PR creation error handling.
-        build.failPr = ApiError(status = 422, retryable = false, userMessage = "Branch exists.")
-        vm.createBuildPullRequest(sampleProposal(), "PR failed")
-        advanceUntilIdle()
-        assertEquals("Branch exists.", vm.uiState.value.error)
-        assertNull(vm.uiState.value.pullRequest)
-    }
-
-    @Test
-    fun generateImageDecodesAndRetainsPictureAndPrompt() = runTest(dispatcher) {
-        val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
-        val imagine = FakeImagineApi()
-        val vm = createViewModel(imagineApi = imagine, decodeImage = { bitmap })
-
-        vm.generateImage("  sunset over mountains  ", "Imagine failed")
-        advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.error)
-        assertSame(bitmap, vm.uiState.value.picture)
-        assertEquals("sunset over mountains", vm.uiState.value.picturePrompt)
-    }
-
-    @Test
-    fun generateImageHandlesDecodeFailureAndApiError() = runTest(dispatcher) {
-        val imagine = FakeImagineApi()
-        val vm = createViewModel(imagineApi = imagine, decodeImage = { null })
-
-        vm.generateImage("cat in space", "Could not decode image.")
-        advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.picture)
-        assertEquals("Could not decode image.", vm.uiState.value.error)
-
-        imagine.failImage = ApiError(status = 429, retryable = true, userMessage = "Rate limited.")
-        vm.generateImage("cat in space", "Could not decode image.")
-        advanceUntilIdle()
-        assertEquals("Rate limited.", vm.uiState.value.error)
-    }
-
-    @Test
-    fun generateVideoPollsUntilReadyAndRetainsJobIdProgressAndUrl() = runTest(dispatcher) {
-        val imagine = FakeImagineApi().apply {
-            pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 25, pollAfterSeconds = 2))
-            pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 70, pollAfterSeconds = 2))
-            pollResponses.addLast(
-                ImagineVideoStatus(
-                    status = "succeeded",
-                    progress = 100,
-                    pollAfterSeconds = 2,
-                    videoUrl = "https://cdn.example/clip.mp4"
+            val proposal =
+                requireNotNull(
+                    vm.uiState.value.reply
+                        ?.proposal,
                 )
-            )
+            vm.createBuildPullRequest(proposal, "PR failed")
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.error)
+            assertEquals(build.nextReply, vm.uiState.value.reply)
+            assertEquals(build.nextPr, vm.uiState.value.pullRequest)
+            assertEquals(1, build.askCalls)
+            assertEquals(1, build.prCalls)
         }
-        val vm = createViewModel(imagineApi = imagine)
-
-        vm.generateVideo("drone shot of coast", "Video failed")
-        runCurrent()
-
-        assertTrue(vm.uiState.value.busy)
-        assertEquals("vid-123", vm.uiState.value.jobId)
-        assertEquals(25, vm.uiState.value.progress)
-        assertNull(vm.uiState.value.videoUrl)
-
-        advanceTimeBy(2_000L)
-        runCurrent()
-        assertTrue(vm.uiState.value.busy)
-        assertEquals(70, vm.uiState.value.progress)
-
-        advanceTimeBy(2_000L)
-        advanceUntilIdle()
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.error)
-        assertEquals("vid-123", vm.uiState.value.jobId)
-        assertEquals(100, vm.uiState.value.progress)
-        assertEquals("https://cdn.example/clip.mp4", vm.uiState.value.videoUrl)
-        assertEquals(3, imagine.pollCalls)
-    }
 
     @Test
-    fun generateVideoStopsOnFailureStatusAndSetsFallbackError() = runTest(dispatcher) {
-        val imagine = FakeImagineApi().apply {
-            pollResponses.addLast(ImagineVideoStatus(status = "failed", progress = 40, pollAfterSeconds = 2))
+    fun askBuildAndCreatePrHandleApiErrorFallbackAndValidation() =
+        runTest(dispatcher) {
+            val build = FakeBuildApi()
+            val vm = createViewModel(buildApi = build)
+
+            // Invalid repo and blank request are ignored without hitting the API.
+            vm.askBuild("invalid-repo", "Change code", "Build failed")
+            vm.askBuild("owner/repo", "   ", "Build failed")
+            advanceUntilIdle()
+            assertEquals(0, build.askCalls)
+
+            // ApiError surfaces its safe userMessage.
+            build.failAsk = ApiError(status = 403, retryable = false, userMessage = "Owner only.")
+            vm.askBuild("owner/repo", "Update app", "Build failed")
+            advanceUntilIdle()
+            assertEquals("Owner only.", vm.uiState.value.error)
+            assertFalse(vm.uiState.value.busy)
+
+            // Non-ApiError falls back to the provided localized fallback string.
+            build.failAsk = IllegalStateException("internal stack")
+            vm.askBuild("owner/repo", "Update app", "Build failed")
+            advanceUntilIdle()
+            assertEquals("Build failed", vm.uiState.value.error)
+
+            // PR creation error handling.
+            build.failPr = ApiError(status = 422, retryable = false, userMessage = "Branch exists.")
+            vm.createBuildPullRequest(sampleProposal(), "PR failed")
+            advanceUntilIdle()
+            assertEquals("Branch exists.", vm.uiState.value.error)
+            assertNull(vm.uiState.value.pullRequest)
         }
-        val vm = createViewModel(imagineApi = imagine)
-
-        vm.generateVideo("clip", "Video failed")
-        advanceUntilIdle()
-
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.videoUrl)
-        assertEquals("Video failed", vm.uiState.value.error)
-        assertEquals(1, imagine.pollCalls)
-    }
 
     @Test
-    fun generateVideoCancellationIsSafeWhenViewModelCleared() = runTest(dispatcher) {
-        val imagine = FakeImagineApi().apply {
-            pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 15, pollAfterSeconds = 3))
+    fun generateImageDecodesAndRetainsPictureAndPrompt() =
+        runTest(dispatcher) {
+            val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
+            val imagine = FakeImagineApi()
+            val vm = createViewModel(imagineApi = imagine, decodeImage = { bitmap })
+
+            vm.generateImage("  sunset over mountains  ", "Imagine failed")
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.error)
+            assertSame(bitmap, vm.uiState.value.picture)
+            assertEquals("sunset over mountains", vm.uiState.value.picturePrompt)
         }
-        val vm = createViewModel(imagineApi = imagine)
-
-        vm.generateVideo("long render", "Video failed")
-        runCurrent()
-
-        assertTrue(vm.uiState.value.busy)
-        assertEquals("vid-123", vm.uiState.value.jobId)
-        val pollsBeforeClear = imagine.pollCalls
-        assertEquals(1, pollsBeforeClear)
-
-        // Clearing the ViewModelStore cancels viewModelScope cleanly mid-poll.
-        store.clear()
-        advanceTimeBy(30_000L)
-        advanceUntilIdle()
-
-        assertEquals(pollsBeforeClear, imagine.pollCalls)
-        assertFalse(vm.uiState.value.busy)
-    }
 
     @Test
-    fun createArtifactEmitsOpenLibraryOnSuccessAndErrorOnFailure() = runTest(dispatcher) {
-        val vm = createViewModel()
+    fun generateImageHandlesDecodeFailureAndApiError() =
+        runTest(dispatcher) {
+            val imagine = FakeImagineApi()
+            val vm = createViewModel(imagineApi = imagine, decodeImage = { null })
 
-        vm.createArtifact("  project brief  ") { topic ->
-            assertEquals("project brief", topic)
-            WriteResult.Success
+            vm.generateImage("cat in space", "Could not decode image.")
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.picture)
+            assertEquals("Could not decode image.", vm.uiState.value.error)
+
+            imagine.failImage = ApiError(status = 429, retryable = true, userMessage = "Rate limited.")
+            vm.generateImage("cat in space", "Could not decode image.")
+            advanceUntilIdle()
+            assertEquals("Rate limited.", vm.uiState.value.error)
         }
-        advanceUntilIdle()
 
-        assertFalse(vm.uiState.value.busy)
-        assertNull(vm.uiState.value.error)
-        assertEquals(CreateStudioUiEvent.OpenLibrary, vm.events.first())
+    @Test
+    fun generateVideoPollsUntilReadyAndRetainsJobIdProgressAndUrl() =
+        runTest(dispatcher) {
+            val imagine =
+                FakeImagineApi().apply {
+                    pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 25, pollAfterSeconds = 2))
+                    pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 70, pollAfterSeconds = 2))
+                    pollResponses.addLast(
+                        ImagineVideoStatus(
+                            status = "succeeded",
+                            progress = 100,
+                            pollAfterSeconds = 2,
+                            videoUrl = "https://cdn.example/clip.mp4",
+                        ),
+                    )
+                }
+            val vm = createViewModel(imagineApi = imagine)
 
-        vm.createArtifact("project brief") { WriteResult.Failure("Could not save document.") }
-        advanceUntilIdle()
+            vm.generateVideo("drone shot of coast", "Video failed")
+            runCurrent()
 
-        assertFalse(vm.uiState.value.busy)
-        assertEquals("Could not save document.", vm.uiState.value.error)
-        assertNotNull(vm.uiState.value.error)
-    }
+            assertTrue(vm.uiState.value.busy)
+            assertEquals("vid-123", vm.uiState.value.jobId)
+            assertEquals(25, vm.uiState.value.progress)
+            assertNull(vm.uiState.value.videoUrl)
+
+            advanceTimeBy(2_000L)
+            runCurrent()
+            assertTrue(vm.uiState.value.busy)
+            assertEquals(70, vm.uiState.value.progress)
+
+            advanceTimeBy(2_000L)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.error)
+            assertEquals("vid-123", vm.uiState.value.jobId)
+            assertEquals(100, vm.uiState.value.progress)
+            assertEquals("https://cdn.example/clip.mp4", vm.uiState.value.videoUrl)
+            assertEquals(3, imagine.pollCalls)
+        }
+
+    @Test
+    fun generateVideoStopsOnFailureStatusAndSetsFallbackError() =
+        runTest(dispatcher) {
+            val imagine =
+                FakeImagineApi().apply {
+                    pollResponses.addLast(ImagineVideoStatus(status = "failed", progress = 40, pollAfterSeconds = 2))
+                }
+            val vm = createViewModel(imagineApi = imagine)
+
+            vm.generateVideo("clip", "Video failed")
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.videoUrl)
+            assertEquals("Video failed", vm.uiState.value.error)
+            assertEquals(1, imagine.pollCalls)
+        }
+
+    @Test
+    fun generateVideoCancellationIsSafeWhenViewModelCleared() =
+        runTest(dispatcher) {
+            val imagine =
+                FakeImagineApi().apply {
+                    pollResponses.addLast(ImagineVideoStatus(status = "running", progress = 15, pollAfterSeconds = 3))
+                }
+            val vm = createViewModel(imagineApi = imagine)
+
+            vm.generateVideo("long render", "Video failed")
+            runCurrent()
+
+            assertTrue(vm.uiState.value.busy)
+            assertEquals("vid-123", vm.uiState.value.jobId)
+            val pollsBeforeClear = imagine.pollCalls
+            assertEquals(1, pollsBeforeClear)
+
+            // Clearing the ViewModelStore cancels viewModelScope cleanly mid-poll.
+            store.clear()
+            advanceTimeBy(30_000L)
+            advanceUntilIdle()
+
+            assertEquals(pollsBeforeClear, imagine.pollCalls)
+            assertFalse(vm.uiState.value.busy)
+        }
+
+    @Test
+    fun createArtifactEmitsOpenLibraryOnSuccessAndErrorOnFailure() =
+        runTest(dispatcher) {
+            val vm = createViewModel()
+
+            vm.createArtifact("  project brief  ") { topic ->
+                assertEquals("project brief", topic)
+                WriteResult.Success
+            }
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertNull(vm.uiState.value.error)
+            assertEquals(CreateStudioUiEvent.OpenLibrary, vm.events.first())
+
+            vm.createArtifact("project brief") { WriteResult.Failure("Could not save document.") }
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.busy)
+            assertEquals("Could not save document.", vm.uiState.value.error)
+            assertNotNull(vm.uiState.value.error)
+        }
 }
 
-private fun sampleProposal() = BuildProposal(
-    id = "prop-1",
-    repository = "owner/repo",
-    baseBranch = "main",
-    branch = "feat/readme",
-    title = "Add README section",
-    summary = "Adds usage notes.",
-    files = listOf(
-        BuildFileChange(
-            path = "README.md",
-            action = "update",
-            content = "# Notes",
-            baseSha = "abc",
-            additions = 5,
-            deletions = 1
-        )
+private fun sampleProposal() =
+    BuildProposal(
+        id = "prop-1",
+        repository = "owner/repo",
+        baseBranch = "main",
+        branch = "feat/readme",
+        title = "Add README section",
+        summary = "Adds usage notes.",
+        files =
+            listOf(
+                BuildFileChange(
+                    path = "README.md",
+                    action = "update",
+                    content = "# Notes",
+                    baseSha = "abc",
+                    additions = 5,
+                    deletions = 1,
+                ),
+            ),
     )
-)

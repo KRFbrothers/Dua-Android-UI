@@ -20,7 +20,6 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class NetworkMonitorTest {
-
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
@@ -29,10 +28,11 @@ class NetworkMonitorTest {
         val shadowCm = shadowOf(cm)
         val network = checkNotNull(cm.activeNetwork)
 
-        val validatedCaps = ShadowNetworkCapabilities.newInstance().also { caps ->
-            shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        }
+        val validatedCaps =
+            ShadowNetworkCapabilities.newInstance().also { caps ->
+                shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
         shadowCm.setNetworkCapabilities(network, validatedCaps)
 
         val monitor = NetworkMonitor(context)
@@ -41,9 +41,10 @@ class NetworkMonitorTest {
             val callback = checkNotNull(monitor.networkCallback)
 
             // Losing NET_CAPABILITY_VALIDATED (e.g., captive portal) marks offline.
-            val unvalidatedCaps = ShadowNetworkCapabilities.newInstance().also { caps ->
-                shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            }
+            val unvalidatedCaps =
+                ShadowNetworkCapabilities.newInstance().also { caps ->
+                    shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                }
             callback.onCapabilitiesChanged(network, unvalidatedCaps)
             assertFalse(monitor.isOnline.value)
 
@@ -82,12 +83,13 @@ class NetworkMonitorTest {
 
     @Test
     fun `defaults to online when ConnectivityManager is unavailable`() {
-        val noServiceContext = object : ContextWrapper(context) {
-            override fun getApplicationContext(): Context = this
+        val noServiceContext =
+            object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context = this
 
-            override fun getSystemService(name: String): Any? =
-                if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
-        }
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
+            }
         val monitor = NetworkMonitor(noServiceContext)
         assertTrue(monitor.isOnline.value)
     }
@@ -95,12 +97,13 @@ class NetworkMonitorTest {
     @Test
     fun `DefaultAppContainer exposes lazy networkMonitor and honors test override`() {
         val override = NetworkMonitor(initialOnline = false)
-        val container = DefaultAppContainer(
-            context = context,
-            accountDataSourceOverride = null,
-            realtimeClientOverride = null,
-            networkMonitorOverride = override
-        )
+        val container =
+            DefaultAppContainer(
+                context = context,
+                accountDataSourceOverride = null,
+                realtimeClientOverride = null,
+                networkMonitorOverride = override,
+            )
         assertSame(override, container.networkMonitor)
         assertFalse(container.networkMonitor.isOnline.value)
 

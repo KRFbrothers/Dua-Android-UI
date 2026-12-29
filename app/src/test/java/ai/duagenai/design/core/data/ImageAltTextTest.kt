@@ -1,20 +1,20 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.model.AltSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ai.duagenai.design.core.model.AltSource
 
 class ImageAltTextTest {
-
     @Test
     fun `a server description wins over the prompt and the title`() {
-        val alt = ImageAltText.resolve(
-            serverAlt = "A red bicycle leaning on a wall",
-            prompt = "a bike",
-            title = "Bike",
-        )
+        val alt =
+            ImageAltText.resolve(
+                serverAlt = "A red bicycle leaning on a wall",
+                prompt = "a bike",
+                title = "Bike",
+            )
         assertEquals(AltSource.SERVER, alt.source)
         assertEquals("A red bicycle leaning on a wall", alt.detail)
     }

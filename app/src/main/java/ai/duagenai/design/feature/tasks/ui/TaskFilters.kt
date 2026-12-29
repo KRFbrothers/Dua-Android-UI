@@ -41,29 +41,35 @@ enum class TasksView { Active, Done }
 private val DoneTaskStates = setOf(DuaTaskState.Completed, DuaTaskState.Stopped)
 
 /** Dua-Duet `statusRank`: what needs the owner first, then work in flight, then finished work. */
-private fun stateRank(state: DuaTaskState): Int = when (state) {
-    DuaTaskState.Failed, DuaTaskState.TimedOut -> 0
-    DuaTaskState.Queued -> 1
-    DuaTaskState.Running -> 2
-    DuaTaskState.Completed -> 3
-    DuaTaskState.Stopped -> 4
-}
+private fun stateRank(state: DuaTaskState): Int =
+    when (state) {
+        DuaTaskState.Failed, DuaTaskState.TimedOut -> 0
+        DuaTaskState.Queued -> 1
+        DuaTaskState.Running -> 2
+        DuaTaskState.Completed -> 3
+        DuaTaskState.Stopped -> 4
+    }
 
 /**
  * Keeps the tasks of [view] whose title, prompt, summary or error holds [query], ordered by state and newest first
  * inside a state.
  */
-internal fun filterTasks(tasks: List<DuaTask>, query: String, view: TasksView): List<DuaTask> {
+internal fun filterTasks(
+    tasks: List<DuaTask>,
+    query: String,
+    view: TasksView,
+): List<DuaTask> {
     val q = query.trim()
-    return tasks.filter { task ->
-        (task.state in DoneTaskStates) == (view == TasksView.Done) && (
-            q.isEmpty() ||
-                task.title.contains(q, ignoreCase = true) ||
-                task.prompt.contains(q, ignoreCase = true) ||
-                task.thoughtsSummary.contains(q, ignoreCase = true) ||
-                task.error.orEmpty().contains(q, ignoreCase = true)
+    return tasks
+        .filter { task ->
+            (task.state in DoneTaskStates) == (view == TasksView.Done) && (
+                q.isEmpty() ||
+                    task.title.contains(q, ignoreCase = true) ||
+                    task.prompt.contains(q, ignoreCase = true) ||
+                    task.thoughtsSummary.contains(q, ignoreCase = true) ||
+                    task.error.orEmpty().contains(q, ignoreCase = true)
             )
-    }.sortedWith(compareBy<DuaTask> { stateRank(it.state) }.thenByDescending { it.createdAtMs })
+        }.sortedWith(compareBy<DuaTask> { stateRank(it.state) }.thenByDescending { it.createdAtMs })
 }
 
 /** Under the All tasks title: Active or Done, the Today chip and the search toggle. */
@@ -80,17 +86,19 @@ internal fun TasksFilterHeader(
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.homeGutter, vertical = spacing.xs),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.homeGutter, vertical = spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaSegmentedControl(
-            segments = listOf(
-                DuaSegment(stringResource(R.string.tasks_view_active), testTag = "tasks_view_active"),
-                DuaSegment(stringResource(R.string.tasks_status_done), testTag = "tasks_view_done"),
-            ),
+            segments =
+                listOf(
+                    DuaSegment(stringResource(R.string.tasks_view_active), testTag = "tasks_view_active"),
+                    DuaSegment(stringResource(R.string.tasks_status_done), testTag = "tasks_view_done"),
+                ),
             selectedIndex = view.ordinal,
             onSelect = { onViewChange(TasksView.entries[it]) },
             modifier = Modifier.weight(1f),
@@ -100,26 +108,30 @@ internal fun TasksFilterHeader(
             onClick = { onTodayOnlyChange(!todayOnly) },
             label = { Text(stringResource(R.string.tasks_filter_today), style = DuaGenAITextStyles.filterChip) },
             shape = CircleShape,
-            colors = FilterChipDefaults.filterChipColors(
-                containerColor = palette.bgSurface,
-                labelColor = palette.textPrimary,
-                selectedContainerColor = palette.accentSoft,
-                selectedLabelColor = palette.accentText,
-            ),
-            border = BorderStroke(
-                sizes.strokeThin,
-                if (todayOnly) palette.accentText else palette.borderStrong,
-            ),
+            colors =
+                FilterChipDefaults.filterChipColors(
+                    containerColor = palette.bgSurface,
+                    labelColor = palette.textPrimary,
+                    selectedContainerColor = palette.accentSoft,
+                    selectedLabelColor = palette.accentText,
+                ),
+            border =
+                BorderStroke(
+                    sizes.strokeThin,
+                    if (todayOnly) palette.accentText else palette.borderStrong,
+                ),
             modifier = Modifier.heightIn(min = sizes.chipHeight).testTag("tasks_today_chip"),
         )
-        val searchCd = stringResource(if (searchOpen) R.string.tasks_search_close_cd else R.string.tasks_search_tasks_cd)
+        val searchCd =
+            stringResource(if (searchOpen) R.string.tasks_search_close_cd else R.string.tasks_search_tasks_cd)
         Box(
-            modifier = Modifier
-                .size(sizes.touchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onToggleSearch)
-                .semantics { contentDescription = searchCd }
-                .testTag("tasks_search_toggle_button"),
+            modifier =
+                Modifier
+                    .size(sizes.touchTarget)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onToggleSearch)
+                    .semantics { contentDescription = searchCd }
+                    .testTag("tasks_search_toggle_button"),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

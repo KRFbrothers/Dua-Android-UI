@@ -2,14 +2,14 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.CAMERA_CAPTURE_DIR
+import ai.duagenai.design.core.common.AudioNotePlayer
+import ai.duagenai.design.core.common.AudioNoteRecorder
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.core.common.AudioNotePlayer
-import ai.duagenai.design.core.common.AudioNoteRecorder
 import android.Manifest
 import android.content.Context
 import android.os.Looper
@@ -44,12 +44,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.chrisbanes.haze.HazeState
-import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.CoroutineContext
-import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Runnable
@@ -65,11 +59,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
+import kotlin.math.sqrt
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ChatBarTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -81,7 +80,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    onSend = { sentText = state.text.toString() }
+                    onSend = { sentText = state.text.toString() },
                 )
             }
         }
@@ -107,7 +106,7 @@ class ChatBarTest {
                     onSend = {
                         lastSent = text
                         text = ""
-                    }
+                    },
                 )
             }
         }
@@ -156,7 +155,7 @@ class ChatBarTest {
                     placeholder = "Message David Park\u2026",
                     onAttachClick = { attachCount++ },
                     onDictateClick = { dictateCount++ },
-                    onVoiceMessageClick = { voiceCount++ }
+                    onVoiceMessageClick = { voiceCount++ },
                 )
             }
         }
@@ -182,7 +181,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    placeholder = "Message David Park\u2026"
+                    placeholder = "Message David Park\u2026",
                 )
             }
         }
@@ -201,7 +200,7 @@ class ChatBarTest {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    onSend = { sentText = state.text.toString() }
+                    onSend = { sentText = state.text.toString() },
                 )
             }
         }
@@ -225,7 +224,7 @@ class ChatBarTest {
                 ChatBar(
                     state = state,
                     contextChips = listOf("Memory"),
-                    onDismissChip = { dismissed = it }
+                    onDismissChip = { dismissed = it },
                 )
             }
         }
@@ -250,7 +249,7 @@ class ChatBarTest {
                 ChatBar(
                     state = state,
                     contextChips = listOf("report.md"),
-                    onSend = { sentCount++ }
+                    onSend = { sentCount++ },
                 )
             }
         }
@@ -262,34 +261,42 @@ class ChatBarTest {
 
     @Test
     fun chatViewModel_addAttachmentMergesPromptAndClearsAfterSend() {
-        val store = ai.duagenai.design.core.data.ChatTranscriptStore()
-        val vm = ai.duagenai.design.feature.chat.ui.ChatViewModel(
-            args = ai.duagenai.design.feature.chat.ui.ChatArgs(
-                chatId = "chat_attachment_test",
-                chatTitle = "Attachment Test"
-            ),
-            transcriptStore = store,
-            strings = ai.duagenai.design.feature.chat.ui.ChatStrings(
-                timeout = "timeout",
-                emptyReply = "empty",
-                interrupted = "interrupted",
-                replyFailed = "failed",
-                defaultConversationTitle = "Chat"
-            ),
-            sessionToken = { null }
-        )
+        val store =
+            ai.duagenai.design.core.data
+                .ChatTranscriptStore()
+        val vm =
+            ai.duagenai.design.feature.chat.ui.ChatViewModel(
+                args =
+                    ai.duagenai.design.feature.chat.ui.ChatArgs(
+                        chatId = "chat_attachment_test",
+                        chatTitle = "Attachment Test",
+                    ),
+                transcriptStore = store,
+                strings =
+                    ai.duagenai.design.feature.chat.ui.ChatStrings(
+                        timeout = "timeout",
+                        emptyReply = "empty",
+                        interrupted = "interrupted",
+                        replyFailed = "failed",
+                        defaultConversationTitle = "Chat",
+                    ),
+                sessionToken = { null },
+            )
 
         vm.addAttachment(
             ai.duagenai.design.feature.chat.ui.ChatAttachment(
                 chipLabel = "notes.md",
-                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```"
-            )
+                promptBlock = "[Attached file: notes.md (text/markdown, 18 B)]\n```\n# Release checklist\n```",
+            ),
         )
         assertEquals(listOf("notes.md"), vm.uiState.value.contextChips)
 
         val sent = vm.send("Summarize this file", emptySet())
         assertTrue(sent)
-        assertTrue(vm.uiState.value.contextChips.isEmpty())
+        assertTrue(
+            vm.uiState.value.contextChips
+                .isEmpty(),
+        )
 
         val recorded = store.threads.value["chat_attachment_test"].orEmpty()
         assertEquals(1, recorded.size)
@@ -330,13 +337,14 @@ class ChatBarTest {
                     state = state,
                     onSend = { state.edit { replace(0, length, "") } },
                     onSkillsClick = {},
-                    onAgentModeClick = {}
+                    onAgentModeClick = {},
                 )
             }
         }
 
-        fun chips() = listOf("Agent mode", "Open skills")
-            .sumOf { compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size }
+        fun chips() =
+            listOf("Agent mode", "Open skills")
+                .sumOf { compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size }
         val field = compose.onNode(hasSetTextAction())
         compose.waitForIdle()
         assertEquals(0, chips())
@@ -368,7 +376,10 @@ class ChatBarTest {
     fun theStreamingLineStaysInsideATallCapsuleInDark() =
         assertStreamingLineInside(draft = List(9) { "line" }.joinToString("\n"), dark = true)
 
-    private fun assertStreamingLineInside(draft: String, dark: Boolean) {
+    private fun assertStreamingLineInside(
+        draft: String,
+        dark: Boolean,
+    ) {
         // The line never stops moving, so the clock is stepped by hand.
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -393,7 +404,7 @@ class ChatBarTest {
         android.provider.Settings.Global.putFloat(
             compose.activity.contentResolver,
             android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            0f
+            0f,
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -415,11 +426,12 @@ class ChatBarTest {
         try {
             tempFile.writeText("Hello from attached markdown")
             val uri = android.net.Uri.fromFile(tempFile)
-            val attachment = readChatAttachmentFromUri(
-                context = compose.activity,
-                uri = uri,
-                fallbackName = "fallback.md"
-            )
+            val attachment =
+                readChatAttachmentFromUri(
+                    context = compose.activity,
+                    uri = uri,
+                    fallbackName = "fallback.md",
+                )
             requireNotNull(attachment)
             assertEquals(tempFile.name, attachment.chipLabel)
             assertTrue(attachment.promptBlock.contains("[Attached file: ${tempFile.name}]"))
@@ -433,22 +445,23 @@ class ChatBarTest {
     fun singleLineTyping_doesNotRecomposeChatBar_andNewlineTogglesMultiLine() {
         val state = TextFieldState("a")
         var chipReads = 0
-        val countingChips = object : AbstractList<String>() {
-            override val size: Int = 0
+        val countingChips =
+            object : AbstractList<String>() {
+                override val size: Int = 0
 
-            override fun get(index: Int): String = throw IndexOutOfBoundsException()
+                override fun get(index: Int): String = throw IndexOutOfBoundsException()
 
-            override fun isEmpty(): Boolean {
-                chipReads++
-                return true
+                override fun isEmpty(): Boolean {
+                    chipReads++
+                    return true
+                }
             }
-        }
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatBar(
                     state = state,
-                    contextChips = countingChips
+                    contextChips = countingChips,
                 )
             }
         }
@@ -469,7 +482,7 @@ class ChatBarTest {
         assertEquals(
             "Routine single-line typing must not recompose ChatBar",
             readsAfterInitial,
-            chipReads
+            chipReads,
         )
         assertEquals(ImeAction.Send, currentImeAction())
 
@@ -479,7 +492,7 @@ class ChatBarTest {
         val readsAfterNewline = chipReads
         assertTrue(
             "Inserting a newline should recompose ChatBar for multiline layout",
-            readsAfterNewline > readsAfterInitial
+            readsAfterNewline > readsAfterInitial,
         )
         assertEquals(ImeAction.Default, currentImeAction())
 
@@ -490,7 +503,7 @@ class ChatBarTest {
         assertEquals(
             "Typing within an already multiline draft must not recompose ChatBar",
             readsAfterNewline,
-            chipReads
+            chipReads,
         )
 
         // Deleting the newline restores single-line Send IME action.
@@ -504,22 +517,24 @@ class ChatBarTest {
     fun chatScreenBottomBar_doesNotRecomposeOnRoutineTyping_andTogglesMentionPickerAtCap() {
         val draft = TextFieldState("h")
         var bottomBarReads = 0
-        val countingMemories = object : AbstractList<MemoryItem>() {
-            override val size: Int = 0
+        val countingMemories =
+            object : AbstractList<MemoryItem>() {
+                override val size: Int = 0
 
-            override fun get(index: Int): MemoryItem = throw IndexOutOfBoundsException()
+                override fun get(index: Int): MemoryItem = throw IndexOutOfBoundsException()
 
-            override fun isEmpty(): Boolean {
-                bottomBarReads++
-                return true
+                override fun isEmpty(): Boolean {
+                    bottomBarReads++
+                    return true
+                }
             }
-        }
-        val uiState = ChatUiState(
-            chatId = "dua-recomp-test",
-            chatTitle = "Dua AI",
-            isOfficialAgent = true,
-            attachedMemories = countingMemories
-        )
+        val uiState =
+            ChatUiState(
+                chatId = "dua-recomp-test",
+                chatTitle = "Dua AI",
+                isOfficialAgent = true,
+                attachedMemories = countingMemories,
+            )
         val plainGlass = HazeState(initialBlurEnabled = false)
 
         compose.setContent {
@@ -529,7 +544,7 @@ class ChatBarTest {
                         uiState = uiState,
                         draftState = draft,
                         snackbarHostState = SnackbarHostState(),
-                        mentionAgents = listOf(AgentItem(id = "writer", name = "Writer"))
+                        mentionAgents = listOf(AgentItem(id = "writer", name = "Writer")),
                     )
                 }
             }
@@ -549,7 +564,7 @@ class ChatBarTest {
         assertEquals(
             "Routine typing under the mention cap must not recompose ChatScreen bottomBar",
             readsAfterInitial,
-            bottomBarReads
+            bottomBarReads,
         )
 
         draft.edit {
@@ -584,7 +599,9 @@ class ChatBarTest {
     fun imageThumbnailChip_rendersRoundedThumbnailWith48dpRemoveTarget_whileTextChipsStayText() {
         var dismissed: String? = null
         val thumb =
-            android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+            android.graphics.Bitmap
+                .createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
+                .asImageBitmap()
         compose.setContent {
             val state = rememberTextFieldState("")
             DuaGenAITheme(darkTheme = false) {
@@ -592,7 +609,7 @@ class ChatBarTest {
                     state = state,
                     contextChips = listOf("photo.jpg", "report.pdf", "Memory"),
                     attachmentThumbnails = mapOf("photo.jpg" to thumb),
-                    onDismissChip = { dismissed = it }
+                    onDismissChip = { dismissed = it },
                 )
             }
         }
@@ -619,16 +636,17 @@ class ChatBarTest {
         val snackbars = mutableListOf<String>()
 
         processResolvedAttachment(
-            attachment = ChatAttachment(
-                chipLabel = "deck.pdf",
-                promptBlock = "[Attached file: deck.pdf]",
-                file = null,
-                tooLarge = true
-            ),
+            attachment =
+                ChatAttachment(
+                    chipLabel = "deck.pdf",
+                    promptBlock = "[Attached file: deck.pdf]",
+                    file = null,
+                    tooLarge = true,
+                ),
             onAddAttachment = { added += it },
             onShowSnackbar = { snackbars += it },
             attachmentTooLargeMsg = "Files over 3 MB can't be attached",
-            attachmentReadFailedMsg = "Couldn't attach that file"
+            attachmentReadFailedMsg = "Couldn't attach that file",
         )
         assertTrue("oversized attachment must not be queued", added.isEmpty())
         assertEquals(listOf("Files over 3 MB can't be attached"), snackbars)
@@ -638,7 +656,7 @@ class ChatBarTest {
             onAddAttachment = { added += it },
             onShowSnackbar = { snackbars += it },
             attachmentTooLargeMsg = "Files over 3 MB can't be attached",
-            attachmentReadFailedMsg = "Couldn't attach that file"
+            attachmentReadFailedMsg = "Couldn't attach that file",
         )
         assertTrue(added.isEmpty())
         assertEquals(listOf("Files over 3 MB can't be attached", "Couldn't attach that file"), snackbars)
@@ -656,11 +674,12 @@ class ChatBarTest {
                     written += chunk.size
                 }
             }
-            val attachment = readChatAttachmentFromUri(
-                context = compose.activity,
-                uri = android.net.Uri.fromFile(tempPdf),
-                fallbackName = "fallback.pdf"
-            )
+            val attachment =
+                readChatAttachmentFromUri(
+                    context = compose.activity,
+                    uri = android.net.Uri.fromFile(tempPdf),
+                    fallbackName = "fallback.pdf",
+                )
             requireNotNull(attachment)
             assertTrue("PDF over 3 MB must be flagged tooLarge", attachment.tooLarge)
             assertNull("Oversized PDF must not carry file payload", attachment.file)
@@ -674,19 +693,20 @@ class ChatBarTest {
         val captureFile = createCameraCaptureFile(compose.activity.cacheDir, prefix = "camera_photo")
         assertTrue(
             "capture file should be created in camera cache subdir",
-            captureFile.parentFile?.name == CAMERA_CAPTURE_DIR
+            captureFile.parentFile?.name == CAMERA_CAPTURE_DIR,
         )
         val bitmap = android.graphics.Bitmap.createBitmap(120, 80, android.graphics.Bitmap.Config.ARGB_8888)
         java.io.FileOutputStream(captureFile).use { out ->
             assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out))
         }
 
-        val attachment = readCameraCaptureAttachment(
-            context = compose.activity,
-            file = captureFile,
-            fallbackName = "camera_photo.jpg",
-            uriProvider = { _, f -> android.net.Uri.fromFile(f) }
-        )
+        val attachment =
+            readCameraCaptureAttachment(
+                context = compose.activity,
+                file = captureFile,
+                fallbackName = "camera_photo.jpg",
+                uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+            )
         assertNotNull("captured photo should resolve to attachment", attachment)
         assertEquals("image/jpeg", attachment?.file?.mimeType)
         assertNotNull("captured photo should decode a preview thumbnail", attachment?.previewImage)
@@ -695,12 +715,13 @@ class ChatBarTest {
         // Cancel / empty file path also cleans up the temp file.
         val canceledFile = createCameraCaptureFile(compose.activity.cacheDir, prefix = "camera_photo")
         assertTrue(canceledFile.exists())
-        val canceledResult = readCameraCaptureAttachment(
-            context = compose.activity,
-            file = canceledFile,
-            fallbackName = "camera_photo.jpg",
-            uriProvider = { _, f -> android.net.Uri.fromFile(f) }
-        )
+        val canceledResult =
+            readCameraCaptureAttachment(
+                context = compose.activity,
+                file = canceledFile,
+                fallbackName = "camera_photo.jpg",
+                uriProvider = { _, f -> android.net.Uri.fromFile(f) },
+            )
         assertNull(canceledResult)
         assertFalse("empty temporary camera file must be deleted", canceledFile.exists())
     }
@@ -714,9 +735,10 @@ class ChatBarTest {
         compose.waitForIdle()
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
         val ioThreadRef = AtomicReference<Thread>()
-        val executor = Executors.newSingleThreadExecutor { r ->
-            Thread(r, "test-voice-io").also { ioThreadRef.set(it) }
-        }
+        val executor =
+            Executors.newSingleThreadExecutor { r ->
+                Thread(r, "test-voice-io").also { ioThreadRef.set(it) }
+            }
         val ioDispatcher = executor.asCoroutineDispatcher()
         val ioThreads = java.util.Collections.synchronizedList(mutableListOf<Thread>())
         val snackbars = mutableListOf<String>()
@@ -727,52 +749,58 @@ class ChatBarTest {
         val cancelCalls = AtomicInteger(0)
         val playerStopCalls = AtomicInteger(0)
 
-        val fakeRecorder = object : AudioNoteRecorder(compose.activity.cacheDir) {
-            override fun start(context: Context): Boolean {
-                ioThreads += Thread.currentThread()
-                return startResult
-            }
+        val fakeRecorder =
+            object : AudioNoteRecorder(compose.activity.cacheDir) {
+                override fun start(context: Context): Boolean {
+                    ioThreads += Thread.currentThread()
+                    return startResult
+                }
 
-            override fun stop(): Pair<File, ByteArray>? {
-                ioThreads += Thread.currentThread()
-                return stopFile?.let { it to byteArrayOf(1, 2, 3) }
-            }
+                override fun stop(): Pair<File, ByteArray>? {
+                    ioThreads += Thread.currentThread()
+                    return stopFile?.let { it to byteArrayOf(1, 2, 3) }
+                }
 
-            override fun cancel() {
-                ioThreads += Thread.currentThread()
-                cancelCalls.incrementAndGet()
+                override fun cancel() {
+                    ioThreads += Thread.currentThread()
+                    cancelCalls.incrementAndGet()
+                }
             }
-        }
-        val fakePlayer = object : AudioNotePlayer() {
-            override fun play(source: String, onCompleted: () -> Unit) {
-                ioThreads += Thread.currentThread()
-                completionCallbacks += onCompleted
-            }
+        val fakePlayer =
+            object : AudioNotePlayer() {
+                override fun play(
+                    source: String,
+                    onCompleted: () -> Unit,
+                ) {
+                    ioThreads += Thread.currentThread()
+                    completionCallbacks += onCompleted
+                }
 
-            override fun stop() {
-                ioThreads += Thread.currentThread()
-                playerStopCalls.incrementAndGet()
+                override fun stop() {
+                    ioThreads += Thread.currentThread()
+                    playerStopCalls.incrementAndGet()
+                }
             }
-        }
 
         val pendingFile = File.createTempFile("dua_voice_pending_", ".m4a", compose.activity.cacheDir)
         val disposeFile = File.createTempFile("dua_voice_dispose_", ".m4a", compose.activity.cacheDir)
         try {
-            val controller = ChatVoiceNoteController(
-                recorder = fakeRecorder,
-                player = fakePlayer,
-                context = compose.activity,
-                scope = controllerScope,
-                ioDispatcher = ioDispatcher,
-                voiceRecordFailedMsg = "record failed",
-                voiceTranscribeFailedMsg = "transcribe failed",
-                voiceNoteBusyMsg = "voice busy",
-                onShowSnackbar = { msg ->
-                    assertEquals(Looper.getMainLooper().thread, Thread.currentThread())
-                    snackbars += msg
-                },
-                requestRecordAudioPermission = {}
-            )
+            val controller =
+                ChatVoiceNoteController(
+                    recorder = fakeRecorder,
+                    player = fakePlayer,
+                    context = compose.activity,
+                    scope = controllerScope,
+                    ioDispatcher = ioDispatcher,
+                    voiceRecordFailedMsg = "record failed",
+                    voiceTranscribeFailedMsg = "transcribe failed",
+                    voiceNoteBusyMsg = "voice busy",
+                    onShowSnackbar = { msg ->
+                        assertEquals(Looper.getMainLooper().thread, Thread.currentThread())
+                        snackbars += msg
+                    },
+                    requestRecordAudioPermission = {},
+                )
 
             // 1. startRecording runs on ioDispatcher and sets recordingVoiceNote on main.
             controller.startRecording()
@@ -780,7 +808,7 @@ class ChatBarTest {
             assertTrue(
                 "expected media I/O on ioDispatcher thread, got ${ioThreads.map { it.name }}",
                 ioThreads.isNotEmpty() &&
-                    ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+                    ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread },
             )
 
             // 2. stopAndSend while busy keeps pendingVoiceNote and shows busy snackbar.
@@ -828,7 +856,7 @@ class ChatBarTest {
             }
             assertTrue(
                 "all media operations must run on ioDispatcher, got ${ioThreads.map { it.name }}",
-                ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread }
+                ioThreads.all { it === ioThreadRef.get() && it != Looper.getMainLooper().thread },
             )
         } finally {
             controllerScope.cancel()
@@ -848,22 +876,27 @@ class ChatBarTest {
         val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "test-camera-io") }
         val baseDispatcher = executor.asCoroutineDispatcher()
         val ioDispatches = AtomicInteger(0)
-        val trackingIo = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) {
-                ioDispatches.incrementAndGet()
-                baseDispatcher.dispatch(context, block)
+        val trackingIo =
+            object : CoroutineDispatcher() {
+                override fun dispatch(
+                    context: CoroutineContext,
+                    block: Runnable,
+                ) {
+                    ioDispatches.incrementAndGet()
+                    baseDispatcher.dispatch(context, block)
+                }
             }
-        }
         val snackbars = mutableListOf<String>()
         lateinit var launchers: ChatAttachmentLaunchers
         try {
             compose.setContent {
                 DuaGenAITheme(darkTheme = false) {
-                    launchers = rememberChatAttachmentLaunchers(
-                        onAddAttachment = {},
-                        onShowSnackbar = { snackbars += it },
-                        ioDispatcher = trackingIo
-                    )
+                    launchers =
+                        rememberChatAttachmentLaunchers(
+                            onAddAttachment = {},
+                            onShowSnackbar = { snackbars += it },
+                            ioDispatcher = trackingIo,
+                        )
                 }
             }
             compose.waitForIdle()
@@ -873,7 +906,7 @@ class ChatBarTest {
                 ioDispatches.get() > 0 && (
                     snackbars.isNotEmpty() ||
                         Shadows.shadowOf(compose.activity).peekNextStartedActivity() != null
-                    )
+                )
             }
             assertTrue("camera temp-file preparation must dispatch onto ioDispatcher", ioDispatches.get() > 0)
             if (snackbars.isNotEmpty()) {

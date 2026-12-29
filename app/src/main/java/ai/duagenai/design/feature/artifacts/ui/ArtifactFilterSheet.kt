@@ -1,47 +1,47 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.heading
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.foundation.border
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.ui.text.font.FontWeight
 
 /**
  * The filter sheet's body, in the Dua-Duet sheet look: a large title, type and source pills
@@ -66,13 +66,14 @@ internal fun FilterSheetContent(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = spacing.s20)
-                .padding(bottom = spacing.xxl),
+            modifier =
+                Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = spacing.s20)
+                    .padding(bottom = spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
             Text(
@@ -130,10 +131,11 @@ internal fun FilterSheetContent(
                     onClick = onClear,
                     shape = CircleShape,
                     border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = sizes.touchTarget)
-                        .testTag("artifacts_filter_clear"),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = sizes.touchTarget)
+                            .testTag("artifacts_filter_clear"),
                 ) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_clear),
@@ -144,10 +146,11 @@ internal fun FilterSheetContent(
                 Button(
                     onClick = onDone,
                     shape = CircleShape,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = sizes.touchTarget)
-                        .testTag("artifacts_filter_done"),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = sizes.touchTarget)
+                            .testTag("artifacts_filter_done"),
                 ) {
                     Text(
                         text = stringResource(R.string.artifacts_filter_done),
@@ -171,20 +174,22 @@ private fun ArtifactFilterPill(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val scheme = MaterialTheme.colorScheme
-    val interactionModifier = if (role == Role.Checkbox) {
-        Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
-    } else {
-        Modifier.selectable(selected = selected, role = role, onClick = onClick)
-    }
+    val interactionModifier =
+        if (role == Role.Checkbox) {
+            Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        } else {
+            Modifier.selectable(selected = selected, role = role, onClick = onClick)
+        }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .heightIn(min = sizes.touchTarget)
-            .clip(CircleShape)
-            .background(if (selected) scheme.onSurface else scheme.surfaceVariant)
-            .then(interactionModifier)
-            .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = spacing.s14),
+        modifier =
+            Modifier
+                .heightIn(min = sizes.touchTarget)
+                .clip(CircleShape)
+                .background(if (selected) scheme.onSurface else scheme.surfaceVariant)
+                .then(interactionModifier)
+                .semantics { this.contentDescription = contentDescription }
+                .padding(horizontal = spacing.s14),
     ) {
         Text(
             text = label,

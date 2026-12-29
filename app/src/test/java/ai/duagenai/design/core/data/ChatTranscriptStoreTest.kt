@@ -1,29 +1,33 @@
 package ai.duagenai.design.core.data
 
-import androidx.compose.ui.test.onNodeWithContentDescription
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
+import ai.duagenai.design.core.model.AnsweredBy
+import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.CHAT_READ_TIMEOUT_MS
 import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.feature.chat.ui.ChatUiState
 import ai.duagenai.design.feature.chat.ui.ChatContextStatus
+import ai.duagenai.design.feature.chat.ui.ChatScreen
+import ai.duagenai.design.feature.chat.ui.ChatUiState
 import ai.duagenai.design.feature.chat.ui.PlanCardPhase
 import ai.duagenai.design.feature.chat.ui.PlanCardUi
 import ai.duagenai.design.feature.chat.ui.chatContextStatus
-import androidx.compose.ui.test.assertHasClickAction
-
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,7 +37,6 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -47,11 +50,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.common.formatChatMarkdown
-import ai.duagenai.design.core.model.AnsweredBy
-import ai.duagenai.design.core.model.SavedMessage
-import ai.duagenai.design.feature.chat.ui.ChatScreen
+import java.net.SocketTimeoutException
+
+// Robolectric 4.12.2 has no SDK 36 runtime; without this pin it would pick
+// targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
 
 /**
  * The agent reply parser.
@@ -63,11 +65,8 @@ import ai.duagenai.design.feature.chat.ui.ChatScreen
  * field name so that regression cannot come back silently.
  */
 @RunWith(AndroidJUnit4::class)
-// Robolectric 4.12.2 has no SDK 36 runtime; without this pin it would pick
-// targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
 @Config(sdk = [34])
 class ChatTranscriptStoreTest {
-
     /** Drives the real ChatScreen for the error-bubble tests below. */
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -80,20 +79,22 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `concatenates every delta in order`() {
-        val body = buildString {
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Dua \"}\n\n")
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Gen \"}\n\n")
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"AI\"}\n\n")
-        }
+        val body =
+            buildString {
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Dua \"}\n\n")
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Gen \"}\n\n")
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"AI\"}\n\n")
+            }
         assertEquals("Dua Gen AI", parseAgentReply(body))
     }
 
     @Test
     fun `ignores thinking events and keeps only the answer`() {
-        val body = buildString {
-            append("event: thinking\ndata: {\"type\":\"thinking\",\"delta\":\"soch raha hoon\"}\n\n")
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Jawab\"}\n\n")
-        }
+        val body =
+            buildString {
+                append("event: thinking\ndata: {\"type\":\"thinking\",\"delta\":\"soch raha hoon\"}\n\n")
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Jawab\"}\n\n")
+            }
         assertEquals("Jawab", parseAgentReply(body))
     }
 
@@ -105,11 +106,12 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `skips heartbeats and the done marker`() {
-        val body = buildString {
-            append(": heartbeat\n\n")
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n")
-            append("data: [DONE]\n\n")
-        }
+        val body =
+            buildString {
+                append(": heartbeat\n\n")
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n")
+                append("data: [DONE]\n\n")
+            }
         assertEquals("ok", parseAgentReply(body))
     }
 
@@ -136,14 +138,24 @@ class ChatTranscriptStoreTest {
         val styled = formatChatMarkdown("*(Note: no **id** column).*\n* one *two*, three")
 
         assertEquals("(Note: no id column).\n• one two, three", styled.text)
-        val italics = styled.spanStyles.filter { it.item.fontStyle == FontStyle.Italic }
-            .map { styled.text.substring(it.start, it.end) }
+        val italics =
+            styled.spanStyles
+                .filter { it.item.fontStyle == FontStyle.Italic }
+                .map { styled.text.substring(it.start, it.end) }
         assertEquals(listOf("(Note: no id column).", "two"), italics)
     }
 
     @Test
     fun `chat markdown keeps stars that are not italics`() {
-        listOf("2*3*4", "*.kt and *.java", "(*.kt|*.java)", "SELECT a.* FROM a, b.*", "*half", "*a\nb*", "* ").forEach { raw ->
+        listOf(
+            "2*3*4",
+            "*.kt and *.java",
+            "(*.kt|*.java)",
+            "SELECT a.* FROM a, b.*",
+            "*half",
+            "*a\nb*",
+            "* ",
+        ).forEach { raw ->
             val styled = formatChatMarkdown(raw)
             assertTrue(raw, styled.spanStyles.none { it.item.fontStyle == FontStyle.Italic })
         }
@@ -160,12 +172,13 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a read timeout is not an offline failure`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("Read timed out") }
-        val timedOut = runCatching {
-            runBlocking {
-                JsonHttpClient(transport = timeout, label = "Chat request")
-                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
-            }
-        }.exceptionOrNull() as ApiError
+        val timedOut =
+            runCatching {
+                runBlocking {
+                    JsonHttpClient(transport = timeout, label = "Chat request")
+                        .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+                }
+            }.exceptionOrNull() as ApiError
 
         assertTrue(timedOut.timedOut)
         assertTrue(timedOut.retryable)
@@ -174,12 +187,13 @@ class ChatTranscriptStoreTest {
         assertFalse(timedOut.userMessage.contains("Read timed out"))
 
         val offline = HttpTransport { _, _, _, _ -> throw java.io.IOException("no route to host") }
-        val disconnected = runCatching {
-            runBlocking {
-                JsonHttpClient(transport = offline, label = "Chat request")
-                    .requestOrThrow("POST", "https://api.example/api/chat", "{}")
-            }
-        }.exceptionOrNull() as ApiError
+        val disconnected =
+            runCatching {
+                runBlocking {
+                    JsonHttpClient(transport = offline, label = "Chat request")
+                        .requestOrThrow("POST", "https://api.example/api/chat", "{}")
+                }
+            }.exceptionOrNull() as ApiError
 
         assertFalse(disconnected.timedOut)
         assertEquals("Chat request: no connection.", disconnected.userMessage)
@@ -189,12 +203,13 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a streamed read timeout uses the same timeout error`() {
         val timeout = HttpTransport { _, _, _, _ -> throw SocketTimeoutException("timeout") }
-        val error = runCatching {
-            runBlocking {
-                JsonHttpClient(transport = timeout, label = "Chat request")
-                    .stream("POST", "https://api.example/api/chat", "{}") { }
-            }
-        }.exceptionOrNull() as ApiError
+        val error =
+            runCatching {
+                runBlocking {
+                    JsonHttpClient(transport = timeout, label = "Chat request")
+                        .stream("POST", "https://api.example/api/chat", "{}") { }
+                }
+            }.exceptionOrNull() as ApiError
 
         assertTrue(error.timedOut)
         assertEquals("Chat request: the response took too long.", error.userMessage)
@@ -213,19 +228,22 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a cancelled stream is rethrown and never falls back to a second post`() {
         var posts = 0
-        val cancelling = HttpTransport { _, _, _, _ ->
-            posts++
-            throw CancellationException("scope cleared")
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = cancelling, label = "Chat request"),
-        )
-
-        val thrown = runCatching {
-            runBlocking {
-                source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        val cancelling =
+            HttpTransport { _, _, _, _ ->
+                posts++
+                throw CancellationException("scope cleared")
             }
-        }.exceptionOrNull()
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = cancelling, label = "Chat request"),
+            )
+
+        val thrown =
+            runCatching {
+                runBlocking {
+                    source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+                }
+            }.exceptionOrNull()
 
         assertTrue(
             "the CancellationException must reach the caller, got $thrown",
@@ -247,20 +265,23 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a genuine stream failure is surfaced and never re-posted`() {
         var posts = 0
-        val failing = HttpTransport { _, _, _, _ ->
-            posts++
-            if (posts == 1) throw java.io.IOException("stream broke")
-            "{\"text\":\"fallback answer\"}"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = failing, label = "Chat request"),
-        )
-
-        val thrown = runCatching {
-            runBlocking {
-                source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+        val failing =
+            HttpTransport { _, _, _, _ ->
+                posts++
+                if (posts == 1) throw java.io.IOException("stream broke")
+                "{\"text\":\"fallback answer\"}"
             }
-        }.exceptionOrNull()
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = failing, label = "Chat request"),
+            )
+
+        val thrown =
+            runCatching {
+                runBlocking {
+                    source.streamMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+                }
+            }.exceptionOrNull()
 
         assertTrue("expected ApiError, got $thrown", thrown is ApiError)
         assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
@@ -277,10 +298,13 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `a streamed error event becomes an api error with the server message`() {
-        val body = buildString {
-            append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Partial\"}\n\n")
-            append("event: error\ndata: {\"type\":\"error\",\"message\":\"Model stopped mid-reply. Partial reply kept; retry.\",\"status\":502}\n\n")
-        }
+        val body =
+            buildString {
+                append("event: text\ndata: {\"type\":\"text\",\"delta\":\"Partial\"}\n\n")
+                append(
+                    "event: error\ndata: {\"type\":\"error\",\"message\":\"Model stopped mid-reply. Partial reply kept; retry.\",\"status\":502}\n\n",
+                )
+            }
         val error = runCatching { parseAgentReply(body) }.exceptionOrNull() as ApiError
 
         assertEquals(502, error.status)
@@ -302,20 +326,34 @@ class ChatTranscriptStoreTest {
     @Test
     fun `files are sent as attachments within each target's limits`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         val photo = ChatFilePayload("cat.jpg", "image/jpeg", "AAAA", 3)
         val video = ChatFilePayload("clip.mp4", "video/mp4", "BBBB", 3)
         runBlocking {
-            source.streamMessage(AGENT_CHAT_ID, "look", emptySet(), emptyList(), conversationId = null,
-                files = listOf(photo, video))
-            source.streamMessage("chat_1", "look", emptySet(), emptyList(), conversationId = null,
-                files = listOf(photo, video))
+            source.streamMessage(
+                AGENT_CHAT_ID,
+                "look",
+                emptySet(),
+                emptyList(),
+                conversationId = null,
+                files = listOf(photo, video),
+            )
+            source.streamMessage(
+                "chat_1",
+                "look",
+                emptySet(),
+                emptyList(),
+                conversationId = null,
+                files = listOf(photo, video),
+            )
             source.streamMessage("chat_1", "no files", emptySet(), emptyList(), conversationId = null)
         }
 
@@ -335,20 +373,29 @@ class ChatTranscriptStoreTest {
     @Test
     fun `sendableFiles keeps the count and byte budgets`() {
         val mb = 1024 * 1024
-        fun pdf(name: String, bytes: Int) = ChatFilePayload(name, "application/pdf", "AAAA", bytes)
+
+        fun pdf(
+            name: String,
+            bytes: Int,
+        ) = ChatFilePayload(name, "application/pdf", "AAAA", bytes)
         // API: 3 files, 2 MB total; a file that does not fit is skipped, a later small one still goes.
-        val api = sendableFiles(listOf(pdf("a", mb), pdf("big", 2 * mb), pdf("b", mb / 2), pdf("c", 1), pdf("d", 1)), engine = false)
+        val api =
+            sendableFiles(
+                listOf(pdf("a", mb), pdf("big", 2 * mb), pdf("b", mb / 2), pdf("c", 1), pdf("d", 1)),
+                engine = false,
+            )
         assertEquals(listOf("a", "b", "c"), api.map { it.name })
         // Engine: 3 MB total, audio/video allowed, unknown types never.
-        val engine = sendableFiles(
-            listOf(
-                pdf("a", 2 * mb),
-                ChatFilePayload("v", "video/mp4", "AAAA", 2 * mb),
-                ChatFilePayload("z", "application/zip", "AAAA", 1),
-                pdf("b", mb),
-            ),
-            engine = true,
-        )
+        val engine =
+            sendableFiles(
+                listOf(
+                    pdf("a", 2 * mb),
+                    ChatFilePayload("v", "video/mp4", "AAAA", 2 * mb),
+                    ChatFilePayload("z", "application/zip", "AAAA", 1),
+                    pdf("b", mb),
+                ),
+                engine = true,
+            )
         assertEquals(listOf("a", "b"), engine.map { it.name })
         // An empty payload never goes out.
         assertTrue(sendableFiles(listOf(ChatFilePayload("e", "image/png", "", 0)), engine = true).isEmpty())
@@ -363,13 +410,15 @@ class ChatTranscriptStoreTest {
     @Test
     fun `agentMode is sent only for a Dua AI thread`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         runBlocking {
             source.streamMessage(
                 chatId = AGENT_CHAT_ID,
@@ -399,13 +448,15 @@ class ChatTranscriptStoreTest {
     @Test
     fun `thinkingLevel is sent only for a Dua AI engine turn when chosen`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         runBlocking {
             source.streamMessage(
                 chatId = AGENT_CHAT_ID,
@@ -478,13 +529,15 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a viaApi Dua AI turn goes to the node chat without engine fields`() {
         val calls = mutableListOf<Pair<String, String?>>()
-        val transport = HttpTransport { _, url, body, _ ->
-            calls += url to body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val transport =
+            HttpTransport { _, url, body, _ ->
+                calls += url to body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         val uuid = "11111111-2222-4333-8444-555555555555"
         runBlocking {
             source.streamMessage(
@@ -511,19 +564,28 @@ class ChatTranscriptStoreTest {
     @Test
     fun `contextActions go only on the engine body`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         runBlocking {
             source.streamMessage(
-                chatId = AGENT_CHAT_ID, text = "yaad rakho", skills = emptySet(), history = emptyList(),
-                conversationId = null, contextActions = listOf("remember", "recall", "remember", "bogus"),
+                chatId = AGENT_CHAT_ID,
+                text = "yaad rakho",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                contextActions = listOf("remember", "recall", "remember", "bogus"),
             )
             source.streamMessage(
-                chatId = "chat_1", text = "hi", skills = emptySet(), history = emptyList(),
-                conversationId = null, contextActions = listOf("recall"),
+                chatId = "chat_1",
+                text = "hi",
+                skills = emptySet(),
+                history = emptyList(),
+                conversationId = null,
+                contextActions = listOf("recall"),
             )
             source.streamMessage(AGENT_CHAT_ID, "plain", emptySet(), emptyList(), conversationId = null)
         }
@@ -555,11 +617,12 @@ class ChatTranscriptStoreTest {
     @Test
     fun `replySuggestions goes only on the engine body and reaches the sink`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n" +
-                "event: reply_suggestions\ndata: {\"type\":\"reply_suggestions\",\"replies\":[\"Haan\"]}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n" +
+                    "event: reply_suggestions\ndata: {\"type\":\"reply_suggestions\",\"replies\":[\"Haan\"]}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         val seen = mutableListOf<List<String>>()
         runBlocking {
@@ -588,7 +651,8 @@ class ChatTranscriptStoreTest {
             ChatContextStatus.Ready,
             chatContextStatus(base.copy(pendingApprovals = listOf(waiting.copy(resolutionStatus = "approved")))),
         )
-        val plan = PlanCardUi(key = "t1", taskId = "t1", title = "Plan", steps = emptyList(), phase = PlanCardPhase.Ready)
+        val plan =
+            PlanCardUi(key = "t1", taskId = "t1", title = "Plan", steps = emptyList(), phase = PlanCardPhase.Ready)
         assertEquals(ChatContextStatus.NeedsInput, chatContextStatus(base.copy(planCards = listOf(plan))))
     }
 
@@ -599,13 +663,17 @@ class ChatTranscriptStoreTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua AI",
-                        isOfficialAgent = true,
-                        contextCanvas = canvas,
-                        pendingApprovals = listOf(PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?")),
-                    ),
+                    uiState =
+                        ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua AI",
+                            isOfficialAgent = true,
+                            contextCanvas = canvas,
+                            pendingApprovals =
+                                listOf(
+                                    PendingAgentApproval(id = "a1", tool = "send_email", title = "Send it?"),
+                                ),
+                        ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onOpenSpaceSave = { opened += it },
@@ -624,16 +692,18 @@ class ChatTranscriptStoreTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Trip plan karo", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Goa ya Manali?", "10:00"),
+                    uiState =
+                        ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Trip plan karo", "10:00"),
+                                    SavedMessage(SavedMessage.AGENT, "Goa ya Manali?", "10:00"),
+                                ),
+                            isOfficialAgent = true,
+                            replySuggestions = listOf("Goa chalo", "Manali"),
                         ),
-                        isOfficialAgent = true,
-                        replySuggestions = listOf("Goa chalo", "Manali"),
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onQuickReply = { sent += it },
@@ -650,13 +720,14 @@ class ChatTranscriptStoreTest {
     @Test
     fun `channel flags go only on the engine body and a saved rule reaches the sink`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Saved.\"}\n\n" +
-                "event: channel_rule_saved\ndata: {\"type\":\"channel_rule_saved\",\"id\":\"r1\"," +
-                "\"rule\":\" Only important mails \",\"channelId\":\"c1\"}\n\n" +
-                "data: {\"type\":\"channel_rule_saved\",\"id\":\"\",\"rule\":\"No id\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"Saved.\"}\n\n" +
+                    "event: channel_rule_saved\ndata: {\"type\":\"channel_rule_saved\",\"id\":\"r1\"," +
+                    "\"rule\":\" Only important mails \",\"channelId\":\"c1\"}\n\n" +
+                    "data: {\"type\":\"channel_rule_saved\",\"id\":\"\",\"rule\":\"No id\"}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         val rules = mutableListOf<String>()
         runBlocking {
@@ -722,10 +793,11 @@ class ChatTranscriptStoreTest {
     fun `an agent_suggestion event reaches onSuggestion and adds no text`() {
         val suggestions = mutableListOf<AgentSuggestion>()
         val texts = StringBuilder()
-        val parser = ChatStreamParser(
-            onText = { _, _, delta -> texts.append(delta) },
-            onSuggestion = { suggestions += it },
-        )
+        val parser =
+            ChatStreamParser(
+                onText = { _, _, delta -> texts.append(delta) },
+                onSuggestion = { suggestions += it },
+            )
         listOf(
             """data: {"type":"text","delta":"Here you go"}""",
             "",
@@ -744,26 +816,29 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a stream that ends in an error keeps the partial text and throws once`() {
         var posts = 0
-        val transport = HttpTransport { _, _, _, _ ->
-            posts++
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"Half \"}\n\n" +
-                "event: error\ndata: {\"type\":\"error\",\"message\":\"Reply hit the server time limit.\",\"status\":504}\n\n"
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val transport =
+            HttpTransport { _, _, _, _ ->
+                posts++
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"Half \"}\n\n" +
+                    "event: error\ndata: {\"type\":\"error\",\"message\":\"Reply hit the server time limit.\",\"status\":504}\n\n"
+            }
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
         val shown = StringBuilder()
 
-        val thrown = runCatching {
-            runBlocking {
-                source.streamMessage(
-                    chatId = "chat_1",
-                    text = "hello",
-                    skills = emptySet(),
-                    onChunk = { _, _, delta -> shown.append(delta) },
-                )
-            }
-        }.exceptionOrNull()
+        val thrown =
+            runCatching {
+                runBlocking {
+                    source.streamMessage(
+                        chatId = "chat_1",
+                        text = "hello",
+                        skills = emptySet(),
+                        onChunk = { _, _, delta -> shown.append(delta) },
+                    )
+                }
+            }.exceptionOrNull()
 
         assertEquals("Half ", shown.toString())
         assertTrue("expected ApiError, got $thrown", thrown is ApiError)
@@ -774,19 +849,22 @@ class ChatTranscriptStoreTest {
     @Test
     fun `dua ai never falls back to the non-streaming post the engine rejects`() {
         var posts = 0
-        val failing = HttpTransport { _, _, _, _ ->
-            posts++
-            throw java.io.IOException("stream broke")
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = failing, label = "Chat request"),
-        )
-
-        val thrown = runCatching {
-            runBlocking {
-                source.streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet())
+        val failing =
+            HttpTransport { _, _, _, _ ->
+                posts++
+                throw java.io.IOException("stream broke")
             }
-        }.exceptionOrNull()
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = failing, label = "Chat request"),
+            )
+
+        val thrown =
+            runCatching {
+                runBlocking {
+                    source.streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet())
+                }
+            }.exceptionOrNull()
 
         assertTrue("expected ApiError, got $thrown", thrown is ApiError)
         assertEquals("Chat request: no connection.", (thrown as ApiError).userMessage)
@@ -797,22 +875,24 @@ class ChatTranscriptStoreTest {
 
     /** Captures every request body; replies with one SSE text chunk. */
     private fun recordingSource(bodies: MutableList<String?>): RemoteChatDataSource {
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
         return RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
     }
 
     @Test
     fun `dua ai sends prior turns in order as user and model with the new turn last`() {
         val bodies = mutableListOf<String?>()
-        val history = listOf(
-            SavedMessage(SavedMessage.USER, "mera naam Fareed hai", "9:00 PM"),
-            SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-ai"),
-            SavedMessage(SavedMessage.AGENT, "   ", "9:00 PM"),
-            SavedMessage("system", "not a chat turn", "9:00 PM"),
-        )
+        val history =
+            listOf(
+                SavedMessage(SavedMessage.USER, "mera naam Fareed hai", "9:00 PM"),
+                SavedMessage(SavedMessage.AGENT, "Hi Fareed!", "9:00 PM", agentId = "dua-ai"),
+                SavedMessage(SavedMessage.AGENT, "   ", "9:00 PM"),
+                SavedMessage("system", "not a chat turn", "9:00 PM"),
+            )
 
         runBlocking {
             recordingSource(bodies).streamMessage(
@@ -835,13 +915,17 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `dua ai history keeps the newest 20 turns within the 24000 char cap`() {
-        val many = (1..30).map { i ->
-            SavedMessage(if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT, "turn $i", "9:00 PM")
-        }
+        val many =
+            (1..30).map { i ->
+                SavedMessage(if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT, "turn $i", "9:00 PM")
+            }
         val bodies = mutableListOf<String?>()
         runBlocking {
             recordingSource(bodies).streamMessage(
-                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = many,
+                chatId = AGENT_CHAT_ID,
+                text = "new",
+                skills = emptySet(),
+                history = many,
             )
         }
         val byCount = JSONObject(bodies.single()!!).getJSONArray("messages")
@@ -851,15 +935,19 @@ class ChatTranscriptStoreTest {
         assertEquals("new", byCount.getJSONObject(CHAT_HISTORY_MAX_TURNS).getString("text"))
 
         val big = CHAT_HISTORY_MAX_CHARS / 2 - 100
-        val long = listOf(
-            SavedMessage(SavedMessage.USER, "a".repeat(big), "9:00 PM"),
-            SavedMessage(SavedMessage.AGENT, "b".repeat(big), "9:00 PM"),
-            SavedMessage(SavedMessage.USER, "c".repeat(big), "9:00 PM"),
-        )
+        val long =
+            listOf(
+                SavedMessage(SavedMessage.USER, "a".repeat(big), "9:00 PM"),
+                SavedMessage(SavedMessage.AGENT, "b".repeat(big), "9:00 PM"),
+                SavedMessage(SavedMessage.USER, "c".repeat(big), "9:00 PM"),
+            )
         bodies.clear()
         runBlocking {
             recordingSource(bodies).streamMessage(
-                chatId = AGENT_CHAT_ID, text = "new", skills = emptySet(), history = long,
+                chatId = AGENT_CHAT_ID,
+                text = "new",
+                skills = emptySet(),
+                history = long,
             )
         }
         val byChars = JSONObject(bodies.single()!!).getJSONArray("messages")
@@ -891,12 +979,13 @@ class ChatTranscriptStoreTest {
     @Test
     fun `retry does not send the failed user turn twice and skips the offline reply`() {
         val canned = "offline canned reply"
-        val transcript = listOf(
-            SavedMessage(SavedMessage.USER, "first", "9:00 PM"),
-            SavedMessage(SavedMessage.AGENT, canned, "9:00 PM"),
-            SavedMessage(SavedMessage.AGENT, "real answer", "9:00 PM"),
-            SavedMessage(SavedMessage.USER, "try again", "9:01 PM"),
-        )
+        val transcript =
+            listOf(
+                SavedMessage(SavedMessage.USER, "first", "9:00 PM"),
+                SavedMessage(SavedMessage.AGENT, canned, "9:00 PM"),
+                SavedMessage(SavedMessage.AGENT, "real answer", "9:00 PM"),
+                SavedMessage(SavedMessage.USER, "try again", "9:01 PM"),
+            )
 
         val onRetry = chatHistoryBefore(transcript, "try again", alreadyRecorded = true, skipAgentText = canned)
         assertEquals(listOf("first", "real answer"), onRetry.map { it.text })
@@ -908,7 +997,10 @@ class ChatTranscriptStoreTest {
         val bodies = mutableListOf<String?>()
         runBlocking {
             recordingSource(bodies).streamMessage(
-                chatId = AGENT_CHAT_ID, text = "try again", skills = emptySet(), history = onRetry,
+                chatId = AGENT_CHAT_ID,
+                text = "try again",
+                skills = emptySet(),
+                history = onRetry,
             )
         }
         val messages = JSONObject(bodies.single()!!).getJSONArray("messages")
@@ -925,7 +1017,10 @@ class ChatTranscriptStoreTest {
         val bodies = mutableListOf<String?>()
         runBlocking {
             recordingSource(bodies).streamMessage(
-                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+                chatId = AGENT_CHAT_ID,
+                text = "hello",
+                skills = emptySet(),
+                conversationId = conversationUuid,
             )
         }
         assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
@@ -935,7 +1030,10 @@ class ChatTranscriptStoreTest {
             bodies.clear()
             runBlocking {
                 recordingSource(bodies).streamMessage(
-                    chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = absent,
+                    chatId = AGENT_CHAT_ID,
+                    text = "hello",
+                    skills = emptySet(),
+                    conversationId = absent,
                 )
             }
             assertFalse(
@@ -946,14 +1044,19 @@ class ChatTranscriptStoreTest {
 
         // The overload without an id (what older callers use) omits it too.
         bodies.clear()
-        runBlocking { recordingSource(bodies).streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet()) }
+        runBlocking {
+            recordingSource(bodies).streamMessage(chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet())
+        }
         assertFalse(JSONObject(bodies.single()!!).has("conversation_id"))
 
         // sendMessage builds the same engine payload.
         bodies.clear()
         runBlocking {
             recordingSource(bodies).sendMessage(
-                chatId = AGENT_CHAT_ID, text = "hello", skills = emptySet(), conversationId = conversationUuid,
+                chatId = AGENT_CHAT_ID,
+                text = "hello",
+                skills = emptySet(),
+                conversationId = conversationUuid,
             )
         }
         assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("conversation_id"))
@@ -976,7 +1079,10 @@ class ChatTranscriptStoreTest {
         bodies.clear()
         runBlocking {
             recordingSource(bodies).streamMessage(
-                chatId = "chat_1", text = "hello", skills = emptySet(), conversationId = conversationUuid,
+                chatId = "chat_1",
+                text = "hello",
+                skills = emptySet(),
+                conversationId = conversationUuid,
             )
         }
         assertEquals(
@@ -988,15 +1094,27 @@ class ChatTranscriptStoreTest {
     }
 
     /** Streams [body] once for every POST and counts the POSTs. */
-    private class CountingTransport(private val reply: () -> String) : HttpTransport {
+    private class CountingTransport(
+        private val reply: () -> String,
+    ) : HttpTransport {
         var posts = 0
-        override fun execute(method: String, url: String, body: String?, token: String?): String {
+
+        override fun execute(
+            method: String,
+            url: String,
+            body: String?,
+            token: String?,
+        ): String {
             if (method == "POST") posts++
             return reply()
         }
     }
 
-    private fun failureOf(transport: HttpTransport, chatId: String, shown: StringBuilder = StringBuilder()): Throwable? =
+    private fun failureOf(
+        transport: HttpTransport,
+        chatId: String,
+        shown: StringBuilder = StringBuilder(),
+    ): Throwable? =
         runCatching {
             runBlocking {
                 RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
@@ -1012,16 +1130,17 @@ class ChatTranscriptStoreTest {
     @Test
     fun `an sse error event with no text is an error and never an empty success`() {
         for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
-            val bodies = listOf(
-                // engine / Node: `event: error` + typed payload
-                "event: error\ndata: {\"type\":\"error\",\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
-                // `event: error` whose JSON has no type
-                "event: error\ndata: {\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
-                // no event line, payload with only an `error` field
-                "data: {\"error\":\"Engine busy, try again.\",\"status\":503}\n\n",
-                // `error` as an object with its own message
-                "data: {\"type\":\"error\",\"error\":{\"message\":\"Engine busy, try again.\"},\"status\":503}\n\n",
-            )
+            val bodies =
+                listOf(
+                    // engine / Node: `event: error` + typed payload
+                    "event: error\ndata: {\"type\":\"error\",\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                    // `event: error` whose JSON has no type
+                    "event: error\ndata: {\"message\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                    // no event line, payload with only an `error` field
+                    "data: {\"error\":\"Engine busy, try again.\",\"status\":503}\n\n",
+                    // `error` as an object with its own message
+                    "data: {\"type\":\"error\",\"error\":{\"message\":\"Engine busy, try again.\"},\"status\":503}\n\n",
+                )
             for (body in bodies) {
                 val transport = CountingTransport { body }
                 val shown = StringBuilder()
@@ -1055,19 +1174,20 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `server error text that looks like a stack trace or a token never reaches the ui`() {
-        val unsafe = listOf(
-            "Traceback (most recent call last) in handler",
-            "java.lang.IllegalStateException: boom",
-            "ValueError: bad input",
-            "at ai.duagenai.Engine.run(Engine.kt:42)",
-            "File \"app.py\", line 12, in api_chat",
-            "Upstream rejected Bearer abc.def.ghi",
-            "key AIzaSyA1234567890abcdefghijklmnopqrs leaked",
-            "token=dua_secret_token_987654321",
-            "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig",
-            "sk-live_abcdefghijklmnop",
-            "two\nlines",
-        )
+        val unsafe =
+            listOf(
+                "Traceback (most recent call last) in handler",
+                "java.lang.IllegalStateException: boom",
+                "ValueError: bad input",
+                "at ai.duagenai.Engine.run(Engine.kt:42)",
+                "File \"app.py\", line 12, in api_chat",
+                "Upstream rejected Bearer abc.def.ghi",
+                "key AIzaSyA1234567890abcdefghijklmnopqrs leaked",
+                "token=dua_secret_token_987654321",
+                "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig",
+                "sk-live_abcdefghijklmnop",
+                "two\nlines",
+            )
         for (message in unsafe) {
             assertNull("must reject: $message", safeChatErrorMessage(message))
             val error = streamErrorOf(JSONObject().put("type", "error").put("message", message).put("status", 502))
@@ -1080,21 +1200,23 @@ class ChatTranscriptStoreTest {
         assertTrue(capped.endsWith("\u2026"))
 
         // An unsafe HTTP error body is replaced by the curated sentence too.
-        val transport = HttpTransport { _, _, _, _ ->
-            throw HttpStatusException(500, "{\"error\":\"psycopg2.OperationalError: password=hunter2\"}")
-        }
+        val transport =
+            HttpTransport { _, _, _, _ ->
+                throw HttpStatusException(500, "{\"error\":\"psycopg2.OperationalError: password=hunter2\"}")
+            }
         val thrown = failureOf(transport, AGENT_CHAT_ID) as ApiError
         assertEquals("Chat request: the server is unavailable.", thrown.userMessage)
     }
 
     @Test
     fun `a read timeout, socket drop or server error never triggers a second post`() {
-        val failures: List<Pair<String, () -> Nothing>> = listOf(
-            "read timeout" to { throw SocketTimeoutException("Read timed out") },
-            "socket drop" to { throw java.net.SocketException("Connection reset") },
-            "server 502" to { throw HttpStatusException(502, "{\"error\":\"Bad gateway\"}") },
-            "server 500 no body" to { throw HttpStatusException(500, null) },
-        )
+        val failures: List<Pair<String, () -> Nothing>> =
+            listOf(
+                "read timeout" to { throw SocketTimeoutException("Read timed out") },
+                "socket drop" to { throw java.net.SocketException("Connection reset") },
+                "server 502" to { throw HttpStatusException(502, "{\"error\":\"Bad gateway\"}") },
+                "server 500 no body" to { throw HttpStatusException(500, null) },
+            )
         for (chatId in listOf("chat_1", "dua-3f2b8c1e", AGENT_CHAT_ID)) {
             for ((name, fail) in failures) {
                 val transport = CountingTransport { fail() }
@@ -1110,16 +1232,30 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a socket drop after partial text keeps the text and does not re-post`() {
         var posts = 0
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
-            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit, onDisconnectReady: ((() -> Unit) -> Unit)?) {
-                posts++
-                onLine("event: text")
-                onLine("data: {\"type\":\"text\",\"delta\":\"Half \"}")
-                onLine("")
-                throw java.io.IOException("unexpected end of stream")
+        val transport =
+            object : HttpTransport {
+                override fun execute(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                ): String = error("unused")
+
+                override fun stream(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                    onLine: (String) -> Unit,
+                    onDisconnectReady: ((() -> Unit) -> Unit)?,
+                ) {
+                    posts++
+                    onLine("event: text")
+                    onLine("data: {\"type\":\"text\",\"delta\":\"Half \"}")
+                    onLine("")
+                    throw java.io.IOException("unexpected end of stream")
+                }
             }
-        }
         val shown = StringBuilder()
         val thrown = failureOf(transport, "chat_1", shown)
         assertEquals("Half ", shown.toString())
@@ -1131,13 +1267,16 @@ class ChatTranscriptStoreTest {
     fun `an explicit non sse json reply is parsed from the same response without a second post`() {
         val ok = CountingTransport { "{\"text\":\"plain answer\"}" }
         val shown = StringBuilder()
-        val reply = runBlocking {
-            RemoteChatDataSource(client = JsonHttpClient(transport = ok, label = "Chat request"))
-                .streamMessage(
-                    chatId = "chat_1", text = "hello", skills = emptySet(),
-                    onChunk = { _, _, delta -> shown.append(delta) },
-                )
-        }
+        val reply =
+            runBlocking {
+                RemoteChatDataSource(client = JsonHttpClient(transport = ok, label = "Chat request"))
+                    .streamMessage(
+                        chatId = "chat_1",
+                        text = "hello",
+                        skills = emptySet(),
+                        onChunk = { _, _, delta -> shown.append(delta) },
+                    )
+            }
         assertEquals("plain answer", reply)
         assertEquals("plain answer", shown.toString())
         assertEquals(1, ok.posts)
@@ -1181,9 +1320,10 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `an sse error event shows the error bubble with retry and no empty reply`() {
-        val (store, transport) = showThreadReplying(
-            "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
-        )
+        val (store, transport) =
+            showThreadReplying(
+                "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
+            )
         waitForText("The Dua AI engine could not answer right now. Please try again.")
         waitForText("Not sent · Tap to retry")
         val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
@@ -1196,7 +1336,12 @@ class ChatTranscriptStoreTest {
         val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
         waitForText("Dua sent an empty reply. Tap Retry.")
         waitForText("Not sent · Tap to retry")
-        assertEquals(listOf(SavedMessage.USER), store.threads.value[AGENT_CHAT_ID].orEmpty().map { it.who })
+        assertEquals(
+            listOf(SavedMessage.USER),
+            store.threads.value[AGENT_CHAT_ID]
+                .orEmpty()
+                .map { it.who },
+        )
         assertEquals(1, transport.posts)
     }
 
@@ -1208,10 +1353,11 @@ class ChatTranscriptStoreTest {
     @Test
     fun `fetched history replaces an empty seed but never a live thread`() {
         val store = ChatTranscriptStore()
-        val history = listOf(
-            SavedMessage(who = SavedMessage.USER, text = "pehla sawaal", time = "10:00"),
-            SavedMessage(who = SavedMessage.AGENT, text = "pehla jawab", time = "10:01"),
-        )
+        val history =
+            listOf(
+                SavedMessage(who = SavedMessage.USER, text = "pehla sawaal", time = "10:00"),
+                SavedMessage(who = SavedMessage.AGENT, text = "pehla jawab", time = "10:01"),
+            )
 
         store.ensure("conv-1", emptyList())
         store.replaceIfEmpty("conv-1", history)
@@ -1226,14 +1372,25 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `missed server messages are added after the thread's last message`() {
-        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
-        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
-        val server = listOf(user("hi", "u1"), agent("hello", "a1"), user("hi", "u2"), agent("hello again, friend", "a2"))
+        fun user(
+            text: String,
+            id: String? = null,
+        ) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+
+        fun agent(
+            text: String,
+            id: String? = null,
+        ) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+        val server =
+            listOf(user("hi", "u1"), agent("hello", "a1"), user("hi", "u2"), agent("hello again, friend", "a2"))
+
         fun merged(vararg local: SavedMessage): List<Pair<String, String?>> {
             val store = ChatTranscriptStore()
             store.ensure("c", local.toList())
             store.addMissedMessages("c", server)
-            return store.threads.value["c"].orEmpty().map { it.text to it.serverId }
+            return store.threads.value["c"]
+                .orEmpty()
+                .map { it.text to it.serverId }
         }
         val whole = server.map { it.text to it.serverId }
 
@@ -1259,32 +1416,51 @@ class ChatTranscriptStoreTest {
         val shown = StringBuilder()
         var job: kotlinx.coroutines.Job? = null
         val cancelled = java.util.concurrent.CountDownLatch(1)
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = error("unused")
-            override fun stream(method: String, url: String, body: String?, token: String?, onLine: (String) -> Unit, onDisconnectReady: ((() -> Unit) -> Unit)?) {
-                onLine("data: {\"type\":\"text\",\"delta\":\"Pehle \"}")
-                // The user taps Stop while the server is still sending.
-                job?.cancel()
-                cancelled.countDown()
-                onLine("data: {\"type\":\"text\",\"delta\":\"baad mein\"}")
+        val transport =
+            object : HttpTransport {
+                override fun execute(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                ): String = error("unused")
+
+                override fun stream(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                    onLine: (String) -> Unit,
+                    onDisconnectReady: ((() -> Unit) -> Unit)?,
+                ) {
+                    onLine("data: {\"type\":\"text\",\"delta\":\"Pehle \"}")
+                    // The user taps Stop while the server is still sending.
+                    job?.cancel()
+                    cancelled.countDown()
+                    onLine("data: {\"type\":\"text\",\"delta\":\"baad mein\"}")
+                }
             }
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(transport = transport, label = "Chat request"),
-        )
+        val source =
+            RemoteChatDataSource(
+                client = JsonHttpClient(transport = transport, label = "Chat request"),
+            )
 
         var thrown: Throwable? = null
         runBlocking {
             val started = kotlinx.coroutines.CompletableDeferred<Unit>()
-            job = launch(kotlinx.coroutines.Dispatchers.IO) {
-                started.await()
-                thrown = runCatching {
-                    source.streamMessage(
-                        chatId = "chat_1", text = "hello", skills = emptySet(),
-                        onChunk = { _, _, delta -> synchronized(shown) { shown.append(delta) } },
-                    )
-                }.exceptionOrNull()
-            }
+            job =
+                launch(kotlinx.coroutines.Dispatchers.IO) {
+                    started.await()
+                    thrown =
+                        runCatching {
+                            source.streamMessage(
+                                chatId = "chat_1",
+                                text = "hello",
+                                skills = emptySet(),
+                                onChunk = { _, _, delta -> synchronized(shown) { shown.append(delta) } },
+                            )
+                        }.exceptionOrNull()
+                }
             started.complete(Unit)
             job!!.join()
         }
@@ -1301,13 +1477,18 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `node sendMessage never turns an error body or missing text into an empty reply`() {
-        fun send(reply: String): Throwable? = runCatching {
-            runBlocking {
-                RemoteChatDataSource(
-                    client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> reply }, label = "Chat request"),
-                ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
-            }
-        }.exceptionOrNull()
+        fun send(reply: String): Throwable? =
+            runCatching {
+                runBlocking {
+                    RemoteChatDataSource(
+                        client =
+                            JsonHttpClient(
+                                transport = HttpTransport { _, _, _, _ -> reply },
+                                label = "Chat request",
+                            ),
+                    ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+                }
+            }.exceptionOrNull()
 
         val error = send("{\"error\":\"Sign in again.\"}")
         assertTrue("expected ApiError, got $error", error is ApiError)
@@ -1317,11 +1498,16 @@ class ChatTranscriptStoreTest {
         assertTrue("expected ChatReplyException, got $empty", empty is ChatReplyException)
         assertEquals(ChatReplyException.Reason.EMPTY_REPLY, (empty as ChatReplyException).reason)
 
-        val ok = runBlocking {
-            RemoteChatDataSource(
-                client = JsonHttpClient(transport = HttpTransport { _, _, _, _ -> "{\"text\":\"jawab\"}" }, label = "Chat request"),
-            ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
-        }
+        val ok =
+            runBlocking {
+                RemoteChatDataSource(
+                    client =
+                        JsonHttpClient(
+                            transport = HttpTransport { _, _, _, _ -> "{\"text\":\"jawab\"}" },
+                            label = "Chat request",
+                        ),
+                ).sendMessage(chatId = "chat_1", text = "hello", skills = emptySet())
+            }
         assertEquals("jawab", ok)
     }
 
@@ -1332,24 +1518,31 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `a cancelled caller sends no retry after the backoff`() {
-        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val calls =
+            java.util.concurrent.atomic
+                .AtomicInteger(0)
         val firstFailed = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val failing = HttpTransport { _, _, _, _ ->
-            calls.incrementAndGet()
-            firstFailed.complete(Unit)
-            throw HttpStatusException(503, null)
-        }
-        val client = JsonHttpClient(
-            transport = failing,
-            label = "Artifacts request",
-            retryPolicy = ai.duagenai.design.core.network.RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
-        )
+        val failing =
+            HttpTransport { _, _, _, _ ->
+                calls.incrementAndGet()
+                firstFailed.complete(Unit)
+                throw HttpStatusException(503, null)
+            }
+        val client =
+            JsonHttpClient(
+                transport = failing,
+                label = "Artifacts request",
+                retryPolicy =
+                    ai.duagenai.design.core.network
+                        .RetryPolicy(maxAttempts = 3, baseDelayMs = 10_000L),
+            )
 
         val started = System.currentTimeMillis()
         runBlocking {
-            val job = launch(kotlinx.coroutines.Dispatchers.IO) {
-                client.requestOrThrow("GET", "https://api.example/v1/artifacts")
-            }
+            val job =
+                launch(kotlinx.coroutines.Dispatchers.IO) {
+                    client.requestOrThrow("GET", "https://api.example/v1/artifacts")
+                }
             firstFailed.await()
             job.cancel()
             job.join()
@@ -1372,11 +1565,18 @@ class ChatTranscriptStoreTest {
     @Test
     fun `node payload sends conversation_id only as a uuid`() {
         val bodies = mutableListOf<String?>()
-        fun sent(chatId: String, conversationId: String? = null): String? {
+
+        fun sent(
+            chatId: String,
+            conversationId: String? = null,
+        ): String? {
             bodies.clear()
             runBlocking {
                 recordingSource(bodies).streamMessage(
-                    chatId = chatId, text = "hello", skills = emptySet(), conversationId = conversationId,
+                    chatId = chatId,
+                    text = "hello",
+                    skills = emptySet(),
+                    conversationId = conversationId,
                 )
             }
             val body = JSONObject(bodies.single()!!)
@@ -1397,21 +1597,58 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `server conversation id reads the uuid of a local thread`() {
-        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId(conversationUuid))
-        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId("dua-$conversationUuid"))
-        assertEquals(conversationUuid, ai.duagenai.design.core.data.serverConversationId("group_$conversationUuid"))
+        assertEquals(
+            conversationUuid,
+            ai.duagenai.design.core.data
+                .serverConversationId(conversationUuid),
+        )
+        assertEquals(
+            conversationUuid,
+            ai.duagenai.design.core.data
+                .serverConversationId("dua-$conversationUuid"),
+        )
+        assertEquals(
+            conversationUuid,
+            ai.duagenai.design.core.data
+                .serverConversationId("group_$conversationUuid"),
+        )
         for (none in listOf("chat_1", AGENT_CHAT_ID, "dua-ai", "made_agent_x", "group_x", "dua-")) {
-            assertNull("no server id for $none", ai.duagenai.design.core.data.serverConversationId(none))
+            assertNull(
+                "no server id for $none",
+                ai.duagenai.design.core.data
+                    .serverConversationId(none),
+            )
         }
     }
 
     /** Only a new Dua thread id (`dua-` plus a full UUID) counts as a Dua AI chat by its id. */
     @Test
     fun `a new Dua chat id is dua plus a full uuid and nothing else`() {
-        assertTrue(ai.duagenai.design.core.data.isNewDuaChatId(ai.duagenai.design.nav.newDuaChatId()))
-        assertTrue(ai.duagenai.design.core.data.isNewDuaChatId("dua-$conversationUuid"))
-        for (other in listOf("dua-ai", "chat_agent", "dua-helper", "dua-", conversationUuid, "group_$conversationUuid", AGENT_CHAT_ID)) {
-            assertFalse("not a new Dua chat: $other", ai.duagenai.design.core.data.isNewDuaChatId(other))
+        assertTrue(
+            ai.duagenai.design.core.data
+                .isNewDuaChatId(
+                    ai.duagenai.design.nav
+                        .newDuaChatId(),
+                ),
+        )
+        assertTrue(
+            ai.duagenai.design.core.data
+                .isNewDuaChatId("dua-$conversationUuid"),
+        )
+        for (other in listOf(
+            "dua-ai",
+            "chat_agent",
+            "dua-helper",
+            "dua-",
+            conversationUuid,
+            "group_$conversationUuid",
+            AGENT_CHAT_ID,
+        )) {
+            assertFalse(
+                "not a new Dua chat: $other",
+                ai.duagenai.design.core.data
+                    .isNewDuaChatId(other),
+            )
         }
     }
 
@@ -1419,22 +1656,33 @@ class ChatTranscriptStoreTest {
     @Test
     fun `creating a local thread on the server sends only its uuid`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "{\"conversation\":{\"id\":\"$conversationUuid\",\"title\":\"Team\"}}"
-        }
-        val source = ai.duagenai.design.core.data.RemoteConversationsDataSource(
-            client = JsonHttpClient(transport = transport, label = "Create conversation"),
-        )
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "{\"conversation\":{\"id\":\"$conversationUuid\",\"title\":\"Team\"}}"
+            }
+        val source =
+            ai.duagenai.design.core.data.RemoteConversationsDataSource(
+                client = JsonHttpClient(transport = transport, label = "Create conversation"),
+            )
 
-        val stored = runBlocking {
-            source.add(ai.duagenai.design.core.model.ConversationItem(id = "group_$conversationUuid", title = "Team"))
-        }
+        val stored =
+            runBlocking {
+                source.add(
+                    ai.duagenai.design.core.model
+                        .ConversationItem(id = "group_$conversationUuid", title = "Team"),
+                )
+            }
         assertEquals(conversationUuid, JSONObject(bodies.single()!!).getString("id"))
         assertEquals(conversationUuid, stored.id)
 
         bodies.clear()
-        runBlocking { source.add(ai.duagenai.design.core.model.ConversationItem(id = "chat_1", title = "Local")) }
+        runBlocking {
+            source.add(
+                ai.duagenai.design.core.model
+                    .ConversationItem(id = "chat_1", title = "Local"),
+            )
+        }
         assertFalse("a chat_ id is never sent", JSONObject(bodies.single()!!).has("id"))
     }
 
@@ -1447,13 +1695,21 @@ class ChatTranscriptStoreTest {
     fun `a new signed in home chat is saved on the server before its first send`() {
         val chatId = "dua-$conversationUuid"
         val created = mutableListOf<String>()
-        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
-            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
-                created += item.id
-                return item.copy(id = ai.duagenai.design.core.data.serverConversationId(item.id)!!)
+        val conversations =
+            object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data
+                .InMemoryConversationsDataSource() {
+                override suspend fun add(
+                    item: ai.duagenai.design.core.model.ConversationItem,
+                ): ai.duagenai.design.core.model.ConversationItem {
+                    created += item.id
+                    return item.copy(
+                        id =
+                            ai.duagenai.design.core.data
+                                .serverConversationId(item.id)!!,
+                    )
+                }
             }
-        }
         val bodies = mutableListOf<String?>()
         var saved = 0
         val store = ChatTranscriptStore()
@@ -1490,13 +1746,17 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a signed in dua ai thread sends its server conversation uuid to the engine`() {
         val added = mutableListOf<ai.duagenai.design.core.model.ConversationItem>()
-        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
-            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
-                added += item
-                return item
+        val conversations =
+            object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data
+                .InMemoryConversationsDataSource() {
+                override suspend fun add(
+                    item: ai.duagenai.design.core.model.ConversationItem,
+                ): ai.duagenai.design.core.model.ConversationItem {
+                    added += item
+                    return item
+                }
             }
-        }
         val bodies = mutableListOf<String?>()
         val store = ChatTranscriptStore()
         TokenStore.token = "signed-in"
@@ -1526,17 +1786,24 @@ class ChatTranscriptStoreTest {
     /** An existing dua-ai conversation is reused, not created again. */
     @Test
     fun `a dua ai thread reuses the owners existing dua ai conversation`() {
-        val existing = ai.duagenai.design.core.model.ConversationItem(
-            id = conversationUuid, title = "Dua AI", agentId = ai.duagenai.design.core.data.OFFICIAL_AGENT_ID,
-        )
+        val existing =
+            ai.duagenai.design.core.model.ConversationItem(
+                id = conversationUuid,
+                title = "Dua AI",
+                agentId = ai.duagenai.design.core.data.OFFICIAL_AGENT_ID,
+            )
         var adds = 0
-        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
-            ai.duagenai.design.core.data.InMemoryConversationsDataSource(listOf(existing)) {
-            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
-                adds++
-                return item
+        val conversations =
+            object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data
+                .InMemoryConversationsDataSource(listOf(existing)) {
+                override suspend fun add(
+                    item: ai.duagenai.design.core.model.ConversationItem,
+                ): ai.duagenai.design.core.model.ConversationItem {
+                    adds++
+                    return item
+                }
             }
-        }
         val bodies = mutableListOf<String?>()
         val store = ChatTranscriptStore()
         TokenStore.token = "signed-in"
@@ -1570,13 +1837,17 @@ class ChatTranscriptStoreTest {
     @Test
     fun `a dua ai conversation opened from history stays on the engine`() {
         var adds = 0
-        val conversations = object : ai.duagenai.design.core.data.ConversationsDataSource by
-            ai.duagenai.design.core.data.InMemoryConversationsDataSource() {
-            override suspend fun add(item: ai.duagenai.design.core.model.ConversationItem): ai.duagenai.design.core.model.ConversationItem {
-                adds++
-                return item
+        val conversations =
+            object : ai.duagenai.design.core.data.ConversationsDataSource by
+            ai.duagenai.design.core.data
+                .InMemoryConversationsDataSource() {
+                override suspend fun add(
+                    item: ai.duagenai.design.core.model.ConversationItem,
+                ): ai.duagenai.design.core.model.ConversationItem {
+                    adds++
+                    return item
+                }
             }
-        }
         val bodies = mutableListOf<String?>()
         val store = ChatTranscriptStore()
         TokenStore.token = "signed-in"
@@ -1600,7 +1871,12 @@ class ChatTranscriptStoreTest {
             assertEquals("the engine payload", "agent", sent.getString("mode"))
             assertEquals(conversationUuid, sent.getString("conversation_id"))
             assertEquals(0, adds)
-            assertTrue("the reply lands in this thread", store.threads.value[conversationUuid].orEmpty().isNotEmpty())
+            assertTrue(
+                "the reply lands in this thread",
+                store.threads.value[conversationUuid]
+                    .orEmpty()
+                    .isNotEmpty(),
+            )
         } finally {
             TokenStore.token = null
         }
@@ -1610,29 +1886,37 @@ class ChatTranscriptStoreTest {
     fun `streamMessage parses progress and approval SSE events and submitAgentAction posts decision`() {
         var actionUrl: String? = null
         var actionBody: String? = null
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String {
-                actionUrl = url
-                actionBody = body
-                return """{"status":"done","tool":"propose_changes","text":"Created pull request #42."}"""
-            }
+        val transport =
+            object : HttpTransport {
+                override fun execute(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                ): String {
+                    actionUrl = url
+                    actionBody = body
+                    return """{"status":"done","tool":"propose_changes","text":"Created pull request #42."}"""
+                }
 
-            override fun stream(
-                method: String,
-                url: String,
-                body: String?,
-                token: String?,
-                onLine: (String) -> Unit,
-                onDisconnectReady: ((() -> Unit) -> Unit)?,
-            ) {
-                onLine("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
-                onLine("")
-                onLine("""data: {"type":"approval","id":"approval_1234567890","tool":"propose_changes","title":"Create PR","details":["branch: feat/demo"],"expiresIn":900,"diff":"+ hello","diffTruncated":true}""")
-                onLine("")
-                onLine("""data: {"type":"done"}""")
-                onLine("")
+                override fun stream(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                    onLine: (String) -> Unit,
+                    onDisconnectReady: ((() -> Unit) -> Unit)?,
+                ) {
+                    onLine("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
+                    onLine("")
+                    onLine(
+                        """data: {"type":"approval","id":"approval_1234567890","tool":"propose_changes","title":"Create PR","details":["branch: feat/demo"],"expiresIn":900,"diff":"+ hello","diffTruncated":true}""",
+                    )
+                    onLine("")
+                    onLine("""data: {"type":"done"}""")
+                    onLine("")
+                }
             }
-        }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         val progressEvents = mutableListOf<ChatProgressEvent>()
         val approvals = mutableListOf<PendingAgentApproval>()
@@ -1640,16 +1924,17 @@ class ChatTranscriptStoreTest {
         val prevOverride = ApiConfig.overrideEngineBaseUrl
         ApiConfig.overrideEngineBaseUrl = "https://engine.example"
         try {
-            val reply = runBlocking {
-                source.streamMessage(
-                    chatId = AGENT_CHAT_ID,
-                    text = "ship it",
-                    skills = emptySet(),
-                    conversationId = null,
-                    onProgress = { progressEvents += it },
-                    onApproval = { approvals += it },
-                )
-            }
+            val reply =
+                runBlocking {
+                    source.streamMessage(
+                        chatId = AGENT_CHAT_ID,
+                        text = "ship it",
+                        skills = emptySet(),
+                        conversationId = null,
+                        onProgress = { progressEvents += it },
+                        onApproval = { approvals += it },
+                    )
+                }
             assertEquals("", reply)
             assertEquals(listOf(ChatProgressEvent("plan", "Planning…", "active")), progressEvents)
             assertEquals(1, approvals.size)
@@ -1660,9 +1945,10 @@ class ChatTranscriptStoreTest {
             assertEquals("+ hello", approval.diff)
             assertTrue(approval.diffTruncated)
 
-            val result = runBlocking {
-                source.submitAgentAction(approvalId = approval.id, approve = true)
-            }
+            val result =
+                runBlocking {
+                    source.submitAgentAction(approvalId = approval.id, approve = true)
+                }
             assertEquals("https://engine.example/api/agent/action", actionUrl)
             val sentAction = JSONObject(actionBody!!)
             assertEquals("approval_1234567890", sentAction.getString("id"))
@@ -1678,27 +1964,29 @@ class ChatTranscriptStoreTest {
     fun `chat screen renders live progress label and inline approval card`() {
         val approved = mutableListOf<String>()
         val rejected = mutableListOf<String>()
-        val approval = PendingAgentApproval(
-            id = "act_ui_1234567890",
-            tool = "propose_changes",
-            title = "Update release notes",
-            details = listOf("file: CHANGELOG.md"),
-            diff = "+ Added live progress",
-            diffTruncated = false,
-        )
+        val approval =
+            PendingAgentApproval(
+                id = "act_ui_1234567890",
+                tool = "propose_changes",
+                title = "Update release notes",
+                details = listOf("file: CHANGELOG.md"),
+                diff = "+ Added live progress",
+                diffTruncated = false,
+            )
         compose.mainClock.autoAdvance = false
         try {
             compose.setContent {
                 DuaGenAITheme(darkTheme = true) {
                     ChatScreen(
-                        uiState = ChatUiState(
-                            chatId = AGENT_CHAT_ID,
-                            chatTitle = "Dua AI",
-                            isStreaming = true,
-                            progressStatus = "Searching notes…",
-                            pendingApprovals = listOf(approval),
-                            isOfficialAgent = true,
-                        ),
+                        uiState =
+                            ChatUiState(
+                                chatId = AGENT_CHAT_ID,
+                                chatTitle = "Dua AI",
+                                isStreaming = true,
+                                progressStatus = "Searching notes…",
+                                pendingApprovals = listOf(approval),
+                                isOfficialAgent = true,
+                            ),
                         draftState = TextFieldState(),
                         snackbarHostState = SnackbarHostState(),
                         onApproveAction = { approved += it },
@@ -1772,8 +2060,14 @@ class ChatTranscriptStoreTest {
     fun `broken team payloads are ignored`() {
         val progress = mutableListOf<ChatProgressEvent>()
         val parser = ChatStreamParser(onProgress = { progress += it })
-        parser.accept("""data: {"type":"team_plan","route":"unknown","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"ignored"}]}""")
-        parser.accept("""data: {"type":"team_plan","route":"team","plan":[{"agentId":"agent-a","agentName":" ","task":"ignored"}]}""")
+        parser
+            .accept(
+                """data: {"type":"team_plan","route":"unknown","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"ignored"}]}""",
+            )
+        parser
+            .accept(
+                """data: {"type":"team_plan","route":"team","plan":[{"agentId":"agent-a","agentName":" ","task":"ignored"}]}""",
+            )
         parser.accept("""data: {"type":"team_step","agentId":"unknown","agentName":"Researcher","status":"failed"}""")
         parser.accept("""data: {"type":"team_step","agentId":"agent-a","agentName":"Researcher","status":"unknown"}""")
 
@@ -1785,11 +2079,12 @@ class ChatTranscriptStoreTest {
         val answer = StringBuilder()
         val completed = mutableListOf<Pair<String?, String?>>()
         val progress = mutableListOf<ChatProgressEvent>()
-        val parser = ChatStreamParser(
-            onText = { _, _, delta -> answer.append(delta) },
-            onAgentDone = { agentId, agentName -> completed += agentId to agentName },
-            onProgress = { progress += it },
-        )
+        val parser =
+            ChatStreamParser(
+                onText = { _, _, delta -> answer.append(delta) },
+                onAgentDone = { agentId, agentName -> completed += agentId to agentName },
+                onProgress = { progress += it },
+            )
         parser.accept("""data: {"type":"progress","step":"plan","label":"Planning…","state":"active"}""")
         parser.accept("""data: {"type":"text","delta":"Answer","agentId":"agent-a","agentName":"Researcher"}""")
         parser.accept("""data: {"type":"agent_done","agentId":"agent-a","agentName":"Researcher"}""")
@@ -1804,10 +2099,11 @@ class ChatTranscriptStoreTest {
     fun `the stream parser hands thinking events to onThinking and keeps them out of the answer`() {
         val thoughts = mutableListOf<Triple<String?, String?, String>>()
         val answer = StringBuilder()
-        val parser = ChatStreamParser(
-            onText = { _, _, delta -> answer.append(delta) },
-            onThinking = { agentId, agentName, delta -> thoughts += Triple(agentId, agentName, delta) },
-        )
+        val parser =
+            ChatStreamParser(
+                onText = { _, _, delta -> answer.append(delta) },
+                onThinking = { agentId, agentName, delta -> thoughts += Triple(agentId, agentName, delta) },
+            )
         listOf(
             "event: thinking",
             """data: {"type":"thinking","delta":"Pehle plan banata hoon."}""",
@@ -1835,12 +2131,27 @@ class ChatTranscriptStoreTest {
         store.appendOrUpdateStreaming("t1", null, null, "Hi", "10:00", thinking = "plan")
         store.appendOrUpdateStreaming("t1", null, null, " there", "10:00", thinking = "ignored")
         store.appendThinking("t1", " more")
-        assertEquals("Hi there", store.threads.value["t1"]!!.last().text)
-        assertEquals("plan more", store.threads.value["t1"]!!.last().thinking)
+        assertEquals(
+            "Hi there",
+            store.threads.value["t1"]!!
+                .last()
+                .text,
+        )
+        assertEquals(
+            "plan more",
+            store.threads.value["t1"]!!
+                .last()
+                .thinking,
+        )
 
         store.appendOrUpdateStreaming("t1", "a1", "Helper", "Yo", "10:01")
         store.appendThinking("t1", "not mine")
-        assertEquals("", store.threads.value["t1"]!!.last().thinking)
+        assertEquals(
+            "",
+            store.threads.value["t1"]!!
+                .last()
+                .thinking,
+        )
 
         // Thoughts live only in memory: the Parcel round trip drops them.
         val parcel = android.os.Parcel.obtain()
@@ -1857,21 +2168,24 @@ class ChatTranscriptStoreTest {
     @Test
     fun `what Dua AI saved shows as canvas cards that open on tap`() {
         val opened = mutableListOf<SpaceSavedEvent>()
-        val page = SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "art_1", title = "Launch plan", kind = "document")
+        val page =
+            SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id = "art_1", title = "Launch plan", kind = "document")
         val fact = SpaceSavedEvent(SpaceSavedEvent.Target.Memory, id = "mem_1")
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Write a launch plan", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Done, it is in Space.", "10:00"),
+                    uiState =
+                        ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Write a launch plan", "10:00"),
+                                    SavedMessage(SavedMessage.AGENT, "Done, it is in Space.", "10:00"),
+                                ),
+                            isOfficialAgent = true,
+                            spaceSaves = listOf(page, fact),
                         ),
-                        isOfficialAgent = true,
-                        spaceSaves = listOf(page, fact),
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                     onOpenSpaceSave = { opened += it },
@@ -1893,15 +2207,22 @@ class ChatTranscriptStoreTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
                 ChatScreen(
-                    uiState = ChatUiState(
-                        chatId = AGENT_CHAT_ID,
-                        chatTitle = "Dua AI",
-                        messages = listOf(
-                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                            SavedMessage(SavedMessage.AGENT, "Here is the plan.", "10:00", thinking = "Checking the dates first."),
+                    uiState =
+                        ChatUiState(
+                            chatId = AGENT_CHAT_ID,
+                            chatTitle = "Dua AI",
+                            messages =
+                                listOf(
+                                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                                    SavedMessage(
+                                        SavedMessage.AGENT,
+                                        "Here is the plan.",
+                                        "10:00",
+                                        thinking = "Checking the dates first.",
+                                    ),
+                                ),
+                            isOfficialAgent = true,
                         ),
-                        isOfficialAgent = true,
-                    ),
                     draftState = TextFieldState(),
                     snackbarHostState = SnackbarHostState(),
                 )
@@ -1924,14 +2245,15 @@ class ChatTranscriptStoreTest {
             compose.setContent {
                 DuaGenAITheme(darkTheme = true) {
                     ChatScreen(
-                        uiState = ChatUiState(
-                            chatId = AGENT_CHAT_ID,
-                            chatTitle = "Dua AI",
-                            messages = listOf(SavedMessage(SavedMessage.USER, "Plan my trip", "10:00")),
-                            isStreaming = true,
-                            liveThinking = "Comparing two routes.",
-                            isOfficialAgent = true,
-                        ),
+                        uiState =
+                            ChatUiState(
+                                chatId = AGENT_CHAT_ID,
+                                chatTitle = "Dua AI",
+                                messages = listOf(SavedMessage(SavedMessage.USER, "Plan my trip", "10:00")),
+                                isStreaming = true,
+                                liveThinking = "Comparing two routes.",
+                                isOfficialAgent = true,
+                            ),
                         draftState = TextFieldState(),
                         snackbarHostState = SnackbarHostState(),
                     )
@@ -1948,30 +2270,43 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `the thread follows a reply that grows while it streams`() {
-        val state = androidx.compose.runtime.mutableStateOf(
-            ChatUiState(
-                chatId = AGENT_CHAT_ID,
-                chatTitle = "Dua AI",
-                messages = listOf(
-                    SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
-                    SavedMessage(SavedMessage.AGENT, "Start.", "10:00"),
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                ChatUiState(
+                    chatId = AGENT_CHAT_ID,
+                    chatTitle = "Dua AI",
+                    messages =
+                        listOf(
+                            SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
+                            SavedMessage(SavedMessage.AGENT, "Start.", "10:00"),
+                        ),
+                    isOfficialAgent = true,
                 ),
-                isOfficialAgent = true,
-            ),
-        )
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
-                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+                ChatScreen(
+                    uiState = state.value,
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
             }
         }
         compose.waitForIdle()
         val long = (1..120).joinToString("\n") { "Line $it of the plan." }
-        state.value = state.value.copy(
-            messages = state.value.messages.dropLast(1) + SavedMessage(SavedMessage.AGENT, long, "10:00"),
-        )
+        state.value =
+            state.value.copy(
+                messages = state.value.messages.dropLast(1) + SavedMessage(SavedMessage.AGENT, long, "10:00"),
+            )
         compose.waitForIdle()
-        val range = compose.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction())[0]
-            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        val range =
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasScrollToIndexAction(),
+                )[0]
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("the list never scrolled", range.value() > 0f)
         assertEquals(range.maxValue(), range.value(), 0.5f)
     }
@@ -1980,18 +2315,29 @@ class ChatTranscriptStoreTest {
     @Test
     fun `agentAuto goes only on an engine body that asks and agent_selected comes before the text`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "data: {\"type\":\"agent_selected\",\"agentId\":\"writer\",\"agentName\":\"Writer\",\"reason\":\"\"}\n\n" +
-                "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "data: {\"type\":\"agent_selected\",\"agentId\":\"writer\"," +
+                    "\"agentName\":\"Writer\",\"reason\":\"\"}\n\n" +
+                    "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         val order = mutableListOf<String>()
-        fun send(chatId: String, previous: String?, asks: Boolean) = runBlocking {
+
+        fun send(
+            chatId: String,
+            previous: String?,
+            asks: Boolean,
+        ) = runBlocking {
             val turn = AutoAgentTurn(previous) { id, name -> order += "$id/$name" }
             withContext(if (asks) turn else kotlin.coroutines.EmptyCoroutineContext) {
                 source.streamMessage(
-                    chatId = chatId, text = "hi", skills = emptySet(), history = emptyList(), conversationId = null,
+                    chatId = chatId,
+                    text = "hi",
+                    skills = emptySet(),
+                    history = emptyList(),
+                    conversationId = null,
                     onChunk = { _, _, delta -> order += delta },
                 )
             }
@@ -2013,10 +2359,11 @@ class ChatTranscriptStoreTest {
     @Test
     fun `runId goes with a real conversation only and stopReply posts the same id`() {
         val calls = mutableListOf<Triple<String, String, String?>>()
-        val transport = HttpTransport { method, url, body, _ ->
-            calls += Triple(method, url, body)
-            if (url.endsWith("/stop")) "{\"stopped\":true}" else "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
+        val transport =
+            HttpTransport { method, url, body, _ ->
+                calls += Triple(method, url, body)
+                if (url.endsWith("/stop")) "{\"stopped\":true}" else "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
         val client = JsonHttpClient(transport = transport, label = "Chat request")
         val source = RemoteChatDataSource(client = client)
         val conversation = "0f8fad5b-d9cb-469f-a165-70867728950e"
@@ -2025,7 +2372,7 @@ class ChatTranscriptStoreTest {
             for ((chatId, conversationId) in listOf(
                 AGENT_CHAT_ID to conversation,
                 "chat_1" to conversation,
-                AGENT_CHAT_ID to null
+                AGENT_CHAT_ID to null,
             )) {
                 withContext(run) {
                     source.streamMessage(
@@ -2033,7 +2380,7 @@ class ChatTranscriptStoreTest {
                         text = "hi",
                         skills = emptySet(),
                         history = emptyList(),
-                        conversationId = conversationId
+                        conversationId = conversationId,
                     )
                 }
             }
@@ -2050,10 +2397,11 @@ class ChatTranscriptStoreTest {
     @Test
     fun `replyLanguage goes only on a Dua AI engine body and only when listed`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "event: text\ndata: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         runBlocking {
             for ((chatId, language, viaApi) in listOf(
@@ -2064,8 +2412,13 @@ class ChatTranscriptStoreTest {
                 Triple("chat_1", "Hindi", false),
             )) {
                 source.streamMessage(
-                    chatId = chatId, text = "hi", skills = emptySet(), history = emptyList(),
-                    conversationId = null, viaApi = viaApi, replyLanguage = language,
+                    chatId = chatId,
+                    text = "hi",
+                    skills = emptySet(),
+                    history = emptyList(),
+                    conversationId = null,
+                    viaApi = viaApi,
+                    replyLanguage = language,
                 )
             }
         }
@@ -2075,7 +2428,9 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `connector names are read from the list and blanks are skipped`() {
-        val raw = """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},{"kind":"x"},{"name":" crm ","write":true}]}"""
+        val raw =
+            """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},""" +
+                """{"kind":"x"},{"name":" crm ","write":true}]}"""
         assertEquals(listOf("docs", "crm"), parseConnectorNames(raw))
         assertEquals(emptyList<String>(), parseConnectorNames("not json"))
         assertEquals(emptyList<String>(), parseConnectorNames("{}"))
@@ -2085,17 +2440,22 @@ class ChatTranscriptStoreTest {
     fun `thought card expanded state stays with its message when earlier messages prepend`() {
         val firstAgent = SavedMessage(SavedMessage.AGENT, "First answer", "10:00", thinking = "First thought.")
         val secondAgent = SavedMessage(SavedMessage.AGENT, "Second answer", "10:01", thinking = "Second thought.")
-        val state = androidx.compose.runtime.mutableStateOf(
-            ChatUiState(
-                chatId = AGENT_CHAT_ID,
-                chatTitle = "Dua AI",
-                messages = listOf(firstAgent),
-                isOfficialAgent = true,
-            ),
-        )
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                ChatUiState(
+                    chatId = AGENT_CHAT_ID,
+                    chatTitle = "Dua AI",
+                    messages = listOf(firstAgent),
+                    isOfficialAgent = true,
+                ),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
-                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+                ChatScreen(
+                    uiState = state.value,
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
             }
         }
         compose.onNodeWithContentDescription("Expand thoughts").performClick()
@@ -2111,39 +2471,52 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `scrolled-up reader stays put when a new message arrives`() {
-        val initial = (1..30).map { i ->
-            SavedMessage(
-                who = if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT,
-                text = "Turn $i: " + "details ".repeat(12),
-                time = "10:00",
+        val initial =
+            (1..30).map { i ->
+                SavedMessage(
+                    who = if (i % 2 == 1) SavedMessage.USER else SavedMessage.AGENT,
+                    text = "Turn $i: " + "details ".repeat(12),
+                    time = "10:00",
+                )
+            }
+        val state =
+            androidx.compose.runtime.mutableStateOf(
+                ChatUiState(
+                    chatId = AGENT_CHAT_ID,
+                    chatTitle = "Dua AI",
+                    messages = initial,
+                    isOfficialAgent = true,
+                ),
             )
-        }
-        val state = androidx.compose.runtime.mutableStateOf(
-            ChatUiState(
-                chatId = AGENT_CHAT_ID,
-                chatTitle = "Dua AI",
-                messages = initial,
-                isOfficialAgent = true,
-            ),
-        )
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
-                ChatScreen(uiState = state.value, draftState = TextFieldState(), snackbarHostState = SnackbarHostState())
+                ChatScreen(
+                    uiState = state.value,
+                    draftState = TextFieldState(),
+                    snackbarHostState = SnackbarHostState(),
+                )
             }
         }
         compose.waitForIdle()
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
         compose.waitForIdle()
-        val beforeRange = compose.onNode(hasScrollToIndexAction())
-            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        val beforeRange =
+            compose
+                .onNode(hasScrollToIndexAction())
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("expected reader to be scrolled away from bottom", beforeRange.value() < beforeRange.maxValue() - 1f)
 
-        state.value = state.value.copy(
-            messages = state.value.messages + SavedMessage(SavedMessage.AGENT, "New incoming turn", "10:01"),
-        )
+        state.value =
+            state.value.copy(
+                messages = state.value.messages + SavedMessage(SavedMessage.AGENT, "New incoming turn", "10:01"),
+            )
         compose.waitForIdle()
-        val afterRange = compose.onNode(hasScrollToIndexAction())
-            .fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        val afterRange =
+            compose
+                .onNode(hasScrollToIndexAction())
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("scrolled-up reader should not be yanked to bottom", afterRange.value() < afterRange.maxValue() - 1f)
     }
 
@@ -2190,7 +2563,9 @@ class ChatTranscriptStoreTest {
     fun `nowLabel returns a valid clock label across repeated calls`() {
         val pattern = Regex("""^\d{1,2}:\d{2} [AP]M$""")
         repeat(20) {
-            val label = ai.duagenai.design.core.common.nowLabel()
+            val label =
+                ai.duagenai.design.core.common
+                    .nowLabel()
             assertTrue("unexpected clock label: $label", pattern.matches(label))
         }
     }
@@ -2201,25 +2576,28 @@ class ChatTranscriptStoreTest {
      */
     @Test
     fun `the daily token limit keeps the server message and is not retryable`() {
-        val json = JSONObject()
-            .put("type", "error")
-            .put("error", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
-            .put("message", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
-            .put("status", 429)
-            .put("code", "token_limit")
-            .put("retryable", false)
-        val transports = listOf(
-            HttpTransport { _, _, _, _ -> "event: error\ndata: $json\n\n" },
-            HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) }
-        )
+        val json =
+            JSONObject()
+                .put("type", "error")
+                .put("error", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
+                .put("message", "Aaj ka chat limit poora ho gaya hai.\n\nPlease try again tomorrow.")
+                .put("status", 429)
+                .put("code", "token_limit")
+                .put("retryable", false)
+        val transports =
+            listOf(
+                HttpTransport { _, _, _, _ -> "event: error\ndata: $json\n\n" },
+                HttpTransport { _, _, _, _ -> throw HttpStatusException(429, json.toString()) },
+            )
         for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
             for (transport in transports) {
-                val error = runCatching {
-                    runBlocking {
-                        RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
-                            .streamMessage(chatId = chatId, text = "hello", skills = emptySet())
-                    }
-                }.exceptionOrNull() as ApiError
+                val error =
+                    runCatching {
+                        runBlocking {
+                            RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
+                                .streamMessage(chatId = chatId, text = "hello", skills = emptySet())
+                        }
+                    }.exceptionOrNull() as ApiError
 
                 assertEquals("Aaj ka chat limit poora ho gaya hai. Please try again tomorrow.", error.userMessage)
                 assertEquals("token_limit", error.code)
@@ -2230,9 +2608,10 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `an ordinary 429 stays retryable`() {
-        val error = streamErrorOf(
-            JSONObject().put("message", "Gemini is busy.").put("status", 429).put("code", "rate_limited")
-        )
+        val error =
+            streamErrorOf(
+                JSONObject().put("message", "Gemini is busy.").put("status", 429).put("code", "rate_limited"),
+            )
         assertEquals("Gemini is busy.", error.userMessage)
         assertTrue(error.retryable)
     }
@@ -2249,25 +2628,26 @@ class ChatTranscriptStoreTest {
             "{\"type\":\"answered_by\",\"kind\":\"sub_agents\",\"agents\":[]}",
             "{\"type\":\"answered_by\",\"kind\":\"sub_agents\"}",
             "{\"type\":\"answered_by\",\"kind\":\"robot\"}",
-            "{\"type\":\"answered_by\"}"
+            "{\"type\":\"answered_by\"}",
         ).forEach { parser.accept("data: $it") }
         assertEquals(
             listOf(
                 null to AnsweredBy.Normal,
                 "writer" to AnsweredBy.Agent,
-                null to AnsweredBy.SubAgents(listOf("Research", "Code"))
+                null to AnsweredBy.SubAgents(listOf("Research", "Code")),
             ),
-            seen
+            seen,
         )
     }
 
     @Test
     fun `only the Dua AI engine body asks for answered_by and its event reaches the sink`() {
         val bodies = mutableListOf<String?>()
-        val transport = HttpTransport { _, _, body, _ ->
-            bodies += body
-            "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\ndata: {\"type\":\"answered_by\",\"kind\":\"agent\"}\n\n"
-        }
+        val transport =
+            HttpTransport { _, _, body, _ ->
+                bodies += body
+                "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\ndata: {\"type\":\"answered_by\",\"kind\":\"agent\"}\n\n"
+            }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
         val seen = mutableListOf<AnsweredBy>()
         for (chatId in listOf(AGENT_CHAT_ID, "chat_1")) {
@@ -2295,7 +2675,7 @@ class ChatTranscriptStoreTest {
         store.setAnsweredBy("t", "writer", AnsweredBy.Agent)
         store.mergeServerMessageIds(
             "t",
-            listOf(SavedMessage(SavedMessage.AGENT, "Draft", "10:01", agentId = "writer", serverId = "s-1"))
+            listOf(SavedMessage(SavedMessage.AGENT, "Draft", "10:01", agentId = "writer", serverId = "s-1")),
         )
         val rows = store.threads.value["t"]!!
         assertEquals(listOf(null, null, AnsweredBy.Agent, null), rows.map { it.answeredBy })
@@ -2303,268 +2683,355 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `sendMessage streamMessage and submitAgentAction refresh once on 401 and succeed on retry`() = runBlocking {
-        // sendMessage
-        val sendTokens = mutableListOf<String?>()
-        val sendRefreshes = mutableListOf<String?>()
-        val sendSource = RemoteChatDataSource(
-            client = JsonHttpClient(
-                transport = HttpTransport { _, _, _, token ->
-                    sendTokens += token
-                    if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
-                    """{"text":"Recovered reply"}"""
-                },
-                label = "Chat request",
-                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
-                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
-                    sendRefreshes += failed
-                    "fresh"
-                },
-                isOnline = { true }
-            )
-        )
-        assertEquals("Recovered reply", sendSource.sendMessage("chat_1", "hello", emptySet()))
-        assertEquals(listOf<String?>("expired", "fresh"), sendTokens)
-        assertEquals(listOf<String?>("expired"), sendRefreshes)
-
-        // streamMessage
-        val streamTokens = mutableListOf<String?>()
-        val streamRefreshes = mutableListOf<String?>()
-        val streamTransport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
-
-            override fun stream(
-                method: String,
-                url: String,
-                body: String?,
-                token: String?,
-                onLine: (String) -> Unit,
-                onDisconnectReady: ((() -> Unit) -> Unit)?
-            ) {
-                streamTokens += token
-                if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
-                onLine("event: text")
-                onLine("""data: {"type":"text","delta":"Streamed reply"}""")
-                onLine("")
-            }
-        }
-        val streamSource = RemoteChatDataSource(
-            client = JsonHttpClient(
-                transport = streamTransport,
-                label = "Chat request",
-                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
-                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
-                    streamRefreshes += failed
-                    "fresh"
-                },
-                isOnline = { true }
-            )
-        )
-        assertEquals("Streamed reply", streamSource.streamMessage("chat_1", "hello", emptySet()))
-        assertEquals(listOf<String?>("expired", "fresh"), streamTokens)
-        assertEquals(listOf<String?>("expired"), streamRefreshes)
-
-        // submitAgentAction
-        val actionTokens = mutableListOf<String?>()
-        val actionRefreshes = mutableListOf<String?>()
-        val actionSource = RemoteChatDataSource(
-            client = JsonHttpClient(
-                transport = HttpTransport { _, _, _, token ->
-                    actionTokens += token
-                    if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
-                    """{"status":"done","text":"Action completed","tool":"send_email"}"""
-                },
-                label = "Chat request",
-                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
-                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher { failed ->
-                    actionRefreshes += failed
-                    "fresh"
-                },
-                isOnline = { true }
-            )
-        )
-        val result = actionSource.submitAgentAction("approval_1", approve = true)
-        assertEquals(AgentActionResult(status = "done", text = "Action completed", tool = "send_email"), result)
-        assertEquals(listOf<String?>("expired", "fresh"), actionTokens)
-        assertEquals(listOf<String?>("expired"), actionRefreshes)
-    }
-
-    @Test
-    fun `offline chat requests fast-fail without calling the transport`() = runBlocking {
-        var transportCalls = 0
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String {
-                transportCalls++
-                return """{"text":"unexpected"}"""
-            }
-
-            override fun stream(
-                method: String,
-                url: String,
-                body: String?,
-                token: String?,
-                onLine: (String) -> Unit,
-                onDisconnectReady: ((() -> Unit) -> Unit)?
-            ) {
-                transportCalls++
-                onLine("""data: {"type":"text","delta":"unexpected"}""")
-            }
-        }
-        try {
-            ai.duagenai.design.core.network.HttpClientProvider.bindConnectivity { false }
-            assertFalse(ai.duagenai.design.core.network.HttpClientProvider.isOnline())
-
-            val injected = RemoteChatDataSource(
-                client = JsonHttpClient(
-                    transport = transport,
-                    label = "Chat request",
-                    isOnline = { ai.duagenai.design.core.network.HttpClientProvider.isOnline() }
+    fun `sendMessage streamMessage and submitAgentAction refresh once on 401 and succeed on retry`() =
+        runBlocking {
+            // sendMessage
+            val sendTokens = mutableListOf<String?>()
+            val sendRefreshes = mutableListOf<String?>()
+            val sendSource =
+                RemoteChatDataSource(
+                    client =
+                        JsonHttpClient(
+                            transport =
+                                HttpTransport { _, _, _, token ->
+                                    sendTokens += token
+                                    if (token ==
+                                        "expired"
+                                    ) {
+                                        throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                                    }
+                                    """{"text":"Recovered reply"}"""
+                                },
+                            label = "Chat request",
+                            tokenProvider =
+                                ai.duagenai.design.core.network
+                                    .TokenProvider { "expired" },
+                            sessionRefresher =
+                                ai.duagenai.design.core.network.SessionRefresher { failed ->
+                                    sendRefreshes += failed
+                                    "fresh"
+                                },
+                            isOnline = { true },
+                        ),
                 )
-            )
-            val sendErr = runCatching { injected.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            val streamErr =
-                runCatching { injected.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            val actionErr =
-                runCatching { injected.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
+            assertEquals("Recovered reply", sendSource.sendMessage("chat_1", "hello", emptySet()))
+            assertEquals(listOf<String?>("expired", "fresh"), sendTokens)
+            assertEquals(listOf<String?>("expired"), sendRefreshes)
 
-            assertEquals(0, transportCalls)
-            listOf(sendErr, streamErr, actionErr).forEach { error ->
-                assertNull(error.status)
-                assertTrue(error.retryable)
-            }
+            // streamMessage
+            val streamTokens = mutableListOf<String?>()
+            val streamRefreshes = mutableListOf<String?>()
+            val streamTransport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String = "{}"
 
-            // Default constructor also reads HttpClientProvider.isOnline() and fast-fails offline.
-            val defaultSource = RemoteChatDataSource()
-            val defaultSendErr =
-                runCatching { defaultSource.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            val defaultStreamErr =
-                runCatching { defaultSource.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            val defaultActionErr =
-                runCatching { defaultSource.submitAgentAction("approval_1", approve = false) }
-                    .exceptionOrNull() as ApiError
+                    override fun stream(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                        onLine: (String) -> Unit,
+                        onDisconnectReady: ((() -> Unit) -> Unit)?,
+                    ) {
+                        streamTokens += token
+                        if (token == "expired") throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                        onLine("event: text")
+                        onLine("""data: {"type":"text","delta":"Streamed reply"}""")
+                        onLine("")
+                    }
+                }
+            val streamSource =
+                RemoteChatDataSource(
+                    client =
+                        JsonHttpClient(
+                            transport = streamTransport,
+                            label = "Chat request",
+                            tokenProvider =
+                                ai.duagenai.design.core.network
+                                    .TokenProvider { "expired" },
+                            sessionRefresher =
+                                ai.duagenai.design.core.network.SessionRefresher { failed ->
+                                    streamRefreshes += failed
+                                    "fresh"
+                                },
+                            isOnline = { true },
+                        ),
+                )
+            assertEquals("Streamed reply", streamSource.streamMessage("chat_1", "hello", emptySet()))
+            assertEquals(listOf<String?>("expired", "fresh"), streamTokens)
+            assertEquals(listOf<String?>("expired"), streamRefreshes)
 
-            listOf(defaultSendErr, defaultStreamErr, defaultActionErr).forEach { error ->
-                assertNull(error.status)
-                assertTrue(error.retryable)
-            }
-        } finally {
-            ai.duagenai.design.core.network.HttpClientProvider.bindConnectivity { true }
+            // submitAgentAction
+            val actionTokens = mutableListOf<String?>()
+            val actionRefreshes = mutableListOf<String?>()
+            val actionSource =
+                RemoteChatDataSource(
+                    client =
+                        JsonHttpClient(
+                            transport =
+                                HttpTransport { _, _, _, token ->
+                                    actionTokens += token
+                                    if (token ==
+                                        "expired"
+                                    ) {
+                                        throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                                    }
+                                    """{"status":"done","text":"Action completed","tool":"send_email"}"""
+                                },
+                            label = "Chat request",
+                            tokenProvider =
+                                ai.duagenai.design.core.network
+                                    .TokenProvider { "expired" },
+                            sessionRefresher =
+                                ai.duagenai.design.core.network.SessionRefresher { failed ->
+                                    actionRefreshes += failed
+                                    "fresh"
+                                },
+                            isOnline = { true },
+                        ),
+                )
+            val result = actionSource.submitAgentAction("approval_1", approve = true)
+            assertEquals(AgentActionResult(status = "done", text = "Action completed", tool = "send_email"), result)
+            assertEquals(listOf<String?>("expired", "fresh"), actionTokens)
+            assertEquals(listOf<String?>("expired"), actionRefreshes)
         }
-        assertTrue(ai.duagenai.design.core.network.HttpClientProvider.isOnline())
-    }
 
     @Test
-    fun `401 does not loop when session refresh returns null or the same expired token`() = runBlocking {
-        for (refreshResult in listOf<String?>(null, "expired")) {
-            var executeCalls = 0
+    fun `offline chat requests fast-fail without calling the transport`() =
+        runBlocking {
+            var transportCalls = 0
+            val transport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String {
+                        transportCalls++
+                        return """{"text":"unexpected"}"""
+                    }
+
+                    override fun stream(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                        onLine: (String) -> Unit,
+                        onDisconnectReady: ((() -> Unit) -> Unit)?,
+                    ) {
+                        transportCalls++
+                        onLine("""data: {"type":"text","delta":"unexpected"}""")
+                    }
+                }
+            try {
+                ai.duagenai.design.core.network.HttpClientProvider
+                    .bindConnectivity { false }
+                assertFalse(
+                    ai.duagenai.design.core.network.HttpClientProvider
+                        .isOnline(),
+                )
+
+                val injected =
+                    RemoteChatDataSource(
+                        client =
+                            JsonHttpClient(
+                                transport = transport,
+                                label = "Chat request",
+                                isOnline = {
+                                    ai.duagenai.design.core.network.HttpClientProvider
+                                        .isOnline()
+                                },
+                            ),
+                    )
+                val sendErr =
+                    runCatching { injected.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                val streamErr =
+                    runCatching { injected.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                val actionErr =
+                    runCatching { injected.submitAgentAction("approval_1", approve = true) }
+                        .exceptionOrNull() as ApiError
+
+                assertEquals(0, transportCalls)
+                listOf(sendErr, streamErr, actionErr).forEach { error ->
+                    assertNull(error.status)
+                    assertTrue(error.retryable)
+                }
+
+                // Default constructor also reads HttpClientProvider.isOnline() and fast-fails offline.
+                val defaultSource = RemoteChatDataSource()
+                val defaultSendErr =
+                    runCatching { defaultSource.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                val defaultStreamErr =
+                    runCatching { defaultSource.streamMessage("chat_1", "hi", emptySet()) }
+                        .exceptionOrNull() as ApiError
+                val defaultActionErr =
+                    runCatching { defaultSource.submitAgentAction("approval_1", approve = false) }
+                        .exceptionOrNull() as ApiError
+
+                listOf(defaultSendErr, defaultStreamErr, defaultActionErr).forEach { error ->
+                    assertNull(error.status)
+                    assertTrue(error.retryable)
+                }
+            } finally {
+                ai.duagenai.design.core.network.HttpClientProvider
+                    .bindConnectivity { true }
+            }
+            assertTrue(
+                ai.duagenai.design.core.network.HttpClientProvider
+                    .isOnline(),
+            )
+        }
+
+    @Test
+    fun `401 does not loop when session refresh returns null or the same expired token`() =
+        runBlocking {
+            for (refreshResult in listOf<String?>(null, "expired")) {
+                var executeCalls = 0
+                var streamCalls = 0
+                var refreshCalls = 0
+                val transport =
+                    object : HttpTransport {
+                        override fun execute(
+                            method: String,
+                            url: String,
+                            body: String?,
+                            token: String?,
+                        ): String {
+                            executeCalls++
+                            throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                        }
+
+                        override fun stream(
+                            method: String,
+                            url: String,
+                            body: String?,
+                            token: String?,
+                            onLine: (String) -> Unit,
+                            onDisconnectReady: ((() -> Unit) -> Unit)?,
+                        ) {
+                            streamCalls++
+                            throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                        }
+                    }
+                val source =
+                    RemoteChatDataSource(
+                        client =
+                            JsonHttpClient(
+                                transport = transport,
+                                label = "Chat request",
+                                tokenProvider =
+                                    ai.duagenai.design.core.network
+                                        .TokenProvider { "expired" },
+                                sessionRefresher =
+                                    ai.duagenai.design.core.network.SessionRefresher {
+                                        refreshCalls++
+                                        refreshResult
+                                    },
+                                isOnline = { true },
+                            ),
+                    )
+
+                val sendErr =
+                    runCatching { source.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                assertEquals(401, sendErr.status)
+                assertEquals(1, executeCalls)
+                assertEquals(1, refreshCalls)
+
+                val streamErr =
+                    runCatching { source.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                assertEquals(401, streamErr.status)
+                assertEquals(1, streamCalls)
+                assertEquals(2, refreshCalls)
+
+                val actionErr =
+                    runCatching { source.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
+                assertEquals(401, actionErr.status)
+                assertEquals(2, executeCalls)
+                assertEquals(3, refreshCalls)
+            }
+        }
+
+    @Test
+    fun `mid-stream SSE failure does not retry and preserves partial text`() =
+        runBlocking {
             var streamCalls = 0
             var refreshCalls = 0
-            val transport = object : HttpTransport {
-                override fun execute(method: String, url: String, body: String?, token: String?): String {
-                    executeCalls++
-                    throw HttpStatusException(401, """{"error":"Sign in again."}""")
-                }
+            val transport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String = "{}"
 
-                override fun stream(
-                    method: String,
-                    url: String,
-                    body: String?,
-                    token: String?,
-                    onLine: (String) -> Unit,
-                    onDisconnectReady: ((() -> Unit) -> Unit)?
-                ) {
-                    streamCalls++
-                    throw HttpStatusException(401, """{"error":"Sign in again."}""")
+                    override fun stream(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                        onLine: (String) -> Unit,
+                        onDisconnectReady: ((() -> Unit) -> Unit)?,
+                    ) {
+                        streamCalls++
+                        onLine("event: text")
+                        onLine("""data: {"type":"text","delta":"Partial "}""")
+                        onLine("")
+                        throw java.io.IOException("connection reset")
+                    }
                 }
-            }
-            val source = RemoteChatDataSource(
-                client = JsonHttpClient(
-                    transport = transport,
-                    label = "Chat request",
-                    tokenProvider = ai.duagenai.design.core.network.TokenProvider { "expired" },
-                    sessionRefresher = ai.duagenai.design.core.network.SessionRefresher {
-                        refreshCalls++
-                        refreshResult
-                    },
-                    isOnline = { true }
+            val source =
+                RemoteChatDataSource(
+                    client =
+                        JsonHttpClient(
+                            transport = transport,
+                            label = "Chat request",
+                            tokenProvider =
+                                ai.duagenai.design.core.network
+                                    .TokenProvider { "valid" },
+                            sessionRefresher =
+                                ai.duagenai.design.core.network.SessionRefresher {
+                                    refreshCalls++
+                                    "fresh"
+                                },
+                            isOnline = { true },
+                        ),
                 )
-            )
+            val shown = StringBuilder()
+            val error =
+                runCatching {
+                    source.streamMessage(
+                        chatId = "chat_1",
+                        text = "hello",
+                        skills = emptySet(),
+                        onChunk = { _, _, delta -> shown.append(delta) },
+                    )
+                }.exceptionOrNull() as ApiError
 
-            val sendErr = runCatching { source.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            assertEquals(401, sendErr.status)
-            assertEquals(1, executeCalls)
-            assertEquals(1, refreshCalls)
-
-            val streamErr =
-                runCatching { source.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
-            assertEquals(401, streamErr.status)
+            assertEquals("Partial ", shown.toString())
+            assertNull(error.status)
+            assertTrue(error.retryable)
             assertEquals(1, streamCalls)
-            assertEquals(2, refreshCalls)
-
-            val actionErr =
-                runCatching { source.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
-            assertEquals(401, actionErr.status)
-            assertEquals(2, executeCalls)
-            assertEquals(3, refreshCalls)
+            assertEquals(0, refreshCalls)
         }
-    }
-
-    @Test
-    fun `mid-stream SSE failure does not retry and preserves partial text`() = runBlocking {
-        var streamCalls = 0
-        var refreshCalls = 0
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = "{}"
-
-            override fun stream(
-                method: String,
-                url: String,
-                body: String?,
-                token: String?,
-                onLine: (String) -> Unit,
-                onDisconnectReady: ((() -> Unit) -> Unit)?
-            ) {
-                streamCalls++
-                onLine("event: text")
-                onLine("""data: {"type":"text","delta":"Partial "}""")
-                onLine("")
-                throw java.io.IOException("connection reset")
-            }
-        }
-        val source = RemoteChatDataSource(
-            client = JsonHttpClient(
-                transport = transport,
-                label = "Chat request",
-                tokenProvider = ai.duagenai.design.core.network.TokenProvider { "valid" },
-                sessionRefresher = ai.duagenai.design.core.network.SessionRefresher {
-                    refreshCalls++
-                    "fresh"
-                },
-                isOnline = { true }
-            )
-        )
-        val shown = StringBuilder()
-        val error = runCatching {
-            source.streamMessage(
-                chatId = "chat_1",
-                text = "hello",
-                skills = emptySet(),
-                onChunk = { _, _, delta -> shown.append(delta) }
-            )
-        }.exceptionOrNull() as ApiError
-
-        assertEquals("Partial ", shown.toString())
-        assertNull(error.status)
-        assertTrue(error.retryable)
-        assertEquals(1, streamCalls)
-        assertEquals(0, refreshCalls)
-    }
 
     @Test
     fun `mergeServerMessageIds preserves FIFO duplicates, exclusions, partial tail, and no-op identity`() {
-        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+        fun user(
+            text: String,
+            id: String? = null,
+        ) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
 
-        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+        fun agent(
+            text: String,
+            id: String? = null,
+        ) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
 
         val store = ChatTranscriptStore()
         store.hideServerRows(listOf("u-hidden"))
@@ -2574,16 +3041,17 @@ class ChatTranscriptStoreTest {
                 user("hi", "u0"),
                 user("  hi  "),
                 user("hi"),
-                agent("hello again")
+                agent("hello again"),
+            ),
+        )
+        val fetched =
+            listOf(
+                user("hi", "u0"),
+                user("hi", "u-hidden"),
+                user("hi", "u1"),
+                user(" hi ", "u2"),
+                agent("hello again, friend", "a2"),
             )
-        )
-        val fetched = listOf(
-            user("hi", "u0"),
-            user("hi", "u-hidden"),
-            user("hi", "u1"),
-            user(" hi ", "u2"),
-            agent("hello again, friend", "a2")
-        )
 
         store.mergeServerMessageIds("c", fetched)
         val afterFirst = store.threads.value["c"]!!
@@ -2604,8 +3072,8 @@ class ChatTranscriptStoreTest {
                 SavedMessage(SavedMessage.USER, "One", "10:00", serverId = "m1", pinned = true),
                 SavedMessage(SavedMessage.AGENT, "Two", "10:01", serverId = "m2", pinned = false),
                 SavedMessage(SavedMessage.USER, "Three", "10:02", serverId = "m3", pinned = true),
-                SavedMessage(SavedMessage.USER, "Local only", "10:03", serverId = null, pinned = false)
-            )
+                SavedMessage(SavedMessage.USER, "Local only", "10:03", serverId = null, pinned = false),
+            ),
         )
         val initialRef = store.threads.value["c"]!!
 
@@ -2634,56 +3102,73 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `addMissedMessages and mergeRealtimeMessages backfill and append in a single state update`() = runBlocking {
-        fun user(text: String, id: String? = null) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
+    fun `addMissedMessages and mergeRealtimeMessages backfill and append in a single state update`() =
+        runBlocking {
+            fun user(
+                text: String,
+                id: String? = null,
+            ) = SavedMessage(SavedMessage.USER, text, "10:00", serverId = id)
 
-        fun agent(text: String, id: String? = null) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
+            fun agent(
+                text: String,
+                id: String? = null,
+            ) = SavedMessage(SavedMessage.AGENT, text, "10:01", serverId = id)
 
-        val fetched = listOf(user("hi", "u1"), agent("hello", "a1"), user("next", "u2"))
+            val fetched = listOf(user("hi", "u1"), agent("hello", "a1"), user("next", "u2"))
 
-        // addMissedMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
-        val missedStore = ChatTranscriptStore()
-        missedStore.ensure("c", listOf(user("hi")))
-        var missedEmissions = 0
-        val missedJob = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
-            missedStore.threads.collect { missedEmissions++ }
+            // addMissedMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
+            val missedStore = ChatTranscriptStore()
+            missedStore.ensure("c", listOf(user("hi")))
+            var missedEmissions = 0
+            val missedJob =
+                launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+                    missedStore.threads.collect { missedEmissions++ }
+                }
+            missedStore.addMissedMessages("c", fetched)
+            missedJob.cancel()
+            // 1 initial replay emission + 1 atomic update emission = 2.
+            assertEquals(2, missedEmissions)
+            val afterMissed = missedStore.threads.value["c"]!!
+            assertEquals(listOf("u1", "a1", "u2"), afterMissed.map { it.serverId })
+            missedStore.addMissedMessages("c", fetched)
+            org.junit.Assert.assertSame(afterMissed, missedStore.threads.value["c"])
+
+            // mergeRealtimeMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
+            val realtimeStore = ChatTranscriptStore()
+            realtimeStore.ensure("c", listOf(user("hi")))
+            var realtimeEmissions = 0
+            val realtimeJob =
+                launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+                    realtimeStore.threads.collect { realtimeEmissions++ }
+                }
+            realtimeStore.mergeRealtimeMessages("c", fetched)
+            realtimeJob.cancel()
+            assertEquals(2, realtimeEmissions)
+            val afterRealtime = realtimeStore.threads.value["c"]!!
+            assertEquals(listOf("u1", "a1", "u2"), afterRealtime.map { it.serverId })
+            realtimeStore.mergeRealtimeMessages("c", fetched)
+            org.junit.Assert.assertSame(afterRealtime, realtimeStore.threads.value["c"])
         }
-        missedStore.addMissedMessages("c", fetched)
-        missedJob.cancel()
-        // 1 initial replay emission + 1 atomic update emission = 2.
-        assertEquals(2, missedEmissions)
-        val afterMissed = missedStore.threads.value["c"]!!
-        assertEquals(listOf("u1", "a1", "u2"), afterMissed.map { it.serverId })
-        missedStore.addMissedMessages("c", fetched)
-        org.junit.Assert.assertSame(afterMissed, missedStore.threads.value["c"])
-
-        // mergeRealtimeMessages: backfills u1 and appends a1 + u2 in one _threads.update emission.
-        val realtimeStore = ChatTranscriptStore()
-        realtimeStore.ensure("c", listOf(user("hi")))
-        var realtimeEmissions = 0
-        val realtimeJob = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
-            realtimeStore.threads.collect { realtimeEmissions++ }
-        }
-        realtimeStore.mergeRealtimeMessages("c", fetched)
-        realtimeJob.cancel()
-        assertEquals(2, realtimeEmissions)
-        val afterRealtime = realtimeStore.threads.value["c"]!!
-        assertEquals(listOf("u1", "a1", "u2"), afterRealtime.map { it.serverId })
-        realtimeStore.mergeRealtimeMessages("c", fetched)
-        org.junit.Assert.assertSame(afterRealtime, realtimeStore.threads.value["c"])
-    }
 
     @Test
     fun `500-message backfill and batch pin sync scale linearly and beat quadratic baseline by 10x`() {
         val count = 500
-        val local = List(count) { i ->
-            val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
-            SavedMessage(who = who, text = "  message-${i % 100}  ", time = "10:00", serverId = null, pinned = false)
-        }
-        val fetched = List(count) { i ->
-            val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
-            SavedMessage(who = who, text = "message-${i % 100}", time = "10:00", serverId = "s-$i", pinned = false)
-        }
+        val local =
+            List(count) { i ->
+                val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
+                SavedMessage(
+                    who = who,
+                    text = "  message-${i % 100}  ",
+                    time = "10:00",
+                    serverId = null,
+                    pinned = false,
+                )
+            }
+        val fetched =
+            List(count) { i ->
+                val who = if (i % 2 == 0) SavedMessage.USER else SavedMessage.AGENT
+                SavedMessage(who = who, text = "message-${i % 100}", time = "10:00", serverId = "s-$i", pinned = false)
+            }
         val syncedIds = fetched.mapNotNull { it.serverId }.toSet()
         val pinnedIds = fetched.filterIndexed { i, _ -> i % 5 == 0 }.mapNotNull { it.serverId }.toSet()
 
@@ -2697,27 +3182,30 @@ class ChatTranscriptStoreTest {
 
         fun runQuadraticBaseline(): List<SavedMessage> {
             val used = HashSet<Int>()
-            var current = local.map { row ->
-                val matchIdx = fetched.indices.firstOrNull { remoteIdx ->
-                    val remote = fetched[remoteIdx]
-                    remoteIdx !in used &&
-                        remote.who == row.who &&
-                        !remote.serverId.isNullOrBlank() &&
-                        remote.text.trim() == row.text.trim()
-                } ?: -1
-                if (matchIdx >= 0) {
-                    used += matchIdx
-                    row.copy(serverId = fetched[matchIdx].serverId)
-                } else {
-                    row
+            var current =
+                local.map { row ->
+                    val matchIdx =
+                        fetched.indices.firstOrNull { remoteIdx ->
+                            val remote = fetched[remoteIdx]
+                            remoteIdx !in used &&
+                                remote.who == row.who &&
+                                !remote.serverId.isNullOrBlank() &&
+                                remote.text.trim() == row.text.trim()
+                        } ?: -1
+                    if (matchIdx >= 0) {
+                        used += matchIdx
+                        row.copy(serverId = fetched[matchIdx].serverId)
+                    } else {
+                        row
+                    }
                 }
-            }
             for (msg in fetched) {
                 val id = msg.serverId ?: continue
                 val pin = id in pinnedIds
-                current = current.map { row ->
-                    if (row.serverId == id && row.pinned != pin) row.copy(pinned = pin) else row
-                }
+                current =
+                    current.map { row ->
+                        if (row.serverId == id && row.pinned != pin) row.copy(pinned = pin) else row
+                    }
             }
             return current
         }
@@ -2759,7 +3247,7 @@ class ChatTranscriptStoreTest {
         assertTrue(
             "Expected >=10x speedup on 500-message reconciliation, got ${"%.1f".format(speedup)}x " +
                 "(baseline=${baseNanos / 1_000_000}ms, optimized=${optNanos / 1_000_000}ms)",
-            speedup >= 10.0
+            speedup >= 10.0,
         )
     }
 }

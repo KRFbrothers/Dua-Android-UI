@@ -20,28 +20,30 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.dp
 
 /** Catalog categories, in the order the chip row shows them. "all" sends no filter. */
-val AGENT_CATALOG_CATEGORIES: List<String> = listOf(
-    "all",
-    "productivity",
-    "engineering",
-    "design",
-    "content",
-    "marketing",
-    "sales",
-    "finance",
-    "research",
-    "education",
-    "support",
-    "life",
-)
+val AGENT_CATALOG_CATEGORIES: List<String> =
+    listOf(
+        "all",
+        "productivity",
+        "engineering",
+        "design",
+        "content",
+        "marketing",
+        "sales",
+        "finance",
+        "research",
+        "education",
+        "support",
+        "life",
+    )
 
 @Composable
 internal fun AgentCatalogLoadingRow() {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .testTag("agent_catalog_loading"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .testTag("agent_catalog_loading"),
         contentAlignment = Alignment.Center,
     ) {
         DuaLoadingIndicator(
@@ -52,12 +54,16 @@ internal fun AgentCatalogLoadingRow() {
 }
 
 @Composable
-internal fun AgentCatalogErrorRow(message: String, onRetry: () -> Unit) {
+internal fun AgentCatalogErrorRow(
+    message: String,
+    onRetry: () -> Unit,
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .testTag("agent_catalog_error"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .testTag("agent_catalog_error"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DuaStatusMessage(

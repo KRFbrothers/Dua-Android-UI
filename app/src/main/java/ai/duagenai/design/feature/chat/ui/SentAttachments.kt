@@ -48,8 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,9 +56,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
 
 /** A photo, video or file a sent message names; [line] is its "[Attached photo: ...]" line in the text. */
-internal data class SentAttachment(val line: String, val kind: String, val name: String)
+internal data class SentAttachment(
+    val line: String,
+    val kind: String,
+    val name: String,
+)
 
 private val ATTACHED_LINE = Regex("""^\[Attached (photo|video|file): (.+?)(?: \([^()]*\))?(?: #\d+)?\]$""")
 
@@ -96,7 +100,10 @@ private const val SENT_PHOTO_EDGE_PX = 640
 private val SENT_PHOTO_MAX = DpSize(260.dp, 320.dp)
 private val SENT_PHOTO_MIN_SIDE = 96.dp
 
-internal fun sentPhotoFile(cacheDir: File, line: String): File {
+internal fun sentPhotoFile(
+    cacheDir: File,
+    line: String,
+): File {
     val digest = MessageDigest.getInstance("SHA-256").digest(line.toByteArray())
     return File(File(cacheDir, SENT_PHOTO_DIR), digest.joinToString("") { "%02x".format(it) } + ".jpg")
 }
@@ -105,7 +112,11 @@ internal fun sentPhotoFile(cacheDir: File, line: String): File {
  * Keeps a photo's [jpeg] so the message can show it, and returns the line to send for it. That is [line], or
  * [line] with a number when another photo already has the same name and size. The oldest photos go first.
  */
-internal fun keepSentPhoto(cacheDir: File, line: String, jpeg: ByteArray): String {
+internal fun keepSentPhoto(
+    cacheDir: File,
+    line: String,
+    jpeg: ByteArray,
+): String {
     var number = 1
     var ownLine = line
     while (true) {
@@ -118,7 +129,9 @@ internal fun keepSentPhoto(cacheDir: File, line: String, jpeg: ByteArray): Strin
         val file = sentPhotoFile(cacheDir, ownLine)
         file.parentFile?.mkdirs()
         file.writeBytes(jpeg)
-        file.parentFile?.listFiles { kept -> kept.extension == "jpg" }.orEmpty()
+        file.parentFile
+            ?.listFiles { kept -> kept.extension == "jpg" }
+            .orEmpty()
             .sortedByDescending { it.lastModified() }
             .drop(MAX_SENT_PHOTOS)
             .forEach(::deleteSentPhoto)
@@ -141,18 +154,22 @@ private fun photoChatId(chatId: String): String = serverConversationId(chatId) ?
 internal fun sentPhotoLines(threads: Map<String, List<SavedMessage>>): Map<String, Set<String>> {
     val found = mutableMapOf<String, Set<String>>()
     for ((chatId, messages) in threads) {
-        val lines = messages
-            .filter { it.who == SavedMessage.USER && "[Attached photo" in it.text }
-            .flatMap { splitSentAttachments(it.text).first }
-            .filter { it.kind == "photo" }
-            .map { it.line }
+        val lines =
+            messages
+                .filter { it.who == SavedMessage.USER && "[Attached photo" in it.text }
+                .flatMap { splitSentAttachments(it.text).first }
+                .filter { it.kind == "photo" }
+                .map { it.line }
         if (lines.isNotEmpty()) found[photoChatId(chatId)] = found[photoChatId(chatId)].orEmpty() + lines
     }
     return found
 }
 
 /** Writes down which chats show each kept photo, so a chat deleted later, even unopened, takes its photos along. */
-internal fun noteSentPhotoChats(cacheDir: File, linesByChat: Map<String, Set<String>>) {
+internal fun noteSentPhotoChats(
+    cacheDir: File,
+    linesByChat: Map<String, Set<String>>,
+) {
     for ((chatId, lines) in linesByChat) {
         for (line in lines) {
             val photo = sentPhotoFile(cacheDir, line)
@@ -165,9 +182,14 @@ internal fun noteSentPhotoChats(cacheDir: File, linesByChat: Map<String, Set<Str
 }
 
 /** Takes [chatId] off its photos, or only off those in [lines], and deletes a photo that no chat shows any more. */
-internal fun forgetSentPhotos(cacheDir: File, chatId: String, lines: Set<String>? = null) {
-    val photos = lines?.map { sentPhotoFile(cacheDir, it) }
-        ?: File(cacheDir, SENT_PHOTO_DIR).listFiles { kept -> kept.extension == "jpg" }.orEmpty().toList()
+internal fun forgetSentPhotos(
+    cacheDir: File,
+    chatId: String,
+    lines: Set<String>? = null,
+) {
+    val photos =
+        lines?.map { sentPhotoFile(cacheDir, it) }
+            ?: File(cacheDir, SENT_PHOTO_DIR).listFiles { kept -> kept.extension == "jpg" }.orEmpty().toList()
     for (photo in photos) {
         val chats = photoChatsFile(photo)
         if (!chats.exists()) continue
@@ -182,7 +204,10 @@ internal fun forgetSentPhotos(cacheDir: File, chatId: String, lines: Set<String>
 }
 
 /** Keeps the photos in step with the chats while the app runs: a deleted message or chat loses its photos too. */
-internal suspend fun trackSentPhotos(cacheDir: File, store: ChatTranscriptStore) = withContext(Dispatchers.IO) {
+internal suspend fun trackSentPhotos(
+    cacheDir: File,
+    store: ChatTranscriptStore,
+) = withContext(Dispatchers.IO) {
     // One at a time: noting and forgetting write the same files.
     val mutex = Mutex()
     launch(start = CoroutineStart.UNDISPATCHED) {
@@ -211,34 +236,39 @@ internal suspend fun trackSentPhotos(cacheDir: File, store: ChatTranscriptStore)
 }
 
 /** The photo's own shape, as large as [SENT_PHOTO_MAX] allows; only a very long or wide photo is cropped. */
-internal fun sentPhotoSize(width: Int, height: Int): DpSize {
+internal fun sentPhotoSize(
+    width: Int,
+    height: Int,
+): DpSize {
     if (width <= 0 || height <= 0) return DpSize(200.dp, 200.dp)
     val scale = minOf(SENT_PHOTO_MAX.width.value / width, SENT_PHOTO_MAX.height.value / height)
     return DpSize(
         (width * scale).dp.coerceAtLeast(SENT_PHOTO_MIN_SIDE),
-        (height * scale).dp.coerceAtLeast(SENT_PHOTO_MIN_SIDE)
+        (height * scale).dp.coerceAtLeast(SENT_PHOTO_MIN_SIDE),
     )
 }
 
 /** How many photos sit in each row of a message with [count] photos; three have their own layout. */
-internal fun sentPhotoRows(count: Int): List<Int> = when (count) {
-    2 -> listOf(2)
-    4 -> listOf(2, 2)
-    5 -> listOf(2, 3)
-    else -> List((count + 2) / 3) { row -> minOf(3, count - row * 3) }
-}
+internal fun sentPhotoRows(count: Int): List<Int> =
+    when (count) {
+        2 -> listOf(2)
+        4 -> listOf(2, 2)
+        5 -> listOf(2, 3)
+        else -> List((count + 2) / 3) { row -> minOf(3, count - row * 3) }
+    }
 
 /** Everything a sent message carries: two or more photos share a grid, and the rest follow one by one. */
 @Composable
 internal fun SentAttachmentList(
     attachments: List<SentAttachment>,
     onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
 ) {
     val cacheDir = LocalContext.current.cacheDir
-    val (photos, others) = remember(attachments, cacheDir) {
-        attachments.partition { it.kind == "photo" && sentPhotoFile(cacheDir, it.line).exists() }
-    }
+    val (photos, others) =
+        remember(attachments, cacheDir) {
+            attachments.partition { it.kind == "photo" && sentPhotoFile(cacheDir, it.line).exists() }
+        }
     if (photos.size < 2) {
         attachments.forEach { SentAttachmentView(it, onClick = onClick, onLongClick = onLongClick) }
         return
@@ -281,26 +311,29 @@ internal fun SentAttachmentView(
     modifier: Modifier = Modifier,
     grid: List<SentAttachment> = emptyList(),
     onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
 ) {
     val cacheDir = LocalContext.current.cacheDir
-    val file = remember(attachment, cacheDir) {
-        sentPhotoFile(cacheDir, attachment.line).takeIf { attachment.kind == "photo" && it.exists() }
-    }
+    val file =
+        remember(attachment, cacheDir) {
+            sentPhotoFile(cacheDir, attachment.line).takeIf { attachment.kind == "photo" && it.exists() }
+        }
     // Only the file's header is read here, so the photo has its place before it loads and the list does not jump.
-    val photoSize = remember(file) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        if (file != null) BitmapFactory.decodeFile(file.path, bounds)
-        sentPhotoSize(bounds.outWidth, bounds.outHeight)
-    }
+    val photoSize =
+        remember(file) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            if (file != null) BitmapFactory.decodeFile(file.path, bounds)
+            sentPhotoSize(bounds.outWidth, bounds.outHeight)
+        }
     var image by remember(file) { mutableStateOf<ImageBitmap?>(null) }
     var unreadable by remember(file) { mutableStateOf(false) }
     var open by rememberSaveable(attachment.line) { mutableStateOf(false) }
     LaunchedEffect(file) {
         if (file == null) return@LaunchedEffect
-        image = withContext(Dispatchers.IO) {
-            runCatching { decodeAttachmentThumbnail(file.readBytes(), SENT_PHOTO_EDGE_PX) }.getOrNull()
-        }
+        image =
+            withContext(Dispatchers.IO) {
+                runCatching { decodeAttachmentThumbnail(file.readBytes(), SENT_PHOTO_EDGE_PX) }.getOrNull()
+            }
         unreadable = image == null
     }
     if (file != null && (grid.isNotEmpty() || !unreadable)) {
@@ -315,10 +348,9 @@ internal fun SentAttachmentView(
                     onClickLabel = if (onClick == null) stringResource(R.string.chat_photo_open_label) else null,
                     onLongClickLabel = onLongClick?.let { longClickLabel },
                     onLongClick = onLongClick,
-                    onClick = onClick ?: { open = true }
-                )
-                .testTag("chat_sent_photo")
-                .semantics { contentDescription = label }
+                    onClick = onClick ?: { open = true },
+                ).testTag("chat_sent_photo")
+                .semantics { contentDescription = label },
         ) {
             image?.let {
                 Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -332,24 +364,25 @@ internal fun SentAttachmentView(
     Row(
         modifier = modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("chat_sent_file"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            imageVector = when (attachment.kind) {
-                "photo" -> DuaIcons.Image
-                "video" -> DuaIcons.Film
-                else -> DuaIcons.FileText
-            },
+            imageVector =
+                when (attachment.kind) {
+                    "photo" -> DuaIcons.Image
+                    "video" -> DuaIcons.Film
+                    else -> DuaIcons.FileText
+                },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(20.dp),
         )
         Text(
             text = attachment.name,
             style = DuaGenAITextStyles.meta,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             maxLines = 1,
-            overflow = TextOverflow.MiddleEllipsis
+            overflow = TextOverflow.MiddleEllipsis,
         )
     }
 }

@@ -28,13 +28,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -62,8 +64,6 @@ import androidx.graphics.shapes.circle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 
 /** The eye ink for the profile silhouette on a light body. */
 private val AvatarInk = TeamilyLightPalette.tileInk
@@ -150,7 +150,9 @@ fun DuaMark(
 }
 
 /** The 15 shapes the profile picker offers, in grid order. */
-enum class AgentSilhouette(val label: String) {
+enum class AgentSilhouette(
+    val label: String,
+) {
     Circle("Circle"),
     Teardrop("Teardrop"),
     Tile("Tile"),
@@ -165,7 +167,8 @@ enum class AgentSilhouette(val label: String) {
     Star("Star"),
     Flower("Flower"),
     Diamond("Diamond"),
-    Sunburst("Sunburst");
+    Sunburst("Sunburst"),
+    ;
 
     /** The graphics-shapes polygon. Built lazily, once per process. */
     internal val polygon: RoundedPolygon by lazy { buildSilhouette(this) }
@@ -179,12 +182,13 @@ enum class AgentSilhouette(val label: String) {
          * The key is the enum name (`Drop.Mint`), and each of these still draws
          * the polygon the user picked.
          */
-        private val LEGACY_KEYS: Map<String, AgentSilhouette> = mapOf(
-            "Drop" to Teardrop,
-            "Sparkle" to Starburst,
-            "Scallop" to Badge,
-            "Bean" to Pill,
-        )
+        private val LEGACY_KEYS: Map<String, AgentSilhouette> =
+            mapOf(
+                "Drop" to Teardrop,
+                "Sparkle" to Starburst,
+                "Scallop" to Badge,
+                "Bean" to Pill,
+            )
 
         /** Parses a stored key, including a pre-rename one, falling back to [DEFAULT]. */
         fun fromKey(key: String?): AgentSilhouette =
@@ -197,7 +201,9 @@ enum class AgentSilhouette(val label: String) {
  * named avatar tokens. Colours are resolved from [TeamilyPalette], so no
  * screen ever holds a raw hex.
  */
-enum class AgentSwatch(val label: String) {
+enum class AgentSwatch(
+    val label: String,
+) {
     Mono("Mono"),
     Mint("Mint"),
     Cyan("Cyan"),
@@ -207,34 +213,39 @@ enum class AgentSwatch(val label: String) {
     Brown("Brown"),
     Red("Red"),
     Blue("Blue"),
-    Pink("Pink");
+    Pink("Pink"),
+    ;
 
     /** This swatch's colour in [palette]. */
-    fun color(palette: TeamilyPalette): Color = when (this) {
-        Mono -> palette.actionBlack
-        Mint -> palette.tileMint
-        Cyan -> palette.tileCyan
-        Yellow -> palette.tileYellow
-        Violet -> palette.tileViolet
-        Ink -> palette.tileInk
-        Brown -> palette.tileBrown
-        Red -> palette.tileRed
-        Blue -> palette.tileBlue
-        Pink -> palette.tilePink
-    }
+    fun color(palette: TeamilyPalette): Color =
+        when (this) {
+            Mono -> palette.actionBlack
+            Mint -> palette.tileMint
+            Cyan -> palette.tileCyan
+            Yellow -> palette.tileYellow
+            Violet -> palette.tileViolet
+            Ink -> palette.tileInk
+            Brown -> palette.tileBrown
+            Red -> palette.tileRed
+            Blue -> palette.tileBlue
+            Pink -> palette.tilePink
+        }
 
     companion object {
         /** The default colour preselected by the profile picker. */
         val DEFAULT: AgentSwatch = Mono
 
         /** Parses a stored key, falling back to [DEFAULT]. */
-        fun fromKey(key: String?): AgentSwatch =
-            entries.firstOrNull { it.name == key } ?: DEFAULT
+        fun fromKey(key: String?): AgentSwatch = entries.firstOrNull { it.name == key } ?: DEFAULT
     }
 }
 
 /** Vertices on a unit circle, starting at [startDeg], radius per vertex. */
-private fun ring(count: Int, startDeg: Float, radius: (Int) -> Float): FloatArray {
+private fun ring(
+    count: Int,
+    startDeg: Float,
+    radius: (Int) -> Float,
+): FloatArray {
     val out = FloatArray(count * 2)
     for (i in 0 until count) {
         val a = (startDeg + 360f * i / count) * (PI / 180.0)
@@ -245,7 +256,11 @@ private fun ring(count: Int, startDeg: Float, radius: (Int) -> Float): FloatArra
 }
 
 /** A regular polygon with soft corners, the first vertex at [startDeg]. */
-private fun softPolygon(sides: Int, rounding: Float, startDeg: Float = -90f): RoundedPolygon =
+private fun softPolygon(
+    sides: Int,
+    rounding: Float,
+    startDeg: Float = -90f,
+): RoundedPolygon =
     RoundedPolygon(
         vertices = ring(sides, startDeg) { 1f },
         rounding = CornerRounding(rounding, 0.6f),
@@ -267,45 +282,99 @@ private fun softStar(
     )
 }
 
-private fun buildSilhouette(s: AgentSilhouette): RoundedPolygon = when (s) {
-    AgentSilhouette.Circle -> RoundedPolygon.circle(numVertices = 8)
-    AgentSilhouette.Teardrop -> RoundedPolygon(
-        vertices = ring(3, -90f) { 1f },
-        perVertexRounding = listOf(
-            CornerRounding(0.2f, 0.6f),
-            CornerRounding(0.85f, 0.6f),
-            CornerRounding(0.85f, 0.6f),
-        ),
-    )
-    AgentSilhouette.Tile -> softPolygon(sides = 4, rounding = 0.3f, startDeg = -35f)
-    AgentSilhouette.Starburst -> softStar(points = 4, inner = 0.5f, tipRounding = 0.25f, valleyRounding = 0.2f)
-    AgentSilhouette.Cloud -> softStar(points = 3, inner = 0.68f, tipRounding = 0.6f, valleyRounding = 0.15f)
-    AgentSilhouette.Pebble -> softPolygon(sides = 5, rounding = 0.5f)
-    AgentSilhouette.Badge -> softStar(points = 10, inner = 0.84f, tipRounding = 0.16f, valleyRounding = 0.06f)
-    AgentSilhouette.Clover -> softStar(points = 4, inner = 0.52f, tipRounding = 0.5f, valleyRounding = 0.12f, startDeg = -45f)
-    AgentSilhouette.Pill -> RoundedPolygon(
-        vertices = floatArrayOf(1f, -0.7f, 1f, 0.7f, -1f, 0.7f, -1f, -0.7f),
-        rounding = CornerRounding(0.65f, 0.6f),
-    )
-    AgentSilhouette.Triangle -> softPolygon(sides = 3, rounding = 0.3f, startDeg = 0f)
-    AgentSilhouette.Hexagon -> softPolygon(sides = 6, rounding = 0.25f)
-    AgentSilhouette.Star -> softStar(points = 5, inner = 0.55f, tipRounding = 0.15f, valleyRounding = 0.08f)
-    AgentSilhouette.Flower -> softStar(points = 6, inner = 0.72f, tipRounding = 0.35f, valleyRounding = 0.1f)
-    AgentSilhouette.Diamond -> softPolygon(sides = 4, rounding = 0.2f)
-    AgentSilhouette.Sunburst -> softStar(points = 12, inner = 0.8f, tipRounding = 0.08f, valleyRounding = 0.04f)
-}
+private fun buildSilhouette(s: AgentSilhouette): RoundedPolygon =
+    when (s) {
+        AgentSilhouette.Circle -> {
+            RoundedPolygon.circle(numVertices = 8)
+        }
+
+        AgentSilhouette.Teardrop -> {
+            RoundedPolygon(
+                vertices = ring(3, -90f) { 1f },
+                perVertexRounding =
+                    listOf(
+                        CornerRounding(0.2f, 0.6f),
+                        CornerRounding(0.85f, 0.6f),
+                        CornerRounding(0.85f, 0.6f),
+                    ),
+            )
+        }
+
+        AgentSilhouette.Tile -> {
+            softPolygon(sides = 4, rounding = 0.3f, startDeg = -35f)
+        }
+
+        AgentSilhouette.Starburst -> {
+            softStar(points = 4, inner = 0.5f, tipRounding = 0.25f, valleyRounding = 0.2f)
+        }
+
+        AgentSilhouette.Cloud -> {
+            softStar(points = 3, inner = 0.68f, tipRounding = 0.6f, valleyRounding = 0.15f)
+        }
+
+        AgentSilhouette.Pebble -> {
+            softPolygon(sides = 5, rounding = 0.5f)
+        }
+
+        AgentSilhouette.Badge -> {
+            softStar(points = 10, inner = 0.84f, tipRounding = 0.16f, valleyRounding = 0.06f)
+        }
+
+        AgentSilhouette.Clover -> {
+            softStar(points = 4, inner = 0.52f, tipRounding = 0.5f, valleyRounding = 0.12f, startDeg = -45f)
+        }
+
+        AgentSilhouette.Pill -> {
+            RoundedPolygon(
+                vertices = floatArrayOf(1f, -0.7f, 1f, 0.7f, -1f, 0.7f, -1f, -0.7f),
+                rounding = CornerRounding(0.65f, 0.6f),
+            )
+        }
+
+        AgentSilhouette.Triangle -> {
+            softPolygon(sides = 3, rounding = 0.3f, startDeg = 0f)
+        }
+
+        AgentSilhouette.Hexagon -> {
+            softPolygon(sides = 6, rounding = 0.25f)
+        }
+
+        AgentSilhouette.Star -> {
+            softStar(points = 5, inner = 0.55f, tipRounding = 0.15f, valleyRounding = 0.08f)
+        }
+
+        AgentSilhouette.Flower -> {
+            softStar(points = 6, inner = 0.72f, tipRounding = 0.35f, valleyRounding = 0.1f)
+        }
+
+        AgentSilhouette.Diamond -> {
+            softPolygon(sides = 4, rounding = 0.2f)
+        }
+
+        AgentSilhouette.Sunburst -> {
+            softStar(points = 12, inner = 0.8f, tipRounding = 0.08f, valleyRounding = 0.04f)
+        }
+    }
 
 /** Populates [out] with graphics-shapes cubics, scaled and offset. */
-private fun List<Cubic>.writeToPath(out: Path, scale: Float, dx: Float, dy: Float): Path {
+private fun List<Cubic>.writeToPath(
+    out: Path,
+    scale: Float,
+    dx: Float,
+    dy: Float,
+): Path {
     out.rewind()
     if (isEmpty()) return out
     val first = first()
     out.moveTo(first.anchor0X * scale + dx, first.anchor0Y * scale + dy)
     for (c in this) {
         out.cubicTo(
-            c.control0X * scale + dx, c.control0Y * scale + dy,
-            c.control1X * scale + dx, c.control1Y * scale + dy,
-            c.anchor1X * scale + dx, c.anchor1Y * scale + dy,
+            c.control0X * scale + dx,
+            c.control0Y * scale + dy,
+            c.control1X * scale + dx,
+            c.control1Y * scale + dy,
+            c.anchor1X * scale + dx,
+            c.anchor1Y * scale + dy,
         )
     }
     out.close()
@@ -313,7 +382,7 @@ private fun List<Cubic>.writeToPath(out: Path, scale: Float, dx: Float, dy: Floa
 }
 
 /** Blink: eyes open most of the cycle, closed for a brief beat. */
-private const val BlinkCycleMs = 3600
+private const val BLINK_CYCLE_MS = 3600
 
 /**
  * The profile avatar: a silhouette in [fill], optionally with blinking eyes,
@@ -348,41 +417,46 @@ internal fun SilhouetteAvatar(
         progress.snapTo(0f)
         progress.animateTo(
             1f,
-            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange)
+            tween(TeamilyMotion.DURATION_LARGE, easing = TeamilyMotion.easeChange),
         )
     }
     val drawnFrom = if (shouldAnimateMorph) from else silhouette
     val drawnTo = if (shouldAnimateMorph) to else silhouette
     val isStatic = drawnFrom == drawnTo
-    val morph = remember(drawnFrom, drawnTo) {
-        if (isStatic) null else Morph(drawnFrom.polygon, drawnTo.polygon)
-    }
-    val bounds = remember(drawnFrom, drawnTo, morph) {
-        morph?.calculateBounds() ?: drawnTo.polygon.calculateBounds()
-    }
+    val morph =
+        remember(drawnFrom, drawnTo) {
+            if (isStatic) null else Morph(drawnFrom.polygon, drawnTo.polygon)
+        }
+    val bounds =
+        remember(drawnFrom, drawnTo, morph) {
+            morph?.calculateBounds() ?: drawnTo.polygon.calculateBounds()
+        }
     val cachedPath = remember { Path() }
 
-    val color = if (shouldAnimateMorph) {
-        animateColorAsState(
-            fill,
-            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
-            label = "agentFill"
-        ).value
-    } else {
-        fill
-    }
+    val color =
+        if (shouldAnimateMorph) {
+            animateColorAsState(
+                fill,
+                tween(TeamilyMotion.DURATION_LARGE, easing = TeamilyMotion.easeChange),
+                label = "agentFill",
+            ).value
+        } else {
+            fill
+        }
 
-    val semanticsMod = if (contentDescription != null) {
-        Modifier.semantics { this.contentDescription = contentDescription }
-    } else {
-        Modifier.clearAndSetSemantics { }
-    }
+    val semanticsMod =
+        if (contentDescription != null) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier.clearAndSetSemantics { }
+        }
 
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .then(semanticsMod)
+        modifier =
+            modifier
+                .size(size)
+                .clip(shape)
+                .then(semanticsMod),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cubics = morph?.asCubics(progress.value) ?: drawnTo.polygon.cubics
@@ -397,23 +471,25 @@ internal fun SilhouetteAvatar(
         }
 
         if (showEyes) {
-            val blinkState: State<Float> = if (!reduceMotion) {
-                rememberInfiniteTransition(label = "agentBlink").animateFloat(
-                    initialValue = 1f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        keyframes {
-                            durationMillis = BlinkCycleMs
-                            1f at BlinkCycleMs - 300
-                            0.1f at BlinkCycleMs - 180
-                            1f at BlinkCycleMs - 60
-                        }
-                    ),
-                    label = "agentBlinkScale"
-                )
-            } else {
-                remember { mutableFloatStateOf(1f) }
-            }
+            val blinkState: State<Float> =
+                if (!reduceMotion) {
+                    rememberInfiniteTransition(label = "agentBlink").animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1f,
+                        animationSpec =
+                            infiniteRepeatable(
+                                keyframes {
+                                    durationMillis = BLINK_CYCLE_MS
+                                    1f at BLINK_CYCLE_MS - 300
+                                    0.1f at BLINK_CYCLE_MS - 180
+                                    1f at BLINK_CYCLE_MS - 60
+                                },
+                            ),
+                        label = "agentBlinkScale",
+                    )
+                } else {
+                    remember { mutableFloatStateOf(1f) }
+                }
             val eyeColor = if (color.luminance() > 0.45f) AvatarInk else TeamilyMarks.paper
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawEyes(eyeColor, blinkState.value)
@@ -427,7 +503,10 @@ internal fun SilhouetteAvatar(
  * [blink]. The pair leans 20 degrees and sits a little above and right of
  * the centre so the silhouette seems to glance away.
  */
-private fun DrawScope.drawEyes(color: Color, blink: Float) {
+private fun DrawScope.drawEyes(
+    color: Color,
+    blink: Float,
+) {
     val d = this.size.minDimension
     val eyeW = d * 0.09f
     val eyeH = d * 0.21f * blink
@@ -441,31 +520,33 @@ private fun DrawScope.drawEyes(color: Color, blink: Float) {
             color = color,
             topLeft = Offset(cx - gap - eyeW / 2f, cy - eyeH / 2f),
             size = eyeSize,
-            cornerRadius = radius
+            cornerRadius = radius,
         )
         drawRoundRect(
             color = color,
             topLeft = Offset(cx + gap - eyeW / 2f, cy - eyeH / 2f),
             size = eyeSize,
-            cornerRadius = radius
+            cornerRadius = radius,
         )
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun SilhouetteAvatarPreview() = DuaGenAITheme {
-    SilhouetteAvatar(
-        silhouette = AgentSilhouette.DEFAULT,
-        fill = AgentSwatch.DEFAULT.color(teamilyPalette()),
-        size = 132.dp,
-        shape = RectangleShape,
-        contentDescription = stringResource(
-            R.string.create_agent_preview_cd,
-            AgentSilhouette.DEFAULT.label,
-            AgentSwatch.DEFAULT.label
-        ),
-        showEyes = true,
-        animateMorph = false
-    )
-}
+private fun SilhouetteAvatarPreview() =
+    DuaGenAITheme {
+        SilhouetteAvatar(
+            silhouette = AgentSilhouette.DEFAULT,
+            fill = AgentSwatch.DEFAULT.color(teamilyPalette()),
+            size = 132.dp,
+            shape = RectangleShape,
+            contentDescription =
+                stringResource(
+                    R.string.create_agent_preview_cd,
+                    AgentSilhouette.DEFAULT.label,
+                    AgentSwatch.DEFAULT.label,
+                ),
+            showEyes = true,
+            animateMorph = false,
+        )
+    }

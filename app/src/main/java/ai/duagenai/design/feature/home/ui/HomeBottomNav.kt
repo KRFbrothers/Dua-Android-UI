@@ -81,7 +81,7 @@ internal fun HomeBottomNav(
      * it defaults to false: no dot, and TalkBack says just "Space".
      * The dot sits on the glyph as an overlay, so hiding it changes no size.
      */
-    hasUnreadSpace: Boolean = false
+    hasUnreadSpace: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -92,11 +92,12 @@ internal fun HomeBottomNav(
     val selectedRing = Modifier.border(sizes.strokeThin, palette.borderStrong, CircleShape)
     Row(
         // One tab list for TalkBack: the three tabs in the pill and the Computers circle.
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.s12)
-            .selectableGroup(),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = spacing.homeGutter, end = spacing.homeGutter, top = spacing.sm, bottom = spacing.s12)
+                .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -104,17 +105,19 @@ internal fun HomeBottomNav(
             shape = CircleShape,
             color = Color.Transparent,
             shadowElevation = 0.dp,
-            modifier = Modifier
-                .weight(1f)
-                .height(sizes.dockHeight)
-                .frostedChromeShadow(CircleShape)
-                .frostedGlass(CircleShape)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(sizes.dockHeight)
+                    .frostedChromeShadow(CircleShape)
+                    .frostedGlass(CircleShape),
         ) {
             Row(
                 // Concentric 6dp inset inside the outer pill so the active capsule shares its curve.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
@@ -125,37 +128,37 @@ internal fun HomeBottomNav(
                     val cd = if (showDot) stringResource(R.string.home_tab_space_updates, tabLabel) else tabLabel
                     val interaction = remember { MutableInteractionSource() }
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .teamilyPressScale(interaction, rememberReduceMotion())
-                            .clip(CircleShape)
-                            .background(if (active) palette.dockActive else Color.Transparent)
-                            .then(if (active) selectedRing else Modifier)
-                            .clickable(interactionSource = interaction, indication = LocalIndication.current) {
-                                haptics.segmentTick()
-                                onSelect(tab)
-                            }
-                            .testTag(homeDockTag(tab))
-                            .semantics {
-                                role = Role.Tab
-                                this.selected = active
-                                contentDescription = cd
-                            },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .teamilyPressScale(interaction, rememberReduceMotion())
+                                .clip(CircleShape)
+                                .background(if (active) palette.dockActive else Color.Transparent)
+                                .then(if (active) selectedRing else Modifier)
+                                .clickable(interactionSource = interaction, indication = LocalIndication.current) {
+                                    haptics.segmentTick()
+                                    onSelect(tab)
+                                }.testTag(homeDockTag(tab))
+                                .semantics {
+                                    role = Role.Tab
+                                    this.selected = active
+                                    contentDescription = cd
+                                },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box {
                             DockGlyph(
                                 tab = tab,
                                 active = active,
-                                tint = if (active) palette.textPrimary else palette.textSecondary
+                                tint = if (active) palette.textPrimary else palette.textSecondary,
                             )
                             if (showDot) {
                                 DuaAttentionDot(
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .testTag(homeDockTag(tab) + "_dot")
-                                        .offset(x = spacing.xs, y = -spacing.xs)
+                                        .offset(x = spacing.xs, y = -spacing.xs),
                                 )
                             }
                         }
@@ -170,34 +173,33 @@ internal fun HomeBottomNav(
         // A Box, not Surface(onClick): Surface would stamp Role.Button on the
         // node, and Computers is one of the dock's tabs.
         Box(
-            modifier = Modifier
-                .size(sizes.dockHeight)
-                .teamilyPressScale(computersInteraction, rememberReduceMotion())
-                .frostedChromeShadow(CircleShape)
-                .clip(CircleShape)
-                .then(
-                    if (computersActive) {
-                        Modifier.background(palette.dockActive).then(selectedRing)
-                    } else {
-                        Modifier.frostedGlass(CircleShape)
-                    }
-                )
-                .clickable(interactionSource = computersInteraction, indication = LocalIndication.current) {
-                    haptics.segmentTick()
-                    onSelect(HomeTab.Computers)
-                }
-                .testTag(homeDockTag(HomeTab.Computers))
-                .semantics {
-                    role = Role.Tab
-                    this.selected = computersActive
-                    contentDescription = computersLabel
-                },
+            modifier =
+                Modifier
+                    .size(sizes.dockHeight)
+                    .teamilyPressScale(computersInteraction, rememberReduceMotion())
+                    .frostedChromeShadow(CircleShape)
+                    .clip(CircleShape)
+                    .then(
+                        if (computersActive) {
+                            Modifier.background(palette.dockActive).then(selectedRing)
+                        } else {
+                            Modifier.frostedGlass(CircleShape)
+                        },
+                    ).clickable(interactionSource = computersInteraction, indication = LocalIndication.current) {
+                        haptics.segmentTick()
+                        onSelect(HomeTab.Computers)
+                    }.testTag(homeDockTag(HomeTab.Computers))
+                    .semantics {
+                        role = Role.Tab
+                        this.selected = computersActive
+                        contentDescription = computersLabel
+                    },
             contentAlignment = Alignment.Center,
         ) {
             DockGlyph(
                 tab = HomeTab.Computers,
                 active = computersActive,
-                tint = if (computersActive) palette.textPrimary else palette.textSecondary
+                tint = if (computersActive) palette.textPrimary else palette.textSecondary,
             )
         }
     }
@@ -205,28 +207,31 @@ internal fun HomeBottomNav(
 
 /** The dock folded into one circle with the Chats glyph, while older messages are read; a tap opens the dock again. */
 @Composable
-internal fun HomeDockFolded(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HomeDockFolded(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val interaction = remember { MutableInteractionSource() }
     val haptics = rememberDuaHaptics()
     val openCd = stringResource(R.string.home_dock_open_cd)
     Box(
-        modifier = modifier
-            .size(LocalDuaGenAISizes.current.dockHeight)
-            .teamilyPressScale(interaction, rememberReduceMotion())
-            .frostedChromeShadow(CircleShape)
-            .clip(CircleShape)
-            .frostedGlass(CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button
-            ) {
-                haptics.segmentTick()
-                onClick()
-            }
-            .testTag("home_dock_folded")
-            .semantics { contentDescription = openCd },
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .size(LocalDuaGenAISizes.current.dockHeight)
+                .teamilyPressScale(interaction, rememberReduceMotion())
+                .frostedChromeShadow(CircleShape)
+                .clip(CircleShape)
+                .frostedGlass(CircleShape)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                ) {
+                    haptics.segmentTick()
+                    onClick()
+                }.testTag("home_dock_folded")
+                .semantics { contentDescription = openCd },
+        contentAlignment = Alignment.Center,
     ) {
         DockGlyph(tab = HomeTab.Dua, active = false, tint = teamilyPalette().textPrimary)
     }
@@ -238,7 +243,11 @@ internal fun HomeDockFolded(onClick: () -> Unit, modifier: Modifier = Modifier) 
  * and a computer screen (Computers). The [active] glyph is filled.
  */
 @Composable
-private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
+private fun DockGlyph(
+    tab: HomeTab,
+    active: Boolean,
+    tint: Color,
+) {
     val iconSize = LocalDuaGenAISizes.current.iconLg
     val mod = Modifier.size(iconSize)
     when (tab) {
@@ -251,63 +260,101 @@ private fun DockGlyph(tab: HomeTab, active: Boolean, tint: Color) {
 }
 
 @Composable
-internal fun PrototypeAgentsGlyph(tint: Color, modifier: Modifier = Modifier) {
+internal fun PrototypeAgentsGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val sx = size.width / 24f
         val sy = size.height / 24f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 1.75f * sx,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
+        val stroke =
+            androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.75f * sx,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            )
         drawRoundRect(
             color = tint,
-            topLeft = androidx.compose.ui.geometry.Offset(5f * sx, 8f * sy),
-            size = androidx.compose.ui.geometry.Size(14f * sx, 11f * sy),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * sx, 3f * sy),
+            topLeft =
+                androidx.compose.ui.geometry
+                    .Offset(5f * sx, 8f * sy),
+            size =
+                androidx.compose.ui.geometry
+                    .Size(14f * sx, 11f * sy),
+            cornerRadius =
+                androidx.compose.ui.geometry
+                    .CornerRadius(3f * sx, 3f * sy),
             style = stroke,
         )
         drawLine(
             color = tint,
-            start = androidx.compose.ui.geometry.Offset(12f * sx, 4f * sy),
-            end = androidx.compose.ui.geometry.Offset(12f * sx, 8f * sy),
+            start =
+                androidx.compose.ui.geometry
+                    .Offset(12f * sx, 4f * sy),
+            end =
+                androidx.compose.ui.geometry
+                    .Offset(12f * sx, 8f * sy),
             strokeWidth = 1.75f * sx,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
-        drawCircle(tint, radius = 1.2f * sx, center = androidx.compose.ui.geometry.Offset(12f * sx, 3.5f * sy))
-        drawCircle(tint, radius = 1.1f * sx, center = androidx.compose.ui.geometry.Offset(9.5f * sx, 13.5f * sy))
-        drawCircle(tint, radius = 1.1f * sx, center = androidx.compose.ui.geometry.Offset(14.5f * sx, 13.5f * sy))
+        drawCircle(
+            tint,
+            radius = 1.2f * sx,
+            center =
+                androidx.compose.ui.geometry
+                    .Offset(12f * sx, 3.5f * sy),
+        )
+        drawCircle(
+            tint,
+            radius = 1.1f * sx,
+            center =
+                androidx.compose.ui.geometry
+                    .Offset(9.5f * sx, 13.5f * sy),
+        )
+        drawCircle(
+            tint,
+            radius = 1.1f * sx,
+            center =
+                androidx.compose.ui.geometry
+                    .Offset(14.5f * sx, 13.5f * sy),
+        )
     }
 }
 
 @Composable
-private fun PrototypeChatBubbleGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+private fun PrototypeChatBubbleGlyph(
+    tint: Color,
+    filled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val sx = size.width / 24f
         val sy = size.height / 24f
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(12f * sx, 3f * sy)
-            cubicTo(7.03f * sx, 3f * sy, 3f * sx, 6.69f * sy, 3f * sx, 11.25f * sy)
-            cubicTo(3f * sx, 13.27f * sy, 3.79f * sx, 15.12f * sy, 5.1f * sx, 16.55f * sy)
-            cubicTo(4.84f * sx, 17.93f * sy, 4.21f * sx, 19.21f * sy, 3.53f * sx, 20.03f * sy)
-            cubicTo(3.36f * sx, 20.23f * sy, 3.51f * sx, 20.53f * sy, 3.77f * sx, 20.5f * sy)
-            cubicTo(5.55f * sx, 20.31f * sy, 7.2f * sx, 19.64f * sy, 8.46f * sx, 18.86f * sy)
-            cubicTo(9.57f * sx, 19.24f * sy, 10.76f * sx, 19.45f * sy, 12f * sx, 19.45f * sy)
-            cubicTo(16.97f * sx, 19.45f * sy, 21f * sx, 15.76f * sy, 21f * sx, 11.25f * sy)
-            cubicTo(21f * sx, 6.69f * sy, 16.97f * sx, 3f * sy, 12f * sx, 3f * sy)
-            close()
-        }
+        val path =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(12f * sx, 3f * sy)
+                cubicTo(7.03f * sx, 3f * sy, 3f * sx, 6.69f * sy, 3f * sx, 11.25f * sy)
+                cubicTo(3f * sx, 13.27f * sy, 3.79f * sx, 15.12f * sy, 5.1f * sx, 16.55f * sy)
+                cubicTo(4.84f * sx, 17.93f * sy, 4.21f * sx, 19.21f * sy, 3.53f * sx, 20.03f * sy)
+                cubicTo(3.36f * sx, 20.23f * sy, 3.51f * sx, 20.53f * sy, 3.77f * sx, 20.5f * sy)
+                cubicTo(5.55f * sx, 20.31f * sy, 7.2f * sx, 19.64f * sy, 8.46f * sx, 18.86f * sy)
+                cubicTo(9.57f * sx, 19.24f * sy, 10.76f * sx, 19.45f * sy, 12f * sx, 19.45f * sy)
+                cubicTo(16.97f * sx, 19.45f * sy, 21f * sx, 15.76f * sy, 21f * sx, 11.25f * sy)
+                cubicTo(21f * sx, 6.69f * sy, 16.97f * sx, 3f * sy, 12f * sx, 3f * sy)
+                close()
+            }
         if (filled) {
             drawPath(path = path, color = tint)
         } else {
             drawPath(
                 path = path,
                 color = tint,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 1.75f * sx,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                ),
+                style =
+                    androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = 1.75f * sx,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                    ),
             )
         }
     }
@@ -315,16 +362,21 @@ private fun PrototypeChatBubbleGlyph(tint: Color, filled: Boolean, modifier: Mod
 
 /** A computer screen on its stand, the shape of [ai.duagenai.design.core.ui.DuaIcons.Monitor]. */
 @Composable
-private fun PrototypeMonitorGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+private fun PrototypeMonitorGlyph(
+    tint: Color,
+    filled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val unit = size.width / 24f
         val stroke = Stroke(width = 1.75f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val stand = Path().apply {
-            moveTo(8f * unit, 21f * unit)
-            lineTo(16f * unit, 21f * unit)
-            moveTo(12f * unit, 17f * unit)
-            lineTo(12f * unit, 21f * unit)
-        }
+        val stand =
+            Path().apply {
+                moveTo(8f * unit, 21f * unit)
+                lineTo(16f * unit, 21f * unit)
+                moveTo(12f * unit, 17f * unit)
+                lineTo(12f * unit, 21f * unit)
+            }
         val topLeft = Offset(2f * unit, 3f * unit)
         val screen = Size(20f * unit, 14f * unit)
         val corner = CornerRadius(2f * unit)
@@ -335,32 +387,40 @@ private fun PrototypeMonitorGlyph(tint: Color, filled: Boolean, modifier: Modifi
 }
 
 @Composable
-private fun PrototypeLayersGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+private fun PrototypeLayersGlyph(
+    tint: Color,
+    filled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val sx = size.width / 24f
         val sy = size.height / 24f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 1.75f * sx,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
-        val top = androidx.compose.ui.graphics.Path().apply {
-            moveTo(12f * sx, 3f * sy)
-            lineTo(21f * sx, 7.5f * sy)
-            lineTo(12f * sx, 12f * sy)
-            lineTo(3f * sx, 7.5f * sy)
-            close()
-        }
-        val mid = androidx.compose.ui.graphics.Path().apply {
-            moveTo(3f * sx, 12f * sy)
-            lineTo(12f * sx, 16.5f * sy)
-            lineTo(21f * sx, 12f * sy)
-        }
-        val bot = androidx.compose.ui.graphics.Path().apply {
-            moveTo(3f * sx, 16.5f * sy)
-            lineTo(12f * sx, 21f * sy)
-            lineTo(21f * sx, 16.5f * sy)
-        }
+        val stroke =
+            androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.75f * sx,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            )
+        val top =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(12f * sx, 3f * sy)
+                lineTo(21f * sx, 7.5f * sy)
+                lineTo(12f * sx, 12f * sy)
+                lineTo(3f * sx, 7.5f * sy)
+                close()
+            }
+        val mid =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(3f * sx, 12f * sy)
+                lineTo(12f * sx, 16.5f * sy)
+                lineTo(21f * sx, 12f * sy)
+            }
+        val bot =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(3f * sx, 16.5f * sy)
+                lineTo(12f * sx, 21f * sy)
+                lineTo(21f * sx, 16.5f * sy)
+            }
         if (filled) drawPath(top, color = tint)
         drawPath(top, color = tint, style = stroke)
         drawPath(mid, color = tint, style = stroke)
@@ -369,35 +429,42 @@ private fun PrototypeLayersGlyph(tint: Color, filled: Boolean, modifier: Modifie
 }
 
 @Composable
-internal fun PrototypeDoubleChatGlyph(tint: Color, filled: Boolean, modifier: Modifier = Modifier) {
+internal fun PrototypeDoubleChatGlyph(
+    tint: Color,
+    filled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val sx = size.width / 24f
         val sy = size.height / 24f
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = 1.75f * sx,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
-        val back = androidx.compose.ui.graphics.Path().apply {
-            moveTo(10.2f * sx, 8.2f * sy)
-            cubicTo(10.2f * sx, 5.4f * sy, 12.6f * sx, 3.2f * sy, 15.6f * sx, 3.2f * sy)
-            cubicTo(18.6f * sx, 3.2f * sy, 21f * sx, 5.4f * sy, 21f * sx, 8.2f * sy)
-            cubicTo(21f * sx, 9.6f * sy, 20.4f * sx, 10.8f * sy, 19.4f * sx, 11.7f * sy)
-            lineTo(20.1f * sx, 13.6f * sy)
-            lineTo(17.9f * sx, 12.9f * sy)
-            cubicTo(17.2f * sx, 13.1f * sy, 16.4f * sx, 13.2f * sy, 15.6f * sx, 13.2f * sy)
-        }
-        val front = androidx.compose.ui.graphics.Path().apply {
-            moveTo(9.5f * sx, 8.5f * sy)
-            cubicTo(5.9f * sx, 8.5f * sy, 3f * sx, 11.1f * sy, 3f * sx, 14.3f * sy)
-            cubicTo(3f * sx, 15.9f * sy, 3.7f * sx, 17.3f * sy, 4.8f * sx, 18.3f * sy)
-            lineTo(4f * sx, 20.8f * sy)
-            lineTo(6.8f * sx, 19.9f * sy)
-            cubicTo(7.6f * sx, 20.1f * sy, 8.5f * sx, 20.2f * sy, 9.5f * sx, 20.2f * sy)
-            cubicTo(13.1f * sx, 20.2f * sy, 16f * sx, 17.6f * sy, 16f * sx, 14.3f * sy)
-            cubicTo(16f * sx, 11.1f * sy, 13.1f * sx, 8.5f * sy, 9.5f * sx, 8.5f * sy)
-            close()
-        }
+        val stroke =
+            androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.75f * sx,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            )
+        val back =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(10.2f * sx, 8.2f * sy)
+                cubicTo(10.2f * sx, 5.4f * sy, 12.6f * sx, 3.2f * sy, 15.6f * sx, 3.2f * sy)
+                cubicTo(18.6f * sx, 3.2f * sy, 21f * sx, 5.4f * sy, 21f * sx, 8.2f * sy)
+                cubicTo(21f * sx, 9.6f * sy, 20.4f * sx, 10.8f * sy, 19.4f * sx, 11.7f * sy)
+                lineTo(20.1f * sx, 13.6f * sy)
+                lineTo(17.9f * sx, 12.9f * sy)
+                cubicTo(17.2f * sx, 13.1f * sy, 16.4f * sx, 13.2f * sy, 15.6f * sx, 13.2f * sy)
+            }
+        val front =
+            androidx.compose.ui.graphics.Path().apply {
+                moveTo(9.5f * sx, 8.5f * sy)
+                cubicTo(5.9f * sx, 8.5f * sy, 3f * sx, 11.1f * sy, 3f * sx, 14.3f * sy)
+                cubicTo(3f * sx, 15.9f * sy, 3.7f * sx, 17.3f * sy, 4.8f * sx, 18.3f * sy)
+                lineTo(4f * sx, 20.8f * sy)
+                lineTo(6.8f * sx, 19.9f * sy)
+                cubicTo(7.6f * sx, 20.1f * sy, 8.5f * sx, 20.2f * sy, 9.5f * sx, 20.2f * sy)
+                cubicTo(13.1f * sx, 20.2f * sy, 16f * sx, 17.6f * sy, 16f * sx, 14.3f * sy)
+                cubicTo(16f * sx, 11.1f * sy, 13.1f * sx, 8.5f * sy, 9.5f * sx, 8.5f * sy)
+                close()
+            }
         drawPath(back, color = tint, style = stroke)
         if (filled) drawPath(front, color = tint)
         drawPath(front, color = tint, style = stroke)

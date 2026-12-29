@@ -1,23 +1,16 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.ui.graphics.Color
+import ai.duagenai.design.core.data.SettingsStore
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.core.data.SettingsStore
 import android.graphics.Bitmap
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.LruCache
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -26,14 +19,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The one avatar in the app, in two kinds. For an agent, pass its [seed]: its `look:` value (the Dua Bot) or a
@@ -55,9 +55,10 @@ fun DuaAvatar(
     val look = remember(avatar) { AgentLook.parse(avatar) }
     val shapeKey = remember(avatar) { agentShapeKey(avatar) }
     val isPicture = remember(avatar) { AgentLook.isPicture(avatar) }
-    val cachedPicture = remember(avatar, isPicture) {
-        if (isPicture && avatar != null) avatarPictureCache.get(avatar) else null
-    }
+    val cachedPicture =
+        remember(avatar, isPicture) {
+            if (isPicture && avatar != null) avatarPictureCache.get(avatar) else null
+        }
     // Decoded off the main thread and downsampled, keyed on avatar so cache hits render immediately.
     val decodedPicture by produceState<Pair<String, ImageBitmap>?>(
         initialValue = if (cachedPicture != null && avatar != null) avatar to cachedPicture else null,
@@ -80,48 +81,90 @@ fun DuaAvatar(
             value = avatar to decoded
         }
     }
-    val picture = if (isPicture && avatar != null) {
-        cachedPicture ?: decodedPicture?.takeIf { it.first == avatar }?.second
-    } else {
-        null
-    }
+    val picture =
+        if (isPicture && avatar != null) {
+            cachedPicture ?: decodedPicture?.takeIf { it.first == avatar }?.second
+        } else {
+            null
+        }
     // Decoded off the main thread and downsampled, keyed on path AND version so a new photo always reloads.
     val photo by produceState<Bitmap?>(initialValue = null, photoPath, photoVersion) {
         value = photoPath?.let { path -> withContext(Dispatchers.IO) { SettingsStore.decodeSampledFile(path) } }
     }
-    val described = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
+    val described =
+        if (contentDescription !=
+            null
+        ) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier
+        }
     val bitmap = photo
     val profileLook = LocalProfileLook.current
     val parsedProfileLook = if (seed == null) AgentLook.parse(profileLook) else null
     when {
-        bitmap != null -> Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-        )
-        parsedProfileLook != null -> Box(
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-        ) { DuaBotAvatar(look = parsedProfileLook, size = size) }
-        seed == null && profileLook != null ->
-            DuaProfileAvatar(look = profileLook, size = size, contentDescription = contentDescription, modifier = modifier)
-        seed == null ->
+        bitmap != null -> {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .then(described)
+                        .then(modifier),
+            )
+        }
+
+        parsedProfileLook != null -> {
+            Box(
+                modifier =
+                    Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .then(described)
+                        .then(modifier),
+            ) { DuaBotAvatar(look = parsedProfileLook, size = size) }
+        }
+
+        seed == null && profileLook != null -> {
+            DuaProfileAvatar(
+                look = profileLook,
+                size = size,
+                contentDescription = contentDescription,
+                modifier = modifier,
+            )
+        }
+
+        seed == null -> {
             DuaMark(size = size, contentDescription = contentDescription, modifier = modifier)
-        shapeKey != null ->
+        }
+
+        shapeKey != null -> {
             DuaProfileAvatar(look = shapeKey, size = size, contentDescription = contentDescription, modifier = modifier)
-        else -> Box(
-            modifier = Modifier.size(size).clip(CircleShape).then(described).then(modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (picture != null) {
-                Image(
-                    bitmap = picture,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(size),
-                )
-            } else {
-                DuaBotAvatar(look = look ?: AgentLook.fromSeed(seed), size = size)
+        }
+
+        else -> {
+            Box(
+                modifier =
+                    Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .then(described)
+                        .then(modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (picture != null) {
+                    Image(
+                        bitmap = picture,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(size),
+                    )
+                } else {
+                    DuaBotAvatar(look = look ?: AgentLook.fromSeed(seed), size = size)
+                }
             }
         }
     }
@@ -145,19 +188,21 @@ internal fun cachedAvatarPicture(avatar: String): ImageBitmap? = avatarPictureCa
 internal fun decodeAvatarPicture(
     value: String?,
     maxSide: Int = AVATAR_PICTURE_MAX_SIDE_PX,
-): ImageBitmap? = runCatching {
-    val encoded = value.orEmpty().substringAfter("base64,", missingDelimiterValue = "")
-    if (encoded.isEmpty()) return null
-    val bytes = Base64.decode(encoded, Base64.DEFAULT)
-    if (bytes.isEmpty()) return null
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    val opts = BitmapFactory.Options().apply {
-        inSampleSize = SettingsStore.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSide)
-    }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
-}.getOrNull()
+): ImageBitmap? =
+    runCatching {
+        val encoded = value.orEmpty().substringAfter("base64,", missingDelimiterValue = "")
+        if (encoded.isEmpty()) return null
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
+        if (bytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val opts =
+            BitmapFactory.Options().apply {
+                inSampleSize = SettingsStore.sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSide)
+            }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+    }.getOrNull()
 
 /**
  * A circular avatar with an optional status mini-badge at its bottom-end.
@@ -182,12 +227,13 @@ fun DuaBadgedAvatar(
         Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
         if (miniBadge) {
             Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(badgeSize)
-                    .clip(CircleShape)
-                    .background(ring)
-                    .padding(spacing.xxxs),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(badgeSize)
+                        .clip(CircleShape)
+                        .background(ring)
+                        .padding(spacing.xxxs),
                 contentAlignment = Alignment.Center,
             ) {
                 badge()
@@ -202,7 +248,10 @@ fun DuaBadgedAvatar(
  * Shared by the Dua home top bar and the Sidebar footer.
  */
 @Composable
-internal fun DuaMeAvatar(photoPath: String?, userName: String) {
+internal fun DuaMeAvatar(
+    photoPath: String?,
+    userName: String,
+) {
     val initial = Monogram.initial(userName)
     if (photoPath == null && LocalProfileLook.current == null && initial != null) {
         val palette = teamilyPalette()

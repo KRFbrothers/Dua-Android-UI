@@ -23,7 +23,7 @@ if [ -n "$staged_kotlin" ]; then
       IFS='
 '
       set -- $staged_kotlin
-      ktlint --baseline=ktlint-baseline.xml "$@"
+      ktlint "$@"
     )
   else
     echo "pre-commit: ktlint not found on PATH; skipping local Kotlin style check." >&2

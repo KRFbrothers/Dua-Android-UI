@@ -40,7 +40,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ChatMarkdownTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -57,8 +56,9 @@ class ChatMarkdownTest {
 
     @Test
     fun `headings code tables and rules become blocks in order`() {
-        val raw = "## Title ##\nIntro\n```kotlin\n# not a heading\n| a | b |\n|---|---|\n```\n" +
-            "| K | V |\n|:--|--:|\n| x \\| y | `1` |\n| short |\n\n---\nEnd"
+        val raw =
+            "## Title ##\nIntro\n```kotlin\n# not a heading\n| a | b |\n|---|---|\n```\n" +
+                "| K | V |\n|:--|--:|\n| x \\| y | `1` |\n| short |\n\n---\nEnd"
         assertEquals(
             listOf(
                 ChatBlock.Heading(2, "Title"),
@@ -66,9 +66,9 @@ class ChatMarkdownTest {
                 ChatBlock.Code("# not a heading\n| a | b |\n|---|---|", "kotlin"),
                 ChatBlock.Table(listOf("K", "V"), listOf(listOf("x | y", "`1`"), listOf("short", ""))),
                 ChatBlock.Rule,
-                ChatBlock.Text("End")
+                ChatBlock.Text("End"),
             ),
-            parseChatBlocks(raw)
+            parseChatBlocks(raw),
         )
     }
 
@@ -83,7 +83,7 @@ class ChatMarkdownTest {
         assertEquals(listOf(ChatBlock.Code("val x = 1", "kotlin")), parseChatBlocks("```kotlin\nval x = 1"))
         assertEquals(
             listOf(ChatBlock.Code("print(1)", "python")),
-            parseChatBlocks("```  python linenums=1 title=\"demo.py\"\nprint(1)\n```")
+            parseChatBlocks("```  python linenums=1 title=\"demo.py\"\nprint(1)\n```"),
         )
     }
 
@@ -99,13 +99,13 @@ class ChatMarkdownTest {
                 ChatTextPart(1, "•", "City"),
                 ChatTextPart(0, null, "Next\n\nstep"),
                 ChatTextPart(1, "1.", "Go"),
-                ChatTextPart(2, "◦", "By train")
+                ChatTextPart(2, "◦", "By train"),
             ),
             chatTextParts(
                 "Mumbai:\n* **Local & Dabbawale:**\n  * Trains\n    every day\n    - Fast\n" +
                     "  * Dabbawale\n\n* City\n\n" +
-                    "Next\n\nstep\n1. Go\n   - By train"
-            )
+                    "Next\n\nstep\n1. Go\n   - By train",
+            ),
         )
     }
 
@@ -122,7 +122,11 @@ class ChatMarkdownTest {
             DuaGenAITheme(darkTheme = false) { ChatMarkdown(raw = "* Parent\n  * Child\n    * Grandchild") }
         }
 
-        fun left(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().left.value
+        fun left(text: String) =
+            compose
+                .onNodeWithText(text)
+                .getUnclippedBoundsInRoot()
+                .left.value
         assertEquals(16f, left("Child") - left("Parent"), 0.6f)
         assertEquals(16f, left("Grandchild") - left("Child"), 0.6f)
         listOf("•", "◦", "▪").forEach { compose.onNodeWithText(it).assertExists() }
@@ -168,10 +172,11 @@ class ChatMarkdownTest {
         val id = "11111111-2222-4333-8444-555555555555"
         val opened = mutableListOf<String>()
         val web = mutableListOf<String>()
-        val styled = formatChatMarkdown(
-            "Done. [Open in Email checker](dua://channel/$id)",
-            onOpenChannel = { opened += it }
-        ) { web += it }
+        val styled =
+            formatChatMarkdown(
+                "Done. [Open in Email checker](dua://channel/$id)",
+                onOpenChannel = { opened += it },
+            ) { web += it }
         assertEquals("Done. Open in Email checker", styled.text)
         val annotation = styled.getLinkAnnotations(0, styled.length).single()
         (annotation.item as LinkAnnotation.Clickable).linkInteractionListener!!.onClick(annotation.item)
@@ -191,7 +196,7 @@ class ChatMarkdownTest {
             DuaGenAITheme(darkTheme = true) {
                 ChatMarkdown(
                     raw = "# Head\n| K | V |\n|---|---|\n| one | two |\n```\nval x = 1\n```\n[Open](https://a.b/c)",
-                    urlOpener = UrlOpener(UrlLauncher { opened += it })
+                    urlOpener = UrlOpener(UrlLauncher { opened += it }),
                 )
             }
         }
@@ -210,7 +215,7 @@ class ChatMarkdownTest {
         assertEquals("It is an app [1].", reply)
         assertEquals(
             listOf(ReplySource("1", "github.com", "https://a.b/long"), ReplySource("2", "c.d", "https://c.d/x")),
-            sources
+            sources,
         )
     }
 
@@ -222,7 +227,7 @@ class ChatMarkdownTest {
             "Hi\n\nSources:\n[1] github.com",
             "Hi\n\nSources:\n[1] github.com\nhttp://a.b/c",
             "Hi\n\nSources:\nmy own notes",
-            "Hi\n\nSources:\n[1] a.b\nhttps://a.b/c\n\nMore text after it"
+            "Hi\n\nSources:\n[1] a.b\nhttps://a.b/c\n\nMore text after it",
         ).forEach { raw -> assertEquals(raw to emptyList<ReplySource>(), splitReplySources(raw)) }
     }
 
@@ -233,7 +238,7 @@ class ChatMarkdownTest {
             DuaGenAITheme(darkTheme = true) {
                 ChatMarkdown(
                     raw = "It is an app.\n\nSources:\n[1] github.com\nhttps://a.b/long",
-                    urlOpener = UrlOpener(UrlLauncher { opened += it })
+                    urlOpener = UrlOpener(UrlLauncher { opened += it }),
                 )
             }
         }
@@ -267,7 +272,13 @@ class ChatMarkdownTest {
         compose.runOnIdle {
             val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
             assertTrue("expected clipboard to have primary clip", clipboard.hasPrimaryClip())
-            assertEquals(snippet, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+            assertEquals(
+                snippet,
+                clipboard.primaryClip
+                    ?.getItemAt(0)
+                    ?.text
+                    ?.toString(),
+            )
         }
         copyButton.assertContentDescriptionEquals("Copied")
 
@@ -290,22 +301,23 @@ class ChatMarkdownTest {
     @Test
     fun `incremental ChatBlockCache matches one-pass parseChatBlocks and formatChatMarkdown across streamed reply`() {
         val channelId = "11111111-2222-4333-8444-555555555555"
-        val reply = buildString {
-            append("# Launch Plan\n")
-            append("First paragraph with **bold**, *italic*, `code`, and unclosed [brackets [everywhere.\n\n")
-            append("Second paragraph with [Docs](https://example.com/docs), ")
-            append("[Trip](dua://canvas/art_42), and [Open](dua://channel/$channelId).\n\n")
-            append("```kotlin\n")
-            append("val items = listOf(\"[a\", \"[b\")\n")
-            append("println(items)\n")
-            append("```\n\n")
-            append("| Metric | Target |\n")
-            append("| --- | --- |\n")
-            append("| Latency | < 50ms |\n")
-            append("| Drops | 0 |\n\n")
-            append("---\n")
-            append("Final paragraph with plain [status] and [unclosed bracket.")
-        }
+        val reply =
+            buildString {
+                append("# Launch Plan\n")
+                append("First paragraph with **bold**, *italic*, `code`, and unclosed [brackets [everywhere.\n\n")
+                append("Second paragraph with [Docs](https://example.com/docs), ")
+                append("[Trip](dua://canvas/art_42), and [Open](dua://channel/$channelId).\n\n")
+                append("```kotlin\n")
+                append("val items = listOf(\"[a\", \"[b\")\n")
+                append("println(items)\n")
+                append("```\n\n")
+                append("| Metric | Target |\n")
+                append("| --- | --- |\n")
+                append("| Latency | < 50ms |\n")
+                append("| Drops | 0 |\n\n")
+                append("---\n")
+                append("Final paragraph with plain [status] and [unclosed bracket.")
+            }
 
         val cache = ChatBlockCache()
         for (end in 0..reply.length) {
@@ -327,14 +339,14 @@ class ChatMarkdownTest {
                         expected.raw,
                         onOpenCanvas = openCanvas,
                         onOpenChannel = openChannel,
-                        onOpenLink = openLink
+                        onOpenLink = openLink,
                     )
                 val actualStyled =
                     formatChatMarkdown(
                         actual.raw,
                         onOpenCanvas = openCanvas,
                         onOpenChannel = openChannel,
-                        onOpenLink = openLink
+                        onOpenLink = openLink,
                     )
                 assertEquals(expectedStyled.text, actualStyled.text)
                 assertEquals(expectedStyled.spanStyles, actualStyled.spanStyles)
@@ -344,7 +356,7 @@ class ChatMarkdownTest {
                     },
                     actualStyled.getLinkAnnotations(0, actualStyled.length).map {
                         Triple(it.start, it.end, (it.item as LinkAnnotation.Clickable).tag)
-                    }
+                    },
                 )
             }
         }
@@ -352,28 +364,30 @@ class ChatMarkdownTest {
 
     @Test
     fun `streamed 4000-char markdown benchmark cuts parse time by at least 75 percent`() {
-        val reply = buildString {
-            repeat(14) { section ->
-                append("## Section $section\n")
-                append(
-                    "Paragraph $section with **bold**, *italic*, `inlineCode()`, unclosed [bracket [notes, and [link](https://example.com/$section).\n"
-                )
-                append("- Bullet item $section with [status] tag and details about streaming performance.\n")
-                append("- Second item $section with more text to keep realistic paragraph length.\n\n")
-                if (section % 3 == 0) {
-                    append("```kotlin\nfun step$section(x: Int) = x * 2 // [note\n```\n\n")
-                } else if (section % 3 == 1) {
-                    append("| Col A | Col B |\n| --- | --- |\n| val $section | ok |\n\n")
-                } else {
-                    append("---\n\n")
+        val reply =
+            buildString {
+                repeat(14) { section ->
+                    append("## Section $section\n")
+                    append(
+                        "Paragraph $section with **bold**, *italic*, `inlineCode()`, unclosed [bracket [notes, and [link](https://example.com/$section).\n",
+                    )
+                    append("- Bullet item $section with [status] tag and details about streaming performance.\n")
+                    append("- Second item $section with more text to keep realistic paragraph length.\n\n")
+                    if (section % 3 == 0) {
+                        append("```kotlin\nfun step$section(x: Int) = x * 2 // [note\n```\n\n")
+                    } else if (section % 3 == 1) {
+                        append("| Col A | Col B |\n| --- | --- |\n| val $section | ok |\n\n")
+                    } else {
+                        append("---\n\n")
+                    }
                 }
             }
-        }
         assertTrue("reply should be >= 4000 chars, was ${reply.length}", reply.length >= 4_000)
 
         val chunkSize = 20
-        val prefixes = (chunkSize..reply.length step chunkSize).map { reply.substring(0, it) } +
-            if (reply.length % chunkSize != 0) listOf(reply) else emptyList()
+        val prefixes =
+            (chunkSize..reply.length step chunkSize).map { reply.substring(0, it) } +
+                if (reply.length % chunkSize != 0) listOf(reply) else emptyList()
 
         fun runUncached(): List<ChatBlock> {
             var last: List<ChatBlock> = emptyList()
@@ -381,15 +395,23 @@ class ChatMarkdownTest {
                 val blocks = parseChatBlocks(prefix)
                 for (block in blocks) {
                     when (block) {
-                        is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
-
-                        is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
-
-                        is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach {
-                            formatChatMarkdown(it) {}
+                        is ChatBlock.Text -> {
+                            chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
                         }
 
-                        is ChatBlock.Code, ChatBlock.Rule -> Unit
+                        is ChatBlock.Heading -> {
+                            formatChatMarkdown(block.raw) {}
+                        }
+
+                        is ChatBlock.Table -> {
+                            (listOf(block.header) + block.rows).flatten().forEach {
+                                formatChatMarkdown(it) {}
+                            }
+                        }
+
+                        is ChatBlock.Code, ChatBlock.Rule -> {
+                            Unit
+                        }
                     }
                 }
                 last = blocks
@@ -406,15 +428,23 @@ class ChatMarkdownTest {
                 for (block in blocks) {
                     if (formattedBlocks.putIfAbsent(block, Unit) == null) {
                         when (block) {
-                            is ChatBlock.Text -> chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
-
-                            is ChatBlock.Heading -> formatChatMarkdown(block.raw) {}
-
-                            is ChatBlock.Table -> (listOf(block.header) + block.rows).flatten().forEach {
-                                formatChatMarkdown(it) {}
+                            is ChatBlock.Text -> {
+                                chatTextParts(block.raw).forEach { formatChatMarkdown(it.text) {} }
                             }
 
-                            is ChatBlock.Code, ChatBlock.Rule -> Unit
+                            is ChatBlock.Heading -> {
+                                formatChatMarkdown(block.raw) {}
+                            }
+
+                            is ChatBlock.Table -> {
+                                (listOf(block.header) + block.rows).flatten().forEach {
+                                    formatChatMarkdown(it) {}
+                                }
+                            }
+
+                            is ChatBlock.Code, ChatBlock.Rule -> {
+                                Unit
+                            }
                         }
                     }
                 }
@@ -439,21 +469,22 @@ class ChatMarkdownTest {
         println(
             "BENCHMARK_MARKDOWN_4K: chars=${reply.length} chunks=${prefixes.size} " +
                 "uncachedMs=${"%.2f".format(uncachedNs / 1e6)} cachedMs=${"%.2f".format(incrementalNs / 1e6)} " +
-                "reduction=${"%.1f".format(reductionPct)}%"
+                "reduction=${"%.1f".format(reductionPct)}%",
         )
         assertTrue(
             "expected >= 75% parse time reduction, got ${"%.1f".format(reductionPct)}% " +
                 "(uncached=${uncachedNs / 1e6}ms, cached=${incrementalNs / 1e6}ms)",
-            reductionPct >= 75.0
+            reductionPct >= 75.0,
         )
     }
 
     @Test
     fun `swapping channel canvas and url handlers keeps cached blocks and dispatches to latest handler`() {
         val channelId = "11111111-2222-4333-8444-555555555555"
-        val raw = "# Heading [Open canvas](dua://canvas/art_1)\n" +
-            "Body [Open channel](dua://channel/$channelId)\n" +
-            "| Col |\n| --- |\n| [Docs](https://example.com/docs) |"
+        val raw =
+            "# Heading [Open canvas](dua://canvas/art_1)\n" +
+                "Body [Open channel](dua://channel/$channelId)\n" +
+                "| Col |\n| --- |\n| [Docs](https://example.com/docs) |"
 
         val firstChannelHits = mutableListOf<String>()
         val secondChannelHits = mutableListOf<String>()
@@ -462,32 +493,36 @@ class ChatMarkdownTest {
         val firstUrlHits = mutableListOf<String>()
         val secondUrlHits = mutableListOf<String>()
 
-        val channelHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
-            { firstChannelHits += it }
-        )
-        val canvasHandlerState = androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
-            { firstCanvasHits += it }
-        )
-        val urlOpenerState = androidx.compose.runtime.mutableStateOf(
-            UrlOpener(UrlLauncher { firstUrlHits += it })
-        )
+        val channelHandlerState =
+            androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
+                { firstChannelHits += it },
+            )
+        val canvasHandlerState =
+            androidx.compose.runtime.mutableStateOf<((String) -> Unit)?>(
+                { firstCanvasHits += it },
+            )
+        val urlOpenerState =
+            androidx.compose.runtime.mutableStateOf(
+                UrlOpener(UrlLauncher { firstUrlHits += it }),
+            )
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalOpenChannel provides channelHandlerState.value,
-                    LocalOpenCanvas provides canvasHandlerState.value
+                    LocalOpenCanvas provides canvasHandlerState.value,
                 ) {
                     ChatMarkdown(raw = raw, urlOpener = urlOpenerState.value)
                 }
             }
         }
 
-        fun annotatedFor(text: String) = compose
-            .onNodeWithText(text, substring = true)
-            .fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-            .single()
+        fun annotatedFor(text: String) =
+            compose
+                .onNodeWithText(text, substring = true)
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+                .single()
 
         val initialHeading = annotatedFor("Heading Open canvas")
         val initialBody = annotatedFor("Body Open channel")
@@ -521,9 +556,10 @@ class ChatMarkdownTest {
     @Test
     fun `toggling channel and canvas handlers between null and non-null updates link annotations`() {
         val channelId = "11111111-2222-4333-8444-555555555555"
-        val raw = "# [Canvas head](dua://canvas/art_2)\n" +
-            "Visit [Channel body](dua://channel/$channelId)\n" +
-            "| Link |\n| --- |\n| [Table canvas](dua://canvas/art_3) |"
+        val raw =
+            "# [Canvas head](dua://canvas/art_2)\n" +
+                "Visit [Channel body](dua://channel/$channelId)\n" +
+                "| Link |\n| --- |\n| [Table canvas](dua://canvas/art_3) |"
 
         val canvasHits = mutableListOf<String>()
         val channelHits = mutableListOf<String>()
@@ -534,18 +570,19 @@ class ChatMarkdownTest {
             DuaGenAITheme(darkTheme = false) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalOpenChannel provides channelHandlerState.value,
-                    LocalOpenCanvas provides canvasHandlerState.value
+                    LocalOpenCanvas provides canvasHandlerState.value,
                 ) {
                     ChatMarkdown(raw = raw)
                 }
             }
         }
 
-        fun annotatedFor(text: String) = compose
-            .onNodeWithText(text, substring = true)
-            .fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-            .single()
+        fun annotatedFor(text: String) =
+            compose
+                .onNodeWithText(text, substring = true)
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
+                .single()
 
         val plainHeading = annotatedFor("Canvas head")
         val plainBody = annotatedFor("Visit Channel body")

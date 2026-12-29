@@ -22,7 +22,14 @@ data class BuildProposal(
 )
 
 /** `POST /api/build/pr` result. */
-data class BuildPullRequest(val url: String, val number: Int, val existing: Boolean)
+data class BuildPullRequest(
+    val url: String,
+    val number: Int,
+    val existing: Boolean,
+)
 
 /** What one Build chat turn produced. */
-data class BuildReply(val text: String, val proposal: BuildProposal?)
+data class BuildReply(
+    val text: String,
+    val proposal: BuildProposal?,
+)

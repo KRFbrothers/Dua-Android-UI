@@ -11,7 +11,6 @@ import org.junit.Test
  * (`buildLightColorScheme`, `buildDarkColorScheme`, `DuaShapes`).
  */
 class DuaDuetSchemeTest {
-
     @Test
     fun lightScheme_matchesDuaDuetRoles() {
         val s = DuaGenAITheme.lightScheme(TeamilyLightPalette)

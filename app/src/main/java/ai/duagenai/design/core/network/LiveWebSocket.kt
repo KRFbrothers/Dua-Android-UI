@@ -49,13 +49,19 @@ interface LiveSocket {
 /** Socket events. Called on the socket's reader thread. */
 interface LiveSocketListener {
     fun onOpen(socket: LiveSocket)
+
     fun onMessage(text: String)
+
     fun onClosed(code: Int)
+
     fun onFailure(error: Throwable)
 }
 
 fun interface LiveSocketFactory {
-    fun connect(url: String, listener: LiveSocketListener): LiveSocket
+    fun connect(
+        url: String,
+        listener: LiveSocketListener,
+    ): LiveSocket
 
     companion object {
         val Default: LiveSocketFactory = LiveSocketFactory { url, listener -> RfcLiveSocket.open(url, listener) }
@@ -63,7 +69,9 @@ fun interface LiveSocketFactory {
 }
 
 /** A failure that is safe to show and to log: it never contains the URL or the token. */
-class LiveSocketException(message: String) : IOException(message)
+class LiveSocketException(
+    message: String,
+) : IOException(message)
 
 /** Frame encoding and decoding, separate from the socket so it can be unit tested. */
 object WebSocketFrames {
@@ -85,17 +93,25 @@ object WebSocketFrames {
     }
 
     /** One final, masked client frame (RFC 6455 5.3: a client must mask). */
-    fun encode(opcode: Int, payload: ByteArray, mask: ByteArray): ByteArray {
+    fun encode(
+        opcode: Int,
+        payload: ByteArray,
+        mask: ByteArray,
+    ): ByteArray {
         require(mask.size == 4)
         val out = ByteArrayOutputStream(payload.size + 14)
         out.write(0x80 or opcode)
         when {
-            payload.size < 126 -> out.write(0x80 or payload.size)
+            payload.size < 126 -> {
+                out.write(0x80 or payload.size)
+            }
+
             payload.size <= 0xFFFF -> {
                 out.write(0x80 or 126)
                 out.write(payload.size ushr 8 and 0xFF)
                 out.write(payload.size and 0xFF)
             }
+
             else -> {
                 out.write(0x80 or 127)
                 val len = payload.size.toLong()
@@ -107,7 +123,11 @@ object WebSocketFrames {
         return out.toByteArray()
     }
 
-    class Frame(val fin: Boolean, val opcode: Int, val payload: ByteArray)
+    class Frame(
+        val fin: Boolean,
+        val opcode: Int,
+        val payload: ByteArray,
+    )
 
     /** Reads one frame. Unmasks it if the peer masked it. */
     fun read(input: InputStream): Frame {
@@ -128,7 +148,11 @@ object WebSocketFrames {
         val mask = if (masked) ByteArray(4).also { readFully(input, it) } else null
         val payload = ByteArray(length.toInt())
         readFully(input, payload)
-        if (mask != null) for (i in payload.indices) payload[i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
+        if (mask !=
+            null
+        ) {
+            for (i in payload.indices) payload[i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
+        }
         return Frame(fin, opcode, payload)
     }
 
@@ -138,7 +162,10 @@ object WebSocketFrames {
         return b
     }
 
-    private fun readFully(input: InputStream, buffer: ByteArray) {
+    private fun readFully(
+        input: InputStream,
+        buffer: ByteArray,
+    ) {
         var off = 0
         while (off < buffer.size) {
             val n = input.read(buffer, off, buffer.size - off)
@@ -153,20 +180,22 @@ class RfcLiveSocket private constructor(
     private val url: String,
     private val listener: LiveSocketListener,
 ) : LiveSocket {
-
     private val random = SecureRandom()
     private val closed = AtomicBoolean(false)
     private val writeLock = Any()
 
     @Volatile private var plainSocket: Socket? = null
+
     @Volatile private var socket: SSLSocket? = null
+
     @Volatile private var output: OutputStream? = null
 
     // Writes go through one thread so a mic chunk, a camera frame and a close
     // never interleave bytes, and no caller (the main thread included) touches the network.
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "live-voice-ws-write").apply { isDaemon = true }
-    }
+    private val writer =
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "live-voice-ws-write").apply { isDaemon = true }
+        }
 
     override fun send(text: String): Boolean {
         if (closed.get()) return false
@@ -191,7 +220,10 @@ class RfcLiveSocket private constructor(
         writer.shutdown()
     }
 
-    private fun writeFrame(opcode: Int, payload: ByteArray) {
+    private fun writeFrame(
+        opcode: Int,
+        payload: ByteArray,
+    ) {
         if (closed.get()) return
         try {
             writeFrameUnchecked(opcode, payload)
@@ -200,7 +232,10 @@ class RfcLiveSocket private constructor(
         }
     }
 
-    private fun writeFrameUnchecked(opcode: Int, payload: ByteArray) {
+    private fun writeFrameUnchecked(
+        opcode: Int,
+        payload: ByteArray,
+    ) {
         val out = output ?: return
         val mask = ByteArray(4).also(random::nextBytes)
         synchronized(writeLock) {
@@ -227,7 +262,11 @@ class RfcLiveSocket private constructor(
     private fun run() {
         try {
             val uri = URI(url)
-            if (uri.scheme != "wss" || uri.host.isNullOrBlank()) throw LiveSocketException("Live voice needs a secure socket.")
+            if (uri.scheme != "wss" ||
+                uri.host.isNullOrBlank()
+            ) {
+                throw LiveSocketException("Live voice needs a secure socket.")
+            }
             val host = uri.host
             val port = if (uri.port > 0) uri.port else 443
             // Connect a plain socket with a timeout, then layer TLS over it with the
@@ -235,8 +274,9 @@ class RfcLiveSocket private constructor(
             val plain = Socket()
             plainSocket = plain
             plain.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-            val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket(plain, host, port, true) as SSLSocket
+            val tls =
+                (SSLSocketFactory.getDefault() as SSLSocketFactory)
+                    .createSocket(plain, host, port, true) as SSLSocket
             socket = tls
             tls.soTimeout = READ_TIMEOUT_MS
             tls.startHandshake()
@@ -248,12 +288,13 @@ class RfcLiveSocket private constructor(
             val key = Base64.encodeToString(ByteArray(16).also(random::nextBytes), Base64.NO_WRAP)
             val path = (uri.rawPath?.ifEmpty { "/" } ?: "/") + (uri.rawQuery?.let { "?$it" } ?: "")
             val hostHeader = if (port == 443) host else "$host:$port"
-            val request = "GET $path HTTP/1.1\r\n" +
-                "Host: $hostHeader\r\n" +
-                "Upgrade: websocket\r\n" +
-                "Connection: Upgrade\r\n" +
-                "Sec-WebSocket-Key: $key\r\n" +
-                "Sec-WebSocket-Version: 13\r\n\r\n"
+            val request =
+                "GET $path HTTP/1.1\r\n" +
+                    "Host: $hostHeader\r\n" +
+                    "Upgrade: websocket\r\n" +
+                    "Connection: Upgrade\r\n" +
+                    "Sec-WebSocket-Key: $key\r\n" +
+                    "Sec-WebSocket-Version: 13\r\n\r\n"
             synchronized(writeLock) {
                 out.write(request.toByteArray(Charsets.US_ASCII))
                 out.flush()
@@ -315,20 +356,33 @@ class RfcLiveSocket private constructor(
                         message.reset()
                     }
                 }
-                WebSocketFrames.OP_PING -> runCatching {
-                    writer.execute { writeFrame(WebSocketFrames.OP_PONG, frame.payload) }
-                }
-                WebSocketFrames.OP_PONG -> Unit
-                WebSocketFrames.OP_CLOSE -> {
-                    val code = if (frame.payload.size >= 2) {
-                        (frame.payload[0].toInt() and 0xFF shl 8) or (frame.payload[1].toInt() and 0xFF)
-                    } else {
-                        1005
+
+                WebSocketFrames.OP_PING -> {
+                    runCatching {
+                        writer.execute { writeFrame(WebSocketFrames.OP_PONG, frame.payload) }
                     }
+                }
+
+                WebSocketFrames.OP_PONG -> {
+                    Unit
+                }
+
+                WebSocketFrames.OP_CLOSE -> {
+                    val code =
+                        if (frame.payload.size >= 2) {
+                            (frame.payload[0].toInt() and 0xFF shl 8) or (frame.payload[1].toInt() and 0xFF)
+                        } else {
+                            1005
+                        }
                     if (closed.compareAndSet(false, true)) {
                         runCatching {
                             writer.execute {
-                                runCatching { writeFrameUnchecked(WebSocketFrames.OP_CLOSE, frame.payload.copyOf(minOf(2, frame.payload.size))) }
+                                runCatching {
+                                    writeFrameUnchecked(
+                                        WebSocketFrames.OP_CLOSE,
+                                        frame.payload.copyOf(minOf(2, frame.payload.size)),
+                                    )
+                                }
                                 closeQuietly()
                             }
                         }
@@ -337,7 +391,10 @@ class RfcLiveSocket private constructor(
                     }
                     return
                 }
-                else -> throw LiveSocketException("Live voice socket sent an unknown frame.")
+
+                else -> {
+                    throw LiveSocketException("Live voice socket sent an unknown frame.")
+                }
             }
         }
     }
@@ -359,7 +416,10 @@ class RfcLiveSocket private constructor(
         private const val READ_TIMEOUT_MS = 20_000
 
         /** Starts connecting on a background thread and returns at once. */
-        fun open(url: String, listener: LiveSocketListener): LiveSocket {
+        fun open(
+            url: String,
+            listener: LiveSocketListener,
+        ): LiveSocket {
             val socket = RfcLiveSocket(url, listener)
             Thread({ socket.run() }, "live-voice-ws-read").apply { isDaemon = true }.start()
             return socket
@@ -380,7 +440,10 @@ data class RealtimeTableEvent(
  * `dua_messages`, and `dua_conversations` using the user's JWT so RLS isolates every event.
  */
 fun interface RealtimeScheduler {
-    fun schedule(delayMs: Long, task: Runnable): () -> Unit
+    fun schedule(
+        delayMs: Long,
+        task: Runnable,
+    ): () -> Unit
 
     companion object {
         private val executor: ScheduledExecutorService by lazy {
@@ -389,11 +452,12 @@ fun interface RealtimeScheduler {
             }
         }
 
-        val Default: RealtimeScheduler = RealtimeScheduler { delayMs, task ->
-            val future = executor.schedule(task, delayMs, TimeUnit.MILLISECONDS)
-            val cancel: () -> Unit = { future.cancel(false) }
-            cancel
-        }
+        val Default: RealtimeScheduler =
+            RealtimeScheduler { delayMs, task ->
+                val future = executor.schedule(task, delayMs, TimeUnit.MILLISECONDS)
+                val cancel: () -> Unit = { future.cancel(false) }
+                cancel
+            }
     }
 }
 
@@ -422,8 +486,11 @@ class SupabaseRealtimeClient(
     private var reconnectAttempt: Int = 0
     private var refCounter: Int = 0
 
-    private fun buildConfigKey(supabaseUrl: String, userToken: String, tables: List<String>): String =
-        "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
+    private fun buildConfigKey(
+        supabaseUrl: String,
+        userToken: String,
+        tables: List<String>,
+    ): String = "$supabaseUrl|${userToken.hashCode()}|${tables.joinToString(",")}"
 
     fun connect(
         supabaseUrl: String,
@@ -488,47 +555,51 @@ class SupabaseRealtimeClient(
         return true
     }
 
-    private fun openConnection(gen: Long, cfg: ActiveConfig) {
+    private fun openConnection(
+        gen: Long,
+        cfg: ActiveConfig,
+    ) {
         val wsUrl = buildRealtimeWebSocketUrl(cfg.url, cfg.anonKey) ?: return
-        val created = socketFactory.connect(
-            wsUrl,
-            object : LiveSocketListener {
-                override fun onOpen(socket: LiveSocket) {
-                    val hbSocket: LiveSocket
-                    synchronized(lock) {
-                        if (stopped || connectionGeneration != gen) {
-                            // Superseded or stopped; close outside the lock below.
-                            hbSocket = socket
-                        } else {
-                            this@SupabaseRealtimeClient.socket = socket
-                            socketAlive = true
-                            reconnectAttempt = 0
-                            cancelReconnect = null
-                            val token = activeConfig?.userToken ?: cfg.userToken
-                            socket.send(buildPhoenixJoinMessage(token, cfg.tables, ++refCounter))
-                            startHeartbeatLocked(socket) { synchronized(lock) { ++refCounter } }
-                            return
+        val created =
+            socketFactory.connect(
+                wsUrl,
+                object : LiveSocketListener {
+                    override fun onOpen(socket: LiveSocket) {
+                        val hbSocket: LiveSocket
+                        synchronized(lock) {
+                            if (stopped || connectionGeneration != gen) {
+                                // Superseded or stopped; close outside the lock below.
+                                hbSocket = socket
+                            } else {
+                                this@SupabaseRealtimeClient.socket = socket
+                                socketAlive = true
+                                reconnectAttempt = 0
+                                cancelReconnect = null
+                                val token = activeConfig?.userToken ?: cfg.userToken
+                                socket.send(buildPhoenixJoinMessage(token, cfg.tables, ++refCounter))
+                                startHeartbeatLocked(socket) { synchronized(lock) { ++refCounter } }
+                                return
+                            }
+                        }
+                        runCatching { hbSocket.close(1000) }
+                    }
+
+                    override fun onMessage(text: String) {
+                        val allow = synchronized(lock) { !stopped && connectionGeneration == gen && socketAlive }
+                        if (allow) {
+                            parseRealtimeTableEvent(text)?.let(cfg.onEvent)
                         }
                     }
-                    runCatching { hbSocket.close(1000) }
-                }
 
-                override fun onMessage(text: String) {
-                    val allow = synchronized(lock) { !stopped && connectionGeneration == gen && socketAlive }
-                    if (allow) {
-                        parseRealtimeTableEvent(text)?.let(cfg.onEvent)
+                    override fun onClosed(code: Int) {
+                        handleSocketDrop(gen)
                     }
-                }
 
-                override fun onClosed(code: Int) {
-                    handleSocketDrop(gen)
-                }
-
-                override fun onFailure(error: Throwable) {
-                    handleSocketDrop(gen)
-                }
-            },
-        )
+                    override fun onFailure(error: Throwable) {
+                        handleSocketDrop(gen)
+                    }
+                },
+            )
         var closeCreated = false
         synchronized(lock) {
             if (stopped || connectionGeneration != gen) {
@@ -558,9 +629,10 @@ class SupabaseRealtimeClient(
             reconnectAttempt += 1
             delayMs = delayProvider(reconnectAttempt).coerceIn(MIN_RECONNECT_DELAY_MS, MAX_RECONNECT_DELAY_MS)
             cancelReconnect?.invoke()
-            cancelReconnect = scheduler.schedule(delayMs) {
-                attemptReconnect(retryGen)
-            }
+            cancelReconnect =
+                scheduler.schedule(delayMs) {
+                    attemptReconnect(retryGen)
+                }
         }
     }
 
@@ -576,34 +648,39 @@ class SupabaseRealtimeClient(
         openConnection(nextGen, cfg)
     }
 
-    private fun startHeartbeatLocked(activeSocket: LiveSocket, nextRef: () -> Int) {
+    private fun startHeartbeatLocked(
+        activeSocket: LiveSocket,
+        nextRef: () -> Int,
+    ) {
         heartbeatThread?.interrupt()
         val hbGen = connectionGeneration
-        val t = Thread({
-            while (!Thread.currentThread().isInterrupted) {
-                val active = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
-                if (!active) return@Thread
-                try {
-                    Thread.sleep(HEARTBEAT_MS)
-                } catch (_: InterruptedException) {
-                    return@Thread
+        val t =
+            Thread({
+                while (!Thread.currentThread().isInterrupted) {
+                    val active = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
+                    if (!active) return@Thread
+                    try {
+                        Thread.sleep(HEARTBEAT_MS)
+                    } catch (_: InterruptedException) {
+                        return@Thread
+                    }
+                    val stillAlive = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
+                    if (!stillAlive) return@Thread
+                    val payload = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${nextRef()}"}"""
+                    if (!activeSocket.send(payload)) return@Thread
                 }
-                val stillAlive = synchronized(lock) { !stopped && connectionGeneration == hbGen && socketAlive }
-                if (!stillAlive) return@Thread
-                val payload = """{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"${nextRef()}"}"""
-                if (!activeSocket.send(payload)) return@Thread
-            }
-        }, "supabase-rt-heartbeat").apply { isDaemon = true }
+            }, "supabase-rt-heartbeat").apply { isDaemon = true }
         heartbeatThread = t
         t.start()
     }
 
     fun disconnect() {
-        val oldSocket = synchronized(lock) {
-            stopped = true
-            connectionGeneration += 1
-            teardownSocketLocked(clearConfig = true)
-        }
+        val oldSocket =
+            synchronized(lock) {
+                stopped = true
+                connectionGeneration += 1
+                teardownSocketLocked(clearConfig = true)
+            }
         runCatching { oldSocket?.close(1000) }
     }
 
@@ -639,7 +716,10 @@ class SupabaseRealtimeClient(
             return (base + jitter).coerceIn(MIN_RECONNECT_DELAY_MS, MAX_RECONNECT_DELAY_MS)
         }
 
-        internal fun buildRealtimeWebSocketUrl(supabaseUrl: String, anonKey: String): String? {
+        internal fun buildRealtimeWebSocketUrl(
+            supabaseUrl: String,
+            anonKey: String,
+        ): String? {
             val trimmed = supabaseUrl.trim().trimEnd('/')
             if (!trimmed.startsWith("https://") || anonKey.isBlank()) return null
             val wssBase = "wss://" + trimmed.removePrefix("https://")
@@ -647,24 +727,34 @@ class SupabaseRealtimeClient(
             return "$wssBase/realtime/v1/websocket?apikey=$encodedKey&vsn=1.0.0"
         }
 
-        internal fun buildPhoenixJoinMessage(userToken: String, tables: List<String>, ref: Int = 1): String {
+        internal fun buildPhoenixJoinMessage(
+            userToken: String,
+            tables: List<String>,
+            ref: Int = 1,
+        ): String {
             val changes = org.json.JSONArray()
             tables.forEach { tbl ->
                 changes.put(
-                    org.json.JSONObject()
+                    org.json
+                        .JSONObject()
                         .put("event", "*")
                         .put("schema", "public")
                         .put("table", tbl),
                 )
             }
-            val config = org.json.JSONObject()
-                .put("broadcast", org.json.JSONObject().put("self", false))
-                .put("presence", org.json.JSONObject().put("key", ""))
-                .put("postgres_changes", changes)
-            val payload = org.json.JSONObject()
-                .put("config", config)
-                .put("access_token", userToken)
-            return org.json.JSONObject()
+            val config =
+                org.json
+                    .JSONObject()
+                    .put("broadcast", org.json.JSONObject().put("self", false))
+                    .put("presence", org.json.JSONObject().put("key", ""))
+                    .put("postgres_changes", changes)
+            val payload =
+                org.json
+                    .JSONObject()
+                    .put("config", config)
+                    .put("access_token", userToken)
+            return org.json
+                .JSONObject()
                 .put("topic", "realtime:public")
                 .put("event", "phx_join")
                 .put("payload", payload)
@@ -672,10 +762,16 @@ class SupabaseRealtimeClient(
                 .toString()
         }
 
-        internal fun buildPhoenixAccessTokenMessage(userToken: String, ref: Int): String {
-            val payload = org.json.JSONObject()
-                .put("access_token", userToken)
-            return org.json.JSONObject()
+        internal fun buildPhoenixAccessTokenMessage(
+            userToken: String,
+            ref: Int,
+        ): String {
+            val payload =
+                org.json
+                    .JSONObject()
+                    .put("access_token", userToken)
+            return org.json
+                .JSONObject()
                 .put("topic", "realtime:public")
                 .put("event", "access_token")
                 .put("payload", payload)
@@ -683,19 +779,20 @@ class SupabaseRealtimeClient(
                 .toString()
         }
 
-        internal fun parseRealtimeTableEvent(raw: String): RealtimeTableEvent? = runCatching {
-            val root = org.json.JSONObject(raw)
-            if (root.optString("event") != "postgres_changes") return@runCatching null
-            val data = root.optJSONObject("payload")?.optJSONObject("data") ?: return@runCatching null
-            val table = data.optString("table", "").trim()
-            val type = data.optString("type", "").trim()
-            if (table.isEmpty() || type.isEmpty()) return@runCatching null
-            val record = data.optJSONObject("record") ?: data.optJSONObject("old_record")
-            RealtimeTableEvent(
-                table = table,
-                eventType = type,
-                conversationId = record?.optNonBlankString("conversation_id"),
-            )
-        }.getOrNull()
+        internal fun parseRealtimeTableEvent(raw: String): RealtimeTableEvent? =
+            runCatching {
+                val root = org.json.JSONObject(raw)
+                if (root.optString("event") != "postgres_changes") return@runCatching null
+                val data = root.optJSONObject("payload")?.optJSONObject("data") ?: return@runCatching null
+                val table = data.optString("table", "").trim()
+                val type = data.optString("type", "").trim()
+                if (table.isEmpty() || type.isEmpty()) return@runCatching null
+                val record = data.optJSONObject("record") ?: data.optJSONObject("old_record")
+                RealtimeTableEvent(
+                    table = table,
+                    eventType = type,
+                    conversationId = record?.optNonBlankString("conversation_id"),
+                )
+            }.getOrNull()
     }
 }

@@ -29,7 +29,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
 ) {
     entry<DuaNavKey.Settings> {
         SettingsRoute(
@@ -42,7 +42,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             onOpenSkills = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onOpenAppearance = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE)) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
-            embeddedLogin = embeddedLogin
+            embeddedLogin = embeddedLogin,
         )
     }
     entry<DuaNavKey.Profile> {

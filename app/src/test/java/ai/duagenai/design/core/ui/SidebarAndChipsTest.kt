@@ -73,7 +73,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SidebarAndChipsTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -91,7 +90,7 @@ class SidebarAndChipsTest {
         onOpenChannel: (ChatChannel) -> Unit = {},
         onNewChannel: () -> Unit = {},
         onOpenEverything: () -> Unit = {},
-        tasksAttention: Boolean = false
+        tasksAttention: Boolean = false,
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -104,7 +103,7 @@ class SidebarAndChipsTest {
                         channels = channels,
                         onOpenChannel = onOpenChannel,
                         onNewChannel = onNewChannel,
-                        onOpenEverything = onOpenEverything
+                        onOpenEverything = onOpenEverything,
                     )
                 }
             }
@@ -139,12 +138,19 @@ class SidebarAndChipsTest {
         assertEquals(listOf(DrawerDestination.Me, DrawerDestination.NewChat), picked)
     }
 
-    private val channels = listOf(
-        ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
-        ChatChannel(id = "m1", title = "Email checker", icon = "mail", color = "blue", subtitle = "Important mails only"),
-        ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
-        ChatChannel(id = "c1", title = "Coding", icon = "code", group = "Work"),
-    )
+    private val channels =
+        listOf(
+            ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
+            ChatChannel(
+                id = "m1",
+                title = "Email checker",
+                icon = "mail",
+                color = "blue",
+                subtitle = "Important mails only",
+            ),
+            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+            ChatChannel(id = "c1", title = "Coding", icon = "code", group = "Work"),
+        )
 
     @Test
     fun `the channel tree shows Everything on top, then channels and their group`() {
@@ -204,7 +210,9 @@ class SidebarAndChipsTest {
         var asked = 0
         drawer(channels = channels, onNewChannel = { asked++ })
         // The row sits below the small test window; its own click action is what a tap runs.
-        compose.onNodeWithTag("drawer_new_channel_button").assertTextEquals("New channel")
+        compose
+            .onNodeWithTag("drawer_new_channel_button")
+            .assertTextEquals("New channel")
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, asked)
@@ -394,11 +402,11 @@ class SidebarAndChipsTest {
                 SidebarHost(
                     drawerState = drawerState,
                     gesturesEnabled = true,
-                    drawerContent = { SidebarDrawer(signedIn = true, onSelect = {}, onOpenProfile = {}) }
+                    drawerContent = { SidebarDrawer(signedIn = true, onSelect = {}, onOpenProfile = {}) },
                 ) {
                     BasicTextField(
                         state = rememberTextFieldState(),
-                        modifier = Modifier.onFocusChanged { fieldFocused = it.isFocused }
+                        modifier = Modifier.onFocusChanged { fieldFocused = it.isFocused },
                     )
                 }
             }

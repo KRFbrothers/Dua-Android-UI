@@ -1,35 +1,30 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.shape.CircleShape
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.thumbnailCache
 import ai.duagenai.design.core.common.artifactTime
-import ai.duagenai.design.core.ui.MinTouchTarget
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.artifactContentDescription
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.core.model.ArtifactItem
-import androidx.compose.ui.text.font.FontWeight
-import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
-import androidx.compose.foundation.border
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.MinTouchTarget
+import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
+import ai.duagenai.design.core.ui.artifactContentDescription
+import ai.duagenai.design.core.ui.minTouchTarget
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +36,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,25 +58,28 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
-import ai.duagenai.design.core.ui.minTouchTarget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * One artifact as a ROW — the reference's list anatomy.
@@ -108,94 +108,103 @@ internal fun ArtifactRow(
     // Dua-Duet `ArtifactListRow` (owner, 19 Dec 2026): a plain row on the canvas with a hairline
     // under it, the 44dp type tile, the title, the meta line and the bookmark circle.
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(palette.bgCanvas),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(palette.bgCanvas),
     ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                role = Role.Button,
-                onLongClickLabel = optionsLongClickLabel,
-                onClick = onOpen,
-                onLongClick = onLongPress,
-            )
-            .semantics {
-                contentDescription = rowCd
-            }
-            .padding(vertical = spacing.s12),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-    ) {
-        ArtifactTypeTile(artifact = artifact)
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        role = Role.Button,
+                        onLongClickLabel = optionsLongClickLabel,
+                        onClick = onOpen,
+                        onLongClick = onLongPress,
+                    ).semantics {
+                        contentDescription = rowCd
+                    }.padding(vertical = spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            Text(
-                text = artifact.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // The meta line: the source and type badges, then the date.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ArtifactTypeTile(artifact = artifact)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                ArtifactMetaBadge(
-                    text = stringResource(
-                        if (artifact.source == "chat") R.string.artifacts_tag_agent else R.string.artifacts_tag_user,
-                    ),
-                    container = MaterialTheme.colorScheme.surfaceVariant,
-                    ink = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    text = artifact.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (artifact.type.isNotBlank()) {
+                // The meta line: the source and type badges, then the date.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
                     ArtifactMetaBadge(
-                        text = artifact.type,
-                        container = palette.accentSoft,
-                        ink = palette.accentText,
-                        modifier = Modifier.weight(1f, fill = false),
+                        text =
+                            stringResource(
+                                if (artifact.source ==
+                                    "chat"
+                                ) {
+                                    R.string.artifacts_tag_agent
+                                } else {
+                                    R.string.artifacts_tag_user
+                                },
+                            ),
+                        container = MaterialTheme.colorScheme.surfaceVariant,
+                        ink = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                val time = remember(artifact.createdAt, artifact.timestamp) { artifactTime(artifact) }
-                if (time.isNotBlank()) {
-                    Text(
-                        text = time,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    if (artifact.type.isNotBlank()) {
+                        ArtifactMetaBadge(
+                            text = artifact.type,
+                            container = palette.accentSoft,
+                            ink = palette.accentText,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                    val time = remember(artifact.createdAt, artifact.timestamp) { artifactTime(artifact) }
+                    if (time.isNotBlank()) {
+                        Text(
+                            text = time,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
+            val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
+            val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
+            IconButton(
+                onClick = onToggleBookmark,
+                modifier =
+                    Modifier
+                        .minTouchTarget()
+                        .semantics {
+                            contentDescription =
+                                if (bookmarked) {
+                                    removeBookmarkCd
+                                } else {
+                                    addBookmarkCd
+                                }
+                        },
+            ) {
+                Icon(
+                    imageVector = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
+                    contentDescription = null,
+                    tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(sizes.iconBase),
+                )
+            }
         }
-        val addBookmarkCd = stringResource(R.string.artifacts_bookmark_add_cd, artifact.title)
-        val removeBookmarkCd = stringResource(R.string.artifacts_bookmark_remove_cd, artifact.title)
-        IconButton(
-            onClick = onToggleBookmark,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics {
-                    contentDescription = if (bookmarked) {
-                        removeBookmarkCd
-                    } else {
-                        addBookmarkCd
-                    }
-                },
-        ) {
-            Icon(
-                imageVector = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
-                contentDescription = null,
-                tint = if (bookmarked) palette.bookmarkOn else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(sizes.iconBase),
-            )
-        }
-    }
-    HorizontalDivider(color = palette.border)
+        HorizontalDivider(color = palette.border)
     }
 }
 
@@ -280,27 +289,28 @@ internal fun ArtifactCard(
     // Dua Warm 5 grid card: 20dp surface card with 1dp hairline border, 120dp top with type tile
     // (or thumbnail) and a frosted bookmark circle.
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(DuagenAIShapeTokens.card)
-            .combinedClickable(
-                role = Role.Button,
-                onLongClickLabel = optionsLongClickLabel,
-                onClick = onOpen,
-                onLongClick = onLongPress,
-            )
-            .semantics {
-                contentDescription = cardCd
-            },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(DuagenAIShapeTokens.card)
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = optionsLongClickLabel,
+                    onClick = onOpen,
+                    onLongClick = onLongPress,
+                ).semantics {
+                    contentDescription = cardCd
+                },
         shape = DuagenAIShapeTokens.card,
         color = scheme.surfaceVariant,
         border = hairline,
     ) {
         Column {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ArtifactGridTopHeight),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(ArtifactGridTopHeight),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -326,15 +336,16 @@ internal fun ArtifactCard(
                     shape = CircleShape,
                     color = Color.Transparent,
                     shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(spacing.md)
-                        .size(MinTouchTarget)
-                        .frostedChromeShadow(CircleShape)
-                        .frostedGlass(CircleShape)
-                        .semantics {
-                            contentDescription = if (bookmarked) removeBookmarkCd else addBookmarkCd
-                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(spacing.md)
+                            .size(MinTouchTarget)
+                            .frostedChromeShadow(CircleShape)
+                            .frostedGlass(CircleShape)
+                            .semantics {
+                                contentDescription = if (bookmarked) removeBookmarkCd else addBookmarkCd
+                            },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -359,9 +370,10 @@ internal fun ArtifactCard(
                 )
                 val time = remember(artifact.createdAt, artifact.timestamp) { artifactTime(artifact) }
                 Text(
-                    text = listOf(artifact.type, artifact.preview.ifBlank { time })
-                        .filter { it.isNotBlank() }
-                        .joinToString(stringResource(R.string.meta_separator)),
+                    text =
+                        listOf(artifact.type, artifact.preview.ifBlank { time })
+                            .filter { it.isNotBlank() }
+                            .joinToString(stringResource(R.string.meta_separator)),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,
@@ -469,9 +481,10 @@ internal fun ArtifactContextMenu(
                 )
             },
             onClick = onOpen,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics { contentDescription = openCd },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics { contentDescription = openCd },
         )
         DropdownMenuItem(
             text = {
@@ -481,9 +494,10 @@ internal fun ArtifactContextMenu(
                 )
             },
             onClick = onRename,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics { contentDescription = renameCd },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics { contentDescription = renameCd },
         )
         // Open in new tab. Enabled only when there is a URL to open — otherwise
         // it is a real disabled item with a helper line, not a tap that does
@@ -494,11 +508,12 @@ internal fun ArtifactContextMenu(
                     Text(
                         text = stringResource(R.string.artifacts_open_in_new_tab),
                         style = DuaGenAITextStyles.rowTitle,
-                        color = if (hasUrl) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        color =
+                            if (hasUrl) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     )
                     if (!hasUrl) {
                         Text(
@@ -511,12 +526,13 @@ internal fun ArtifactContextMenu(
             },
             onClick = onOpenInNewTab,
             enabled = hasUrl,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics {
-                    contentDescription = openNewTabCd
-                    if (!hasUrl) disabled()
-                },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics {
+                        contentDescription = openNewTabCd
+                        if (!hasUrl) disabled()
+                    },
         )
         DropdownMenuItem(
             text = {
@@ -526,9 +542,10 @@ internal fun ArtifactContextMenu(
                 )
             },
             onClick = onRevise,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics { contentDescription = revisionsCd },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics { contentDescription = revisionsCd },
         )
         DropdownMenuItem(
             text = {
@@ -539,31 +556,34 @@ internal fun ArtifactContextMenu(
                 )
             },
             onClick = onShare,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics {
-                    contentDescription = shareCd
-                },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics {
+                        contentDescription = shareCd
+                    },
         )
         DropdownMenuItem(
             text = {
                 Text(
                     text = stringResource(R.string.artifacts_action_download),
                     style = DuaGenAITextStyles.rowTitle,
-                    color = if (hasFile) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color =
+                        if (hasFile) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             },
             onClick = onDownload,
             enabled = hasFile,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics {
-                    if (!hasFile) disabled()
-                },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics {
+                        if (!hasFile) disabled()
+                    },
         )
         // The destructive action is separated from the safe ones, per M3.
         DuaDivider()
@@ -576,9 +596,10 @@ internal fun ArtifactContextMenu(
                 )
             },
             onClick = onDelete,
-            modifier = Modifier
-                .minTouchTarget()
-                .semantics { contentDescription = deleteCd },
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .semantics { contentDescription = deleteCd },
         )
     }
 }
@@ -591,7 +612,11 @@ internal fun ArtifactContextMenu(
  * simple stroke shape so the tile reads at a glance.
  */
 @Composable
-private fun ArtifactTypeGlyph(type: String, tint: Color, modifier: Modifier = Modifier) {
+private fun ArtifactTypeGlyph(
+    type: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val stroke = Stroke(width = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val w = size.width
@@ -608,15 +633,17 @@ private fun ArtifactTypeGlyph(type: String, tint: Color, modifier: Modifier = Mo
                     style = stroke,
                 )
                 drawCircle(color = tint, radius = w * 0.08f, center = Offset(w * 0.34f, h * 0.34f), style = stroke)
-                val p = Path().apply {
-                    moveTo(w * 0.22f, h * 0.72f)
-                    lineTo(w * 0.44f, h * 0.50f)
-                    lineTo(w * 0.60f, h * 0.66f)
-                    lineTo(w * 0.72f, h * 0.54f)
-                    lineTo(w * 0.84f, h * 0.72f)
-                }
+                val p =
+                    Path().apply {
+                        moveTo(w * 0.22f, h * 0.72f)
+                        lineTo(w * 0.44f, h * 0.50f)
+                        lineTo(w * 0.60f, h * 0.66f)
+                        lineTo(w * 0.72f, h * 0.54f)
+                        lineTo(w * 0.84f, h * 0.72f)
+                    }
                 drawPath(path = p, color = tint, style = stroke)
             }
+
             // Video: a rounded rectangle with a play triangle.
             "Video" -> {
                 drawRoundRect(
@@ -626,14 +653,16 @@ private fun ArtifactTypeGlyph(type: String, tint: Color, modifier: Modifier = Mo
                     cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
                     style = stroke,
                 )
-                val p = Path().apply {
-                    moveTo(w * 0.42f, h * 0.36f)
-                    lineTo(w * 0.66f, h * 0.50f)
-                    lineTo(w * 0.42f, h * 0.64f)
-                    close()
-                }
+                val p =
+                    Path().apply {
+                        moveTo(w * 0.42f, h * 0.36f)
+                        lineTo(w * 0.66f, h * 0.50f)
+                        lineTo(w * 0.42f, h * 0.64f)
+                        close()
+                    }
                 drawPath(path = p, color = tint, style = stroke)
             }
+
             // Webpage: a browser window with a title bar and two lines.
             "Webpage" -> {
                 drawRoundRect(
@@ -643,25 +672,63 @@ private fun ArtifactTypeGlyph(type: String, tint: Color, modifier: Modifier = Mo
                     cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
                     style = stroke,
                 )
-                drawLine(color = tint, start = Offset(w * 0.10f, h * 0.30f), end = Offset(w * 0.90f, h * 0.30f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
-                drawLine(color = tint, start = Offset(w * 0.24f, h * 0.46f), end = Offset(w * 0.76f, h * 0.46f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
-                drawLine(color = tint, start = Offset(w * 0.24f, h * 0.60f), end = Offset(w * 0.60f, h * 0.60f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.10f, h * 0.30f),
+                    end = Offset(w * 0.90f, h * 0.30f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.24f, h * 0.46f),
+                    end = Offset(w * 0.76f, h * 0.46f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.24f, h * 0.60f),
+                    end = Offset(w * 0.60f, h * 0.60f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
             }
+
             // Document (default): a page with folded corner and two lines.
             else -> {
-                val p = Path().apply {
-                    moveTo(w * 0.30f, h * 0.12f)
-                    lineTo(w * 0.70f, h * 0.12f)
-                    lineTo(w * 0.88f, h * 0.30f)
-                    lineTo(w * 0.88f, h * 0.88f)
-                    lineTo(w * 0.12f, h * 0.88f)
-                    lineTo(w * 0.12f, h * 0.12f)
-                    close()
-                }
+                val p =
+                    Path().apply {
+                        moveTo(w * 0.30f, h * 0.12f)
+                        lineTo(w * 0.70f, h * 0.12f)
+                        lineTo(w * 0.88f, h * 0.30f)
+                        lineTo(w * 0.88f, h * 0.88f)
+                        lineTo(w * 0.12f, h * 0.88f)
+                        lineTo(w * 0.12f, h * 0.12f)
+                        close()
+                    }
                 drawPath(path = p, color = tint, style = stroke)
-                drawLine(color = tint, start = Offset(w * 0.30f, h * 0.30f), end = Offset(w * 0.70f, h * 0.30f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
-                drawLine(color = tint, start = Offset(w * 0.30f, h * 0.44f), end = Offset(w * 0.70f, h * 0.44f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
-                drawLine(color = tint, start = Offset(w * 0.30f, h * 0.58f), end = Offset(w * 0.70f, h * 0.58f), strokeWidth = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.30f, h * 0.30f),
+                    end = Offset(w * 0.70f, h * 0.30f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.30f, h * 0.44f),
+                    end = Offset(w * 0.70f, h * 0.44f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(w * 0.30f, h * 0.58f),
+                    end = Offset(w * 0.70f, h * 0.58f),
+                    strokeWidth = TeamilyStroke.icon.toPx(),
+                    cap = StrokeCap.Round,
+                )
             }
         }
     }
@@ -676,7 +743,10 @@ private const val THUMBNAIL_MAX_BYTES = 5 * 1024 * 1024
  * The link is fetched with no credentials: it is a signed Storage link or the image's own https url.
  */
 @Composable
-internal fun ArtifactThumbnail(artifact: ArtifactItem, modifier: Modifier = Modifier) {
+internal fun ArtifactThumbnail(
+    artifact: ArtifactItem,
+    modifier: Modifier = Modifier,
+) {
     val url = artifact.thumbnailUrl ?: return
     val key = artifact.filePath ?: url
     var bitmap by remember(key) { mutableStateOf(thumbnailCache.get(key)) }
@@ -700,29 +770,32 @@ internal fun ArtifactThumbnail(artifact: ArtifactItem, modifier: Modifier = Modi
 private fun downloadThumbnail(url: String): ImageBitmap? {
     if (!url.startsWith("https://")) return null
     return try {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 15_000
-            instanceFollowRedirects = false
-        }
+        val connection =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                instanceFollowRedirects = false
+            }
         try {
             if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { input ->
-                val out = ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    out.write(buffer, 0, read)
-                    if (out.size() > THUMBNAIL_MAX_BYTES) return null
+            val bytes =
+                connection.inputStream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        out.write(buffer, 0, read)
+                        if (out.size() > THUMBNAIL_MAX_BYTES) return null
+                    }
+                    out.toByteArray()
                 }
-                out.toByteArray()
-            }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             var sample = 1
             while (bounds.outWidth / (sample * 2) >= 256 && bounds.outHeight / (sample * 2) >= 256) sample *= 2
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            BitmapFactory
+                .decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
                 ?.asImageBitmap()
         } finally {
             connection.disconnect()
@@ -736,17 +809,23 @@ private fun downloadThumbnail(url: String): ImageBitmap? {
 
 /** A small 4dp badge on a row's meta line: the source, or the type. */
 @Composable
-private fun ArtifactMetaBadge(text: String, container: Color, ink: Color, modifier: Modifier = Modifier) {
+private fun ArtifactMetaBadge(
+    text: String,
+    container: Color,
+    ink: Color,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
         color = ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(container)
-            .padding(horizontal = LocalDuaGenAISpacing.current.sm),
+        modifier =
+            modifier
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(container)
+                .padding(horizontal = LocalDuaGenAISpacing.current.sm),
     )
 }
 
@@ -755,17 +834,31 @@ private fun ArtifactMetaBadge(text: String, container: Color, ink: Color, modifi
 private fun ArtifactTypeTile(artifact: ArtifactItem) {
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    val (container, ink) = when (artifact.type) {
-        ArtifactFilter.Webpage.label, ArtifactFilter.Link.label -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        ArtifactFilter.Slides.label -> palette.warningSoft to palette.warning
-        ArtifactFilter.Image.label, ArtifactFilter.Video.label -> scheme.surfaceVariant to palette.violet
-        else -> palette.accentSoft to palette.accentText
-    }
+    val (container, ink) =
+        when (artifact.type) {
+            ArtifactFilter.Webpage.label, ArtifactFilter.Link.label -> {
+                scheme.tertiaryContainer to
+                    scheme.onTertiaryContainer
+            }
+
+            ArtifactFilter.Slides.label -> {
+                palette.warningSoft to palette.warning
+            }
+
+            ArtifactFilter.Image.label, ArtifactFilter.Video.label -> {
+                scheme.surfaceVariant to palette.violet
+            }
+
+            else -> {
+                palette.accentSoft to palette.accentText
+            }
+        }
     Box(
-        modifier = Modifier
-            .size(LocalDuaGenAISizes.current.spaceTile)
-            .clip(DuagenAIShapeTokens.iconTile)
-            .background(container),
+        modifier =
+            Modifier
+                .size(LocalDuaGenAISizes.current.spaceTile)
+                .clip(DuagenAIShapeTokens.iconTile)
+                .background(container),
         contentAlignment = Alignment.Center,
     ) {
         Text(

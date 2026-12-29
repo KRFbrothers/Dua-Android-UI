@@ -1,11 +1,11 @@
 package ai.duagenai.design.core.common
 
-import java.text.NumberFormat
-import java.util.Locale
-import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.abs
 
 /** The fence language of a chart in a Dua AI reply (Dua-Backend `replyCharts`). */
 internal const val REPLY_CHART_LANGUAGE = "dua-chart"
@@ -23,23 +23,28 @@ private val REPLY_CHART_FENCE = Regex("(?s)(`{3,})$REPLY_CHART_LANGUAGE\\b(.*?)(
 
 private val REPLY_CHART_TITLE = Regex("\"title\"\\s*:\\s*\"([^\"]+)\"")
 
-internal data class ReplyChartPoint(val label: String, val value: Double)
+internal data class ReplyChartPoint(
+    val label: String,
+    val value: Double,
+)
 
 /** One series of a reply's chart: bars, or a line when [isLine]. */
 internal data class ReplyChart(
     val isLine: Boolean,
     val title: String,
     val unit: String,
-    val points: List<ReplyChartPoint>
+    val points: List<ReplyChartPoint>,
 ) {
     /** False for a negative number or too many points: those are shown as a table. */
     val isDrawable: Boolean get() = points.size <= MAX_CHART_POINTS && points.none { it.value < 0 }
 
     /** `₹1,200`, `5 km` or `40%`. */
     fun format(value: Double): String {
-        val number = NumberFormat.getNumberInstance(Locale.US)
-            .apply { maximumFractionDigits = if (abs(value) < 1) 4 else 2 }
-            .format(value)
+        val number =
+            NumberFormat
+                .getNumberInstance(Locale.US)
+                .apply { maximumFractionDigits = if (abs(value) < 1) 4 else 2 }
+                .format(value)
         val first = unit.firstOrNull() ?: return number
         return when {
             first.category == CharCategory.CURRENCY_SYMBOL -> unit + number
@@ -63,16 +68,18 @@ internal data class ReplyChart(
 
 /** Reads the JSON of a `dua-chart` fence; null when it is not a chart this app can show. */
 internal fun parseReplyChart(body: String): ReplyChart? {
-    val json = try {
-        JSONObject(body)
-    } catch (_: JSONException) {
-        return null
-    }
-    val isLine = when (json.opt("type")) {
-        "bar" -> false
-        "line" -> true
-        else -> return null
-    }
+    val json =
+        try {
+            JSONObject(body)
+        } catch (_: JSONException) {
+            return null
+        }
+    val isLine =
+        when (json.opt("type")) {
+            "bar" -> false
+            "line" -> true
+            else -> return null
+        }
     val rows = json.optJSONArray("points") ?: return null
     if (rows.length() !in MIN_CHART_POINTS..MAX_CHART_TABLE_ROWS) return null
     val points = (0 until rows.length()).map { index -> chartPoint(rows.optJSONArray(index)) ?: return null }
@@ -80,7 +87,7 @@ internal fun parseReplyChart(body: String): ReplyChart? {
         isLine = isLine,
         title = json.shortString("title", MAX_CHART_TITLE),
         unit = json.shortString("unit", MAX_CHART_UNIT),
-        points = points
+        points = points,
     )
 }
 
@@ -95,15 +102,25 @@ private fun chartPoint(row: JSONArray?): ReplyChartPoint? {
     }
 }
 
-private fun JSONObject.shortString(key: String, limit: Int): String = (opt(key) as? String)?.oneLine(limit).orEmpty()
+private fun JSONObject.shortString(
+    key: String,
+    limit: Int,
+): String = (opt(key) as? String)?.oneLine(limit).orEmpty()
 
 private fun String.oneLine(limit: Int): String = replace(Regex("\\s+"), " ").trim().take(limit)
 
 /** The reply with every chart written as plain lines; a chart that cannot be read stays as it came. */
-internal fun replyChartsAsText(raw: String): String = REPLY_CHART_FENCE.replace(raw) { match ->
-    parseReplyChart(match.groupValues[2])?.asText() ?: match.value
-}
+internal fun replyChartsAsText(raw: String): String =
+    REPLY_CHART_FENCE.replace(raw) { match ->
+        parseReplyChart(match.groupValues[2])?.asText() ?: match.value
+    }
 
 /** The reply with only the title of every chart, for a one-line preview (which may be cut inside the chart). */
 internal fun replyChartsAsTitles(raw: String): String =
-    REPLY_CHART_FENCE.replace(raw) { REPLY_CHART_TITLE.find(it.groupValues[2])?.groupValues?.get(1).orEmpty() }
+    REPLY_CHART_FENCE.replace(raw) {
+        REPLY_CHART_TITLE
+            .find(it.groupValues[2])
+            ?.groupValues
+            ?.get(1)
+            .orEmpty()
+    }

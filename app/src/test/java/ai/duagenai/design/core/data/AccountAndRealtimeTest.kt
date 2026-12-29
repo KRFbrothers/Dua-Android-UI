@@ -1,5 +1,16 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.LiveSocket
+import ai.duagenai.design.core.network.LiveSocketFactory
+import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.core.network.RealtimeScheduler
+import ai.duagenai.design.core.network.RealtimeTableEvent
+import ai.duagenai.design.core.network.SupabaseRealtimeClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -11,17 +22,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.network.LiveSocket
-import ai.duagenai.design.core.network.LiveSocketListener
-import ai.duagenai.design.core.network.LiveSocketFactory
-import ai.duagenai.design.core.network.RealtimeTableEvent
-import ai.duagenai.design.core.network.RealtimeScheduler
-import ai.duagenai.design.core.network.SupabaseRealtimeClient
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
 
 /**
  * Account profile and realtime socket tests, kept from an older test
@@ -32,12 +32,23 @@ import ai.duagenai.design.core.auth.TokenStore
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AccountAndRealtimeTest {
+    private data class Call(
+        val method: String,
+        val url: String,
+        val body: String?,
+    )
 
-    private data class Call(val method: String, val url: String, val body: String?)
-
-    private class FakeServer(private val answer: (Call) -> String) : HttpTransport {
+    private class FakeServer(
+        private val answer: (Call) -> String,
+    ) : HttpTransport {
         val calls = mutableListOf<Call>()
-        override fun execute(method: String, url: String, body: String?, token: String?): String {
+
+        override fun execute(
+            method: String,
+            url: String,
+            body: String?,
+            token: String?,
+        ): String {
             val call = Call(method, url, body)
             calls += call
             return answer(call)
@@ -59,15 +70,20 @@ class AccountAndRealtimeTest {
     private fun account(server: FakeServer) =
         RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
 
-
     @Test
     fun `saving the name sends it for the signed-in account only`() {
-        val server = FakeServer { call ->
-            when (call.method) {
-                "GET" -> """{"configured":true,"user":{"id":"user-1","email":"friend@example.com","displayName":""}}"""
-                else -> """{"profileUpdated":true,"user":{"id":"user-1","displayName":"Ali Khan"}}"""
+        val server =
+            FakeServer { call ->
+                when (call.method) {
+                    "GET" -> {
+                        """{"configured":true,"user":{"id":"user-1","email":"friend@example.com","displayName":""}}"""
+                    }
+
+                    else -> {
+                        """{"profileUpdated":true,"user":{"id":"user-1","displayName":"Ali Khan"}}"""
+                    }
+                }
             }
-        }
 
         val saved = runBlocking { account(server).saveDisplayName("  Ali Khan ") }
 
@@ -91,10 +107,10 @@ class AccountAndRealtimeTest {
         assertEquals(listOf("GET"), server.calls.map { it.method })
     }
 
-
     @Test
     fun `parseAccountSession extracts profile fields and realtime config`() {
-        val body = """
+        val body =
+            """
             {
               "user": {
                 "id": "u-1",
@@ -115,7 +131,7 @@ class AccountAndRealtimeTest {
                 "tables": ["dua_artifacts", "dua_messages"]
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         val snap = parseAccountSession(body)
         assertEquals("Dua User", snap.user?.displayName)
         assertEquals("Bengaluru", snap.user?.location)
@@ -127,31 +143,46 @@ class AccountAndRealtimeTest {
     }
 
     @Test
-    fun `updateProfile sends extended fields and savePhoneNumber puts phone`() = runBlocking {
-        val server = FakeServer { call ->
-            when {
-                call.url.endsWith("/api/account/session") -> """{"user":{"id":"u-1"}}"""
-                call.url.endsWith("/api/account/profile") -> """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi","gender":"Male","tags":["ai","mobile"]}}"""
-                call.url.endsWith("/api/account/phone") -> """{"user":{"id":"u-1","phoneNumber":"+911234567890"}}"""
-                else -> """{"ok":true}"""
-            }
+    fun `updateProfile sends extended fields and savePhoneNumber puts phone`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    when {
+                        call.url.endsWith("/api/account/session") -> {
+                            """{"user":{"id":"u-1"}}"""
+                        }
+
+                        call.url.endsWith("/api/account/profile") -> {
+                            """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi",""" +
+                                """"gender":"Male","tags":["ai","mobile"]}}"""
+                        }
+
+                        call.url.endsWith("/api/account/phone") -> {
+                            """{"user":{"id":"u-1","phoneNumber":"+911234567890"}}"""
+                        }
+
+                        else -> {
+                            """{"ok":true}"""
+                        }
+                    }
+                }
+            val account = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = { "tok" }))
+
+            val profile =
+                account.updateProfile(
+                    location = "Delhi",
+                    gender = "Male",
+                    tags = listOf("ai", "mobile"),
+                )
+            assertEquals("Delhi", profile.location)
+            assertEquals("Male", profile.gender)
+            assertEquals(listOf("ai", "mobile"), profile.tags)
+            assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/profile") })
+
+            val phone = account.savePhoneNumber("+911234567890")
+            assertEquals("+911234567890", phone)
+            assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/phone") })
         }
-        val account = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = { "tok" }))
-
-        val profile = account.updateProfile(
-            location = "Delhi",
-            gender = "Male",
-            tags = listOf("ai", "mobile"),
-        )
-        assertEquals("Delhi", profile.location)
-        assertEquals("Male", profile.gender)
-        assertEquals(listOf("ai", "mobile"), profile.tags)
-        assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/profile") })
-
-        val phone = account.savePhoneNumber("+911234567890")
-        assertEquals("+911234567890", phone)
-        assertTrue(server.calls.any { it.method == "PUT" && it.url.endsWith("/api/account/phone") })
-    }
 
     @Test
     fun `SupabaseRealtimeClient builds websocket url, join frame, and parses events`() {
@@ -161,21 +192,23 @@ class AccountAndRealtimeTest {
         )
         assertNull(SupabaseRealtimeClient.buildRealtimeWebSocketUrl("http://localhost:54321", "anon-1"))
 
-        val joinJson = JSONObject(
-            SupabaseRealtimeClient.buildPhoenixJoinMessage(
-                userToken = "jwt-tok",
-                tables = listOf("dua_messages", "dua_artifacts"),
-                ref = 1,
-            ),
-        )
+        val joinJson =
+            JSONObject(
+                SupabaseRealtimeClient.buildPhoenixJoinMessage(
+                    userToken = "jwt-tok",
+                    tables = listOf("dua_messages", "dua_artifacts"),
+                    ref = 1,
+                ),
+            )
         assertEquals("realtime:public", joinJson.getString("topic"))
         assertEquals("phx_join", joinJson.getString("event"))
         val changes = joinJson.getJSONObject("payload").getJSONObject("config").getJSONArray("postgres_changes")
         assertEquals(2, changes.length())
 
-        val parsed = SupabaseRealtimeClient.parseRealtimeTableEvent(
-            """{"topic":"realtime:public","event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"conv-1"}}}}""",
-        )
+        val parsed =
+            SupabaseRealtimeClient.parseRealtimeTableEvent(
+                """{"topic":"realtime:public","event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"conv-1"}}}}""",
+            )
         assertEquals("dua_messages", parsed?.table)
         assertEquals("INSERT", parsed?.eventType)
         assertEquals("conv-1", parsed?.conversationId)
@@ -186,47 +219,53 @@ class AccountAndRealtimeTest {
     fun `SupabaseRealtimeClient reconnects after onClosed or onFailure with backoff and ignores superseded sockets`() {
         val sockets = mutableListOf<Pair<LiveSocketListener, MutableList<String>>>()
         val closedCounts = mutableListOf<Int>()
-        val factory = LiveSocketFactory { _, listener ->
-            val sent = mutableListOf<String>()
-            val idx = sockets.size
-            closedCounts += 0
-            sockets += listener to sent
-            object : LiveSocket {
-                override fun send(text: String): Boolean {
-                    sent += text
-                    return true
-                }
-                override fun close(code: Int) {
-                    closedCounts[idx] = closedCounts[idx] + 1
+        val factory =
+            LiveSocketFactory { _, listener ->
+                val sent = mutableListOf<String>()
+                val idx = sockets.size
+                closedCounts += 0
+                sockets += listener to sent
+                object : LiveSocket {
+                    override fun send(text: String): Boolean {
+                        sent += text
+                        return true
+                    }
+
+                    override fun close(code: Int) {
+                        closedCounts[idx] = closedCounts[idx] + 1
+                    }
                 }
             }
-        }
         val scheduled = mutableListOf<Pair<Long, Runnable>>()
         val cancelledFlags = mutableListOf<Boolean>()
-        val scheduler = RealtimeScheduler { delayMs, task ->
-            val idx = scheduled.size
-            scheduled += delayMs to task
-            cancelledFlags += false
-            { cancelledFlags[idx] = true }
-        }
+        val scheduler =
+            RealtimeScheduler { delayMs, task ->
+                val idx = scheduled.size
+                scheduled += delayMs to task
+                cancelledFlags += false
+                { cancelledFlags[idx] = true }
+            }
         val delays = mutableListOf<Int>()
-        val client = SupabaseRealtimeClient(
-            socketFactory = factory,
-            scheduler = scheduler,
-            delayProvider = { attempt ->
-                delays += attempt
-                SupabaseRealtimeClient.defaultReconnectDelayMs(attempt, randomUnit = 0.5)
-            },
-        )
+        val client =
+            SupabaseRealtimeClient(
+                socketFactory = factory,
+                scheduler = scheduler,
+                delayProvider = { attempt ->
+                    delays += attempt
+                    SupabaseRealtimeClient.defaultReconnectDelayMs(attempt, randomUnit = 0.5)
+                },
+            )
         val received = mutableListOf<RealtimeTableEvent>()
         client.connect("https://proj.supabase.co", "anon-1", "jwt-1", listOf("dua_messages")) {
             received += it
         }
         assertEquals(1, sockets.size)
-        val sock0 = object : LiveSocket {
-            override fun send(text: String) = sockets[0].second.add(text)
-            override fun close(code: Int) {}
-        }
+        val sock0 =
+            object : LiveSocket {
+                override fun send(text: String) = sockets[0].second.add(text)
+
+                override fun close(code: Int) {}
+            }
         sockets[0].first.onOpen(sock0)
         assertEquals(1, sockets[0].second.size)
 
@@ -243,7 +282,11 @@ class AccountAndRealtimeTest {
 
         // Late onFailure from superseded socket 0 is ignored (does not drop socket 1 or schedule another retry)
         sockets[0].first.onFailure(RuntimeException("late error"))
-        sockets[0].first.onMessage("""{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-old"}}}}""")
+        sockets[0]
+            .first
+            .onMessage(
+                """{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-old"}}}}""",
+            )
         assertEquals(1, scheduled.size)
         assertTrue(received.isEmpty())
 
@@ -255,12 +298,18 @@ class AccountAndRealtimeTest {
         // Run retry 2 -> socket 2 opens cleanly and resets attempt counter
         scheduled[1].second.run()
         assertEquals(3, sockets.size)
-        val sock2 = object : LiveSocket {
-            override fun send(text: String) = sockets[2].second.add(text)
-            override fun close(code: Int) {}
-        }
+        val sock2 =
+            object : LiveSocket {
+                override fun send(text: String) = sockets[2].second.add(text)
+
+                override fun close(code: Int) {}
+            }
         sockets[2].first.onOpen(sock2)
-        sockets[2].first.onMessage("""{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-live"}}}}""")
+        sockets[2]
+            .first
+            .onMessage(
+                """{"event":"postgres_changes","payload":{"data":{"table":"dua_messages","type":"INSERT","record":{"conversation_id":"c-live"}}}}""",
+            )
         assertEquals(listOf("c-live"), received.mapNotNull { it.conversationId })
 
         client.disconnect()
@@ -270,19 +319,24 @@ class AccountAndRealtimeTest {
     fun `SupabaseRealtimeClient does not reconnect after explicit disconnect`() {
         val listeners = mutableListOf<LiveSocketListener>()
         var closes = 0
-        val factory = LiveSocketFactory { _, listener ->
-            listeners += listener
-            object : LiveSocket {
-                override fun send(text: String) = true
-                override fun close(code: Int) { closes++ }
+        val factory =
+            LiveSocketFactory { _, listener ->
+                listeners += listener
+                object : LiveSocket {
+                    override fun send(text: String) = true
+
+                    override fun close(code: Int) {
+                        closes++
+                    }
+                }
             }
-        }
         val scheduled = mutableListOf<Runnable>()
         var cancelled = 0
-        val scheduler = RealtimeScheduler { _, task ->
-            scheduled += task
-            { cancelled++ }
-        }
+        val scheduler =
+            RealtimeScheduler { _, task ->
+                scheduled += task
+                { cancelled++ }
+            }
         val client = SupabaseRealtimeClient(socketFactory = factory, scheduler = scheduler)
 
         client.connect("https://proj.supabase.co", "anon-1", "jwt-1", listOf("dua_messages")) {}
@@ -316,32 +370,38 @@ class AccountAndRealtimeTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `SupabaseRealtimeClient updateAccessToken sends Phoenix access_token frame without reconnecting and uses updated token on reconnect`() {
         val sockets = mutableListOf<Pair<LiveSocketListener, MutableList<String>>>()
-        val factory = LiveSocketFactory { _, listener ->
-            val sent = mutableListOf<String>()
-            sockets += listener to sent
-            object : LiveSocket {
-                override fun send(text: String): Boolean {
-                    sent += text
-                    return true
+        val factory =
+            LiveSocketFactory { _, listener ->
+                val sent = mutableListOf<String>()
+                sockets += listener to sent
+                object : LiveSocket {
+                    override fun send(text: String): Boolean {
+                        sent += text
+                        return true
+                    }
+
+                    override fun close(code: Int) {}
                 }
-                override fun close(code: Int) {}
             }
-        }
         val scheduled = mutableListOf<Runnable>()
-        val scheduler = RealtimeScheduler { _, task ->
-            scheduled += task
-            {}
-        }
+        val scheduler =
+            RealtimeScheduler { _, task ->
+                scheduled += task
+                {}
+            }
         val client = SupabaseRealtimeClient(socketFactory = factory, scheduler = scheduler)
 
         client.connect("https://proj.supabase.co", "anon-1", "jwt-old", listOf("dua_messages")) {}
         assertEquals(1, sockets.size)
-        val sock0 = object : LiveSocket {
-            override fun send(text: String) = sockets[0].second.add(text)
-            override fun close(code: Int) {}
-        }
+        val sock0 =
+            object : LiveSocket {
+                override fun send(text: String) = sockets[0].second.add(text)
+
+                override fun close(code: Int) {}
+            }
         sockets[0].first.onOpen(sock0)
         assertEquals(1, sockets[0].second.size)
         assertEquals("jwt-old", JSONObject(sockets[0].second[0]).getJSONObject("payload").getString("access_token"))
@@ -360,10 +420,12 @@ class AccountAndRealtimeTest {
         assertEquals(1, scheduled.size)
         scheduled[0].run()
         assertEquals(2, sockets.size)
-        val sock1 = object : LiveSocket {
-            override fun send(text: String) = sockets[1].second.add(text)
-            override fun close(code: Int) {}
-        }
+        val sock1 =
+            object : LiveSocket {
+                override fun send(text: String) = sockets[1].second.add(text)
+
+                override fun close(code: Int) {}
+            }
         sockets[1].first.onOpen(sock1)
         assertEquals(1, sockets[1].second.size)
         val rejoinFrame = JSONObject(sockets[1].second[0])

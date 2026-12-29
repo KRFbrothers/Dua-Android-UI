@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.artifacts.ui
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.ArtifactsRepository
-import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.WriteResult
@@ -33,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 
 /**
  * Artifacts list, pane, search, list/grid, bookmarks, delete/undo, revisions,
@@ -47,22 +47,25 @@ class ArtifactsViewModel(
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
 ) : ViewModel(),
     SharedArtifacts {
-
     private val saved = Handle(savedState)
-    private val _uiState = MutableStateFlow(
-        ArtifactsUiState(
-            searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
-            filter = saved.get<String>(KEY_FILTER)?.let { name ->
-                ArtifactFilter.entries.firstOrNull { it.name == name }
-            } ?: ArtifactFilter.All,
-            viewMode = saved.get<String>(KEY_VIEW)?.let { name ->
-                ArtifactViewMode.entries.firstOrNull { it.name == name }
-            } ?: ArtifactViewMode.List,
-            sourceFilter = saved.get<String>(KEY_SOURCE)?.let { name ->
-                ArtifactSourceFilter.entries.firstOrNull { it.name == name }
-            } ?: ArtifactSourceFilter.All,
-        ),
-    )
+    private val _uiState =
+        MutableStateFlow(
+            ArtifactsUiState(
+                searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
+                filter =
+                    saved.get<String>(KEY_FILTER)?.let { name ->
+                        ArtifactFilter.entries.firstOrNull { it.name == name }
+                    } ?: ArtifactFilter.All,
+                viewMode =
+                    saved.get<String>(KEY_VIEW)?.let { name ->
+                        ArtifactViewMode.entries.firstOrNull { it.name == name }
+                    } ?: ArtifactViewMode.List,
+                sourceFilter =
+                    saved.get<String>(KEY_SOURCE)?.let { name ->
+                        ArtifactSourceFilter.entries.firstOrNull { it.name == name }
+                    } ?: ArtifactSourceFilter.All,
+            ),
+        )
     override val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ArtifactsUiEvent>(Channel.BUFFERED)
@@ -86,7 +89,14 @@ class ArtifactsViewModel(
                         it.copy(
                             bookmarkedIds = all,
                             localBookmarkedIds = bookmarked,
-                            visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, all, it.sourceFilter),
+                            visibleArtifacts =
+                                visibleArtifacts(
+                                    artifacts,
+                                    it.searchQuery,
+                                    it.filter,
+                                    all,
+                                    it.sourceFilter,
+                                ),
                             seenIds = seen,
                             hasUnreadSpace = artifacts.any { item -> item.id !in seen },
                         )
@@ -104,31 +114,39 @@ class ArtifactsViewModel(
         collectJob?.cancel()
         // The saved search and filters become the server query before the first load.
         repository.setListQuery(listQueryOf(_uiState.value))
-        collectJob = viewModelScope.launch {
-            combine(
-                repository.state,
-                repository.isRefreshing,
-                repository.paging,
-                repository.pendingOpenId,
-            ) { state, refreshing, paging, openId ->
-                BoundArtifacts(state, refreshing, paging, openId)
-            }.collect { snapshot ->
-                val artifacts = (snapshot.state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
-                _uiState.update {
-                    val bookmarked = bookmarkedIdsOf(artifacts, it.localBookmarkedIds)
-                    it.copy(
-                        loadState = snapshot.state,
-                        artifacts = artifacts,
-                        bookmarkedIds = bookmarked,
-                        visibleArtifacts = visibleArtifacts(artifacts, it.searchQuery, it.filter, bookmarked, it.sourceFilter),
-                        isRefreshing = snapshot.refreshing,
-                        paging = snapshot.paging,
-                        hasUnreadSpace = artifacts.any { item -> item.id !in it.seenIds },
-                        openArtifactId = snapshot.openId,
-                    )
+        collectJob =
+            viewModelScope.launch {
+                combine(
+                    repository.state,
+                    repository.isRefreshing,
+                    repository.paging,
+                    repository.pendingOpenId,
+                ) { state, refreshing, paging, openId ->
+                    BoundArtifacts(state, refreshing, paging, openId)
+                }.collect { snapshot ->
+                    val artifacts = (snapshot.state as? ArtifactsLoadState.Loaded)?.artifacts.orEmpty()
+                    _uiState.update {
+                        val bookmarked = bookmarkedIdsOf(artifacts, it.localBookmarkedIds)
+                        it.copy(
+                            loadState = snapshot.state,
+                            artifacts = artifacts,
+                            bookmarkedIds = bookmarked,
+                            visibleArtifacts =
+                                visibleArtifacts(
+                                    artifacts,
+                                    it.searchQuery,
+                                    it.filter,
+                                    bookmarked,
+                                    it.sourceFilter,
+                                ),
+                            isRefreshing = snapshot.refreshing,
+                            paging = snapshot.paging,
+                            hasUnreadSpace = artifacts.any { item -> item.id !in it.seenIds },
+                            openArtifactId = snapshot.openId,
+                        )
+                    }
                 }
             }
-        }
     }
 
     /** The viewer has opened [id], so a later list refresh does not open it again. */
@@ -157,7 +175,14 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 filter = filter,
-                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, filter, it.bookmarkedIds, it.sourceFilter),
+                visibleArtifacts =
+                    visibleArtifacts(
+                        it.artifacts,
+                        it.searchQuery,
+                        filter,
+                        it.bookmarkedIds,
+                        it.sourceFilter,
+                    ),
             )
         }
         scheduleServerQuery(debounce = false)
@@ -169,7 +194,14 @@ class ArtifactsViewModel(
         _uiState.update {
             it.copy(
                 sourceFilter = sourceFilter,
-                visibleArtifacts = visibleArtifacts(it.artifacts, it.searchQuery, it.filter, it.bookmarkedIds, sourceFilter),
+                visibleArtifacts =
+                    visibleArtifacts(
+                        it.artifacts,
+                        it.searchQuery,
+                        it.filter,
+                        it.bookmarkedIds,
+                        sourceFilter,
+                    ),
             )
         }
         scheduleServerQuery(debounce = false)
@@ -195,18 +227,24 @@ class ArtifactsViewModel(
     private fun scheduleServerQuery(debounce: Boolean) {
         val repo = bound ?: return
         serverQueryJob?.cancel()
-        serverQueryJob = viewModelScope.launch {
-            if (debounce) delay(SEARCH_DEBOUNCE_MS)
-            if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
-        }
+        serverQueryJob =
+            viewModelScope.launch {
+                if (debounce) delay(SEARCH_DEBOUNCE_MS)
+                if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
+            }
     }
 
-    private fun listQueryOf(state: ArtifactsUiState): ArtifactListQuery = ArtifactListQuery(
-        q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty(),
-        type = state.filter.kind,
-        source = state.sourceFilter.serverValue,
-        bookmarked = if (state.filter == ArtifactFilter.Saved) true else null,
-    )
+    private fun listQueryOf(state: ArtifactsUiState): ArtifactListQuery =
+        ArtifactListQuery(
+            q =
+                state.searchQuery
+                    .trim()
+                    .takeIf { it.length >= 2 }
+                    .orEmpty(),
+            type = state.filter.kind,
+            source = state.sourceFilter.serverValue,
+            bookmarked = if (state.filter == ArtifactFilter.Saved) true else null,
+        )
 
     fun setViewMode(viewMode: ArtifactViewMode) {
         saved[KEY_VIEW] = viewMode.name
@@ -230,7 +268,11 @@ class ArtifactsViewModel(
      * A server that cannot store bookmarks (an older backend) keeps the bookmark
      * on this device and says so with [syncFailedMessage].
      */
-    fun toggleBookmark(id: String, syncFailedMessage: String = "", failedMessage: String = "") {
+    fun toggleBookmark(
+        id: String,
+        syncFailedMessage: String = "",
+        failedMessage: String = "",
+    ) {
         val next = id !in _uiState.value.bookmarkedIds
         val repo = bound
         viewModelScope.launch {
@@ -242,13 +284,17 @@ class ArtifactsViewModel(
             // Removing: the device copy goes too, or the icon would stay on.
             if (!next && wasOnDevice) setDeviceBookmark(id, false)
             when (val result = repo.setBookmarked(id, next)) {
-                is ArtifactsRepository.BookmarkResult.Saved -> Unit
+                is ArtifactsRepository.BookmarkResult.Saved -> {
+                    Unit
+                }
+
                 is ArtifactsRepository.BookmarkResult.Unsupported -> {
                     setDeviceBookmark(id, next)
                     if (syncFailedMessage.isNotEmpty()) {
                         _events.send(ArtifactsUiEvent.ShowSnackbar(syncFailedMessage))
                     }
                 }
+
                 is ArtifactsRepository.BookmarkResult.Failed -> {
                     if (!next && wasOnDevice) setDeviceBookmark(id, true)
                     val message = failedMessage.ifEmpty { result.message }
@@ -259,7 +305,10 @@ class ArtifactsViewModel(
     }
 
     /** A bookmark kept on this device: SettingsStore when there is one, else the screen state. */
-    private suspend fun setDeviceBookmark(id: String, bookmarked: Boolean) {
+    private suspend fun setDeviceBookmark(
+        id: String,
+        bookmarked: Boolean,
+    ) {
         val store = settings
         if (store != null) {
             store.setArtifactBookmarked(id, bookmarked)
@@ -277,12 +326,21 @@ class ArtifactsViewModel(
     }
 
     /** Renames one artifact on the server. A refusal shows its message in a snackbar. */
-    fun rename(id: String, title: String) {
+    fun rename(
+        id: String,
+        title: String,
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             when (val result = repo.patch(id, title = title)) {
-                is WriteResult.Success -> Unit
-                is WriteResult.Failure -> _events.send(ArtifactsUiEvent.ShowSnackbar(result.message, longDuration = true))
+                is WriteResult.Success -> {
+                    Unit
+                }
+
+                is WriteResult.Failure -> {
+                    _events
+                        .send(ArtifactsUiEvent.ShowSnackbar(result.message, longDuration = true))
+                }
             }
         }
     }
@@ -295,7 +353,11 @@ class ArtifactsViewModel(
         viewModelScope.launch { store.markArtifactsSeen(ids) }
     }
 
-    fun delete(item: ArtifactItem, deletedMessage: String, undoFailedMessage: String) {
+    fun delete(
+        item: ArtifactItem,
+        deletedMessage: String,
+        undoFailedMessage: String,
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             when (val result = repo.delete(item.id)) {
@@ -304,6 +366,7 @@ class ArtifactsViewModel(
                     pendingUndoFailedMessage = undoFailedMessage
                     _events.send(ArtifactsUiEvent.Deleted(deletedMessage))
                 }
+
                 is WriteResult.Failure -> {
                     _events.send(ArtifactsUiEvent.ShowSnackbar(result.message, longDuration = true))
                     repo.clearWriteError()
@@ -328,23 +391,30 @@ class ArtifactsViewModel(
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =
         bound?.fetchVersions(artifactId).orEmpty()
 
-    suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? =
-        bound?.reviseArtifact(artifactId, instruction)
+    suspend fun reviseArtifact(
+        artifactId: String,
+        instruction: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = bound?.reviseArtifact(artifactId, instruction)
 
-    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? =
-        bound?.editArtifact(artifactId, content)
+    suspend fun editArtifact(
+        artifactId: String,
+        content: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = bound?.editArtifact(artifactId, content)
 
-    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? =
-        bound?.restoreArtifactVersion(artifactId, versionId)
+    suspend fun restoreArtifactVersion(
+        artifactId: String,
+        versionId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = bound?.restoreArtifactVersion(artifactId, versionId)
 
     /** The stored file's short-lived link, or null when it could not be fetched. */
-    suspend fun fileUrl(artifactId: String): String? = try {
-        bound?.fileUrl(artifactId)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
-    }
+    suspend fun fileUrl(artifactId: String): String? =
+        try {
+            bound?.fileUrl(artifactId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 
     /** Uploads a local file up to 50 MB via `/api/files/sign` + signed PUT, then registers an artifact. */
     fun uploadFile(
@@ -381,27 +451,41 @@ class ArtifactsViewModel(
                 val signed = filesDataSource.signUpload(cleanName, cleanMime, bytes.size.toLong())
                 filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes)
                 val (typeLabel, kindLabel) = artifactTypeAndKindFromMime(signed.mimeType, cleanName)
-                val item = ArtifactItem(
-                    id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
-                    title = cleanName,
-                    type = typeLabel,
-                    timestamp = "Just now",
-                    sizeBytes = bytes.size.toLong(),
-                    kind = kindLabel,
-                    filePath = signed.path,
-                    mimeType = signed.mimeType,
-                )
-                when (val result = repo.add(item)) {
-                    is WriteResult.Success -> _events.send(ArtifactsUiEvent.ShowSnackbar(successMessage))
-                    is WriteResult.Failure -> _events.send(
-                        ArtifactsUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true),
+                val item =
+                    ArtifactItem(
+                        id =
+                            "art_" +
+                                java.util.UUID
+                                    .randomUUID()
+                                    .toString()
+                                    .replace("-", "")
+                                    .take(24),
+                        title = cleanName,
+                        type = typeLabel,
+                        timestamp = "Just now",
+                        sizeBytes = bytes.size.toLong(),
+                        kind = kindLabel,
+                        filePath = signed.path,
+                        mimeType = signed.mimeType,
                     )
+                when (val result = repo.add(item)) {
+                    is WriteResult.Success -> {
+                        _events.send(ArtifactsUiEvent.ShowSnackbar(successMessage))
+                    }
+
+                    is WriteResult.Failure -> {
+                        _events.send(
+                            ArtifactsUiEvent
+                                .ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true),
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e as? ai.duagenai.design.core.network.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
-                    ?: failureMessage
+                val msg =
+                    (e as? ai.duagenai.design.core.network.ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                        ?: failureMessage
                 _events.send(ArtifactsUiEvent.ShowSnackbar(msg, longDuration = true))
             } finally {
                 _uiState.update { it.copy(isUploading = false) }
@@ -420,15 +504,17 @@ class ArtifactsViewModel(
         val REPOSITORY_KEY = object : CreationExtras.Key<ArtifactsRepository> {}
         val SETTINGS_KEY = object : CreationExtras.Key<SettingsStore> {}
 
-        fun create(extras: CreationExtras): ArtifactsViewModel = ArtifactsViewModel(
-            initialRepository = extras[REPOSITORY_KEY],
-            settings = extras[SETTINGS_KEY],
-            savedState = extras.savedStateOrNull(),
-        )
+        fun create(extras: CreationExtras): ArtifactsViewModel =
+            ArtifactsViewModel(
+                initialRepository = extras[REPOSITORY_KEY],
+                settings = extras[SETTINGS_KEY],
+                savedState = extras.savedStateOrNull(),
+            )
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }
 

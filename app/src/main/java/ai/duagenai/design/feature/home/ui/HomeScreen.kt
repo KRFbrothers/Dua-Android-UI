@@ -143,7 +143,9 @@ import kotlinx.coroutines.launch
  * Held by [HomeViewModel] (persisted by name), not by this screen, so a
  * configuration change does not silently reset it.
  */
-enum class HomeMode(val label: String) {
+enum class HomeMode(
+    val label: String,
+) {
     Dua("Dua"),
     Agent("Work"),
 }
@@ -251,28 +253,31 @@ fun HomeScreen(
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
 
-    val effectiveConversationsState = conversationsState
-        ?: ConversationsUiState.Loaded(conversations)
+    val effectiveConversationsState =
+        conversationsState
+            ?: ConversationsUiState.Loaded(conversations)
     val loadedConversations = (effectiveConversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-    val displayedConversations = if (visibleConversations != null && onSearchQueryChange != null && onFilterChange != null) {
-        visibleConversations
-    } else {
-        remember(loadedConversations, activeQuery, activeFilter) {
-            visibleHomeConversations(loadedConversations, activeQuery, activeFilter)
+    val displayedConversations =
+        if (visibleConversations != null && onSearchQueryChange != null && onFilterChange != null) {
+            visibleConversations
+        } else {
+            remember(loadedConversations, activeQuery, activeFilter) {
+                visibleHomeConversations(loadedConversations, activeQuery, activeFilter)
+            }
         }
-    }
 
     // Layered look (canvas): Dua mode uses `bgCanvas` (#F2F1EC / #1D2120) under a
     // `bgSurface` (#FFFFFF / #282E2C) sheet per `Main.dc.html`; Agent mode keeps
     // `bgLayerBase` under `bgCanvas`.
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.bgCanvas)
-            // Keeps the header below the status bar and the camera cutout. The
-            // dock still applies its own navigation-bar inset, so the bottom
-            // is not padded twice.
-            .statusBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(palette.bgCanvas)
+                // Keeps the header below the status bar and the camera cutout. The
+                // dock still applies its own navigation-bar inset, so the bottom
+                // is not padded twice.
+                .statusBarsPadding(),
     ) {
         Column(
             Modifier
@@ -281,7 +286,6 @@ fun HomeScreen(
                 .fillMaxHeight()
                 .fillMaxWidth(),
         ) {
-
             if (mode == HomeMode.Dua) {
                 /* ================= DUA MODE (Dua Warm 5 + Frosted Sage Glass) =================
                  * The main screen is the Everything chat (owner decision 24 Dec 2026), which the host draws.
@@ -297,41 +301,41 @@ fun HomeScreen(
                         load = mainChatLoad,
                         onRetry = onRetryMainChat,
                         onSignIn = onSignIn,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     )
                     // Floating frosted top scrim (matches 01_home_dua_mode_light --top-scrim).
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to palette.bgCanvas.copy(alpha = 0.90f),
-                                    0.52f to palette.bgCanvas.copy(alpha = 0.56f),
-                                    0.84f to palette.bgCanvas.copy(alpha = 0.14f),
-                                    1f to Color.Transparent,
-                                ),
-                            )
-                            .padding(bottom = spacing.s12),
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to palette.bgCanvas.copy(alpha = 0.90f),
+                                        0.52f to palette.bgCanvas.copy(alpha = 0.56f),
+                                        0.84f to palette.bgCanvas.copy(alpha = 0.14f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ).padding(bottom = spacing.s12),
                     ) {
                         DuaMenuCircle(
                             onClick = onOpenDrawer,
-                            modifier = Modifier.padding(horizontal = spacing.homeGutter, vertical = spacing.s12)
+                            modifier = Modifier.padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
                         )
                     }
                     // Floating frosted bottom scrim (matches 01_home_dua_mode_light --bottom-scrim).
                     Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                                    1f to palette.bgCanvas.copy(alpha = 0.82f)
-                                ),
-                            )
-                            .padding(top = spacing.s12),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        0.35f to palette.bgCanvas.copy(alpha = 0.30f),
+                                        1f to palette.bgCanvas.copy(alpha = 0.82f),
+                                    ),
+                                ).padding(top = spacing.s12),
                     ) {
                         DuaHomeComposer(
                             onSend = onSendDuaMessage,
@@ -344,7 +348,7 @@ fun HomeScreen(
                         HomeBottomNav(
                             selected = HomeTab.Dua,
                             onSelect = onSelectTab,
-                            hasUnreadSpace = hasUnreadSpace
+                            hasUnreadSpace = hasUnreadSpace,
                         )
                     }
                 }
@@ -353,6 +357,7 @@ fun HomeScreen(
                  * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
+
                 // Chats top bar (canvas `Chats`): filter, search and Agents in one row.
                 // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
                 ChatsHomeTopBar(
@@ -361,28 +366,33 @@ fun HomeScreen(
                     filterActive = filterOn,
                     onOpenFilter = { filterSheetOpen = true },
                     onOpenAgents = { onSelectTab(HomeTab.Managed) },
-                    modifier = Modifier.padding(
-                        start = spacing.homeGutter,
-                        end = spacing.homeGutter,
-                        top = spacing.md,
-                        bottom = spacing.sm,
-                    ),
+                    modifier =
+                        Modifier.padding(
+                            start = spacing.homeGutter,
+                            end = spacing.homeGutter,
+                            top = spacing.md,
+                            bottom = spacing.sm,
+                        ),
                 )
                 // The hero card and the list live in the rounded sheet (canvas `Chats`).
                 // Dock smoothly hides on scroll down and returns on scroll up (01-home-dua).
                 var dockVisible by remember { mutableStateOf(true) }
-                val dockScrollConnection = remember {
-                    object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-                        override fun onPreScroll(
-                            available: androidx.compose.ui.geometry.Offset,
-                            source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
-                        ): androidx.compose.ui.geometry.Offset {
-                            if (available.y < -8f) dockVisible = false
-                            else if (available.y > 8f) dockVisible = true
-                            return androidx.compose.ui.geometry.Offset.Zero
+                val dockScrollConnection =
+                    remember {
+                        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                            override fun onPreScroll(
+                                available: androidx.compose.ui.geometry.Offset,
+                                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                            ): androidx.compose.ui.geometry.Offset {
+                                if (available.y < -8f) {
+                                    dockVisible = false
+                                } else if (available.y > 8f) {
+                                    dockVisible = true
+                                }
+                                return androidx.compose.ui.geometry.Offset.Zero
+                            }
                         }
                     }
-                }
                 val glassSource = LocalGlassSource.current ?: rememberHazeState()
                 Box(
                     Modifier
@@ -394,10 +404,11 @@ fun HomeScreen(
                     PullToRefreshBox(
                         isRefreshing = isRefreshing,
                         onRefresh = onRefresh,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .hazeSource(glassSource)
-                            .testTag("home_pull_to_refresh"),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .hazeSource(glassSource)
+                                .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
                             onOpenDuaAiChat = onOpenDuaAiChat,
@@ -422,29 +433,32 @@ fun HomeScreen(
                     }
                     // Subtle bottom scrim behind floating frosted dock
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(104.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.Transparent, palette.bgCanvas.copy(alpha = 0.92f)),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(104.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, palette.bgCanvas.copy(alpha = 0.92f)),
+                                    ),
                                 ),
-                            ),
                     )
                     ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
                         visible = dockVisible,
-                        enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }) +
-                            androidx.compose.animation.fadeIn(),
-                        exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) +
-                            androidx.compose.animation.fadeOut(),
+                        enter =
+                            androidx.compose.animation.slideInVertically(initialOffsetY = { it }) +
+                                androidx.compose.animation.fadeIn(),
+                        exit =
+                            androidx.compose.animation.slideOutVertically(targetOffsetY = { it }) +
+                                androidx.compose.animation.fadeOut(),
                         modifier = Modifier.align(Alignment.BottomCenter),
                     ) {
                         CompositionLocalProvider(LocalGlassSource provides glassSource) {
                             HomeBottomNav(
                                 selected = HomeTab.Chats,
                                 onSelect = onSelectTab,
-                                hasUnreadSpace = hasUnreadSpace
+                                hasUnreadSpace = hasUnreadSpace,
                             )
                         }
                     }
@@ -452,10 +466,11 @@ fun HomeScreen(
             }
         }
         if (mode == HomeMode.Agent && filterSheetOpen) {
-            val sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            )
+            val sheetState =
+                rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                )
             DuaSheet(
                 onDismissRequest = { filterSheetOpen = false },
                 sheetState = sheetState,
@@ -496,8 +511,9 @@ fun HomeScreen(
                 },
             )
         }
-        val pendingRename = displayedConversations.firstOrNull { it.id == pendingRenameId }
-            ?: loadedConversations.firstOrNull { it.id == pendingRenameId }
+        val pendingRename =
+            displayedConversations.firstOrNull { it.id == pendingRenameId }
+                ?: loadedConversations.firstOrNull { it.id == pendingRenameId }
         pendingRename?.let { item ->
             ConversationRenameDialog(
                 item = item,
@@ -505,16 +521,17 @@ fun HomeScreen(
                 onConfirm = { newTitle ->
                     pendingRenameId = null
                     onRenameConversation(item, newTitle)
-                }
+                },
             )
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                // Dua home has the composer above the dock, so its snackbars sit higher.
-                .padding(bottom = if (mode == HomeMode.Dua) spacing.s146 else spacing.s112),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    // Dua home has the composer above the dock, so its snackbars sit higher.
+                    .padding(bottom = if (mode == HomeMode.Dua) spacing.s146 else spacing.s112),
         )
     }
 }
@@ -537,44 +554,51 @@ private fun MainChatStatus(
     load: MainChatLoad,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     // At least the viewport tall, so the message is centred, and it still scrolls on a short screen.
     BoxWithConstraints(modifier = modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .navigationBarsPadding()
-                // Clears the floating top bar and the floating composer + dock.
-                .padding(top = 80.dp, bottom = 152.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .navigationBarsPadding()
+                    // Clears the floating top bar and the floating composer + dock.
+                    .padding(top = 80.dp, bottom = 152.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             when (load) {
-                MainChatLoad.Loading -> DuaLoadingIndicator(
-                    contentDescription = stringResource(R.string.main_chat_opening),
-                    modifier = Modifier.testTag("main_chat_loading")
-                )
+                MainChatLoad.Loading -> {
+                    DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.main_chat_opening),
+                        modifier = Modifier.testTag("main_chat_loading"),
+                    )
+                }
 
-                MainChatLoad.Failed -> ListErrorState(
-                    message = stringResource(R.string.main_chat_open_failed),
-                    onRetry = onRetry,
-                    retryContentDescription = stringResource(R.string.main_chat_retry_cd),
-                    signInContentDescription = stringResource(R.string.action_sign_in),
-                    modifier = Modifier.padding(horizontal = spacing.homeGutter),
-                    testTag = "main_chat_error"
-                )
+                MainChatLoad.Failed -> {
+                    ListErrorState(
+                        message = stringResource(R.string.main_chat_open_failed),
+                        onRetry = onRetry,
+                        retryContentDescription = stringResource(R.string.main_chat_retry_cd),
+                        signInContentDescription = stringResource(R.string.action_sign_in),
+                        modifier = Modifier.padding(horizontal = spacing.homeGutter),
+                        testTag = "main_chat_error",
+                    )
+                }
 
-                MainChatLoad.SignedOut -> DuaEmptyState(
-                    title = stringResource(R.string.main_chat_signed_out_title),
-                    body = stringResource(R.string.main_chat_signed_out_body),
-                    actionLabel = stringResource(R.string.main_chat_sign_in),
-                    onAction = onSignIn,
-                    actionTestTag = "main_chat_sign_in"
-                )
+                MainChatLoad.SignedOut -> {
+                    DuaEmptyState(
+                        title = stringResource(R.string.main_chat_signed_out_title),
+                        body = stringResource(R.string.main_chat_signed_out_body),
+                        actionLabel = stringResource(R.string.main_chat_sign_in),
+                        onAction = onSignIn,
+                        actionTestTag = "main_chat_sign_in",
+                    )
+                }
             }
         }
     }
@@ -598,14 +622,15 @@ internal fun DuaHomeComposer(
     val draft = rememberTextFieldState()
     val scope = rememberCoroutineScope()
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
-    val dictate = rememberDictation(
-        onSpoken = { spoken ->
-            val existing = draft.text.toString()
-            val merged = if (existing.isBlank()) spoken else "$existing $spoken"
-            draft.edit { replace(0, length, merged) }
-        },
-        onUnavailable = { scope.launch { snackbarHostState.showSnackbar(dictateUnavailable) } },
-    )
+    val dictate =
+        rememberDictation(
+            onSpoken = { spoken ->
+                val existing = draft.text.toString()
+                val merged = if (existing.isBlank()) spoken else "$existing $spoken"
+                draft.edit { replace(0, length, merged) }
+            },
+            onUnavailable = { scope.launch { snackbarHostState.showSnackbar(dictateUnavailable) } },
+        )
     ChatBar(
         state = draft,
         placeholder = placeholder,
@@ -628,17 +653,22 @@ internal fun DuaHomeComposer(
  * Save stays disabled for empty/whitespace-only or unchanged titles.
  */
 @Composable
-internal fun ConversationRenameDialog(item: ConversationItem, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun ConversationRenameDialog(
+    item: ConversationItem,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     var title by rememberSaveable(item.id) { mutableStateOf(item.title) }
     val next = conversationRenameTitle(title, item.title)
     DuaAlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.xxl)
-            .widthIn(max = 420.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xxl)
+                .widthIn(max = 420.dp),
         title = { Text(stringResource(R.string.home_chat_rename_title)) },
         text = {
             DuaTextField(
@@ -648,18 +678,20 @@ internal fun ConversationRenameDialog(item: ConversationItem, onDismiss: () -> U
                 label = { Text(stringResource(R.string.home_chat_rename_label)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { next?.let(onConfirm) }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_chat_rename_field")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("home_chat_rename_field"),
             )
         },
         confirmButton = {
             DuaButton(
                 onClick = { next?.let(onConfirm) },
                 enabled = next != null,
-                modifier = Modifier
-                    .minTouchTarget()
-                    .testTag("home_chat_rename_save")
+                modifier =
+                    Modifier
+                        .minTouchTarget()
+                        .testTag("home_chat_rename_save"),
             ) {
                 Text(stringResource(R.string.home_chat_rename_save))
             }
@@ -668,10 +700,10 @@ internal fun ConversationRenameDialog(item: ConversationItem, onDismiss: () -> U
             DuaButton(
                 variant = DuaButtonVariant.Outline,
                 onClick = onDismiss,
-                modifier = Modifier.minTouchTarget()
+                modifier = Modifier.minTouchTarget(),
             ) {
                 Text(stringResource(R.string.cancel))
             }
-        }
+        },
     )
 }

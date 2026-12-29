@@ -21,7 +21,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryDetailHeaderTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -56,7 +55,16 @@ class MemoryDetailHeaderTest {
     @Test
     fun aPageWithATimeSaysWhenItWasUpdated() {
         val now = System.currentTimeMillis()
-        page(MemoryItem(id = "m2", title = "Trip", summary = "", timestamp = "", category = "note", updatedAtMs = now - 5 * 60_000L))
+        page(
+            MemoryItem(
+                id = "m2",
+                title = "Trip",
+                summary = "",
+                timestamp = "",
+                category = "note",
+                updatedAtMs = now - 5 * 60_000L,
+            ),
+        )
         compose.onNodeWithTag("memory_page_summary").assertDoesNotExist()
         compose.onNodeWithText("Updated 5 min", substring = true, useUnmergedTree = true).assertExists()
     }

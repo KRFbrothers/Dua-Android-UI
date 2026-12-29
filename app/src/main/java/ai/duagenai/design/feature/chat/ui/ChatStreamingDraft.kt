@@ -16,7 +16,7 @@ internal class ChatStreamingDraft(
     private val fallbackMessages: () -> List<SavedMessage>,
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
     private val currentStreamingMessage: () -> SavedMessage?,
-    private val syncMessages: () -> Unit
+    private val syncMessages: () -> Unit,
 ) {
     /** Synchronizes the in-flight streaming draft buffers across IO and Main threads. */
     private val streamingDraftLock = Any()
@@ -30,7 +30,12 @@ internal class ChatStreamingDraft(
     private var clearedDuringTurn = false
 
     /** [ChatStreamBuffer.onFlushText]: appends a text delta, committing the previous agent's draft on a switch. */
-    fun onFlushText(agentId: String?, agentName: String?, delta: String, initialThinking: String) {
+    fun onFlushText(
+        agentId: String?,
+        agentName: String?,
+        delta: String,
+        initialThinking: String,
+    ) {
         var previousCommitted: SavedMessage? = null
         var nextDraft: SavedMessage? = null
         synchronized(streamingDraftLock) {
@@ -40,7 +45,10 @@ internal class ChatStreamingDraft(
                     clearStreamingDraftLocked()
                 }
                 if (streamingDraftLocalId == null) {
-                    streamingDraftLocalId = java.util.UUID.randomUUID().toString()
+                    streamingDraftLocalId =
+                        java.util.UUID
+                            .randomUUID()
+                            .toString()
                     streamingDraftAgentId = agentId
                     streamingDraftAgentName = agentName
                     streamingDraftTime = nowLabel()
@@ -67,7 +75,10 @@ internal class ChatStreamingDraft(
     }
 
     /** [ChatStreamBuffer.onFlushReplyThinking]: appends a thought delta to the draft, or to the store. */
-    fun onFlushReplyThinking(delta: String, agentId: String?) {
+    fun onFlushReplyThinking(
+        delta: String,
+        agentId: String?,
+    ) {
         var fallbackToStore = false
         synchronized(streamingDraftLock) {
             if (!clearedDuringTurn) {
@@ -86,16 +97,17 @@ internal class ChatStreamingDraft(
         }
     }
 
-    private fun buildStreamingDraftLocked(): SavedMessage = SavedMessage(
-        who = SavedMessage.AGENT,
-        text = streamingDraftText.toString(),
-        time = streamingDraftTime,
-        agentId = streamingDraftAgentId,
-        agentName = streamingDraftAgentName,
-        thinking = streamingDraftThinking.toString(),
-        localId = requireNotNull(streamingDraftLocalId),
-        answeredBy = streamingDraftAnsweredBy
-    )
+    private fun buildStreamingDraftLocked(): SavedMessage =
+        SavedMessage(
+            who = SavedMessage.AGENT,
+            text = streamingDraftText.toString(),
+            time = streamingDraftTime,
+            agentId = streamingDraftAgentId,
+            agentName = streamingDraftAgentName,
+            thinking = streamingDraftThinking.toString(),
+            localId = requireNotNull(streamingDraftLocalId),
+            answeredBy = streamingDraftAnsweredBy,
+        )
 
     private fun clearStreamingDraftLocked() {
         streamingDraftLocalId = null
@@ -107,9 +119,10 @@ internal class ChatStreamingDraft(
         streamingDraftThinking.setLength(0)
     }
 
-    private fun snapshotStreamingDraft(): SavedMessage? = synchronized(streamingDraftLock) {
-        if (clearedDuringTurn || streamingDraftLocalId == null) null else buildStreamingDraftLocked()
-    }
+    private fun snapshotStreamingDraft(): SavedMessage? =
+        synchronized(streamingDraftLock) {
+            if (clearedDuringTurn || streamingDraftLocalId == null) null else buildStreamingDraftLocked()
+        }
 
     fun publishStreamingDraft() {
         val draft = snapshotStreamingDraft()
@@ -119,14 +132,15 @@ internal class ChatStreamingDraft(
     }
 
     fun commitStreamingDraft() {
-        val committed = synchronized(streamingDraftLock) {
-            if (clearedDuringTurn || streamingDraftLocalId == null) {
-                clearStreamingDraftLocked()
-                null
-            } else {
-                buildStreamingDraftLocked().also { clearStreamingDraftLocked() }
+        val committed =
+            synchronized(streamingDraftLock) {
+                if (clearedDuringTurn || streamingDraftLocalId == null) {
+                    clearStreamingDraftLocked()
+                    null
+                } else {
+                    buildStreamingDraftLocked().also { clearStreamingDraftLocked() }
+                }
             }
-        }
         if (committed != null) {
             transcriptStore.append(chatId, committed)
             val updatedMessages = transcriptStore.threads.value[chatId] ?: fallbackMessages()
@@ -154,17 +168,21 @@ internal class ChatStreamingDraft(
         }
     }
 
-    fun applyAnsweredBy(agentId: String?, answeredBy: AnsweredBy) {
+    fun applyAnsweredBy(
+        agentId: String?,
+        answeredBy: AnsweredBy,
+    ) {
         var updatedDraft: SavedMessage? = null
-        val handledInDraft = synchronized(streamingDraftLock) {
-            if (!clearedDuringTurn && streamingDraftLocalId != null && streamingDraftAgentId == agentId) {
-                streamingDraftAnsweredBy = answeredBy
-                updatedDraft = buildStreamingDraftLocked()
-                true
-            } else {
-                false
+        val handledInDraft =
+            synchronized(streamingDraftLock) {
+                if (!clearedDuringTurn && streamingDraftLocalId != null && streamingDraftAgentId == agentId) {
+                    streamingDraftAnsweredBy = answeredBy
+                    updatedDraft = buildStreamingDraftLocked()
+                    true
+                } else {
+                    false
+                }
             }
-        }
         if (handledInDraft) {
             updateState { state ->
                 if (state.streamingMessage == updatedDraft) state else state.copy(streamingMessage = updatedDraft)

@@ -3,7 +3,6 @@ package ai.duagenai.design.feature.memory.ui
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.MemoryRepository
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /**
  * Memory list, search/category filter, refresh, create/delete/undo, and
@@ -40,20 +40,21 @@ class MemoryViewModel(
     savedState: SavedStateHandle? = null,
 ) : ViewModel(),
     SharedMemory {
-
     private val saved = Handle(savedState)
-    private val _uiState = MutableStateFlow(
-        MemoryUiState(
-            searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
-            category = saved.get<String>(KEY_CATEGORY)?.let { name ->
-                MemoryCategory.entries.firstOrNull { it.name == name }
-            } ?: MemoryCategory.All,
-            topic = saved.get<String>(KEY_TOPIC),
-            tag = saved.get<String>(KEY_TAG),
-            sortByUpdates = saved.get<Boolean>(KEY_UPDATES) ?: false,
-            openPageId = saved.get<String>(KEY_PAGE),
-        ),
-    )
+    private val _uiState =
+        MutableStateFlow(
+            MemoryUiState(
+                searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
+                category =
+                    saved.get<String>(KEY_CATEGORY)?.let { name ->
+                        MemoryCategory.entries.firstOrNull { it.name == name }
+                    } ?: MemoryCategory.All,
+                topic = saved.get<String>(KEY_TOPIC),
+                tag = saved.get<String>(KEY_TAG),
+                sortByUpdates = saved.get<Boolean>(KEY_UPDATES) ?: false,
+                openPageId = saved.get<String>(KEY_PAGE),
+            ),
+        )
     override val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<MemoryUiEvent>(Channel.BUFFERED)
@@ -75,47 +76,60 @@ class MemoryViewModel(
         pendingRestore = null
         collectJob?.cancel()
         repository.setListQuery(listQueryOf(_uiState.value))
-        collectJob = viewModelScope.launch {
-            combine(
-                repository.state,
-                repository.isRefreshing,
-                repository.paging,
-                repository.unreadCount,
-                repository.topics,
-            ) { state, refreshing, paging, unread, serverTopics ->
-                MemoryRepoSnapshot(state, refreshing, paging, unread, serverTopics)
-            }.collect { (state, refreshing, paging, unread, serverTopics) ->
-                val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
-                val topicBefore = _uiState.value.topic
-                _uiState.update {
-                    // The server's GET /api/memories/topics counts every memory, not only the
-                    // loaded page; a source without it (in-memory) counts the loaded rows.
-                    val topics = serverTopics?.map { (topic, count) -> MemoryTopicCount(topic, count) }
-                        ?: memoryTopics(memories)
-                    // A topic chip whose last memory is gone turns itself off rather than hiding everything.
-                    val topic = it.topic?.takeIf { selected -> state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected } }
-                    val tags = availableMemoryTags(memories)
-                    val tag = it.tag?.takeIf { selected -> state !is MemoryLoadState.Loaded || selected in tags }
-                    it.copy(
-                        loadState = state,
-                        memories = memories,
-                        topics = topics,
-                        topic = topic,
-                        availableTags = tags,
-                        tag = tag,
-                        visibleMemories = visibleMemories(memories, it.searchQuery, it.category, topic, tag, it.sortByUpdates),
-                        isRefreshing = refreshing,
-                        paging = paging,
-                        unreadCount = unread,
-                    )
-                }
-                if (topicBefore != null && _uiState.value.topic == null) {
-                    // The chip turned itself off: the server filter goes too.
-                    saved.set<String>(KEY_TOPIC, null)
-                    reloadForListQuery()
+        collectJob =
+            viewModelScope.launch {
+                combine(
+                    repository.state,
+                    repository.isRefreshing,
+                    repository.paging,
+                    repository.unreadCount,
+                    repository.topics,
+                ) { state, refreshing, paging, unread, serverTopics ->
+                    MemoryRepoSnapshot(state, refreshing, paging, unread, serverTopics)
+                }.collect { (state, refreshing, paging, unread, serverTopics) ->
+                    val memories = (state as? MemoryLoadState.Loaded)?.memories.orEmpty()
+                    val topicBefore = _uiState.value.topic
+                    _uiState.update {
+                        // The server's GET /api/memories/topics counts every memory, not only the
+                        // loaded page; a source without it (in-memory) counts the loaded rows.
+                        val topics =
+                            serverTopics?.map { (topic, count) -> MemoryTopicCount(topic, count) }
+                                ?: memoryTopics(memories)
+                        // A topic chip whose last memory is gone turns itself off rather than hiding everything.
+                        val topic =
+                            it.topic?.takeIf { selected ->
+                                state !is MemoryLoadState.Loaded || topics.any { t -> t.topic == selected }
+                            }
+                        val tags = availableMemoryTags(memories)
+                        val tag = it.tag?.takeIf { selected -> state !is MemoryLoadState.Loaded || selected in tags }
+                        it.copy(
+                            loadState = state,
+                            memories = memories,
+                            topics = topics,
+                            topic = topic,
+                            availableTags = tags,
+                            tag = tag,
+                            visibleMemories =
+                                visibleMemories(
+                                    memories,
+                                    it.searchQuery,
+                                    it.category,
+                                    topic,
+                                    tag,
+                                    it.sortByUpdates,
+                                ),
+                            isRefreshing = refreshing,
+                            paging = paging,
+                            unreadCount = unread,
+                        )
+                    }
+                    if (topicBefore != null && _uiState.value.topic == null) {
+                        // The chip turned itself off: the server filter goes too.
+                        saved.set<String>(KEY_TOPIC, null)
+                        reloadForListQuery()
+                    }
                 }
             }
-        }
         viewModelScope.launch { repository.loadTopics() }
     }
 
@@ -155,7 +169,10 @@ class MemoryViewModel(
      * failure rolls both back (in the repository) and shows [failedMessage], or
      * the error's own message when none is given.
      */
-    fun markRead(id: String, failedMessage: String = "") {
+    fun markRead(
+        id: String,
+        failedMessage: String = "",
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             val result = repo.markRead(id)
@@ -180,15 +197,20 @@ class MemoryViewModel(
     private fun scheduleServerQuery() {
         val repo = bound ?: return
         serverQueryJob?.cancel()
-        serverQueryJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
-            if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
-        }
+        serverQueryJob =
+            viewModelScope.launch {
+                delay(SEARCH_DEBOUNCE_MS)
+                if (repo.setListQuery(listQueryOf(_uiState.value))) repo.refresh()
+            }
     }
 
     private fun listQueryOf(state: MemoryUiState): MemoryListQuery =
         MemoryListQuery(
-            q = state.searchQuery.trim().takeIf { it.length >= 2 }.orEmpty(),
+            q =
+                state.searchQuery
+                    .trim()
+                    .takeIf { it.length >= 2 }
+                    .orEmpty(),
             topic = state.topic?.takeIf { it.isNotBlank() },
         )
 
@@ -197,7 +219,15 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 category = category,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, category, it.topic, it.tag, it.sortByUpdates),
+                visibleMemories =
+                    visibleMemories(
+                        it.memories,
+                        it.searchQuery,
+                        category,
+                        it.topic,
+                        it.tag,
+                        it.sortByUpdates,
+                    ),
             )
         }
     }
@@ -212,7 +242,15 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 topic = topic,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, topic, it.tag, it.sortByUpdates),
+                visibleMemories =
+                    visibleMemories(
+                        it.memories,
+                        it.searchQuery,
+                        it.category,
+                        topic,
+                        it.tag,
+                        it.sortByUpdates,
+                    ),
             )
         }
         reloadForListQuery()
@@ -224,7 +262,15 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 tag = tag,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, it.topic, tag, it.sortByUpdates),
+                visibleMemories =
+                    visibleMemories(
+                        it.memories,
+                        it.searchQuery,
+                        it.category,
+                        it.topic,
+                        tag,
+                        it.sortByUpdates,
+                    ),
             )
         }
     }
@@ -235,13 +281,24 @@ class MemoryViewModel(
         _uiState.update {
             it.copy(
                 sortByUpdates = sortByUpdates,
-                visibleMemories = visibleMemories(it.memories, it.searchQuery, it.category, it.topic, it.tag, sortByUpdates),
+                visibleMemories =
+                    visibleMemories(
+                        it.memories,
+                        it.searchQuery,
+                        it.category,
+                        it.topic,
+                        it.tag,
+                        sortByUpdates,
+                    ),
             )
         }
     }
 
     /** Opens the page editor for [id]; [markReadFailed] is the snackbar if marking it read fails. */
-    override fun openPage(id: String, markReadFailed: String) {
+    override fun openPage(
+        id: String,
+        markReadFailed: String,
+    ) {
         saved[KEY_PAGE] = id
         _uiState.update { it.copy(openPageId = id) }
         markRead(id, markReadFailed)
@@ -260,7 +317,10 @@ class MemoryViewModel(
         viewModelScope.launch {
             val (versions, result) = repo.versions(id)
             _uiState.update { it.copy(historyLoading = false, history = versions.orEmpty()) }
-            if (result is WriteResult.Failure) _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+            if (result is WriteResult.Failure) {
+                _events
+                    .send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
+            }
         }
     }
 
@@ -274,7 +334,11 @@ class MemoryViewModel(
      * [restoredMessage]; the replaced page becomes the newest version, so this can be undone the same
      * way. A failure keeps the history open and shows the reason.
      */
-    fun restoreVersion(id: String, versionId: Long, restoredMessage: String) {
+    fun restoreVersion(
+        id: String,
+        versionId: Long,
+        restoredMessage: String,
+    ) {
         val repo = bound ?: return
         if (_uiState.value.restoring) return
         _uiState.update { it.copy(restoring = true) }
@@ -282,9 +346,12 @@ class MemoryViewModel(
             when (val result = repo.restoreVersion(id, versionId)) {
                 is WriteResult.Success -> {
                     saved.set<String>(KEY_PAGE, null)
-                    _uiState.update { it.copy(restoring = false, openPageId = null, historyOpen = false, history = emptyList()) }
+                    _uiState.update {
+                        it.copy(restoring = false, openPageId = null, historyOpen = false, history = emptyList())
+                    }
                     _events.send(MemoryUiEvent.ShowSnackbar(restoredMessage))
                 }
+
                 is WriteResult.Failure -> {
                     _uiState.update { it.copy(restoring = false) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
@@ -297,7 +364,13 @@ class MemoryViewModel(
      * Saves the open page. Success closes the editor and shows [savedMessage]; a failure keeps the
      * editor open (nothing typed is lost) and shows the reason.
      */
-    fun savePage(id: String, body: String, tags: List<String>, topic: String, savedMessage: String) {
+    fun savePage(
+        id: String,
+        body: String,
+        tags: List<String>,
+        topic: String,
+        savedMessage: String,
+    ) {
         val repo = bound ?: return
         if (_uiState.value.pageSaving) return
         _uiState.update { it.copy(pageSaving = true) }
@@ -310,6 +383,7 @@ class MemoryViewModel(
                     // A page edit can change its topic, so the chip counts follow.
                     repo.loadTopics()
                 }
+
                 is WriteResult.Failure -> {
                     _uiState.update { it.copy(pageSaving = false) }
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
@@ -328,17 +402,18 @@ class MemoryViewModel(
         id: String,
         changedMessage: String,
         edit: (MemoryItem) -> String?,
-        onFinished: (String?) -> Unit
+        onFinished: (String?) -> Unit,
     ) {
         val repo = bound ?: return onFinished(changedMessage)
         viewModelScope.launch {
-            val error = pageEdits.withLock {
-                val page = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull { it.id == id }
-                when (val body = page?.let(edit)) {
-                    null -> changedMessage
-                    else -> (repo.updatePage(id, body = body) as? WriteResult.Failure)?.message
+            val error =
+                pageEdits.withLock {
+                    val page = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull { it.id == id }
+                    when (val body = page?.let(edit)) {
+                        null -> changedMessage
+                        else -> (repo.updatePage(id, body = body) as? WriteResult.Failure)?.message
+                    }
                 }
-            }
             onFinished(error)
         }
     }
@@ -352,18 +427,22 @@ class MemoryViewModel(
         if (_uiState.value.reorganizing) return
         _uiState.update { it.copy(reorganizing = true) }
         viewModelScope.launch {
-            val (result, write) = try {
-                repo.reorganize()
-            } finally {
-                _uiState.update { it.copy(reorganizing = false) }
-            }
+            val (result, write) =
+                try {
+                    repo.reorganize()
+                } finally {
+                    _uiState.update { it.copy(reorganizing = false) }
+                }
             when (write) {
                 is WriteResult.Success -> {
                     _events.send(MemoryUiEvent.ShowSnackbar(doneMessage(result ?: MemoryReorganizeResult())))
                     // Reorganize renames and assigns topics.
                     repo.loadTopics()
                 }
-                is WriteResult.Failure -> _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
+
+                is WriteResult.Failure -> {
+                    _events.send(MemoryUiEvent.ShowSnackbar(write.message, longDuration = true))
+                }
             }
         }
     }
@@ -391,28 +470,51 @@ class MemoryViewModel(
     }
 
     /** Creates a new memory page (`POST /api/memories`) from the Memory screen `+` dialog. */
-    fun createPage(title: String, topic: String, body: String, failureMessage: String) {
+    fun createPage(
+        title: String,
+        topic: String,
+        body: String,
+        failureMessage: String,
+    ) {
         val repo = bound ?: return
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
-        val item = MemoryItem(
-            id = "mem_" + java.util.UUID.randomUUID().toString().replace("-", "").take(20),
-            title = cleanTitle,
-            summary = body.trim().lineSequence().firstOrNull().orEmpty().take(120).ifBlank { cleanTitle },
-            timestamp = "",
-            category = "Note",
-            body = body.trim(),
-            topic = topic.trim(),
-            createdAtMs = System.currentTimeMillis(),
-        )
+        val item =
+            MemoryItem(
+                id =
+                    "mem_" +
+                        java.util.UUID
+                            .randomUUID()
+                            .toString()
+                            .replace("-", "")
+                            .take(20),
+                title = cleanTitle,
+                summary =
+                    body
+                        .trim()
+                        .lineSequence()
+                        .firstOrNull()
+                        .orEmpty()
+                        .take(120)
+                        .ifBlank { cleanTitle },
+                timestamp = "",
+                category = "Note",
+                body = body.trim(),
+                topic = topic.trim(),
+                createdAtMs = System.currentTimeMillis(),
+            )
         viewModelScope.launch {
             when (val result = repo.add(item)) {
                 is WriteResult.Success -> {
                     val created = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull()
                     if (created != null) openPage(created.id)
                 }
+
                 is WriteResult.Failure -> {
-                    _events.send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true))
+                    _events
+                        .send(
+                            MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true),
+                        )
                 }
             }
         }
@@ -428,7 +530,11 @@ class MemoryViewModel(
      * [MemoryUiEvent.Deleted] so the route can offer Undo; a failure emits a
      * snackbar and no undo.
      */
-    fun delete(item: MemoryItem, deletedMessage: String, undoFailedMessage: String) {
+    fun delete(
+        item: MemoryItem,
+        deletedMessage: String,
+        undoFailedMessage: String,
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             when (val result = repo.delete(item.id)) {
@@ -438,6 +544,7 @@ class MemoryViewModel(
                     _events.send(MemoryUiEvent.Deleted(deletedMessage))
                     repo.loadTopics()
                 }
+
                 is WriteResult.Failure -> {
                     _events.send(MemoryUiEvent.ShowSnackbar(result.message, longDuration = true))
                     repo.clearWriteError()
@@ -450,7 +557,11 @@ class MemoryViewModel(
      * Marks [item] forgotten after confirmation ("Dua ye bhool jayega"). No Undo
      * snackbar is offered because Forget suppresses re-extraction as well.
      */
-    fun forget(item: MemoryItem, forgottenMessage: String, failedMessage: String) {
+    fun forget(
+        item: MemoryItem,
+        forgottenMessage: String,
+        failedMessage: String,
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             when (val result = repo.forget(item.id)) {
@@ -459,8 +570,10 @@ class MemoryViewModel(
                     _events.send(MemoryUiEvent.ShowSnackbar(forgottenMessage))
                     repo.loadTopics()
                 }
+
                 is WriteResult.Failure -> {
-                    _events.send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failedMessage }, longDuration = true))
+                    _events
+                        .send(MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failedMessage }, longDuration = true))
                     repo.clearWriteError()
                 }
             }
@@ -499,14 +612,16 @@ class MemoryViewModel(
         const val SEARCH_DEBOUNCE_MS: Long = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<MemoryRepository> {}
 
-        fun create(extras: CreationExtras): MemoryViewModel = MemoryViewModel(
-            initialRepository = extras[REPOSITORY_KEY],
-            savedState = extras.savedStateOrNull(),
-        )
+        fun create(extras: CreationExtras): MemoryViewModel =
+            MemoryViewModel(
+                initialRepository = extras[REPOSITORY_KEY],
+                savedState = extras.savedStateOrNull(),
+            )
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }
 

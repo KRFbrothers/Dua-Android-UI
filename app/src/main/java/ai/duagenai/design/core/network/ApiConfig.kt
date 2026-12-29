@@ -45,7 +45,6 @@ import ai.duagenai.design.BuildConfig
  * is resolved here so every feature follows one rule.
  */
 object ApiConfig {
-
     /*
      * THERE IS NO FALLBACK LITERAL HERE ANY MORE.
      *
@@ -97,11 +96,12 @@ object ApiConfig {
      * failure is visible instead of masked.
      */
     val BASE_URL: String
-        get() = normalize(
-            overrideBaseUrl?.takeIf { it.isNotBlank() }
-                ?: System.getProperty(TEST_API_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
-                ?: BuildConfig.API_BASE_URL
-        )
+        get() =
+            normalize(
+                overrideBaseUrl?.takeIf { it.isNotBlank() }
+                    ?: System.getProperty(TEST_API_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
+                    ?: BuildConfig.API_BASE_URL,
+            )
 
     /**
      * Builds a full endpoint URL from a path.
@@ -140,11 +140,12 @@ object ApiConfig {
      * `engineUrl("/api/chat")` cannot produce a double slash.
      */
     val ENGINE_BASE_URL: String
-        get() = normalize(
-            overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
-                ?: System.getProperty(TEST_ENGINE_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
-                ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL }
-        )
+        get() =
+            normalize(
+                overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
+                    ?: System.getProperty(TEST_ENGINE_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
+                    ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
+            )
 
     /**
      * Builds a full engine URL from a path.

@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 
 // ---------------------------------------------------------------------------
 // Previews

@@ -9,7 +9,6 @@ import ai.duagenai.design.core.network.TokenProvider
 import ai.duagenai.design.core.network.WebSocketFrames
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.ByteArrayInputStream
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
@@ -22,6 +21,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
 
 /**
  * The dua-api Gemini Live session contract (API_CONTRACT.md, "Imagine and
@@ -30,21 +30,24 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class VoiceLiveClientTest {
-
     private val token = "auth_tokens/SECRET-ephemeral-123"
 
-    private fun audioBody(mode: String = "audio", video: String = "") = """
+    private fun audioBody(
+        mode: String = "audio",
+        video: String = "",
+    ) = """
         {"sessionId":"5f0c2a52-6f43-4e0c-9a55-0c1d3d1f6b11","provider":"gemini","mode":"$mode",
          "wsUrl":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained",
          "model":"gemini-3.8-live","token":"$token","expiresAt":1796170000,"maxSeconds":600,
          "instructions":"You are Dua.","voice":"Aoede",
          "audio":{"inputSampleRate":16000,"outputSampleRate":24000},"usage":{}$video}
-    """.trimIndent()
+        """.trimIndent()
 
-    private val visionBody = audioBody(
-        mode = "vision",
-        video = ""","video":{"maxFps":1,"maxFrameDim":768,"mimeType":"image/jpeg"}"""
-    )
+    private val visionBody =
+        audioBody(
+            mode = "vision",
+            video = ""","video":{"maxFps":1,"maxFrameDim":768,"mimeType":"image/jpeg"}""",
+        )
 
     // ---------------------------------------------------------------- session response
 
@@ -113,7 +116,7 @@ class VoiceLiveClientTest {
         assertEquals(
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta." +
                 "GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens%2FSECRET-ephemeral-123",
-            url
+            url,
         )
     }
 
@@ -130,8 +133,11 @@ class VoiceLiveClientTest {
         assertEquals(1, gen.getJSONArray("responseModalities").length())
         assertEquals(
             "Aoede",
-            gen.getJSONObject("speechConfig").getJSONObject("voiceConfig")
-                .getJSONObject("prebuiltVoiceConfig").getString("voiceName")
+            gen
+                .getJSONObject("speechConfig")
+                .getJSONObject("voiceConfig")
+                .getJSONObject("prebuiltVoiceConfig")
+                .getString("voiceName"),
         )
         val parts = setup.getJSONObject("systemInstruction").getJSONArray("parts")
         assertEquals("You are Dua.", parts.getJSONObject(0).getString("text"))
@@ -152,8 +158,10 @@ class VoiceLiveClientTest {
     @Test
     fun `audio frame is base64 PCM in realtimeInput audio`() {
         val pcm = byteArrayOf(1, 2, 3, 4, -1, -2)
-        val audio = JSONObject(GeminiLiveProtocol.audioFrame(pcm))
-            .getJSONObject("realtimeInput").getJSONObject("audio")
+        val audio =
+            JSONObject(GeminiLiveProtocol.audioFrame(pcm))
+                .getJSONObject("realtimeInput")
+                .getJSONObject("audio")
         assertEquals("audio/pcm;rate=16000", audio.getString("mimeType"))
         assertArrayEquals(pcm, Base64.decode(audio.getString("data"), Base64.DEFAULT))
     }
@@ -177,19 +185,20 @@ class VoiceLiveClientTest {
 
         val pcm = byteArrayOf(10, 20, 30, 40)
         val b64 = Base64.encodeToString(pcm, Base64.NO_WRAP)
-        val audio = GeminiLiveProtocol.parse(
-            """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]}}}"""
-        )
+        val audio =
+            GeminiLiveProtocol.parse(
+                """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]}}}""",
+            )
         assertEquals(1, audio.size)
         assertArrayEquals(pcm, (audio[0] as GeminiLiveEvent.Audio).pcm)
 
         assertEquals(
             listOf(GeminiLiveEvent.Interrupted),
-            GeminiLiveProtocol.parse("""{"serverContent":{"interrupted":true}}""")
+            GeminiLiveProtocol.parse("""{"serverContent":{"interrupted":true}}"""),
         )
         assertEquals(
             listOf(GeminiLiveEvent.TurnComplete),
-            GeminiLiveProtocol.parse("""{"serverContent":{"turnComplete":true}}""")
+            GeminiLiveProtocol.parse("""{"serverContent":{"turnComplete":true}}"""),
         )
         assertEquals(listOf(GeminiLiveEvent.GoAway), GeminiLiveProtocol.parse("""{"goAway":{"timeLeft":"10s"}}"""))
         assertTrue(GeminiLiveProtocol.parse("not json").isEmpty())
@@ -199,9 +208,10 @@ class VoiceLiveClientTest {
     @Test
     fun `interrupted is reported before audio in the same message`() {
         val b64 = Base64.encodeToString(byteArrayOf(1, 2), Base64.NO_WRAP)
-        val events = GeminiLiveProtocol.parse(
-            """{"serverContent":{"interrupted":true,"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"$b64"}}]}}}"""
-        )
+        val events =
+            GeminiLiveProtocol.parse(
+                """{"serverContent":{"interrupted":true,"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"$b64"}}]}}}""",
+            )
         assertEquals(GeminiLiveEvent.Interrupted, events[0])
         assertTrue(events[1] is GeminiLiveEvent.Audio)
     }
@@ -209,9 +219,10 @@ class VoiceLiveClientTest {
     @Test
     fun `input and output transcriptions parse without breaking audio or barge-in ordering`() {
         val b64 = Base64.encodeToString(byteArrayOf(7, 8), Base64.NO_WRAP)
-        val events = GeminiLiveProtocol.parse(
-            """{"serverContent":{"interrupted":true,"inputTranscription":{"text":"Hey Dua"},"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]},"outputTranscription":{"text":"Hi there"},"turnComplete":true}}"""
-        )
+        val events =
+            GeminiLiveProtocol.parse(
+                """{"serverContent":{"interrupted":true,"inputTranscription":{"text":"Hey Dua"},"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$b64"}}]},"outputTranscription":{"text":"Hi there"},"turnComplete":true}}""",
+            )
         assertEquals(5, events.size)
         assertEquals(GeminiLiveEvent.Interrupted, events[0])
         assertEquals(GeminiLiveEvent.InputTranscript("Hey Dua"), events[1])
@@ -223,91 +234,110 @@ class VoiceLiveClientTest {
     @Test
     fun `empty transcription text is ignored while whitespace deltas are preserved`() {
         assertTrue(
-            GeminiLiveProtocol.parse(
-                """{"serverContent":{"inputTranscription":{"text":""},"outputTranscription":{}}}"""
-            )
-                .isEmpty()
+            GeminiLiveProtocol
+                .parse(
+                    """{"serverContent":{"inputTranscription":{"text":""},"outputTranscription":{}}}""",
+                ).isEmpty(),
         )
         assertEquals(
             listOf(GeminiLiveEvent.OutputTranscript(" world")),
-            GeminiLiveProtocol.parse("""{"serverContent":{"outputTranscription":{"text":" world"}}}""")
+            GeminiLiveProtocol.parse("""{"serverContent":{"outputTranscription":{"text":" world"}}}"""),
         )
     }
 
     @Test
     fun `non audio inline data is ignored`() {
         val b64 = Base64.encodeToString(byteArrayOf(1), Base64.NO_WRAP)
-        val events = GeminiLiveProtocol.parse(
-            """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$b64"}},{"text":"hi"}]}}}"""
-        )
+        val events =
+            GeminiLiveProtocol.parse(
+                """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$b64"}},{"text":"hi"}]}}}""",
+            )
         assertTrue(events.isEmpty())
     }
 
     // ---------------------------------------------------------------- dua-api calls
 
-    private class Call(val method: String, val url: String, val body: String?, val token: String?)
+    private class Call(
+        val method: String,
+        val url: String,
+        val body: String?,
+        val token: String?,
+    )
 
-    private class FakeServer(private val answer: (Call) -> String) : HttpTransport {
+    private class FakeServer(
+        private val answer: (Call) -> String,
+    ) : HttpTransport {
         val calls = mutableListOf<Call>()
 
-        override fun execute(method: String, url: String, body: String?, token: String?): String {
+        override fun execute(
+            method: String,
+            url: String,
+            body: String?,
+            token: String?,
+        ): String {
             val call = Call(method, url, body, token)
             calls += call
             return answer(call)
         }
     }
 
-    private fun client(server: FakeServer) = JsonHttpClient(
-        transport = server,
-        tokenProvider = TokenProvider { "user-session" },
-        retryPolicy = RetryPolicy.None
-    )
+    private fun client(server: FakeServer) =
+        JsonHttpClient(
+            transport = server,
+            tokenProvider = TokenProvider { "user-session" },
+            retryPolicy = RetryPolicy.None,
+        )
 
     @Test
-    fun `start posts the mode and end posts session-end`() = runTest {
-        val server = FakeServer { call ->
-            if (call.url.endsWith("/api/voice/session")) visionBody else """{"chargedSeconds":12}"""
+    fun `start posts the mode and end posts session-end`() =
+        runTest {
+            val server =
+                FakeServer { call ->
+                    if (call.url.endsWith("/api/voice/session")) visionBody else """{"chargedSeconds":12}"""
+                }
+            val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
+
+            val session = api.start(VoiceLiveMode.Vision)
+            assertEquals(VoiceLiveMode.Vision, session.mode)
+            api.end(session.sessionId)
+
+            assertEquals(2, server.calls.size)
+            val start = server.calls[0]
+            assertEquals("POST", start.method)
+            assertEquals("https://api.test/api/voice/session", start.url)
+            assertEquals("vision", JSONObject(start.body!!).getString("mode"))
+            assertEquals("user-session", start.token)
+            val end = server.calls[1]
+            assertEquals("POST", end.method)
+            assertEquals("https://api.test/api/voice/session-end", end.url)
+            assertEquals(session.sessionId, JSONObject(end.body!!).getString("sessionId"))
         }
-        val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
-
-        val session = api.start(VoiceLiveMode.Vision)
-        assertEquals(VoiceLiveMode.Vision, session.mode)
-        api.end(session.sessionId)
-
-        assertEquals(2, server.calls.size)
-        val start = server.calls[0]
-        assertEquals("POST", start.method)
-        assertEquals("https://api.test/api/voice/session", start.url)
-        assertEquals("vision", JSONObject(start.body!!).getString("mode"))
-        assertEquals("user-session", start.token)
-        val end = server.calls[1]
-        assertEquals("POST", end.method)
-        assertEquals("https://api.test/api/voice/session-end", end.url)
-        assertEquals(session.sessionId, JSONObject(end.body!!).getString("sessionId"))
-    }
 
     @Test
-    fun `audio is the default mode`() = runTest {
-        val server = FakeServer { audioBody() }
-        val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
-        api.start(VoiceLiveMode.Audio)
-        assertEquals("audio", JSONObject(server.calls.single().body!!).getString("mode"))
-    }
-
-    @Test
-    fun `a refused start shows the server sentence`() = runTest {
-        val server = FakeServer {
-            throw HttpStatusException(429, """{"error":"Daily live voice limit reached (30 min)."}""")
-        }
-        val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
-        try {
+    fun `audio is the default mode`() =
+        runTest {
+            val server = FakeServer { audioBody() }
+            val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
             api.start(VoiceLiveMode.Audio)
-            fail("expected ApiError")
-        } catch (e: ApiError) {
-            assertEquals(429, e.status)
-            assertEquals("Daily live voice limit reached (30 min).", e.userMessage)
+            assertEquals("audio", JSONObject(server.calls.single().body!!).getString("mode"))
         }
-    }
+
+    @Test
+    fun `a refused start shows the server sentence`() =
+        runTest {
+            val server =
+                FakeServer {
+                    throw HttpStatusException(429, """{"error":"Daily live voice limit reached (30 min)."}""")
+                }
+            val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
+            try {
+                api.start(VoiceLiveMode.Audio)
+                fail("expected ApiError")
+            } catch (e: ApiError) {
+                assertEquals(429, e.status)
+                assertEquals("Daily live voice limit reached (30 min).", e.userMessage)
+            }
+        }
 
     // ---------------------------------------------------------------- WebSocket frames
 

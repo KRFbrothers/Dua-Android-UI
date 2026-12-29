@@ -3,6 +3,8 @@ package ai.duagenai.design.feature.artifacts.ui
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.feature.agentprofile.ui.matches
+import ai.duagenai.design.feature.search.ui.matches
 import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -17,14 +19,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.search.ui.matches
-import ai.duagenai.design.feature.agentprofile.ui.matches
 
 /** The Space viewer shows a Slides deck like a Website: as a page, with JavaScript off. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ArtifactHtmlViewerTest {
-
     @Test
     fun slidesIsShownAsHtmlByKindAndByType() {
         assertTrue(isHtmlArtifact(kind = "slides", type = "Slides", content = "plain words"))
@@ -85,10 +84,11 @@ class ArtifactHtmlViewerTest {
             assertEquals(0, response.data.readBytes().size)
         }
 
-        val dataResponse = client.shouldInterceptRequest(
-            webView,
-            fakeRequest(url = "data:image/png;base64,iVBORw0KGgo="),
-        )
+        val dataResponse =
+            client.shouldInterceptRequest(
+                webView,
+                fakeRequest(url = "data:image/png;base64,iVBORw0KGgo="),
+            )
         assertNull("Inline data: URI should not be blocked", dataResponse)
     }
 
@@ -179,8 +179,24 @@ class ArtifactHtmlViewerTest {
 
     @Test
     fun slidesFilterMatchesSlidesRowsOnly() {
-        val deck = ArtifactItem(id = "sld1", title = "Cafe deck", type = "Slides", timestamp = "", sizeBytes = 1, kind = "slides")
-        val page = ArtifactItem(id = "web1", title = "Cafe page", type = "Website", timestamp = "", sizeBytes = 1, kind = "website")
+        val deck =
+            ArtifactItem(
+                id = "sld1",
+                title = "Cafe deck",
+                type = "Slides",
+                timestamp = "",
+                sizeBytes = 1,
+                kind = "slides",
+            )
+        val page =
+            ArtifactItem(
+                id = "web1",
+                title = "Cafe page",
+                type = "Website",
+                timestamp = "",
+                sizeBytes = 1,
+                kind = "website",
+            )
         assertEquals("slides", ArtifactFilter.Slides.kind)
         assertTrue(ArtifactFilter.entries.contains(ArtifactFilter.Slides))
         assertTrue(ArtifactFilter.Slides.matches(deck))
@@ -201,47 +217,48 @@ class ArtifactHtmlViewerTest {
     @Test
     fun formatArtifactShareBodyPrefersFullContentThenUrlThenPreview() {
         val fullContent = "Line 1\n" + "a".repeat(320)
-        val item = ArtifactItem(
-            id = "doc1",
-            title = "Launch Spec",
-            type = "Document",
-            timestamp = "Just now",
-            sizeBytes = 512,
-            preview = "Short 280-char preview",
-            kind = "document"
-        )
+        val item =
+            ArtifactItem(
+                id = "doc1",
+                title = "Launch Spec",
+                type = "Document",
+                timestamp = "Just now",
+                sizeBytes = 512,
+                preview = "Short 280-char preview",
+                kind = "document",
+            )
 
         assertEquals(
             "Launch Spec\n$fullContent",
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = "https://example.com/file.md",
-                contentOverride = fullContent
-            )
+                contentOverride = fullContent,
+            ),
         )
         assertEquals(
             "Launch Spec\nhttps://example.com/file.md",
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = "https://example.com/file.md",
-                contentOverride = "   "
-            )
+                contentOverride = "   ",
+            ),
         )
         assertEquals(
             "Launch Spec\nShort 280-char preview",
             formatArtifactShareBody(
                 item = item,
                 resolvedUrl = null,
-                contentOverride = null
-            )
+                contentOverride = null,
+            ),
         )
         assertEquals(
             "Empty Doc",
             formatArtifactShareBody(
                 item = item.copy(title = "Empty Doc", preview = ""),
                 resolvedUrl = null,
-                contentOverride = null
-            )
+                contentOverride = null,
+            ),
         )
     }
 
@@ -249,18 +266,19 @@ class ArtifactHtmlViewerTest {
         url: String,
         isMainFrame: Boolean = true,
         hasGesture: Boolean = false,
-        isRedirect: Boolean = false
-    ): WebResourceRequest = object : WebResourceRequest {
-        override fun getUrl(): Uri = Uri.parse(url)
+        isRedirect: Boolean = false,
+    ): WebResourceRequest =
+        object : WebResourceRequest {
+            override fun getUrl(): Uri = Uri.parse(url)
 
-        override fun isForMainFrame(): Boolean = isMainFrame
+            override fun isForMainFrame(): Boolean = isMainFrame
 
-        override fun isRedirect(): Boolean = isRedirect
+            override fun isRedirect(): Boolean = isRedirect
 
-        override fun hasGesture(): Boolean = hasGesture
+            override fun hasGesture(): Boolean = hasGesture
 
-        override fun getMethod(): String = "GET"
+            override fun getMethod(): String = "GET"
 
-        override fun getRequestHeaders(): MutableMap<String, String> = mutableMapOf()
-    }
+            override fun getRequestHeaders(): MutableMap<String, String> = mutableMapOf()
+        }
 }

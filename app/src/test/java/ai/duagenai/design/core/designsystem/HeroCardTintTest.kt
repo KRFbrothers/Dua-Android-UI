@@ -15,7 +15,6 @@ import org.junit.Test
  * value so a future hero-card tweak cannot drift it.
  */
 class HeroCardTintTest {
-
     @Test
     fun light_heroCardTint_isNotTheNavPill() {
         val p = TeamilyLightPalette

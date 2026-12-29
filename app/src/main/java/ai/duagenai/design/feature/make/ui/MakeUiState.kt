@@ -11,8 +11,24 @@ data class MakeTemplate(
     @StringRes val promptRes: Int,
 )
 
-val MakeTemplates = listOf(
-    MakeTemplate("weekly_plan", R.string.make_template_weekly_title, R.string.make_template_weekly_body, R.string.make_template_weekly_prompt),
-    MakeTemplate("meeting_brief", R.string.make_template_meeting_title, R.string.make_template_meeting_body, R.string.make_template_meeting_prompt),
-    MakeTemplate("trip_itinerary", R.string.make_template_trip_title, R.string.make_template_trip_body, R.string.make_template_trip_prompt),
-)
+val MakeTemplates =
+    listOf(
+        MakeTemplate(
+            "weekly_plan",
+            R.string.make_template_weekly_title,
+            R.string.make_template_weekly_body,
+            R.string.make_template_weekly_prompt,
+        ),
+        MakeTemplate(
+            "meeting_brief",
+            R.string.make_template_meeting_title,
+            R.string.make_template_meeting_body,
+            R.string.make_template_meeting_prompt,
+        ),
+        MakeTemplate(
+            "trip_itinerary",
+            R.string.make_template_trip_title,
+            R.string.make_template_trip_body,
+            R.string.make_template_trip_prompt,
+        ),
+    )

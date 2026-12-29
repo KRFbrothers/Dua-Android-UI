@@ -1,7 +1,13 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.model.ThemeMode
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.model.ThemeMode
 
 // ---------------------------------------------------------------------------
 // Appearance
@@ -63,49 +63,52 @@ fun AppearanceScreen(
         },
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
             contentAlignment = Alignment.TopCenter,
         ) {
-        LazyColumn(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = spacing.gutter,
-                end = spacing.gutter,
-                top = spacing.sm,
-                bottom = spacing.xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = DuaGenAITheme.shapes.card,
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    Column(Modifier.selectableGroup()) {
-                        ThemeMode.values().forEachIndexed { index, mode ->
-                            if (index > 0) DuaDivider()
-                            ThemeRow(
-                                mode = mode,
-                                selected = mode == selected,
-                                onClick = { onSelect(mode) },
-                            )
+            LazyColumn(
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        start = spacing.gutter,
+                        end = spacing.gutter,
+                        top = spacing.sm,
+                        bottom = spacing.xxl,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
+            ) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = DuaGenAITheme.shapes.card,
+                        color = MaterialTheme.colorScheme.surface,
+                    ) {
+                        Column(Modifier.selectableGroup()) {
+                            ThemeMode.values().forEachIndexed { index, mode ->
+                                if (index > 0) DuaDivider()
+                                ThemeRow(
+                                    mode = mode,
+                                    selected = mode == selected,
+                                    onClick = { onSelect(mode) },
+                                )
+                            }
                         }
                     }
                 }
+                item {
+                    Text(
+                        text = stringResource(R.string.appearance_system_hint),
+                        style = DuaGenAITextStyles.snippet,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            item {
-                Text(
-                    text = stringResource(R.string.appearance_system_hint),
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         }
     }
 }
@@ -124,11 +127,12 @@ private fun ThemeRow(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .sizeIn(minHeight = 48.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = spacing.md, vertical = spacing.sm),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 48.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = spacing.md, vertical = spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(

@@ -47,7 +47,12 @@ private enum class LookPart(
     val of: (AgentLook) -> String,
     val with: (AgentLook, String) -> AgentLook,
 ) {
-    Color(R.string.look_tab_color, AgentLook.BACKGROUNDS, { it.background }, { look, key -> look.copy(background = key) }),
+    Color(
+        R.string.look_tab_color,
+        AgentLook.BACKGROUNDS,
+        { it.background },
+        { look, key -> look.copy(background = key) },
+    ),
     Face(R.string.look_tab_face, AgentLook.MOODS, { it.mood }, { look, key -> look.copy(mood = key) }),
     Hat(R.string.look_tab_hat, AgentLook.HEADWEAR, { it.headwear }, { look, key -> look.copy(headwear = key) }),
     Glasses(R.string.look_tab_glasses, AgentLook.EYEWEAR, { it.eyewear }, { look, key -> look.copy(eyewear = key) }),
@@ -102,19 +107,27 @@ internal fun AgentLookPicker(
 }
 
 @Composable
-private fun LookCell(look: AgentLook, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LookCell(
+    look: AgentLook,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier
-            .width(88.dp)
-            .clip(TeamilyShapes.card)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        modifier =
+            modifier
+                .width(88.dp)
+                .clip(TeamilyShapes.card)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = TeamilyShapes.card,
         color = scheme.surface,
-        border = BorderStroke(
-            if (selected) 2.dp else LocalDuaGenAISizes.current.strokeThin,
-            if (selected) scheme.primary else scheme.outlineVariant,
-        ),
+        border =
+            BorderStroke(
+                if (selected) 2.dp else LocalDuaGenAISizes.current.strokeThin,
+                if (selected) scheme.primary else scheme.outlineVariant,
+            ),
     ) {
         Column(
             Modifier.padding(8.dp),
@@ -134,35 +147,48 @@ private fun LookCell(look: AgentLook, label: String, selected: Boolean, onClick:
 }
 
 @StringRes
-private fun lookValueLabel(key: String): Int = when (key) {
-    "smile" -> R.string.look_face_smile
-    "calm" -> R.string.look_face_calm
-    "wow" -> R.string.look_face_wow
-    "mint" -> R.string.look_color_mint
-    "pink" -> R.string.look_color_pink
-    "cyan" -> R.string.look_color_cyan
-    "cream" -> R.string.look_color_cream
-    "lilac" -> R.string.look_color_lilac
-    "sky" -> R.string.look_color_sky
-    "beret" -> R.string.look_hat_beret
-    "headset" -> R.string.look_hat_headset
-    "crown" -> R.string.look_hat_crown
-    "round" -> R.string.look_glasses_round
-    "shades" -> R.string.look_glasses_shades
-    "coffee" -> R.string.look_item_coffee
-    "chart" -> R.string.look_item_chart
-    "laptop" -> R.string.look_item_laptop
-    else -> R.string.look_none
-}
+private fun lookValueLabel(key: String): Int =
+    when (key) {
+        "smile" -> R.string.look_face_smile
+        "calm" -> R.string.look_face_calm
+        "wow" -> R.string.look_face_wow
+        "mint" -> R.string.look_color_mint
+        "pink" -> R.string.look_color_pink
+        "cyan" -> R.string.look_color_cyan
+        "cream" -> R.string.look_color_cream
+        "lilac" -> R.string.look_color_lilac
+        "sky" -> R.string.look_color_sky
+        "beret" -> R.string.look_hat_beret
+        "headset" -> R.string.look_hat_headset
+        "crown" -> R.string.look_hat_crown
+        "round" -> R.string.look_glasses_round
+        "shades" -> R.string.look_glasses_shades
+        "coffee" -> R.string.look_item_coffee
+        "chart" -> R.string.look_item_chart
+        "laptop" -> R.string.look_item_laptop
+        else -> R.string.look_none
+    }
 
 @Preview(name = "Edit agent - light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun EditAgentLightPreview() = DuaGenAITheme(darkTheme = false) {
-    DuaAgentSettingsScreen(agentId = "research", agentName = "Research", description = "Finds sources.", avatar = null)
-}
+private fun EditAgentLightPreview() =
+    DuaGenAITheme(darkTheme = false) {
+        DuaAgentSettingsScreen(
+            agentId = "research",
+            agentName = "Research",
+            description = "Finds sources.",
+            avatar = null,
+        )
+    }
 
 @Preview(name = "Edit agent - dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun EditAgentDarkPreview() = DuaGenAITheme(darkTheme = true) {
-    DuaAgentSettingsScreen(agentId = "research", agentName = "Research", description = "Finds sources.", avatar = null)
-}
+private fun EditAgentDarkPreview() =
+    DuaGenAITheme(darkTheme = true) {
+        DuaAgentSettingsScreen(
+            agentId = "research",
+            agentName = "Research",
+            description = "Finds sources.",
+            avatar = null,
+        )
+    }

@@ -12,9 +12,7 @@ import androidx.navigation3.runtime.NavKey
  * decisions from the Dua-Duet audit. The key and entry stay so a saved back stack still resolves; it
  * goes straight back.
  */
-internal fun EntryProviderScope<NavKey>.avatarEntries(
-    navigator: DuaNavigator,
-) {
+internal fun EntryProviderScope<NavKey>.avatarEntries(navigator: DuaNavigator) {
     entry<DuaNavKey.AvatarPicker> {
         LaunchedEffect(Unit) { navigator.popBack() }
     }

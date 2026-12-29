@@ -22,13 +22,19 @@ sealed interface ComputersUiState {
     ) : ComputersUiState
 
     /** [message] is the server's safe message, or null; the screen falls back to a string resource. */
-    data class Error(val message: String?) : ComputersUiState
+    data class Error(
+        val message: String?,
+    ) : ComputersUiState
 }
 
 /** One-time messages the screen shows in its snackbar. */
 sealed interface ComputersUiEvent {
-    data class Removed(val name: String) : ComputersUiEvent
+    data class Removed(
+        val name: String,
+    ) : ComputersUiEvent
 
     /** [message] is the server's safe message, or null for the screen's own sentence. */
-    data class Failed(val message: String?) : ComputersUiEvent
+    data class Failed(
+        val message: String?,
+    ) : ComputersUiEvent
 }

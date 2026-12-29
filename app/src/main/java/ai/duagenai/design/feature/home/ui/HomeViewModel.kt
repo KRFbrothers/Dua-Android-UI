@@ -42,19 +42,21 @@ class HomeViewModel(
     savedState: SavedStateHandle? = null,
 ) : ViewModel(),
     SharedConversations {
-
     private val saved = Handle(savedState)
-    private val _uiState = MutableStateFlow(
-        HomeUiState(
-            mode = saved.get<String>(KEY_MODE)?.let { name ->
-                HomeMode.entries.firstOrNull { it.name == name }
-            } ?: HomeMode.Dua,
-            searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
-            filter = saved.get<String>(KEY_FILTER)?.let { name ->
-                HomeFilter.entries.firstOrNull { it.name == name }
-            } ?: HomeFilter.All,
-        ),
-    )
+    private val _uiState =
+        MutableStateFlow(
+            HomeUiState(
+                mode =
+                    saved.get<String>(KEY_MODE)?.let { name ->
+                        HomeMode.entries.firstOrNull { it.name == name }
+                    } ?: HomeMode.Dua,
+                searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
+                filter =
+                    saved.get<String>(KEY_FILTER)?.let { name ->
+                        HomeFilter.entries.firstOrNull { it.name == name }
+                    } ?: HomeFilter.All,
+            ),
+        )
     override val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<String>(Channel.BUFFERED)
@@ -74,7 +76,10 @@ class HomeViewModel(
         initialRepository?.let { bind(it) }
     }
 
-    private fun mergedConversations(base: List<ConversationItem>, query: String): List<ConversationItem> {
+    private fun mergedConversations(
+        base: List<ConversationItem>,
+        query: String,
+    ): List<ConversationItem> {
         val needle = query.trim()
         if (needle.isEmpty() || remoteSearchQuery != needle || remoteSearchResults.isEmpty()) return base
         val seen = base.mapTo(HashSet()) { it.id }
@@ -94,22 +99,23 @@ class HomeViewModel(
         remoteSearchResults = emptyList()
         searchJob?.cancel()
         collectJob?.cancel()
-        collectJob = viewModelScope.launch {
-            combine(repository.state, repository.isRefreshing) { state, refreshing ->
-                state to refreshing
-            }.collect { (state, refreshing) ->
-                val conversations = (state as? ConversationsUiState.Loaded)?.conversations.orEmpty()
-                _uiState.update {
-                    val pool = mergedConversations(conversations, it.searchQuery)
-                    it.copy(
-                        conversationsState = state,
-                        conversations = conversations,
-                        visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter),
-                        isRefreshing = refreshing.also { conversationsRefreshing = it } || agentsRefreshing,
-                    )
+        collectJob =
+            viewModelScope.launch {
+                combine(repository.state, repository.isRefreshing) { state, refreshing ->
+                    state to refreshing
+                }.collect { (state, refreshing) ->
+                    val conversations = (state as? ConversationsUiState.Loaded)?.conversations.orEmpty()
+                    _uiState.update {
+                        val pool = mergedConversations(conversations, it.searchQuery)
+                        it.copy(
+                            conversationsState = state,
+                            conversations = conversations,
+                            visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter),
+                            isRefreshing = refreshing.also { conversationsRefreshing = it } || agentsRefreshing,
+                        )
+                    }
                 }
             }
-        }
     }
 
     /**
@@ -120,12 +126,13 @@ class HomeViewModel(
         if (repository === boundAgents) return
         boundAgents = repository
         agentsRefreshJob?.cancel()
-        agentsRefreshJob = viewModelScope.launch {
-            repository.isRefreshing.collect { refreshing ->
-                agentsRefreshing = refreshing
-                _uiState.update { it.copy(isRefreshing = conversationsRefreshing || refreshing) }
+        agentsRefreshJob =
+            viewModelScope.launch {
+                repository.isRefreshing.collect { refreshing ->
+                    agentsRefreshing = refreshing
+                    _uiState.update { it.copy(isRefreshing = conversationsRefreshing || refreshing) }
+                }
             }
-        }
     }
 
     fun setMode(mode: HomeMode) {
@@ -150,23 +157,25 @@ class HomeViewModel(
         searchJob?.cancel()
         val repo = bound ?: return
         if (needle.isEmpty()) return
-        searchJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
-            val remote = try {
-                repo.filter(needle)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                return@launch
+        searchJob =
+            viewModelScope.launch {
+                delay(SEARCH_DEBOUNCE_MS)
+                val remote =
+                    try {
+                        repo.filter(needle)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        return@launch
+                    }
+                if (_uiState.value.searchQuery.trim() != needle) return@launch
+                remoteSearchQuery = needle
+                remoteSearchResults = remote
+                _uiState.update {
+                    val pool = mergedConversations(it.conversations, it.searchQuery)
+                    it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
+                }
             }
-            if (_uiState.value.searchQuery.trim() != needle) return@launch
-            remoteSearchQuery = needle
-            remoteSearchResults = remote
-            _uiState.update {
-                val pool = mergedConversations(it.conversations, it.searchQuery)
-                it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
-            }
-        }
     }
 
     fun setFilter(filter: HomeFilter) {
@@ -207,7 +216,10 @@ class HomeViewModel(
         viewModelScope.launch { repo.load() }
     }
 
-    fun togglePin(item: ConversationItem, failureMessage: String) {
+    fun togglePin(
+        item: ConversationItem,
+        failureMessage: String,
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             if (repo.togglePin(item.id, !item.pinned) is WriteResult.Failure) {
@@ -216,7 +228,11 @@ class HomeViewModel(
         }
     }
 
-    fun deleteConversation(item: ConversationItem, failureMessage: String, onDeleted: () -> Unit = {}) {
+    fun deleteConversation(
+        item: ConversationItem,
+        failureMessage: String,
+        onDeleted: () -> Unit = {},
+    ) {
         val repo = bound ?: return
         viewModelScope.launch {
             if (repo.delete(item.id) is WriteResult.Failure) {
@@ -227,16 +243,21 @@ class HomeViewModel(
         }
     }
 
-    fun renameConversation(item: ConversationItem, newTitle: String, failureMessage: String) {
+    fun renameConversation(
+        item: ConversationItem,
+        newTitle: String,
+        failureMessage: String,
+    ) {
         val clean = conversationRenameTitle(newTitle, item.title) ?: return
         val repo = bound ?: return
         viewModelScope.launch {
             try {
                 val updated = repo.rename(item.id, clean)
                 if (remoteSearchResults.isNotEmpty()) {
-                    remoteSearchResults = remoteSearchResults.map {
-                        if (it.id == item.id) it.copy(title = updated.title) else it
-                    }
+                    remoteSearchResults =
+                        remoteSearchResults.map {
+                            if (it.id == item.id) it.copy(title = updated.title) else it
+                        }
                     _uiState.update {
                         val pool = mergedConversations(it.conversations, it.searchQuery)
                         it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
@@ -258,13 +279,15 @@ class HomeViewModel(
         private const val SEARCH_DEBOUNCE_MS = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 
-        fun create(extras: CreationExtras): HomeViewModel = HomeViewModel(
-            initialRepository = extras[REPOSITORY_KEY],
-            savedState = extras.savedStateOrNull(),
-        )
+        fun create(extras: CreationExtras): HomeViewModel =
+            HomeViewModel(
+                initialRepository = extras[REPOSITORY_KEY],
+                savedState = extras.savedStateOrNull(),
+            )
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }

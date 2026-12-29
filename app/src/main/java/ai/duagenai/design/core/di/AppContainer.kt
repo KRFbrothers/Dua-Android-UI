@@ -111,15 +111,14 @@ class DefaultAppContainer internal constructor(
     accountDataSourceOverride: RemoteAccountDataSource?,
     realtimeClientOverride: SupabaseRealtimeClient?,
     networkMonitorOverride: NetworkMonitor? = null,
-    private val artifactsRepositoryOverride: ArtifactsRepository? = null
+    private val artifactsRepositoryOverride: ArtifactsRepository? = null,
 ) : AppContainer {
-
     constructor(context: Context) : this(
         context = context,
         accountDataSourceOverride = null,
         realtimeClientOverride = null,
         networkMonitorOverride = null,
-        artifactsRepositoryOverride = null
+        artifactsRepositoryOverride = null,
     )
 
     private val appContext: Context = context.applicationContext ?: context
@@ -162,7 +161,9 @@ class DefaultAppContainer internal constructor(
                 if (_aiAccess.value == false) return@collect
                 runCatching {
                     when (event.target) {
-                        SpaceSavedEvent.Target.Artifact -> artifactsRepository.refresh()
+                        SpaceSavedEvent.Target.Artifact -> {
+                            artifactsRepository.refresh()
+                        }
 
                         SpaceSavedEvent.Target.Memory -> {
                             memoryRepository.refresh()
@@ -201,12 +202,16 @@ class DefaultAppContainer internal constructor(
                 when (event.table) {
                     // Space is owner-only: a non-owner also gets these row events, and
                     // every reload would only answer 403, so only the owner reloads.
-                    "dua_artifacts", "dua_artifact_versions" -> if (snapshot.aiAccess) {
-                        realtimeScope.launch { runCatching { artifactsRepository.refresh() } }
+                    "dua_artifacts", "dua_artifact_versions" -> {
+                        if (snapshot.aiAccess) {
+                            realtimeScope.launch { runCatching { artifactsRepository.refresh() } }
+                        }
                     }
 
-                    "dua_conversations" -> realtimeScope.launch {
-                        runCatching { conversationsRepository.load() }
+                    "dua_conversations" -> {
+                        realtimeScope.launch {
+                            runCatching { conversationsRepository.load() }
+                        }
                     }
                 }
             }
@@ -229,7 +234,9 @@ class DefaultAppContainer internal constructor(
     }
 
     /** The repositories built for one session token (null = signed out). */
-    private class SessionRepositories(signedIn: Boolean) {
+    private class SessionRepositories(
+        signedIn: Boolean,
+    ) {
         val conversations: ConversationsRepository by lazy {
             ConversationsRepository(dataSource = if (signedIn) RemoteConversationsDataSource() else null)
         }

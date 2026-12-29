@@ -2,16 +2,32 @@
 
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaChip
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.DuaSwitch
+import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.FlowPage
+import ai.duagenai.design.core.ui.ListLoad
+import ai.duagenai.design.core.ui.ListLoadStatus
+import ai.duagenai.design.core.ui.SettingsRow
 import androidx.annotation.StringRes
-
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -45,34 +59,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.core.ui.DuaSearchField
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.core.ui.DuaSwitch
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.FlowPage
-import ai.duagenai.design.core.ui.ListLoad
-import ai.duagenai.design.core.ui.ListLoadStatus
-import ai.duagenai.design.core.ui.SettingsRow
 
 /* ============================================================================
  *  Live flows from index (1).html that the nav host did not have yet:
@@ -122,35 +121,72 @@ internal fun SettingsDirectory(
     val groupAi = stringResource(R.string.settings_group_ai)
     val groupPreferences = stringResource(R.string.settings_group_preferences)
     val groupProfile = stringResource(R.string.settings_group_profile)
-    val rows = listOfNotNull(
-        DirRow(groupAi, stringResource(R.string.runtimes_title), stringResource(R.string.runtimes_settings_subtitle), icon = DuaIcons.Monitor, onClick = onOpenRuntimes),
-        DirRow(groupAi, stringResource(R.string.settings_row_skill_config), stringResource(R.string.skill_config_settings_subtitle), icon = DuaIcons.Wrench, onClick = onOpenSkills),
-        DirRow(groupAi, stringResource(R.string.settings_row_auto_agent), stringResource(R.string.settings_auto_agent_subtitle), checked = autoAgent, onClick = { onToggleAutoAgent(!autoAgent) }),
-        DirRow(groupPreferences, stringResource(R.string.settings_row_task_alerts), checked = taskCompletionAlerts, onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) }),
-        DirRow(groupProfile, stringResource(R.string.appearance_title), trailing = themeLabel, icon = DuaIcons.Moon, onClick = onOpenAppearance),
-        DirRow(groupProfile, stringResource(R.string.notifications_title), trailing = notificationsLabel, icon = DuaIcons.Bell, onClick = onOpenNotifications),
-        // THE one Sign out in the app. Signed out there is nothing to end,
-        // so the row is absent and Settings → Sign in is the way in.
-        if (signedIn) {
+    val rows =
+        listOfNotNull(
             DirRow(
-                // Its own card under the groups, with no label.
-                "",
-                stringResource(R.string.settings_sign_out_label),
-                stringResource(R.string.settings_sign_out_row_subtitle),
-                danger = true,
-                icon = DuaIcons.LogOut,
-                onClick = { confirmSignOut = true },
-            )
-        } else {
-            null
-        },
-    )
-    val visible = rows.filter { row ->
-        needle.isEmpty() ||
-            row.group.lowercase().contains(needle) ||
-            row.title.lowercase().contains(needle) ||
-            row.subtitle.lowercase().contains(needle)
-    }
+                groupAi,
+                stringResource(R.string.runtimes_title),
+                stringResource(R.string.runtimes_settings_subtitle),
+                icon = DuaIcons.Monitor,
+                onClick = onOpenRuntimes,
+            ),
+            DirRow(
+                groupAi,
+                stringResource(R.string.settings_row_skill_config),
+                stringResource(R.string.skill_config_settings_subtitle),
+                icon = DuaIcons.Wrench,
+                onClick = onOpenSkills,
+            ),
+            DirRow(
+                groupAi,
+                stringResource(R.string.settings_row_auto_agent),
+                stringResource(R.string.settings_auto_agent_subtitle),
+                checked = autoAgent,
+                onClick = { onToggleAutoAgent(!autoAgent) },
+            ),
+            DirRow(
+                groupPreferences,
+                stringResource(R.string.settings_row_task_alerts),
+                checked = taskCompletionAlerts,
+                onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) },
+            ),
+            DirRow(
+                groupProfile,
+                stringResource(R.string.appearance_title),
+                trailing = themeLabel,
+                icon = DuaIcons.Moon,
+                onClick = onOpenAppearance,
+            ),
+            DirRow(
+                groupProfile,
+                stringResource(R.string.notifications_title),
+                trailing = notificationsLabel,
+                icon = DuaIcons.Bell,
+                onClick = onOpenNotifications,
+            ),
+            // THE one Sign out in the app. Signed out there is nothing to end,
+            // so the row is absent and Settings → Sign in is the way in.
+            if (signedIn) {
+                DirRow(
+                    // Its own card under the groups, with no label.
+                    "",
+                    stringResource(R.string.settings_sign_out_label),
+                    stringResource(R.string.settings_sign_out_row_subtitle),
+                    danger = true,
+                    icon = DuaIcons.LogOut,
+                    onClick = { confirmSignOut = true },
+                )
+            } else {
+                null
+            },
+        )
+    val visible =
+        rows.filter { row ->
+            needle.isEmpty() ||
+                row.group.lowercase().contains(needle) ||
+                row.title.lowercase().contains(needle) ||
+                row.subtitle.lowercase().contains(needle)
+        }
 
     val settingsSearch = stringResource(R.string.settings_search)
     // Dua-Duet's settings search: the shared search pill.
@@ -177,42 +213,48 @@ internal fun SettingsDirectory(
         // Dua-Duet `SettingsScreen` groups: a grey label over one muted 22dp
         // card (`SettingsDuetCard`), its rows split by hairline dividers.
         for ((group, groupRows) in visible.groupBy { it.group }) {
-            if (group.isNotEmpty()) Text(
-                text = group,
-                style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(top = spacing.sm, start = spacing.xs)
-                    .semantics { heading() },
-            )
+            if (group.isNotEmpty()) {
+                Text(
+                    text = group,
+                    style = DuaGenAITextStyles.snippet,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier
+                            .padding(top = spacing.sm, start = spacing.xs)
+                            .semantics { heading() },
+                )
+            }
             SettingsDuetCard(Modifier.testTag("settings_group_${group.filter { it.isLetter() }.lowercase()}")) {
-            Column {
-            groupRows.forEachIndexed { index, row ->
-            if (index > 0) {
-                DuaDivider()
-            }
-            if (row.checked != null) {
-                DuaSwitchRow(
-                    title = row.title,
-                    checked = row.checked,
-                    onCheckedChange = { row.onClick() },
-                    summary = row.subtitle.ifBlank { null },
-                    contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.s12),
-                )
-            } else {
-                val trailing = row.trailing
-                SettingsRow(
-                    title = row.title,
-                    subtitle = if (trailing.isBlank()) row.subtitle.ifBlank { " " } else {
-                        if (row.subtitle.isBlank()) trailing else "${row.subtitle} · $trailing"
-                    },
-                    icon = row.icon,
-                    onClick = row.onClick,
-                    titleColor = if (row.danger) MaterialTheme.colorScheme.error else Color.Unspecified,
-                )
-            }
-            }
-            }
+                Column {
+                    groupRows.forEachIndexed { index, row ->
+                        if (index > 0) {
+                            DuaDivider()
+                        }
+                        if (row.checked != null) {
+                            DuaSwitchRow(
+                                title = row.title,
+                                checked = row.checked,
+                                onCheckedChange = { row.onClick() },
+                                summary = row.subtitle.ifBlank { null },
+                                contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.s12),
+                            )
+                        } else {
+                            val trailing = row.trailing
+                            SettingsRow(
+                                title = row.title,
+                                subtitle =
+                                    if (trailing.isBlank()) {
+                                        row.subtitle.ifBlank { " " }
+                                    } else {
+                                        if (row.subtitle.isBlank()) trailing else "${row.subtitle} · $trailing"
+                                    },
+                                icon = row.icon,
+                                onClick = row.onClick,
+                                titleColor = if (row.danger) MaterialTheme.colorScheme.error else Color.Unspecified,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -233,7 +275,9 @@ internal fun SettingsDirectory(
                 }) { Text(stringResource(R.string.settings_sign_out_label)) }
             },
             dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) }
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = {
+                    confirmSignOut = false
+                }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -305,7 +349,6 @@ internal fun RuntimesScreen(
                     Text(stringResource(R.string.runtimes_recheck))
                 }
             }
-
         }
     }
 }
@@ -325,33 +368,48 @@ private fun BackendRow(
     checking: Boolean,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val (label, detail, tint) = when {
-        checking || status == null -> Triple(
-            stringResource(R.string.runtimes_checking),
-            null,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        status is RuntimeStatus.Ready -> Triple(
-            stringResource(R.string.runtimes_ready),
-            status.detail,
-            teamilyPalette().accentText,
-        )
-        status is RuntimeStatus.NotReady -> Triple(
-            stringResource(R.string.runtimes_not_ready),
-            status.detail,
-            MaterialTheme.colorScheme.error,
-        )
-        status is RuntimeStatus.Unreachable -> Triple(
-            stringResource(R.string.runtimes_unreachable),
-            status.detail,
-            MaterialTheme.colorScheme.error,
-        )
-        else -> Triple(
-            stringResource(R.string.runtimes_not_reported),
-            null,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    val (label, detail, tint) =
+        when {
+            checking || status == null -> {
+                Triple(
+                    stringResource(R.string.runtimes_checking),
+                    null,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            status is RuntimeStatus.Ready -> {
+                Triple(
+                    stringResource(R.string.runtimes_ready),
+                    status.detail,
+                    teamilyPalette().accentText,
+                )
+            }
+
+            status is RuntimeStatus.NotReady -> {
+                Triple(
+                    stringResource(R.string.runtimes_not_ready),
+                    status.detail,
+                    MaterialTheme.colorScheme.error,
+                )
+            }
+
+            status is RuntimeStatus.Unreachable -> {
+                Triple(
+                    stringResource(R.string.runtimes_unreachable),
+                    status.detail,
+                    MaterialTheme.colorScheme.error,
+                )
+            }
+
+            else -> {
+                Triple(
+                    stringResource(R.string.runtimes_not_reported),
+                    null,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.sm)) {
         Text(
             text = title,
@@ -378,15 +436,20 @@ internal data class AdkBuiltInTool(
     val enabled: Boolean = true,
 )
 
-private val DEFAULT_ADK_TOOLS = listOf(
-    AdkBuiltInTool("google_search", R.string.adk_tool_google_search_name, R.string.adk_tool_google_search_desc),
-    AdkBuiltInTool("fetch_url", R.string.adk_tool_fetch_url_name, R.string.adk_tool_fetch_url_desc),
-    AdkBuiltInTool("run_python", R.string.adk_tool_run_python_name, R.string.adk_tool_run_python_desc),
-    AdkBuiltInTool("generate_image", R.string.adk_tool_generate_image_name, R.string.adk_tool_generate_image_desc),
-    AdkBuiltInTool("remember", R.string.adk_tool_remember_name, R.string.adk_tool_remember_desc),
-    AdkBuiltInTool("recall", R.string.adk_tool_recall_name, R.string.adk_tool_recall_desc),
-    AdkBuiltInTool("search_documents", R.string.adk_tool_search_documents_name, R.string.adk_tool_search_documents_desc),
-)
+private val DEFAULT_ADK_TOOLS =
+    listOf(
+        AdkBuiltInTool("google_search", R.string.adk_tool_google_search_name, R.string.adk_tool_google_search_desc),
+        AdkBuiltInTool("fetch_url", R.string.adk_tool_fetch_url_name, R.string.adk_tool_fetch_url_desc),
+        AdkBuiltInTool("run_python", R.string.adk_tool_run_python_name, R.string.adk_tool_run_python_desc),
+        AdkBuiltInTool("generate_image", R.string.adk_tool_generate_image_name, R.string.adk_tool_generate_image_desc),
+        AdkBuiltInTool("remember", R.string.adk_tool_remember_name, R.string.adk_tool_remember_desc),
+        AdkBuiltInTool("recall", R.string.adk_tool_recall_name, R.string.adk_tool_recall_desc),
+        AdkBuiltInTool(
+            "search_documents",
+            R.string.adk_tool_search_documents_name,
+            R.string.adk_tool_search_documents_desc,
+        ),
+    )
 
 @Composable
 internal fun SkillConfigScreen(
@@ -406,11 +469,20 @@ internal fun SkillConfigScreen(
     var selectedCategory by rememberSaveable { mutableIntStateOf(0) } // 0: All, 1: Personas, 2: Built-in
 
     val selectedCategoryIndex = selectedCategory.coerceAtMost(2)
-    val categories = buildList {
-        add(stringResource(R.string.skills_tab_all))
-        add(if (load == ListLoad.Loaded) stringResource(R.string.skills_tab_personas_count, skills.size) else stringResource(R.string.skills_tab_personas))
-        add(stringResource(R.string.skills_tab_built_in, DEFAULT_ADK_TOOLS.size))
-    }
+    val categories =
+        buildList {
+            add(stringResource(R.string.skills_tab_all))
+            add(
+                if (load ==
+                    ListLoad.Loaded
+                ) {
+                    stringResource(R.string.skills_tab_personas_count, skills.size)
+                } else {
+                    stringResource(R.string.skills_tab_personas)
+                },
+            )
+            add(stringResource(R.string.skills_tab_built_in, DEFAULT_ADK_TOOLS.size))
+        }
 
     val query = searchQuery.trim().lowercase()
 
@@ -424,9 +496,10 @@ internal fun SkillConfigScreen(
         ) {
             // Hero Status & Summary Card
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 shape = TeamilyShapes.lg,
                 color = palette.cardSummaryColor,
                 border = BorderStroke(1.dp, palette.heroCardBorder),
@@ -457,16 +530,23 @@ internal fun SkillConfigScreen(
                             )
                         }
                         val activeCount = enabledIds.size
-                        if (load == ListLoad.Loaded) Surface(
-                            shape = TeamilyShapes.md,
-                            color = palette.primarySoft,
-                        ) {
-                            Text(
-                                text = pluralStringResource(R.plurals.capability_active_count, activeCount, activeCount),
-                                style = DuaGenAITextStyles.meta,
-                                color = palette.primaryInk,
-                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
-                            )
+                        if (load == ListLoad.Loaded) {
+                            Surface(
+                                shape = TeamilyShapes.md,
+                                color = palette.primarySoft,
+                            ) {
+                                Text(
+                                    text =
+                                        pluralStringResource(
+                                            R.plurals.capability_active_count,
+                                            activeCount,
+                                            activeCount,
+                                        ),
+                                    style = DuaGenAITextStyles.meta,
+                                    color = palette.primaryInk,
+                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xxs),
+                                )
+                            }
                         }
                     }
                     Text(
@@ -488,10 +568,11 @@ internal fun SkillConfigScreen(
 
             // Category Filter Chips
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.gutter),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = spacing.gutter),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
                 categories.forEachIndexed { index, label ->
@@ -505,9 +586,11 @@ internal fun SkillConfigScreen(
 
             // Section 1: Personas (Server Skills)
             if (selectedCategoryIndex == 0 || selectedCategoryIndex == 1) {
-                val matchingSkills = skills.filter {
-                    query.isEmpty() || it.title.lowercase().contains(query) || it.summary.lowercase().contains(query)
-                }
+                val matchingSkills =
+                    skills.filter {
+                        query.isEmpty() || it.title.lowercase().contains(query) ||
+                            it.summary.lowercase().contains(query)
+                    }
 
                 if (load != ListLoad.Loaded) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
@@ -522,45 +605,53 @@ internal fun SkillConfigScreen(
                 } else if (matchingSkills.isNotEmpty()) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.gutter),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.gutter),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         for (skill in matchingSkills) {
                             val on = skill.id in enabledIds
                             val personaCd = stringResource(R.string.skills_persona_cd, skill.title)
                             Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .toggleable(
-                                        value = on,
-                                        role = Role.Switch,
-                                        onValueChange = { onToggle(skill.id) },
-                                    )
-                                    .semantics { contentDescription = personaCd },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .toggleable(
+                                            value = on,
+                                            role = Role.Switch,
+                                            onValueChange = { onToggle(skill.id) },
+                                        ).semantics { contentDescription = personaCd },
                                 shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 border = BorderStroke(1.dp, if (on) palette.accentText else palette.border),
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .sizeIn(minHeight = 48.dp)
-                                        .padding(horizontal = spacing.md, vertical = spacing.sm),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .sizeIn(minHeight = 48.dp)
+                                            .padding(horizontal = spacing.md, vertical = spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(spacing.md),
                                 ) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
+                                        color =
+                                            if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 DuaIcons.Bot,
                                                 contentDescription = null,
-                                                tint = if (on) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint =
+                                                    if (on) {
+                                                        palette.primaryInk
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
@@ -603,7 +694,10 @@ internal fun SkillConfigScreen(
                 } else if (selectedCategoryIndex == 1 || skills.isEmpty()) {
                     SectionLabel(stringResource(R.string.skills_personas_section))
                     Text(
-                        text = stringResource(if (skills.isEmpty()) R.string.agent_skills_empty_title else R.string.search_empty),
+                        text =
+                            stringResource(
+                                if (skills.isEmpty()) R.string.agent_skills_empty_title else R.string.search_empty,
+                            ),
                         style = DuaGenAITextStyles.snippet,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = spacing.gutter),
@@ -613,19 +707,22 @@ internal fun SkillConfigScreen(
 
             // Section 2: Built-in ADK Tools
             if (selectedCategoryIndex == 0 || selectedCategoryIndex == 2) {
-                val resolvedTools = DEFAULT_ADK_TOOLS.map { tool ->
-                    Triple(tool, stringResource(tool.nameRes), stringResource(tool.descriptionRes))
-                }
-                val matchingTools = resolvedTools.filter { (_, name, description) ->
-                    query.isEmpty() || name.lowercase().contains(query) || description.lowercase().contains(query)
-                }
+                val resolvedTools =
+                    DEFAULT_ADK_TOOLS.map { tool ->
+                        Triple(tool, stringResource(tool.nameRes), stringResource(tool.descriptionRes))
+                    }
+                val matchingTools =
+                    resolvedTools.filter { (_, name, description) ->
+                        query.isEmpty() || name.lowercase().contains(query) || description.lowercase().contains(query)
+                    }
 
                 if (matchingTools.isNotEmpty()) {
                     SectionLabel(stringResource(R.string.skills_native_tools_section))
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.gutter),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.gutter),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         for ((_, name, description) in matchingTools) {
@@ -636,10 +733,11 @@ internal fun SkillConfigScreen(
                                 border = BorderStroke(1.dp, palette.border),
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .sizeIn(minHeight = 48.dp)
-                                        .padding(horizontal = spacing.md, vertical = spacing.sm),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .sizeIn(minHeight = 48.dp)
+                                            .padding(horizontal = spacing.md, vertical = spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(spacing.md),
                                 ) {
@@ -675,10 +773,8 @@ internal fun SkillConfigScreen(
                     }
                 }
             }
-
         }
     }
-
 }
 
 @Composable
@@ -699,12 +795,13 @@ private fun SectionLabel(text: String) {
         text = text.uppercase(),
         style = DuaGenAITextStyles.eyebrow,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(
-            start = spacing.gutter,
-            end = spacing.gutter,
-            top = spacing.md,
-            bottom = spacing.xs,
-        ),
+        modifier =
+            Modifier.padding(
+                start = spacing.gutter,
+                end = spacing.gutter,
+                top = spacing.md,
+                bottom = spacing.xs,
+            ),
     )
 }
 
@@ -718,12 +815,14 @@ private fun RuntimesDark() = DuaGenAITheme(darkTheme = true) { RuntimesScreen(on
 
 @Preview(name = "Skill config — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SkillConfigLight() = DuaGenAITheme(darkTheme = false) {
-    SkillConfigScreen(enabledIds = emptySet(), onToggle = {}, onBack = {})
-}
+private fun SkillConfigLight() =
+    DuaGenAITheme(darkTheme = false) {
+        SkillConfigScreen(enabledIds = emptySet(), onToggle = {}, onBack = {})
+    }
 
 @Preview(name = "Skill config — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SkillConfigDark() = DuaGenAITheme(darkTheme = true) {
-    SkillConfigScreen(enabledIds = emptySet(), onToggle = {}, onBack = {})
-}
+private fun SkillConfigDark() =
+    DuaGenAITheme(darkTheme = true) {
+        SkillConfigScreen(enabledIds = emptySet(), onToggle = {}, onBack = {})
+    }

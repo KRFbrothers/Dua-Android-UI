@@ -28,7 +28,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class HeadingSemanticsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -60,7 +59,7 @@ class HeadingSemanticsTest {
                     connectors = emptyList(),
                     emptyNote = emptyNote,
                     onRetry = { retries++ },
-                    onDismiss = {}
+                    onDismiss = {},
                 )
             }
         }
@@ -83,7 +82,7 @@ class HeadingSemanticsTest {
                     onDismiss = {},
                     thinkingOptions = listOf(AgentModeOption("high", "High", "Deep reasoning")),
                     selectedThinkingLevel = "high",
-                    onSelectThinkingLevel = {}
+                    onSelectThinkingLevel = {},
                 )
             }
         }
@@ -102,7 +101,7 @@ class HeadingSemanticsTest {
                     options = listOf(AgentModeOption("", "Auto", "Follow your language")),
                     selectedLanguage = null,
                     onSelectLanguage = {},
-                    onDismiss = {}
+                    onDismiss = {},
                 )
             }
         }
@@ -115,17 +114,18 @@ class HeadingSemanticsTest {
     fun quickActionSheetContentNamesItsPaneAndExposesAHeadingOnEveryPage() {
         val title = compose.activity.getString(R.string.quick_actions_title)
         val back = compose.activity.getString(R.string.back)
-        val pages = listOf(
-            compose.activity.getString(R.string.quick_actions_create),
-            compose.activity.getString(R.string.quick_actions_automate),
-            compose.activity.getString(R.string.quick_actions_memory)
-        )
+        val pages =
+            listOf(
+                compose.activity.getString(R.string.quick_actions_create),
+                compose.activity.getString(R.string.quick_actions_automate),
+                compose.activity.getString(R.string.quick_actions_memory),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 QuickActionSheetContent(
                     onOpenSkills = {},
                     onOpenMcp = {},
-                    onDismiss = {}
+                    onDismiss = {},
                 )
             }
         }
@@ -155,10 +155,11 @@ class HeadingSemanticsTest {
 
     @Test
     fun sidebarDrawerExposesHeadingOnTitleAndChannelGroupLabel() {
-        val channels = listOf(
-            ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
-            ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work")
-        )
+        val channels =
+            listOf(
+                ChatChannel(id = "e1", title = "Everything", icon = "everything", everything = true),
+                ChatChannel(id = "d1", title = "Design", icon = "design", group = "Work"),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SidebarDrawer(
@@ -168,7 +169,7 @@ class HeadingSemanticsTest {
                     userName = "Asha",
                     channels = channels,
                     onOpenChannel = {},
-                    onNewChannel = {}
+                    onNewChannel = {},
                 )
             }
         }
@@ -186,7 +187,7 @@ class HeadingSemanticsTest {
                     saving = false,
                     failed = false,
                     onDismiss = {},
-                    onCreate = {}
+                    onCreate = {},
                 )
             }
         }
@@ -208,7 +209,8 @@ class HeadingSemanticsTest {
         }
         compose.waitForIdle()
         compose.onNode(hasText("Static Header")).assert(isHeadingMatcher)
-        compose.onNode(hasText("Interactive Header"))
+        compose
+            .onNode(hasText("Interactive Header"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(isNotHeadingMatcher)
     }

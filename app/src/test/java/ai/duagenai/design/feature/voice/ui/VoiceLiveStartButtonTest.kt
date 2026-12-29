@@ -26,14 +26,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Voice Live never starts by itself: the owner taps Start.
@@ -44,7 +44,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class VoiceLiveStartButtonTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -61,7 +60,10 @@ class VoiceLiveStartButtonTest {
     }
 
     private class NoMic : VoiceLiveMic {
-        override fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit) = Unit
+        override fun start(
+            sampleRate: Int,
+            onChunk: (ByteArray) -> Unit,
+        ) = Unit
 
         override fun stop() = Unit
     }
@@ -79,40 +81,50 @@ class VoiceLiveStartButtonTest {
     }
 
     private class NoCamera : VoiceLiveCamera {
-        override fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit) = Unit
+        override fun start(
+            facing: VoiceLiveCameraFacing,
+            maxFrameDim: Int,
+            onJpeg: (ByteArray) -> Unit,
+        ) = Unit
 
         override fun stop() = Unit
     }
 
     private val sessions = CountingSessions()
 
-    private fun viewModel() = VoiceLiveViewModel(
-        sessions = sessions,
-        sockets = LiveSocketFactory { _, _ ->
-            object : LiveSocket {
-                override fun send(text: String) = false
+    private fun viewModel() =
+        VoiceLiveViewModel(
+            sessions = sessions,
+            sockets =
+                LiveSocketFactory { _, _ ->
+                    object : LiveSocket {
+                        override fun send(text: String) = false
 
-                override fun close(code: Int) = Unit
-            }
-        },
-        mic = NoMic(),
-        speaker = NoSpeaker(),
-        camera = NoCamera()
-    )
+                        override fun close(code: Int) = Unit
+                    }
+                },
+            mic = NoMic(),
+            speaker = NoSpeaker(),
+            camera = NoCamera(),
+        )
 
     private fun grantMic() {
         shadowOf(ApplicationProvider.getApplicationContext<Application>())
             .grantPermissions(Manifest.permission.RECORD_AUDIO)
     }
 
-    private fun route(signedIn: Boolean = true, onBack: () -> Unit = {}, onSignIn: () -> Unit = {}) {
+    private fun route(
+        signedIn: Boolean = true,
+        onBack: () -> Unit = {},
+        onSignIn: () -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 VoiceLiveRoute(
                     onBack = onBack,
                     signedIn = signedIn,
                     voiceViewModel = viewModel(),
-                    onSignIn = onSignIn
+                    onSignIn = onSignIn,
                 )
             }
         }
@@ -170,14 +182,15 @@ class VoiceLiveStartButtonTest {
             DuaGenAITheme(darkTheme = false) {
                 VoiceLiveScreen(
                     onBack = {},
-                    audioPermission = RuntimePermissionState(
-                        granted = false,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = {}
-                    ),
-                    onStart = { started++ }
+                    audioPermission =
+                        RuntimePermissionState(
+                            granted = false,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
+                    onStart = { started++ },
                 )
             }
         }
@@ -220,14 +233,15 @@ class VoiceLiveStartButtonTest {
                 VoiceLiveScreen(
                     onBack = {},
                     signedIn = false,
-                    audioPermission = RuntimePermissionState(
-                        granted = false,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = {}
-                    ),
-                    onSignIn = { signInClicks++ }
+                    audioPermission =
+                        RuntimePermissionState(
+                            granted = false,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
+                    onSignIn = { signInClicks++ },
                 )
             }
         }
@@ -247,38 +261,41 @@ class VoiceLiveStartButtonTest {
 
     @Test
     fun `captions overlay shows when captionsEnabled is true, hides when false, and omits dead Add button`() {
-        val sampleTurns = listOf(
-            VoiceTranscriptTurn(
-                id = 1L,
-                speaker = VoiceTranscriptSpeaker.User,
-                text = "Summarize my tasks",
-                isFinal = true
-            ),
-            VoiceTranscriptTurn(
-                id = 2L,
-                speaker = VoiceTranscriptSpeaker.Assistant,
-                text = "You have two tasks due today.",
-                isFinal = true
+        val sampleTurns =
+            listOf(
+                VoiceTranscriptTurn(
+                    id = 1L,
+                    speaker = VoiceTranscriptSpeaker.User,
+                    text = "Summarize my tasks",
+                    isFinal = true,
+                ),
+                VoiceTranscriptTurn(
+                    id = 2L,
+                    speaker = VoiceTranscriptSpeaker.Assistant,
+                    text = "You have two tasks due today.",
+                    isFinal = true,
+                ),
             )
-        )
         val captionsState = androidx.compose.runtime.mutableStateOf(false)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 VoiceLiveScreen(
                     onBack = {},
-                    uiState = VoiceLiveUiState(
-                        phase = VoiceLivePhase.Live,
-                        captionsEnabled = captionsState.value,
-                        transcript = sampleTurns
-                    ),
-                    audioPermission = RuntimePermissionState(
-                        granted = true,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = {}
-                    ),
-                    onCaptionsToggle = { captionsState.value = !captionsState.value }
+                    uiState =
+                        VoiceLiveUiState(
+                            phase = VoiceLivePhase.Live,
+                            captionsEnabled = captionsState.value,
+                            transcript = sampleTurns,
+                        ),
+                    audioPermission =
+                        RuntimePermissionState(
+                            granted = true,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
+                    onCaptionsToggle = { captionsState.value = !captionsState.value },
                 )
             }
         }
@@ -289,7 +306,12 @@ class VoiceLiveStartButtonTest {
         // Dead Add button is omitted from the bottom dock.
         assertEquals(
             0,
-            compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add context")).fetchSemanticsNodes().size
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasContentDescription("Add context"),
+                ).fetchSemanticsNodes()
+                .size,
         )
 
         // Tapping the captions toggle enables captions and displays the spoken turns.
@@ -309,21 +331,22 @@ class VoiceLiveStartButtonTest {
     @Test
     fun `appendVoiceTranscript writes user and assistant turns into ChatTranscriptStore without blank rows`() {
         val store = ChatTranscriptStore()
-        val turns = listOf(
-            VoiceTranscriptTurn(
-                id = 1L,
-                speaker = VoiceTranscriptSpeaker.User,
-                text = "  What is next?  ",
-                isFinal = true
-            ),
-            VoiceTranscriptTurn(id = 2L, speaker = VoiceTranscriptSpeaker.Assistant, text = "   ", isFinal = true),
-            VoiceTranscriptTurn(
-                id = 3L,
-                speaker = VoiceTranscriptSpeaker.Assistant,
-                text = "Design review at 3 PM.",
-                isFinal = true
+        val turns =
+            listOf(
+                VoiceTranscriptTurn(
+                    id = 1L,
+                    speaker = VoiceTranscriptSpeaker.User,
+                    text = "  What is next?  ",
+                    isFinal = true,
+                ),
+                VoiceTranscriptTurn(id = 2L, speaker = VoiceTranscriptSpeaker.Assistant, text = "   ", isFinal = true),
+                VoiceTranscriptTurn(
+                    id = 3L,
+                    speaker = VoiceTranscriptSpeaker.Assistant,
+                    text = "Design review at 3 PM.",
+                    isFinal = true,
+                ),
             )
-        )
 
         appendVoiceTranscript(store, "dua-voice-test", turns, time = "2:00 PM")
 
@@ -338,12 +361,14 @@ class VoiceLiveStartButtonTest {
 
     @Test
     fun `shouldStopVoiceOnDispose keeps call alive only during configuration changes`() {
-        val changingActivity = object : ComponentActivity() {
-            override fun isChangingConfigurations(): Boolean = true
-        }
-        val finishingActivity = object : ComponentActivity() {
-            override fun isChangingConfigurations(): Boolean = false
-        }
+        val changingActivity =
+            object : ComponentActivity() {
+                override fun isChangingConfigurations(): Boolean = true
+            }
+        val finishingActivity =
+            object : ComponentActivity() {
+                override fun isChangingConfigurations(): Boolean = false
+            }
 
         assertEquals(false, shouldStopVoiceOnDispose(changingActivity))
         assertEquals(false, shouldStopVoiceOnDispose(ContextWrapper(changingActivity)))
@@ -361,17 +386,19 @@ class VoiceLiveStartButtonTest {
                     VoiceLiveScreen(
                         onBack = {},
                         modifier = Modifier.countVoiceLiveCompositions { compositions++ },
-                        uiState = VoiceLiveUiState(
-                            phase = VoiceLivePhase.Live,
-                            micMuted = false
-                        ),
-                        audioPermission = RuntimePermissionState(
-                            granted = true,
-                            denied = false,
-                            request = {},
-                            requestIfUnasked = {},
-                            openSettings = {}
-                        )
+                        uiState =
+                            VoiceLiveUiState(
+                                phase = VoiceLivePhase.Live,
+                                micMuted = false,
+                            ),
+                        audioPermission =
+                            RuntimePermissionState(
+                                granted = true,
+                                denied = false,
+                                request = {},
+                                requestIfUnasked = {},
+                                openSettings = {},
+                            ),
                     )
                 }
             }
@@ -392,7 +419,7 @@ class VoiceLiveStartButtonTest {
             assertEquals(
                 "VoiceLiveScreen must not recompose on orb animation frames",
                 0,
-                extraRecompositions
+                extraRecompositions,
             )
             compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
         } finally {
@@ -403,11 +430,12 @@ class VoiceLiveStartButtonTest {
     @Test
     fun `orb renders without extra recompositions when muted or reduced motion is enabled`() {
         val resolver = compose.activity.contentResolver
-        val previous = Settings.Global.getFloat(
-            resolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
+        val previous =
+            Settings.Global.getFloat(
+                resolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         var compositions = 0
         compose.mainClock.autoAdvance = false
@@ -417,17 +445,19 @@ class VoiceLiveStartButtonTest {
                     VoiceLiveScreen(
                         onBack = {},
                         modifier = Modifier.countVoiceLiveCompositions { compositions++ },
-                        uiState = VoiceLiveUiState(
-                            phase = VoiceLivePhase.Live,
-                            micMuted = true
-                        ),
-                        audioPermission = RuntimePermissionState(
-                            granted = true,
-                            denied = false,
-                            request = {},
-                            requestIfUnasked = {},
-                            openSettings = {}
-                        )
+                        uiState =
+                            VoiceLiveUiState(
+                                phase = VoiceLivePhase.Live,
+                                micMuted = true,
+                            ),
+                        audioPermission =
+                            RuntimePermissionState(
+                                granted = true,
+                                denied = false,
+                                request = {},
+                                requestIfUnasked = {},
+                                openSettings = {},
+                            ),
                     )
                 }
             }
@@ -452,8 +482,9 @@ class VoiceLiveStartButtonTest {
 private fun Modifier.countVoiceLiveCompositions(onComposed: () -> Unit): Modifier =
     this.then(VoiceLiveCompositionCounterElement(onComposed))
 
-private class VoiceLiveCompositionCounterElement(private val onComposed: () -> Unit) :
-    ModifierNodeElement<VoiceLiveCompositionCounterNode>() {
+private class VoiceLiveCompositionCounterElement(
+    private val onComposed: () -> Unit,
+) : ModifierNodeElement<VoiceLiveCompositionCounterNode>() {
     override fun create(): VoiceLiveCompositionCounterNode {
         onComposed()
         return VoiceLiveCompositionCounterNode()

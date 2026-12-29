@@ -37,7 +37,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SessionExpiryRecoveryTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -73,15 +72,19 @@ class SessionExpiryRecoveryTest {
 
         TokenStore.token = "expired-access"
         TokenStore.rememberRefreshToken("expired-refresh")
-        val refusedTransport = HttpTransport { _, _, _, _ ->
-            throw HttpStatusException(401, """{"error":"Session expired"}""")
-        }
+        val refusedTransport =
+            HttpTransport { _, _, _, _ ->
+                throw HttpStatusException(401, """{"error":"Session expired"}""")
+            }
         assertNull(runBlocking { TokenStore.refreshSession("expired-access", refusedTransport) })
 
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(
-                androidx.compose.ui.test.hasText("Your session expired. Sign in again to continue.")
-            ).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasText("Your session expired. Sign in again to continue."),
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNodeWithText("Your session expired. Sign in again to continue.").assertIsDisplayed()
         compose.onNodeWithTag("session_expired_sign_in").assertIsDisplayed().performClick()
@@ -98,7 +101,7 @@ class SessionExpiryRecoveryTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaGenAINavHost(
                     backStack = backStack,
-                    conversationsRepositoryOverride = ConversationsRepository(AuthFailingConversationsDataSource())
+                    conversationsRepositoryOverride = ConversationsRepository(AuthFailingConversationsDataSource()),
                 )
             }
         }
@@ -117,15 +120,19 @@ class SessionExpiryRecoveryTest {
         // Verify singleTop prevents stacking a duplicate Login destination when already on Login.
         TokenStore.token = "expired-access"
         TokenStore.rememberRefreshToken("expired-refresh")
-        val refusedTransport = HttpTransport { _, _, _, _ ->
-            throw HttpStatusException(403, """{"error":"Forbidden"}""")
-        }
+        val refusedTransport =
+            HttpTransport { _, _, _, _ ->
+                throw HttpStatusException(403, """{"error":"Forbidden"}""")
+            }
         assertNull(runBlocking { TokenStore.refreshSession("expired-access", refusedTransport) })
 
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(
-                androidx.compose.ui.test.hasTestTag("session_expired_sign_in")
-            ).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasTestTag("session_expired_sign_in"),
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNodeWithTag("session_expired_sign_in").performClick()
         compose.waitForIdle()

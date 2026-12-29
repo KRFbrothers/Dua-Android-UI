@@ -1,13 +1,21 @@
 package ai.duagenai.design.core.ui
 
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.platform.testTag
-import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.CAUGHT_UP_MIN_ROWS
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import androidx.compose.material3.LinearProgressIndicator
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactPane
+import ai.duagenai.design.core.model.PagingState
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -33,28 +43,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -62,14 +56,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.model.ArtifactPane
-import ai.duagenai.design.core.common.CAUGHT_UP_MIN_ROWS
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SpaceShell(
@@ -107,11 +107,12 @@ internal fun SpaceShell(
         // The menu circle, the "Space" title, the bell and the green "+" on one row. Upload
         // lives in the "+" sheet ([SpaceNewItemSheet]). No collapsing title.
         Row(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = spacing.lg, vertical = spacing.smd),
+            modifier =
+                Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = spacing.lg, vertical = spacing.smd),
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -124,11 +125,12 @@ internal fun SpaceShell(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = spacing.xs)
-                    .semantics { heading() }
-                    .testTag("space_title"),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(start = spacing.xs)
+                        .semantics { heading() }
+                        .testTag("space_title"),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 if (onOpenNotifications != null) {
@@ -158,31 +160,34 @@ internal fun SpaceShell(
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.listHeader),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.listHeader),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
                         if (isUploading) {
                             val uploadingCd = stringResource(R.string.artifacts_uploading)
                             LinearProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = spacing.lg, vertical = spacing.xxs)
-                                    .semantics {
-                                        contentDescription = uploadingCd
-                                        liveRegion = LiveRegionMode.Polite
-                                    },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = spacing.lg, vertical = spacing.xxs)
+                                        .semantics {
+                                            contentDescription = uploadingCd
+                                            liveRegion = LiveRegionMode.Polite
+                                        },
                             )
                         }
                         ArtifactPaneToggle(
@@ -206,10 +211,11 @@ internal fun SpaceShell(
                 }
                 subHeaderExtra()
                 Box(
-                    modifier = Modifier
-                        .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier =
+                        Modifier
+                            .widthIn(max = MaxContentWidth)
+                            .fillMaxWidth()
+                            .weight(1f),
                 ) {
                     content()
                 }
@@ -238,21 +244,35 @@ private fun ArtifactPaneToggle(
     modifier: Modifier = Modifier,
     memoryUnreadCount: Int = 0,
 ) {
-    val segments = ArtifactPane.entries.map { pane ->
-        val label = stringResource(
-            if (pane == ArtifactPane.Artifact) R.string.artifacts_pane_artifact else R.string.artifacts_pane_memory,
-        )
-        // The unread badge rides in the Memory label ("Memory · 3"), so the
-        // frozen control keeps its shape; TalkBack hears "Memory, 3 unread".
-        if (pane == ArtifactPane.Memory && memoryUnreadCount > 0) {
-            DuaSegment(
-                label = stringResource(R.string.artifacts_pane_memory_unread, label, memoryUnreadCount),
-                contentDescription = pluralStringResource(R.plurals.artifacts_pane_memory_unread_cd, memoryUnreadCount, label, memoryUnreadCount),
-            )
-        } else {
-            DuaSegment(label = label)
+    val segments =
+        ArtifactPane.entries.map { pane ->
+            val label =
+                stringResource(
+                    if (pane ==
+                        ArtifactPane.Artifact
+                    ) {
+                        R.string.artifacts_pane_artifact
+                    } else {
+                        R.string.artifacts_pane_memory
+                    },
+                )
+            // The unread badge rides in the Memory label ("Memory · 3"), so the
+            // frozen control keeps its shape; TalkBack hears "Memory, 3 unread".
+            if (pane == ArtifactPane.Memory && memoryUnreadCount > 0) {
+                DuaSegment(
+                    label = stringResource(R.string.artifacts_pane_memory_unread, label, memoryUnreadCount),
+                    contentDescription =
+                        pluralStringResource(
+                            R.plurals.artifacts_pane_memory_unread_cd,
+                            memoryUnreadCount,
+                            label,
+                            memoryUnreadCount,
+                        ),
+                )
+            } else {
+                DuaSegment(label = label)
+            }
         }
-    }
     DuaSegmentedControl(
         segments = segments,
         selectedIndex = ArtifactPane.entries.indexOf(selected),
@@ -301,11 +321,12 @@ internal fun SpaceNewItemSheetContent(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg)
-            .testTag("space_new_sheet"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg)
+                .testTag("space_new_sheet"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -318,41 +339,80 @@ internal fun SpaceNewItemSheetContent(
                 Icon(DuaIcons.X, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
             }
         }
-        val rows = buildList {
-            if (onUpload != null) {
-                add(SpaceNewRow(DuaIcons.CloudUpload, R.string.artifacts_upload_cd, R.string.space_new_upload_body, "space_new_upload", onUpload))
+        val rows =
+            buildList {
+                if (onUpload != null) {
+                    add(
+                        SpaceNewRow(
+                            DuaIcons.CloudUpload,
+                            R.string.artifacts_upload_cd,
+                            R.string.space_new_upload_body,
+                            "space_new_upload",
+                            onUpload,
+                        ),
+                    )
+                }
+                if (onNewMemoryPage != null) {
+                    add(
+                        SpaceNewRow(
+                            DuaIcons.FileText,
+                            R.string.space_new_memory_title,
+                            R.string.space_new_memory_body,
+                            "space_new_memory",
+                            onNewMemoryPage,
+                        ),
+                    )
+                }
+                add(
+                    SpaceNewRow(
+                        DuaIcons.Sparkles,
+                        R.string.space_make_title,
+                        R.string.space_new_make_body,
+                        "space_new_make",
+                        onMake,
+                    ),
+                )
             }
-            if (onNewMemoryPage != null) {
-                add(SpaceNewRow(DuaIcons.FileText, R.string.space_new_memory_title, R.string.space_new_memory_body, "space_new_memory", onNewMemoryPage))
-            }
-            add(SpaceNewRow(DuaIcons.Sparkles, R.string.space_make_title, R.string.space_new_make_body, "space_new_make", onMake))
-        }
         rows.forEachIndexed { index, row ->
             if (index > 0) DuaDivider()
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) {
-                        onDismiss()
-                        row.onClick()
-                    }
-                    .testTag(row.tag)
-                    .padding(horizontal = spacing.xs, vertical = spacing.s14),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) {
+                            onDismiss()
+                            row.onClick()
+                        }.testTag(row.tag)
+                        .padding(horizontal = spacing.xs, vertical = spacing.s14),
                 horizontalArrangement = Arrangement.spacedBy(spacing.s14),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(sizes.segmentTrack)
-                        .clip(DuagenAIShapeTokens.field)
-                        .background(teamilyPalette().accentSoft),
+                    modifier =
+                        Modifier
+                            .size(sizes.segmentTrack)
+                            .clip(DuagenAIShapeTokens.field)
+                            .background(teamilyPalette().accentSoft),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(row.icon, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(sizes.iconLg))
+                    Icon(
+                        row.icon,
+                        contentDescription = null,
+                        tint = teamilyPalette().accentText,
+                        modifier = Modifier.size(sizes.iconLg),
+                    )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                    Text(stringResource(row.title), style = DuaGenAITextStyles.cardTitle, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(row.body), style = DuaGenAITextStyles.filterChip, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(row.title),
+                        style = DuaGenAITextStyles.cardTitle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(row.body),
+                        style = DuaGenAITextStyles.filterChip,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -374,7 +434,10 @@ private class SpaceNewRow(
  * Artifacts and Memory panes.
  */
 @Composable
-internal fun SpaceOwnerOnlyState(modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+internal fun SpaceOwnerOnlyState(
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
     DuaEmptyState(
         title = stringResource(R.string.space_owner_only_title),
         body = stringResource(R.string.space_owner_only_body),
@@ -393,13 +456,13 @@ internal fun SpaceListSkeleton(modifier: Modifier = Modifier) {
     val loadingCd = stringResource(R.string.space_loading_cd)
     val fill = MaterialTheme.colorScheme.surfaceVariant
     Column(
-        modifier = modifier
-            .padding(horizontal = spacing.gutter, vertical = spacing.s12)
-            .semantics {
-                contentDescription = loadingCd
-                liveRegion = LiveRegionMode.Polite
-            }
-            .testTag("space_list_skeleton"),
+        modifier =
+            modifier
+                .padding(horizontal = spacing.gutter, vertical = spacing.s12)
+                .semantics {
+                    contentDescription = loadingCd
+                    liveRegion = LiveRegionMode.Polite
+                }.testTag("space_list_skeleton"),
         verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
         repeat(3) {
@@ -456,54 +519,65 @@ internal fun SpacePagingFooter(
         if (canLoadMore && error == null && !paging.loadingMore) onLoadMore()
     }
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = spacing.smd),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = spacing.smd),
         contentAlignment = Alignment.Center,
     ) {
         when {
-            error != null -> Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("space_paging_retry"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DuaStatusMessage(
-                    text = error,
-                    style = DuaGenAITextStyles.meta,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    liveRegionMode = LiveRegionMode.Polite,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(spacing.smd))
-                DuaTextButton(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
-                    Text(text = stringResource(R.string.action_retry), style = DuaGenAITextStyles.button)
+            error != null -> {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("space_paging_retry"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DuaStatusMessage(
+                        text = error,
+                        style = DuaGenAITextStyles.meta,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        liveRegionMode = LiveRegionMode.Polite,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(spacing.smd))
+                    DuaTextButton(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
+                        Text(text = stringResource(R.string.action_retry), style = DuaGenAITextStyles.button)
+                    }
                 }
             }
 
-            paging.loadingMore -> DuaLoadingIndicator(
-                contentDescription = stringResource(R.string.space_loading_more_cd),
-                color = teamilyPalette().accentText,
-                modifier = Modifier.size(24.dp),
-            )
-
-            canLoadMore -> DuaTextButton(
-                onClick = onLoadMore,
-                modifier = Modifier
-                    .minTouchTarget()
-                    .testTag("space_load_more"),
-            ) {
-                Text(text = stringResource(R.string.space_load_more), style = DuaGenAITextStyles.button)
+            paging.loadingMore -> {
+                DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.space_loading_more_cd),
+                    color = teamilyPalette().accentText,
+                    modifier = Modifier.size(24.dp),
+                )
             }
 
-            loadedCount >= CAUGHT_UP_MIN_ROWS -> Text(
-                text = stringResource(R.string.space_caught_up),
-                style = DuaGenAITextStyles.meta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("space_caught_up"),
-            )
+            canLoadMore -> {
+                DuaTextButton(
+                    onClick = onLoadMore,
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .testTag("space_load_more"),
+                ) {
+                    Text(text = stringResource(R.string.space_load_more), style = DuaGenAITextStyles.button)
+                }
+            }
+
+            loadedCount >= CAUGHT_UP_MIN_ROWS -> {
+                Text(
+                    text = stringResource(R.string.space_caught_up),
+                    style = DuaGenAITextStyles.meta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("space_caught_up"),
+                )
+            }
         }
     }
 }
@@ -588,28 +662,68 @@ internal fun SpaceErrorState(
  * colour.
  */
 @Composable
-internal fun SpaceDeleteGlyph(tint: Color, modifier: Modifier = Modifier) {
+internal fun SpaceDeleteGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val bar = TeamilyStroke.icon.toPx()
         // Lid.
-        drawLine(color = tint, start = Offset(w * 0.16f, h * 0.28f), end = Offset(w * 0.84f, h * 0.28f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.16f, h * 0.28f),
+            end = Offset(w * 0.84f, h * 0.28f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
         // Handle.
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.28f), end = Offset(w * 0.40f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.60f, h * 0.28f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.40f, h * 0.16f), end = Offset(w * 0.60f, h * 0.16f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.40f, h * 0.28f),
+            end = Offset(w * 0.40f, h * 0.16f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.60f, h * 0.28f),
+            end = Offset(w * 0.60f, h * 0.16f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.40f, h * 0.16f),
+            end = Offset(w * 0.60f, h * 0.16f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
         // Body.
-        val p = Path().apply {
-            moveTo(w * 0.24f, h * 0.28f)
-            lineTo(w * 0.30f, h * 0.86f)
-            lineTo(w * 0.70f, h * 0.86f)
-            lineTo(w * 0.76f, h * 0.28f)
-        }
+        val p =
+            Path().apply {
+                moveTo(w * 0.24f, h * 0.28f)
+                lineTo(w * 0.30f, h * 0.86f)
+                lineTo(w * 0.70f, h * 0.86f)
+                lineTo(w * 0.76f, h * 0.28f)
+            }
         drawPath(path = p, color = tint, style = Stroke(width = bar, cap = StrokeCap.Round, join = StrokeJoin.Round))
         // Two ribs.
-        drawLine(color = tint, start = Offset(w * 0.42f, h * 0.42f), end = Offset(w * 0.44f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
-        drawLine(color = tint, start = Offset(w * 0.58f, h * 0.42f), end = Offset(w * 0.56f, h * 0.72f), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.42f, h * 0.42f),
+            end = Offset(w * 0.44f, h * 0.72f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.58f, h * 0.42f),
+            end = Offset(w * 0.56f, h * 0.72f),
+            strokeWidth = bar,
+            cap = StrokeCap.Round,
+        )
     }
 }
 
@@ -630,14 +744,15 @@ internal fun SpaceSwipeToDeleteBox(
     content: @Composable RowScope.() -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
-            // Never settle dismissed: the confirmation dialog decides, and the
-            // row must not leave a ghost behind.
-            false
-        },
-    )
+    val dismissState =
+        rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) onSwipeDelete()
+                // Never settle dismissed: the confirmation dialog decides, and the
+                // row must not leave a ghost behind.
+                false
+            },
+        )
 
     SwipeToDismissBox(
         state = dismissState,
@@ -648,17 +763,19 @@ internal fun SpaceSwipeToDeleteBox(
             // Only while the card moves, so no red edge shows round its corners at rest.
             if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(TeamilyShapes.card)
-                        .background(MaterialTheme.colorScheme.errorContainer),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clip(TeamilyShapes.card)
+                            .background(MaterialTheme.colorScheme.errorContainer),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     SpaceDeleteGlyph(
                         tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier
-                            .padding(end = spacing.md)
-                            .size(24.dp),
+                        modifier =
+                            Modifier
+                                .padding(end = spacing.md)
+                                .size(24.dp),
                     )
                 }
             }

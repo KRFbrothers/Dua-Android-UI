@@ -1,33 +1,53 @@
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
-import ai.duagenai.design.core.designsystem.frostedChromeShadow
-import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.data.MemoryPageRules
-import ai.duagenai.design.core.model.MemoryVersion
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.data.cleanMemoryTopic
 import ai.duagenai.design.core.data.parseMemoryTags
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.MaxContentWidth
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,20 +55,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import ai.duagenai.design.core.ui.DuaDivider
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CornerSize
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,29 +69,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.frostedGlass
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 
 /** What Save on the memory page sends: the whole body, the parsed tags and the cleaned topic. */
-data class MemoryPageEdit(val body: String, val tags: List<String>, val topic: String)
+data class MemoryPageEdit(
+    val body: String,
+    val tags: List<String>,
+    val topic: String,
+)
 
 /**
  * What Save on the memory page would send, or null while Save must stay off: the tags must parse
  * ([parseMemoryTags]), the body must fit [MemoryPageRules.BODY_MAX], and something must differ from
  * [item]. The topic is cleaned the way the server cleans it, so spacing alone is not a change.
  */
-internal fun memoryPageEdit(item: MemoryItem, body: String, tagsText: String, topic: String): MemoryPageEdit? {
+internal fun memoryPageEdit(
+    item: MemoryItem,
+    body: String,
+    tagsText: String,
+    topic: String,
+): MemoryPageEdit? {
     val tags = parseMemoryTags(tagsText) ?: return null
     if (body.length > MemoryPageRules.BODY_MAX) return null
     val cleanTopic = cleanMemoryTopic(topic)
@@ -102,8 +111,13 @@ data class MemoryPageHistory(
 
 /** A version's save time for the history list, in the device's short date and time format; "" when unknown. */
 internal fun memoryVersionTime(editedAtMs: Long): String =
-    if (editedAtMs <= 0) "" else java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
-        .format(java.util.Date(editedAtMs))
+    if (editedAtMs <= 0) {
+        ""
+    } else {
+        java.text.DateFormat
+            .getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+            .format(java.util.Date(editedAtMs))
+    }
 
 /**
  * One memory as a page: its topic, tags and a markdown body the owner writes. It replaces the
@@ -129,10 +143,11 @@ fun MemoryPageScreen(
     onDelete: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val readOnly = memory.id == PROFILE_MEMORY_ID ||
-        memory.id == NEXT_ACTIONS_MEMORY_ID ||
-        memory.category == "profile" ||
-        memory.category == "next_actions"
+    val readOnly =
+        memory.id == PROFILE_MEMORY_ID ||
+            memory.id == NEXT_ACTIONS_MEMORY_ID ||
+            memory.category == "profile" ||
+            memory.category == "next_actions"
     var topic by rememberSaveable(memory.id) { mutableStateOf(memory.topic) }
     var tagsText by rememberSaveable(memory.id) { mutableStateOf(memory.tags.joinToString(", ")) }
     var body by rememberSaveable(memory.id) { mutableStateOf(memory.body) }
@@ -148,12 +163,15 @@ fun MemoryPageScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-          Column(Modifier.statusBarsPadding()) {
-            MemoryDetailHeader(
-                title = memory.title,
-                onBack = if (history.open) onCloseHistory else onBack,
-                backContentDescription = stringResource(if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd),
-            ) {
+            Column(Modifier.statusBarsPadding()) {
+                MemoryDetailHeader(
+                    title = memory.title,
+                    onBack = if (history.open) onCloseHistory else onBack,
+                    backContentDescription =
+                        stringResource(
+                            if (history.open) R.string.memory_history_back_cd else R.string.memory_page_back_cd,
+                        ),
+                ) {
                     if (!history.open) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -187,25 +205,27 @@ fun MemoryPageScreen(
                                 DuaTextButton(
                                     onClick = { edit?.let(onSave) },
                                     enabled = edit != null && !saving,
-                                    modifier = Modifier
-                                        .minTouchTarget()
-                                        .testTag("memory_page_save"),
+                                    modifier =
+                                        Modifier
+                                            .minTouchTarget()
+                                            .testTag("memory_page_save"),
                                 ) {
                                     Text(stringResource(R.string.memory_page_save), style = DuaGenAITextStyles.button)
                                 }
                             }
                         }
                     }
+                }
+                DuaDivider()
+                if (!history.open) MemoryUpdatedSubbar(memory, onOpenHistory)
             }
-            DuaDivider()
-            if (!history.open) MemoryUpdatedSubbar(memory, onOpenHistory)
-          }
         },
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (history.open) {
@@ -213,12 +233,13 @@ fun MemoryPageScreen(
                 return@Box
             }
             Column(
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .imePadding()
-                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
                 // The summary in a muted 22dp card with a hairline.
@@ -227,9 +248,10 @@ fun MemoryPageScreen(
                         shape = TeamilyShapes.card,
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("memory_page_summary"),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("memory_page_summary"),
                     ) {
                         Row(
                             modifier = Modifier.padding(spacing.lg),
@@ -237,10 +259,11 @@ fun MemoryPageScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(TeamilyShapes.md)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .clip(TeamilyShapes.md)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -258,33 +281,41 @@ fun MemoryPageScreen(
                         }
                     }
                 }
-                    if (readOnly) {
-                        Text(
-                            text = stringResource(R.string.memory_readonly_note),
-                            style = DuaGenAITextStyles.eyebrow,
-                            color = teamilyPalette().accentText,
-                            modifier = Modifier.padding(horizontal = spacing.xs),
-                        )
-                    }
-                    // Dua-Duet `MyProfileDetailScreen`: a page Dua writes is read, not edited.
-                    if (readOnly) MemoryReadOnlyBody(memory) else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.md),
-                        ) {
+                if (readOnly) {
+                    Text(
+                        text = stringResource(R.string.memory_readonly_note),
+                        style = DuaGenAITextStyles.eyebrow,
+                        color = teamilyPalette().accentText,
+                        modifier = Modifier.padding(horizontal = spacing.xs),
+                    )
+                }
+                // Dua-Duet `MyProfileDetailScreen`: a page Dua writes is read, not edited.
+                if (readOnly) {
+                    MemoryReadOnlyBody(memory)
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    ) {
                         DuaTextField(
                             value = topic,
                             onValueChange = { if (!readOnly) topic = it.take(MemoryPageRules.TOPIC_MAX) },
                             enabled = !readOnly,
                             singleLine = true,
                             label = { Text(stringResource(R.string.memory_page_topic_label)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("memory_page_topic"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag("memory_page_topic"),
                         )
                         DuaTextField(
                             value = tagsText,
-                            onValueChange = { if (!readOnly) tagsText = it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2)) },
+                            onValueChange = {
+                                if (!readOnly) {
+                                    tagsText =
+                                        it.take(MemoryPageRules.TAGS_MAX * (MemoryPageRules.TAG_MAX + 2))
+                                }
+                            },
                             enabled = !readOnly,
                             singleLine = true,
                             isError = parsedTags == null,
@@ -292,9 +323,10 @@ fun MemoryPageScreen(
                             supportingText = {
                                 if (parsedTags == null) Text(stringResource(R.string.memory_page_tags_error))
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("memory_page_tags"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag("memory_page_tags"),
                         )
                         if (!parsedTags.isNullOrEmpty()) {
                             FlowRow(
@@ -306,10 +338,11 @@ fun MemoryPageScreen(
                                         text = tag,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier =
+                                            Modifier
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
                                     )
                                 }
                             }
@@ -321,17 +354,24 @@ fun MemoryPageScreen(
                             minLines = 10,
                             label = { Text(stringResource(R.string.memory_page_body_label)) },
                             supportingText = {
-                                Text(stringResource(R.string.memory_page_body_count, body.length, MemoryPageRules.BODY_MAX))
+                                Text(
+                                    stringResource(
+                                        R.string.memory_page_body_count,
+                                        body.length,
+                                        MemoryPageRules.BODY_MAX,
+                                    ),
+                                )
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("memory_page_body"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag("memory_page_body"),
                         )
-                        }
                     }
                 }
             }
         }
+    }
     if (confirmDelete && onDelete != null) {
         DuaAlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -369,21 +409,23 @@ private fun MemoryDetailHeader(
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.s12, vertical = spacing.smd),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.s12, vertical = spacing.smd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             onClick = onBack,
             shape = CircleShape,
             color = Color.Transparent,
-            modifier = Modifier
-                .size(sizes.touchTarget)
-                .frostedChromeShadow(CircleShape)
-                .frostedGlass(CircleShape)
-                .testTag("memory_back_button")
-                .semantics { contentDescription = backContentDescription },
+            modifier =
+                Modifier
+                    .size(sizes.touchTarget)
+                    .frostedChromeShadow(CircleShape)
+                    .frostedGlass(CircleShape)
+                    .testTag("memory_back_button")
+                    .semantics { contentDescription = backContentDescription },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -399,18 +441,22 @@ private fun MemoryDetailHeader(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = spacing.smd)
-                .testTag("memory_page_title")
-                .semantics { heading() },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = spacing.smd)
+                    .testTag("memory_page_title")
+                    .semantics { heading() },
         )
         actions()
     }
 }
 
 /** One part of a page Dua writes: its `## ` heading (null before the first one) and its text. */
-internal data class MemoryPageSection(val heading: String?, val text: String)
+internal data class MemoryPageSection(
+    val heading: String?,
+    val text: String,
+)
 
 /**
  * Splits a page body at its `## ` headings, as Dua-Duet `MyProfileDetailScreen` shows one
@@ -420,6 +466,7 @@ internal fun memoryPageSections(body: String): List<MemoryPageSection> {
     val sections = mutableListOf<MemoryPageSection>()
     var heading: String? = null
     val lines = mutableListOf<String>()
+
     fun flush() {
         val text = lines.joinToString("\n").trim()
         if (heading != null || text.isNotEmpty()) sections += MemoryPageSection(heading, text)
@@ -432,13 +479,17 @@ internal fun memoryPageSections(body: String): List<MemoryPageSection> {
             heading = line.trimStart('#').trim()
         } else {
             val trimmed = line.trimStart()
-            lines += when {
-                !trimmed.startsWith("- ") && !trimmed.startsWith("* ") -> line
-                // A next action's tick box, as Next Actions saves it.
-                trimmed.startsWith("[x] ", startIndex = 2, ignoreCase = true) -> "✓ " + trimmed.drop(6)
-                trimmed.startsWith("[ ] ", startIndex = 2) -> "• " + trimmed.drop(6)
-                else -> "• " + trimmed.drop(2)
-            }
+            lines +=
+                when {
+                    !trimmed.startsWith("- ") && !trimmed.startsWith("* ") -> line
+
+                    // A next action's tick box, as Next Actions saves it.
+                    trimmed.startsWith("[x] ", startIndex = 2, ignoreCase = true) -> "✓ " + trimmed.drop(6)
+
+                    trimmed.startsWith("[ ] ", startIndex = 2) -> "• " + trimmed.drop(6)
+
+                    else -> "• " + trimmed.drop(2)
+                }
         }
     }
     flush()
@@ -457,9 +508,10 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
     val scheme = MaterialTheme.colorScheme
     val sections = memoryPageSections(memory.body)
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("memory_page_readonly"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("memory_page_readonly"),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         Text(
@@ -473,9 +525,10 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
                 shape = TeamilyShapes.lg,
                 color = scheme.surfaceVariant,
                 border = BorderStroke(sizes.strokeThin, teamilyPalette().border),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("memory_page_empty"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("memory_page_empty"),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = spacing.s20, vertical = spacing.xxl),
@@ -525,10 +578,11 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
                     ) {
                         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
                             Box(
-                                modifier = Modifier
-                                    .width(spacing.xs - spacing.xxs / 2)
-                                    .fillMaxHeight()
-                                    .background(scheme.onSurfaceVariant.copy(alpha = 0.45f)),
+                                modifier =
+                                    Modifier
+                                        .width(spacing.xs - spacing.xxs / 2)
+                                        .fillMaxHeight()
+                                        .background(scheme.onSurfaceVariant.copy(alpha = 0.45f)),
                             )
                             Text(
                                 text = section.text,
@@ -546,27 +600,33 @@ private fun MemoryReadOnlyBody(memory: MemoryItem) {
 
 /** Dua-Duet `UpdatedTimestampSubbar`: "Updated 5 min ago" on a muted strip under the header. */
 @Composable
-private fun MemoryUpdatedSubbar(memory: MemoryItem, onOpenHistory: () -> Unit) {
+private fun MemoryUpdatedSubbar(
+    memory: MemoryItem,
+    onOpenHistory: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val at = memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
-    val label = if (at != null) {
-        stringResource(
-            R.string.memory_page_updated,
-            android.text.format.DateUtils.getRelativeTimeSpanString(
-                at,
-                System.currentTimeMillis(),
-                android.text.format.DateUtils.MINUTE_IN_MILLIS,
-            ).toString(),
-        )
-    } else {
-        stringResource(R.string.memory_page_updated_recently)
-    }
+    val label =
+        if (at != null) {
+            stringResource(
+                R.string.memory_page_updated,
+                android.text.format.DateUtils
+                    .getRelativeTimeSpanString(
+                        at,
+                        System.currentTimeMillis(),
+                        android.text.format.DateUtils.MINUTE_IN_MILLIS,
+                    ).toString(),
+            )
+        } else {
+            stringResource(R.string.memory_page_updated_recently)
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .padding(start = spacing.lg, end = spacing.xs)
-            .testTag("memory_page_updated"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                .padding(start = spacing.lg, end = spacing.xs)
+                .testTag("memory_page_updated"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -577,9 +637,10 @@ private fun MemoryUpdatedSubbar(memory: MemoryItem, onOpenHistory: () -> Unit) {
         )
         DuaTextButton(
             onClick = onOpenHistory,
-            modifier = Modifier
-                .minTouchTarget()
-                .testTag("memory_page_history"),
+            modifier =
+                Modifier
+                    .minTouchTarget()
+                    .testTag("memory_page_history"),
         ) {
             Text(
                 stringResource(R.string.memory_page_history),
@@ -593,15 +654,19 @@ private fun MemoryUpdatedSubbar(memory: MemoryItem, onOpenHistory: () -> Unit) {
 
 /** The page's earlier versions, newest first, each with Restore. Shown in place of the editor. */
 @Composable
-private fun MemoryHistoryPane(history: MemoryPageHistory, onRestore: (MemoryVersion) -> Unit) {
+private fun MemoryHistoryPane(
+    history: MemoryPageHistory,
+    onRestore: (MemoryVersion) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
-        modifier = Modifier
-            .widthIn(max = MaxContentWidth)
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.gutter, vertical = spacing.sm)
-            .testTag("memory_history"),
+        modifier =
+            Modifier
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.gutter, vertical = spacing.sm)
+                .testTag("memory_history"),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         Text(
@@ -610,65 +675,78 @@ private fun MemoryHistoryPane(history: MemoryPageHistory, onRestore: (MemoryVers
             color = MaterialTheme.colorScheme.onBackground,
         )
         when {
-            history.loading -> Text(
-                text = stringResource(R.string.memory_history_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            history.versions.isEmpty() -> Text(
-                text = stringResource(R.string.memory_history_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> history.versions.forEach { version ->
-                val time = memoryVersionTime(version.editedAtMs)
-                DuaCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        if (time.isNotEmpty()) {
+            history.loading -> {
+                Text(
+                    text = stringResource(R.string.memory_history_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            history.versions.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.memory_history_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            else -> {
+                history.versions.forEach { version ->
+                    val time = memoryVersionTime(version.editedAtMs)
+                    DuaCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            if (time.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.memory_history_saved_at, time),
+                                    style = DuaGenAITextStyles.eyebrow,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(
-                                text = stringResource(R.string.memory_history_saved_at, time),
-                                style = DuaGenAITextStyles.eyebrow,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = version.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val meta = listOf(version.topic).filter { it.isNotBlank() } + version.tags
-                        if (meta.isNotEmpty()) {
-                            Text(
-                                text = meta.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = version.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                        Text(
-                            text = version.body.ifBlank { stringResource(R.string.memory_history_empty_body) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val restoreCd = stringResource(R.string.memory_history_restore_cd, time.ifEmpty { version.id.toString() })
-                        DuaButton(
-                            variant = DuaButtonVariant.Outline,
-                            onClick = { onRestore(version) },
-                            enabled = !history.restoring,
-                            modifier = Modifier
-                                .minTouchTarget()
-                                .testTag("memory_history_restore_${version.id}")
-                                .semantics { contentDescription = restoreCd },
-                        ) {
-                            Text(stringResource(R.string.memory_history_restore), style = DuaGenAITextStyles.button)
+                            val meta = listOf(version.topic).filter { it.isNotBlank() } + version.tags
+                            if (meta.isNotEmpty()) {
+                                Text(
+                                    text = meta.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = version.body.ifBlank { stringResource(R.string.memory_history_empty_body) },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val restoreCd =
+                                stringResource(
+                                    R.string.memory_history_restore_cd,
+                                    time.ifEmpty { version.id.toString() },
+                                )
+                            DuaButton(
+                                variant = DuaButtonVariant.Outline,
+                                onClick = { onRestore(version) },
+                                enabled = !history.restoring,
+                                modifier =
+                                    Modifier
+                                        .minTouchTarget()
+                                        .testTag("memory_history_restore_${version.id}")
+                                        .semantics { contentDescription = restoreCd },
+                            ) {
+                                Text(stringResource(R.string.memory_history_restore), style = DuaGenAITextStyles.button)
+                            }
                         }
                     }
                 }

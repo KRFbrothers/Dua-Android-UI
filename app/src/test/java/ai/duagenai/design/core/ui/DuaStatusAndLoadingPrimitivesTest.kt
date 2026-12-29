@@ -34,7 +34,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class DuaStatusAndLoadingPrimitivesTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -44,10 +43,11 @@ class DuaStatusAndLoadingPrimitivesTest {
     private val assertiveLiveRegion =
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
 
-    private val hasNonBlankContentDescription = SemanticsMatcher("has non-blank ContentDescription") { node ->
-        val values = node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
-        values.any { it.isNotBlank() }
-    }
+    private val hasNonBlankContentDescription =
+        SemanticsMatcher("has non-blank ContentDescription") { node ->
+            val values = node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            values.any { it.isNotBlank() }
+        }
 
     @Test
     fun `DuaStatusMessage defaults to Polite live region and supports Assertive`() {
@@ -82,7 +82,8 @@ class DuaStatusAndLoadingPrimitivesTest {
                 )
             }
         }
-        compose.onNodeWithTag("test_spinner")
+        compose
+            .onNodeWithTag("test_spinner")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithContentDescription("Loading items").assert(politeLiveRegion)
@@ -103,7 +104,8 @@ class DuaStatusAndLoadingPrimitivesTest {
                 }
             }
         }
-        compose.onNodeWithTag("list_loading")
+        compose
+            .onNodeWithTag("list_loading")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithText("Could not load chats").assert(assertiveLiveRegion)
@@ -130,10 +132,12 @@ class DuaStatusAndLoadingPrimitivesTest {
                 }
             }
         }
-        compose.onNodeWithTag("space_list_skeleton")
+        compose
+            .onNodeWithTag("space_list_skeleton")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
-        compose.onNodeWithContentDescription("Loading more items")
+        compose
+            .onNodeWithContentDescription("Loading more items")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithText("Network failed").assert(politeLiveRegion)
@@ -151,11 +155,13 @@ class DuaStatusAndLoadingPrimitivesTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription("Loading agents")
+        compose
+            .onNodeWithContentDescription("Loading agents")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithText("Catalog unavailable").assert(assertiveLiveRegion)
-        compose.onNodeWithContentDescription("Loading skills")
+        compose
+            .onNodeWithContentDescription("Loading skills")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithText("Skills unavailable").assert(assertiveLiveRegion)
@@ -163,14 +169,15 @@ class DuaStatusAndLoadingPrimitivesTest {
 
     @Test
     fun `ChannelInfoContent exposes loading spinner descriptions and Assertive errors`() {
-        val channel = ChatChannel(
-            id = "c1",
-            title = "Work",
-            group = "General",
-            icon = "mail",
-            color = "blue",
-            subtitle = "Updates",
-        )
+        val channel =
+            ChatChannel(
+                id = "c1",
+                title = "Work",
+                group = "General",
+                icon = "mail",
+                color = "blue",
+                subtitle = "Updates",
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChannelInfoContent(
@@ -184,10 +191,12 @@ class DuaStatusAndLoadingPrimitivesTest {
                 )
             }
         }
-        compose.onNodeWithTag("channel_info_loading")
+        compose
+            .onNodeWithTag("channel_info_loading")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
-        compose.onNodeWithTag("channel_info_schedules_loading")
+        compose
+            .onNodeWithTag("channel_info_schedules_loading")
             .assert(hasNonBlankContentDescription)
             .assert(politeLiveRegion)
         compose.onNodeWithTag("channel_info_delete_failed").assert(assertiveLiveRegion)
@@ -211,19 +220,21 @@ class DuaStatusAndLoadingPrimitivesTest {
                     onBack = {},
                     uiState = VoiceLiveUiState(phase = VoiceLivePhase.Connecting),
                     signedIn = true,
-                    audioPermission = AudioPermissionState(
-                        granted = true,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = {},
-                    ),
+                    audioPermission =
+                        AudioPermissionState(
+                            granted = true,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
                     cameraPermissionDenied = true,
                 )
             }
         }
         compose.onNodeWithTag("voice_live_status").assert(politeLiveRegion)
-        compose.onNodeWithText("Allow camera access to use camera vision.")
+        compose
+            .onNodeWithText("Allow camera access to use camera vision.")
             .assert(assertiveLiveRegion)
     }
 }

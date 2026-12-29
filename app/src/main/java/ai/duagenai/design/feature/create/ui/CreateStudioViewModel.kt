@@ -45,7 +45,7 @@ data class CreateStudioUiState(
     val picturePrompt: String? = null,
     val videoUrl: String? = null,
     val progress: Int? = null,
-    val jobId: String? = null
+    val jobId: String? = null,
 )
 
 /** One-time events emitted by [CreateStudioViewModel]. */
@@ -68,9 +68,8 @@ class CreateStudioViewModel(
         withContext(Dispatchers.Default) {
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
         }
-    }
+    },
 ) : ViewModel() {
-
     private var artifactsRepository: ArtifactsRepository? = artifactsRepository
 
     private val _uiState = MutableStateFlow(CreateStudioUiState())
@@ -85,7 +84,12 @@ class CreateStudioViewModel(
     }
 
     /** Creates a document, website, or slides artifact through the bound [ArtifactsRepository]. */
-    fun createArtifact(kind: String, prompt: String, websiteFailed: String, slidesFailed: String) {
+    fun createArtifact(
+        kind: String,
+        prompt: String,
+        websiteFailed: String,
+        slidesFailed: String,
+    ) {
         val repo = artifactsRepository ?: return
         createArtifact(prompt) { topic ->
             when (kind) {
@@ -97,7 +101,10 @@ class CreateStudioViewModel(
     }
 
     /** Runs a document/website/slides creation action in [viewModelScope]. */
-    fun createArtifact(prompt: String, action: suspend (String) -> WriteResult) {
+    fun createArtifact(
+        prompt: String,
+        action: suspend (String) -> WriteResult,
+    ) {
         val topic = prompt.trim()
         if (topic.isEmpty() || _uiState.value.busy) return
         _uiState.update { it.copy(busy = true, error = null) }
@@ -116,7 +123,11 @@ class CreateStudioViewModel(
     }
 
     /** Asks Build Studio about [repository] and retains the proposal reply across rotation. */
-    fun askBuild(repository: String, request: String, fallbackError: String) {
+    fun askBuild(
+        repository: String,
+        request: String,
+        fallbackError: String,
+    ) {
         val text = request.trim()
         val repo = repository.trim()
         if (text.isEmpty() || !BuildApi.isValidRepository(repo) || _uiState.value.busy) return
@@ -125,7 +136,7 @@ class CreateStudioViewModel(
                 busy = true,
                 error = null,
                 reply = null,
-                pullRequest = null
+                pullRequest = null,
             )
         }
         viewModelScope.launch {
@@ -143,7 +154,10 @@ class CreateStudioViewModel(
     }
 
     /** Creates a draft pull request from an approved [BuildProposal]. */
-    fun createBuildPullRequest(proposal: BuildProposal, fallbackError: String) {
+    fun createBuildPullRequest(
+        proposal: BuildProposal,
+        fallbackError: String,
+    ) {
         if (_uiState.value.busy) return
         _uiState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
@@ -161,7 +175,10 @@ class CreateStudioViewModel(
     }
 
     /** Generates an image, downloads its signed bytes, and decodes the preview in [viewModelScope]. */
-    fun generateImage(prompt: String, fallbackError: String) {
+    fun generateImage(
+        prompt: String,
+        fallbackError: String,
+    ) {
         val text = prompt.trim()
         if (text.isEmpty() || _uiState.value.busy) return
         _uiState.update { it.copy(busy = true, error = null) }
@@ -187,7 +204,10 @@ class CreateStudioViewModel(
     }
 
     /** Queues video generation and polls status up to 40 attempts in [viewModelScope]. */
-    fun generateVideo(prompt: String, fallbackError: String) {
+    fun generateVideo(
+        prompt: String,
+        fallbackError: String,
+    ) {
         val text = prompt.trim()
         if (text.isEmpty() || _uiState.value.busy) return
         _uiState.update {
@@ -196,7 +216,7 @@ class CreateStudioViewModel(
                 error = null,
                 videoUrl = null,
                 progress = 0,
-                jobId = null
+                jobId = null,
             )
         }
         viewModelScope.launch {
@@ -237,14 +257,16 @@ class CreateStudioViewModel(
         val BUILD_API_KEY = object : CreationExtras.Key<BuildApi> {}
         val ARTIFACTS_REPOSITORY_KEY = object : CreationExtras.Key<ArtifactsRepository> {}
 
-        fun create(extras: CreationExtras): CreateStudioViewModel = CreateStudioViewModel(
-            imagineApi = extras[IMAGINE_API_KEY] ?: RemoteImagineApi(),
-            buildApi = extras[BUILD_API_KEY] ?: RemoteBuildApi(),
-            artifactsRepository = extras[ARTIFACTS_REPOSITORY_KEY]
-        )
+        fun create(extras: CreationExtras): CreateStudioViewModel =
+            CreateStudioViewModel(
+                imagineApi = extras[IMAGINE_API_KEY] ?: RemoteImagineApi(),
+                buildApi = extras[BUILD_API_KEY] ?: RemoteBuildApi(),
+                artifactsRepository = extras[ARTIFACTS_REPOSITORY_KEY],
+            )
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }

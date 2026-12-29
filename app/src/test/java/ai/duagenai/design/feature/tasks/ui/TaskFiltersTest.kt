@@ -28,21 +28,25 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskFiltersTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun task(id: String, state: DuaTaskState, at: Long, title: String = "Task $id") =
-        DuaTask(id = id, title = title, state = state, createdAtMs = at)
+    private fun task(
+        id: String,
+        state: DuaTaskState,
+        at: Long,
+        title: String = "Task $id",
+    ) = DuaTask(id = id, title = title, state = state, createdAtMs = at)
 
-    private val tasks = listOf(
-        task("q", DuaTaskState.Queued, 5, "Plan the trip"),
-        task("r", DuaTaskState.Running, 4, "Draft reply"),
-        task("d", DuaTaskState.Completed, 9, "Old report"),
-        task("s", DuaTaskState.Stopped, 8, "Stopped scan"),
-        task("f", DuaTaskState.Failed, 2, "Mail digest"),
-        task("t", DuaTaskState.TimedOut, 3, "Slow export"),
-    )
+    private val tasks =
+        listOf(
+            task("q", DuaTaskState.Queued, 5, "Plan the trip"),
+            task("r", DuaTaskState.Running, 4, "Draft reply"),
+            task("d", DuaTaskState.Completed, 9, "Old report"),
+            task("s", DuaTaskState.Stopped, 8, "Stopped scan"),
+            task("f", DuaTaskState.Failed, 2, "Mail digest"),
+            task("t", DuaTaskState.TimedOut, 3, "Slow export"),
+        )
 
     @Test
     fun activeShowsOpenTasksNeedsYouFirst() {
@@ -175,7 +179,7 @@ class TaskFiltersTest {
     @Test
     fun theDockComesBackWhenTheListGoes() {
         var load by mutableStateOf<TasksLoad>(
-            TasksLoad.Loaded(List(40) { task("n$it", DuaTaskState.Queued, it.toLong()) })
+            TasksLoad.Loaded(List(40) { task("n$it", DuaTaskState.Queued, it.toLong()) }),
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -185,7 +189,7 @@ class TaskFiltersTest {
                     onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
-                    bottomBar = { Text("Dock") }
+                    bottomBar = { Text("Dock") },
                 )
             }
         }

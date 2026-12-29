@@ -13,8 +13,6 @@ import ai.duagenai.design.core.ui.UiText
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,12 +24,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Sign-in without a screen: what is stored, what a failure says, and what Back ends. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class LoginViewModelTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -53,18 +52,25 @@ class LoginViewModelTest {
     private fun clearSession() = runBlocking { TokenStore.clearEncryptedToken(compose.activity) }
 
     private fun viewModelOf(respond: () -> String): LoginViewModel {
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = respond()
-        }
+        val transport =
+            object : HttpTransport {
+                override fun execute(
+                    method: String,
+                    url: String,
+                    body: String?,
+                    token: String?,
+                ): String = respond()
+            }
         val client = JsonHttpClient(transport = transport, tokenProvider = { null })
         return LoginViewModel(compose.activity.application, RemoteAccountDataSource(client))
     }
 
     /** The server call answers on another thread, so the main thread is let run between looks. */
-    private fun waitUntil(condition: () -> Boolean) = compose.waitUntil(timeoutMillis = 5_000) {
-        compose.waitForIdle()
-        condition()
-    }
+    private fun waitUntil(condition: () -> Boolean) =
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.waitForIdle()
+            condition()
+        }
 
     @Test
     fun `an email sign-in stores the session and shows only a masked token`() {
@@ -77,8 +83,16 @@ class LoginViewModelTest {
         assertEquals("session-token", EncryptedTokenStore.readToken(compose.activity))
         waitUntil { vm.uiState.value.isSignedIn }
         assertNull(vm.uiState.value.error)
-        assertFalse(vm.uiState.value.toString().contains("session-token"))
-        assertFalse(vm.uiState.value.toString().contains("hunter2"))
+        assertFalse(
+            vm.uiState.value
+                .toString()
+                .contains("session-token"),
+        )
+        assertFalse(
+            vm.uiState.value
+                .toString()
+                .contains("hunter2"),
+        )
     }
 
     @Test
@@ -98,12 +112,13 @@ class LoginViewModelTest {
         val asked = CountDownLatch(1)
         val answer = CountDownLatch(1)
         val answered = CountDownLatch(1)
-        val vm = viewModelOf {
-            asked.countDown()
-            answer.await(5, TimeUnit.SECONDS)
-            answered.countDown()
-            throw ApiError(status = 503, retryable = true, userMessage = "Too late.")
-        }
+        val vm =
+            viewModelOf {
+                asked.countDown()
+                answer.await(5, TimeUnit.SECONDS)
+                answered.countDown()
+                throw ApiError(status = 503, retryable = true, userMessage = "Too late.")
+            }
         vm.signInWithEmail("owner@example.com", "hunter2")
         // Back comes while the server is working: a call that has not started yet would never answer.
         assertTrue(asked.await(5, TimeUnit.SECONDS))

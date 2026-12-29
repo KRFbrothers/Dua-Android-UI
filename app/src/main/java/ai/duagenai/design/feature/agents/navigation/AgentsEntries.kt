@@ -20,7 +20,7 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
     openSignIn: () -> Unit,
     agentsViewModel: AgentsViewModel,
     conversationsRepository: ConversationsRepository,
-    teamsPane: @Composable (query: String, contentPadding: PaddingValues) -> Unit
+    teamsPane: @Composable (query: String, contentPadding: PaddingValues) -> Unit,
 ) {
     entry<DuaNavKey.Agents> {
         AgentsRoute(
@@ -38,7 +38,7 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
                 navigator.navigate(DuaNavKey.AgentWorkspace(agentId, name, WorkspaceTabs.HUB))
             },
             onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
-            teamsPane = teamsPane
+            teamsPane = teamsPane,
         )
     }
 }

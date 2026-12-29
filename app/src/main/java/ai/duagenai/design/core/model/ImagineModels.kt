@@ -1,7 +1,10 @@
 package ai.duagenai.design.core.model
 
 /** One generated image: a short-lived signed link plus its type. */
-data class ImagineImage(val url: String, val mimeType: String)
+data class ImagineImage(
+    val url: String,
+    val mimeType: String,
+)
 
 /** Video generation job from `POST /api/imagine/video`. */
 data class ImagineVideoJob(

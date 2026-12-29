@@ -1,6 +1,23 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
+import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyPalette
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.AgentIcon
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaSwitch
+import ai.duagenai.design.core.ui.touchTarget48
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,14 +39,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.Intent
-import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -48,17 +59,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.TeamilyMarks
-import ai.duagenai.design.core.designsystem.TeamilyPalette
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.touchTarget48
-import ai.duagenai.design.core.ui.DuaSwitch
-import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
-import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
-import ai.duagenai.design.core.ui.AgentIcon
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Dua AI — profile & workspace (approved SVG set 01 … 13)
@@ -88,24 +88,50 @@ import ai.duagenai.design.core.ui.DuaIcons
 
 /** The SVG set's colour roles. Built from [TeamilyPalette] wherever it has the value. */
 data class AgentColors(
-    val ink: Color, val ink2: Color, val dim: Color, val border: Color, val chrome: Color,
-    val recessed: Color, val topbar: Color, val body: Color, val hairline: Color,
-    val plusFill: Color, val plusIcon: Color, val primaryInk: Color, val dangerInk: Color,
-    val wellInk: Color, val sheet: Color,
-    val button: Color, val buttonInk: Color, val emptyIconBg: Color,
+    val ink: Color,
+    val ink2: Color,
+    val dim: Color,
+    val border: Color,
+    val chrome: Color,
+    val recessed: Color,
+    val topbar: Color,
+    val body: Color,
+    val hairline: Color,
+    val plusFill: Color,
+    val plusIcon: Color,
+    val primaryInk: Color,
+    val dangerInk: Color,
+    val wellInk: Color,
+    val sheet: Color,
+    val button: Color,
+    val buttonInk: Color,
+    val emptyIconBg: Color,
 )
 
-fun agentColors(p: TeamilyPalette, dark: Boolean): AgentColors = AgentColors(
-    ink = p.textPrimary, ink2 = p.textSecondary,
-    dim = if (dark) TeamilyMarks.dimDark else p.textSecondary,
-    border = p.border, chrome = p.chromeFill, recessed = p.surfaceRecessed,
-    topbar = p.topbarBg, body = p.bgElevated,
-    hairline = if (dark) TeamilyMarks.hairlineDark else p.border,
-    plusFill = p.plusFill, plusIcon = p.plusIcon, primaryInk = p.primaryInk, dangerInk = p.dangerInk,
-    wellInk = if (dark) p.primaryInk else p.accent,
-    sheet = p.topbarBg, button = p.accent, buttonInk = p.accentContrast,
-    emptyIconBg = p.chromeFill,
-)
+fun agentColors(
+    p: TeamilyPalette,
+    dark: Boolean,
+): AgentColors =
+    AgentColors(
+        ink = p.textPrimary,
+        ink2 = p.textSecondary,
+        dim = if (dark) TeamilyMarks.dimDark else p.textSecondary,
+        border = p.border,
+        chrome = p.chromeFill,
+        recessed = p.surfaceRecessed,
+        topbar = p.topbarBg,
+        body = p.bgElevated,
+        hairline = if (dark) TeamilyMarks.hairlineDark else p.border,
+        plusFill = p.plusFill,
+        plusIcon = p.plusIcon,
+        primaryInk = p.primaryInk,
+        dangerInk = p.dangerInk,
+        wellInk = if (dark) p.primaryInk else p.accent,
+        sheet = p.topbarBg,
+        button = p.accent,
+        buttonInk = p.accentContrast,
+        emptyIconBg = p.chromeFill,
+    )
 
 /** Follows the active theme the same way [teamilyPalette] does (dark palette = light ink). */
 @Composable
@@ -130,11 +156,12 @@ internal fun rememberAgentColors(): AgentColors {
 fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PREFIX)
 
 /** The Activity behind [this] context, unwrapping ContextWrappers; null if none. */
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 /**
  * Layout-neutral 48dp tap target (review fix): [visual] is drawn exactly as
@@ -191,8 +218,16 @@ internal fun AgentAppBar(
     val closeCd = stringResource(R.string.close)
     Box(Modifier.fillMaxWidth().height(56.dp)) {
         Box(
-            Modifier.align(Alignment.CenterStart).padding(start = 4.dp).size(48.dp).clip(CircleShape).clickable(onClick = onBack)
-                .semantics { contentDescription = if (close) closeCd else backCd; role = Role.Button },
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 4.dp)
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onBack)
+                .semantics {
+                    contentDescription = if (close) closeCd else backCd
+                    role = Role.Button
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (close) {
@@ -213,7 +248,10 @@ internal fun AgentAppBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (icon != null) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(c.emptyIconBg), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape).background(c.emptyIconBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         AgentIcon(icon, 18.dp, c.wellInk)
                     }
                 }
@@ -229,10 +267,11 @@ internal fun AgentAppBar(
                 title,
                 style = MaterialTheme.typography.titleLarge,
                 color = titleColor,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 56.dp)
-                    .semantics { heading() },
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 56.dp)
+                        .semantics { heading() },
             )
         }
         trailing?.invoke(this)
@@ -255,7 +294,12 @@ internal fun AgentTop(
         if (subtitle != null) {
             Box {
                 bar()
-                Text(subtitle, style = DuaGenAITextStyles.snippet, color = c.ink2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp))
+                Text(
+                    subtitle,
+                    style = DuaGenAITextStyles.snippet,
+                    color = c.ink2,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 56.dp),
+                )
             }
             Spacer(Modifier.height(10.dp))
         } else {
@@ -273,10 +317,11 @@ internal fun launchAgentShare(
     shareFailedMsg: String,
     onError: (String) -> Unit,
 ) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, shareText)
-    }
+    val send =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
     val chooser = Intent.createChooser(send, shareTitle)
     // Only a non-Activity context needs a new task.
     if (context.findActivity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -310,11 +355,12 @@ internal fun ProfileRow(
     onClick: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -324,19 +370,37 @@ internal fun ProfileRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = DuaGenAITextStyles.cardTitle, color = c.ink)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.ink2)
-            if (link != null) Text(link, style = DuaGenAITextStyles.button, color = c.primaryInk, modifier = Modifier.padding(top = 4.dp))
+            if (link !=
+                null
+            ) {
+                Text(
+                    link,
+                    style = DuaGenAITextStyles.button,
+                    color = c.primaryInk,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
         when (trail) {
-            Trail.ChevRight, Trail.ChevDown, Trail.ChevUp -> AgentIcon(
-                when (trail) {
-                    Trail.ChevRight -> "chev_right"
-                    Trail.ChevUp -> "chev_up"
-                    else -> "chev_down"
-                },
-                20.dp, c.ink2,
-            )
-            Trail.Toggle -> DuaSwitch(checked, onToggle, contentDescription = title)
-            Trail.None -> Unit
+            Trail.ChevRight, Trail.ChevDown, Trail.ChevUp -> {
+                AgentIcon(
+                    when (trail) {
+                        Trail.ChevRight -> "chev_right"
+                        Trail.ChevUp -> "chev_up"
+                        else -> "chev_down"
+                    },
+                    20.dp,
+                    c.ink2,
+                )
+            }
+
+            Trail.Toggle -> {
+                DuaSwitch(checked, onToggle, contentDescription = title)
+            }
+
+            Trail.None -> {
+                Unit
+            }
         }
     }
 }
@@ -355,11 +419,12 @@ internal fun ConversationRow(
     avatar: @Composable () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

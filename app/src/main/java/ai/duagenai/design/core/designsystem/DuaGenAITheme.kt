@@ -19,12 +19,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 
 /* ============================================================================
  *  DuaGenAITheme — the ONE theme the whole kit reads.
@@ -147,14 +147,12 @@ data class DuaGenAISpacing(
     val xxxl: Dp = 32.dp,
     /** 48dp — a very wide inset, e.g. the top bar's title clearance. */
     val huge: Dp = 48.dp,
-    /*
-     * The t-shirt steps above are the design's own ladder (1/2/4/6/8/10/16/24/
-     * 32/48). The values below are gaps the design also uses that fall OUTSIDE
-     * that ladder. They are named `sN` for their exact dp so a reader never has
-     * to guess what `s12` means, and so the ladder above stays a ladder instead
-     * of growing a step for every one-off measurement.
+    /**
+     * 3dp — the mode toggle's track padding and the filter glyph's bar gap.
+     *
+     * Note: The t-shirt steps above are the design's own ladder (1/2/4/6/8/10/16/24/32/48).
+     * The `sN` values below are gaps the design also uses that fall outside that ladder.
      */
-    /** 3dp — the mode toggle's track padding and the filter glyph's bar gap. */
     val s3: Dp = 3.dp,
     /** 9dp — gap between the Smart Pill's orb and its label (Dua-Duet `DuaSmartPillFab`). */
     val s9: Dp = 9.dp,
@@ -186,8 +184,7 @@ val LocalDuaGenAISpacing = staticCompositionLocalOf { DuaGenAISpacing() }
  * Read through `LocalDuaGenAISizes`, exactly like the spacing scale.
  */
 data class DuaGenAISizes(
-    /* ---- Icons and glyphs ---- */
-    /** 11dp — the section header's chevron. */
+    /** Icons and glyphs: 11dp — the section header's chevron. */
     val iconChevron: Dp = 11.dp,
     /** 12dp — the verified check. */
     val iconVerified: Dp = 12.dp,
@@ -203,9 +200,7 @@ data class DuaGenAISizes(
     val iconXl: Dp = 24.dp,
     /** 28dp — the app badge and the Chats tab's mark. */
     val iconXxl: Dp = 28.dp,
-
-    /* ---- Avatars ---- */
-    /** 14dp — the mini badge inside a chat avatar. */
+    /** Avatars: 14dp — the mini badge inside a chat avatar. */
     val avatarBadge: Dp = 14.dp,
     /** 17dp — the mini badge on a 40dp avatar. */
     val avatarBadgeSm: Dp = 17.dp,
@@ -215,9 +210,7 @@ data class DuaGenAISizes(
     val avatarList: Dp = 40.dp,
     /** 48dp — an Agents, team or automation card's leading avatar circle. */
     val avatarCard: Dp = 48.dp,
-
-    /* ---- Controls ---- */
-    /** 32dp — the selected pill of the Space segmented control and view toggle. */
+    /** Controls: 32dp — the selected pill of the Space segmented control and view toggle. */
     val segmentPill: Dp = 36.dp,
     /** 44dp — the drawn track of a segmented control, inside its 48dp touch box. */
     val segmentTrack: Dp = 44.dp,
@@ -244,17 +237,11 @@ data class DuaGenAISizes(
     val pillShadowDark: Dp = 10.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
-
-    /* ---- Strokes ---- */
-    /** 1dp — a standard border, and the verified tick's stroke. */
+    /** Strokes: 1dp — a standard border, and the verified tick's stroke. */
     val strokeThin: Dp = 1.dp,
     /** 2dp — a filter glyph bar. */
     val strokeBar: Dp = 2.dp,
-
-    /* ---- Elevation ---- */
-
-    /* ---- The filter glyph's three bars, longest on top ---- */
-    /** 15dp — the filter glyph's top bar. */
+    /** Filter glyph bars (longest on top): 15dp — the filter glyph's top bar. */
     val filterBarLong: Dp = 15.dp,
     /** 10dp — the filter glyph's middle bar. */
     val filterBarMid: Dp = 10.dp,
@@ -277,49 +264,60 @@ val LocalDuaGenAISizes = staticCompositionLocalOf { DuaGenAISizes() }
  * theme switches — no cached `TextStyle` can outlive the theme it came from.
  */
 object DuaGenAITextStyles {
-
     /** Small all-caps label above a group ("ALERTS", "PRO"). */
     val eyebrow: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-            letterSpacing = 0.8.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                letterSpacing = 0.8.sp,
+            )
 
     /** The overline above a hero card ("DUA GEN AI"). */
     val kicker: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 0.4.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.4.sp,
+            )
 
     /** A tappable row's title. */
     val rowTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.5.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.5.sp,
+            )
 
     /** A row's second line / a card's supporting copy. */
     val snippet: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
 
     /** A timestamp, a count, a helper line. */
     val meta: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelMedium.copy(
-            fontSize = 11.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.labelMedium.copy(
+                fontSize = 11.sp,
+            )
 
     /** Chat bubble body. */
     val bubble: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
 
     /**
      * The body inside a sent or received chat bubble: 15/22 regular.
@@ -329,33 +327,43 @@ object DuaGenAITextStyles {
      * named token for that intended size, not a resize.
      */
     val chatBody: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+            )
 
     /** An agent reply: [chatBody] with 24sp lines, so long text and lists read easily. */
     val chatReply: TextStyle
-        @Composable @ReadOnlyComposable get() = chatBody.copy(lineHeight = 24.sp)
+        @Composable @ReadOnlyComposable
+        get() = chatBody.copy(lineHeight = 24.sp)
 
     /** Button / chip label. */
     val button: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+            )
 
     /** The label of a pill button ("Chat", "Create"): 14/20 semibold. */
     val pillLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.labelLarge.copy(
-            fontWeight = FontWeight.SemiBold,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+            )
 
     /** A big number on a stat tile. */
     val statNumber: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineMedium.copy(
-            fontSize = 20.sp,
-        ).withTabularNumbers()
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.headlineMedium
+                .copy(
+                    fontSize = 20.sp,
+                ).withTabularNumbers()
 
     /* ------------------------------------------------------------------
      * The steps the 6-role scale above does not cover.
@@ -375,119 +383,151 @@ object DuaGenAITextStyles {
 
     /** The title on the one filled hero card: 17.5/22 bold. */
     val heroTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+            )
 
     /** A card's or a row's second line: 14/20 regular. */
     val supportingText: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
 
     /** A chat row's title: 16/22 regular. */
     val chatRowTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+            )
 
     /** A chat row's timestamp: 12/22 regular. */
     val chatRowTime: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 12.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 12.sp,
+            )
 
     /** An empty state's heading: 14.5/20 regular. */
     val emptyTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 14.5.sp,
-            lineHeight = 20.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.5.sp,
+                lineHeight = 20.sp,
+            )
 
     /** An empty state's body line: 13/18 regular. */
     val emptyBody: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
 
     /** A list section's label ("Chats · 0"): 12/16 bold. */
     val sectionLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
 
     /** The title of a dock tab's top bar ("Tasks", "Space", "Agents"): 26/36 regular. */
     val screenTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
-            fontWeight = FontWeight.Normal,
-            fontSize = 26.sp,
-            lineHeight = 36.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.displaySmall.copy(
+                fontWeight = FontWeight.Normal,
+                fontSize = 26.sp,
+                lineHeight = 36.sp,
+            )
 
     /** The title of an inner screen, beside its Back circle ("Settings"): 20/28 semibold. */
     val innerTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.titleLarge.copy(
-            lineHeight = 28.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.titleLarge.copy(
+                lineHeight = 28.sp,
+            )
 
     /** The Dua home greeting and the hero line of sign-in and onboarding: 26/34 semibold. */
     val heroHeading: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.displaySmall.copy(
-            fontSize = 26.sp,
-            lineHeight = 34.sp,
-            letterSpacing = 0.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.displaySmall.copy(
+                fontSize = 26.sp,
+                lineHeight = 34.sp,
+                letterSpacing = 0.sp,
+            )
 
     /** A filter chip's label: 13/18, semibold when selected. */
     val filterChip: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyMedium.copy(
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
 
     /** A segmented control's tab label: 15/26. Weight is set by the caller. */
     val tabLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 15.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 15.sp,
+            )
 
     /** A small chip's label: 13.5/26. Weight is set by the caller. */
     val chipLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 13.5.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 13.5.sp,
+            )
 
     /** A card's title line: 16/26 bold. */
     val cardTitle: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
 
     /** A card's or empty state's body copy: 13.5/19. */
     val cardBody: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 13.5.sp,
-            lineHeight = 19.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+            )
 
     /** A small action label inside a pill: 14/26. Weight is set by the caller. */
     val actionLabel: TextStyle
-        @Composable @ReadOnlyComposable get() = MaterialTheme.typography.bodyLarge.copy(
-            fontSize = 14.sp,
-        )
+        @Composable @ReadOnlyComposable
+        get() =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 14.sp,
+            )
 }
 
 /**
@@ -501,35 +541,37 @@ object DuaGenAITextStyles {
  *   device dark-mode switch is honoured without the app passing anything.
  */
 object DuaGenAITheme {
-
     /** Corner shapes — the same in light and dark. */
-    val shapes: DuaGenAIShapes = DuaGenAIShapes(
-        card = TeamilyShapes.card,
-        pill = TeamilyShapes.capsule,
-        sheet = TeamilyShapes.sheet,
-        agentBubble = DuagenAIShapeTokens.chatBubbleAgent,
-        avatarList = RoundedCornerShape(12.dp),
-        statTile = TeamilyShapes.lg,
-    )
+    val shapes: DuaGenAIShapes =
+        DuaGenAIShapes(
+            card = TeamilyShapes.card,
+            pill = TeamilyShapes.capsule,
+            sheet = TeamilyShapes.sheet,
+            agentBubble = DuagenAIShapeTokens.chatBubbleAgent,
+            avatarList = RoundedCornerShape(12.dp),
+            statTile = TeamilyShapes.lg,
+        )
 
     /** The kit's own colour tokens for the theme currently in effect. */
     val colors: DuaGenAIColors
         @Composable @ReadOnlyComposable
         get() = if (isDark) DarkColors else LightColors
 
-    private val LightColors = DuaGenAIColors(
-        brandSoft = TeamilyLightPalette.accentSoft,
-        onBrandSoft = TeamilyLightPalette.primaryInk,
-        field = TeamilyLightPalette.chromeFill,
-        hairline = TeamilyLightPalette.border,
-    )
+    private val LightColors =
+        DuaGenAIColors(
+            brandSoft = TeamilyLightPalette.accentSoft,
+            onBrandSoft = TeamilyLightPalette.primaryInk,
+            field = TeamilyLightPalette.chromeFill,
+            hairline = TeamilyLightPalette.border,
+        )
 
-    private val DarkColors = DuaGenAIColors(
-        brandSoft = TeamilyDarkPalette.accentSoft,
-        onBrandSoft = TeamilyDarkPalette.primaryInk,
-        field = TeamilyDarkPalette.chromeFill,
-        hairline = TeamilyDarkPalette.border,
-    )
+    private val DarkColors =
+        DuaGenAIColors(
+            brandSoft = TeamilyDarkPalette.accentSoft,
+            onBrandSoft = TeamilyDarkPalette.primaryInk,
+            field = TeamilyDarkPalette.chromeFill,
+            hairline = TeamilyDarkPalette.border,
+        )
 
     /**
      * True when the composition is running in the dark palette.
@@ -577,94 +619,97 @@ object DuaGenAITheme {
     }
 
     /** The light [TeamilyPalette] mapped onto M3's roles. */
-    internal fun lightScheme(p: TeamilyPalette) = lightColorScheme(
-        primary = p.accent,
-        onPrimary = p.accentContrast,
-        primaryContainer = p.accentSoft,
-        onPrimaryContainer = p.textPrimary,
-        // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
-        // `buildLightColorScheme` (ui/theme/Theme.kt).
-        secondary = DuagenAIActionBlack,
-        onSecondary = DuagenAISurface,
-        secondaryContainer = DuagenAILine,
-        onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAIInfo,
-        onTertiary = DuagenAISurface,
-        tertiaryContainer = DuagenAIInfoSoft,
-        onTertiaryContainer = DuagenAIInfo,
-        background = p.bgCanvas,
-        onBackground = p.textPrimary,
-        surface = p.bgSurface,
-        onSurface = p.textPrimary,
-        surfaceVariant = DuagenAIHeroCard,
-        onSurfaceVariant = p.textSecondary,
-        outline = p.borderStrong,
-        outlineVariant = p.border,
-        error = p.danger,
-        onError = DuagenAIErrorOn,
-        errorContainer = p.dangerSoft,
-        onErrorContainer = p.danger,
-        inverseSurface = p.textPrimary,
-        inverseOnSurface = p.bgCanvas,
-        // M3 surface roles (dialogs, menus, sheets, nav bars read these).
-        // Unset, they fall back to M3's baseline purple-grey tones. Mapped
-        // lightest -> darkest from existing palette tokens; no new colors.
-        surfaceContainerLowest = p.bgSurface,
-        surfaceContainerLow = DuagenAISurfaceLow,
-        surfaceContainer = DuagenAILayerBase,
-        surfaceContainerHigh = DuagenAILayerBase,
-        surfaceContainerHighest = DuagenAIHeroCard,
-        surfaceDim = p.bgCanvas,
-        surfaceBright = p.bgSurface,
-        surfaceTint = p.accent,
-        scrim = Color.Black,
-    )
+    internal fun lightScheme(p: TeamilyPalette) =
+        lightColorScheme(
+            primary = p.accent,
+            onPrimary = p.accentContrast,
+            primaryContainer = p.accentSoft,
+            onPrimaryContainer = p.textPrimary,
+            // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
+            // `buildLightColorScheme` (ui/theme/Theme.kt).
+            secondary = DuagenAIActionBlack,
+            onSecondary = DuagenAISurface,
+            secondaryContainer = DuagenAILine,
+            onSecondaryContainer = p.textPrimary,
+            tertiary = DuagenAIInfo,
+            onTertiary = DuagenAISurface,
+            tertiaryContainer = DuagenAIInfoSoft,
+            onTertiaryContainer = DuagenAIInfo,
+            background = p.bgCanvas,
+            onBackground = p.textPrimary,
+            surface = p.bgSurface,
+            onSurface = p.textPrimary,
+            surfaceVariant = DuagenAIHeroCard,
+            onSurfaceVariant = p.textSecondary,
+            outline = p.borderStrong,
+            outlineVariant = p.border,
+            error = p.danger,
+            onError = DuagenAIErrorOn,
+            errorContainer = p.dangerSoft,
+            onErrorContainer = p.danger,
+            inverseSurface = p.textPrimary,
+            inverseOnSurface = p.bgCanvas,
+            // M3 surface roles (dialogs, menus, sheets, nav bars read these).
+            // Unset, they fall back to M3's baseline purple-grey tones. Mapped
+            // lightest -> darkest from existing palette tokens; no new colors.
+            surfaceContainerLowest = p.bgSurface,
+            surfaceContainerLow = DuagenAISurfaceLow,
+            surfaceContainer = DuagenAILayerBase,
+            surfaceContainerHigh = DuagenAILayerBase,
+            surfaceContainerHighest = DuagenAIHeroCard,
+            surfaceDim = p.bgCanvas,
+            surfaceBright = p.bgSurface,
+            surfaceTint = p.accent,
+            scrim = Color.Black,
+        )
 
     /** The dark [TeamilyPalette] mapped onto M3's roles. */
-    internal fun darkScheme(p: TeamilyPalette) = darkColorScheme(
-        primary = p.accent,
-        onPrimary = p.accentContrast,
-        primaryContainer = p.accentSoft,
-        onPrimaryContainer = p.textPrimary,
-        // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
-        // `buildDarkColorScheme` (ui/theme/Theme.kt).
-        secondary = DuagenAIActionBlackDark,
-        onSecondary = DuagenAIOnActionDark,
-        secondaryContainer = DuagenAIChromeActiveDark,
-        onSecondaryContainer = p.textPrimary,
-        tertiary = DuagenAIInfoDark,
-        onTertiary = p.bgCanvas,
-        tertiaryContainer = DuagenAIInfoDarkSoft,
-        onTertiaryContainer = DuagenAIInfoDark,
-        background = p.bgCanvas,
-        onBackground = p.textPrimary,
-        surface = p.bgSurface,
-        onSurface = p.textPrimary,
-        surfaceVariant = DuagenAISurfaceDarkMuted,
-        onSurfaceVariant = p.textSecondary,
-        outline = p.borderStrong,
-        outlineVariant = p.border,
-        error = DuagenAIErrorDark,
-        onError = DuagenAIErrorDarkOn,
-        errorContainer = DuagenAIErrorDarkSoft,
-        onErrorContainer = DuagenAIErrorDarkInk,
-        inverseSurface = p.textPrimary,
-        inverseOnSurface = p.bgCanvas,
-        // M3 surface roles, darkest -> lightest from the obsidian tokens.
-        surfaceContainerLowest = p.bgCanvas,
-        surfaceContainerLow = p.bgSurface,
-        surfaceContainer = p.bgElevated,
-        surfaceContainerHigh = p.bgElevated,
-        surfaceContainerHighest = DuagenAISurfaceDarkHighest,
-        surfaceDim = p.bgCanvas,
-        surfaceBright = DuagenAISurfaceDarkHighest,
-        surfaceTint = p.accent,
-        scrim = Color.Black,
-    )
+    internal fun darkScheme(p: TeamilyPalette) =
+        darkColorScheme(
+            primary = p.accent,
+            onPrimary = p.accentContrast,
+            primaryContainer = p.accentSoft,
+            onPrimaryContainer = p.textPrimary,
+            // Secondary, tertiary, surfaceVariant and error follow Dua-Duet
+            // `buildDarkColorScheme` (ui/theme/Theme.kt).
+            secondary = DuagenAIActionBlackDark,
+            onSecondary = DuagenAIOnActionDark,
+            secondaryContainer = DuagenAIChromeActiveDark,
+            onSecondaryContainer = p.textPrimary,
+            tertiary = DuagenAIInfoDark,
+            onTertiary = p.bgCanvas,
+            tertiaryContainer = DuagenAIInfoDarkSoft,
+            onTertiaryContainer = DuagenAIInfoDark,
+            background = p.bgCanvas,
+            onBackground = p.textPrimary,
+            surface = p.bgSurface,
+            onSurface = p.textPrimary,
+            surfaceVariant = DuagenAISurfaceDarkMuted,
+            onSurfaceVariant = p.textSecondary,
+            outline = p.borderStrong,
+            outlineVariant = p.border,
+            error = DuagenAIErrorDark,
+            onError = DuagenAIErrorDarkOn,
+            errorContainer = DuagenAIErrorDarkSoft,
+            onErrorContainer = DuagenAIErrorDarkInk,
+            inverseSurface = p.textPrimary,
+            inverseOnSurface = p.bgCanvas,
+            // M3 surface roles, darkest -> lightest from the obsidian tokens.
+            surfaceContainerLowest = p.bgCanvas,
+            surfaceContainerLow = p.bgSurface,
+            surfaceContainer = p.bgElevated,
+            surfaceContainerHigh = p.bgElevated,
+            surfaceContainerHighest = DuagenAISurfaceDarkHighest,
+            surfaceDim = p.bgCanvas,
+            surfaceBright = DuagenAISurfaceDarkHighest,
+            surfaceTint = p.accent,
+            scrim = Color.Black,
+        )
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }

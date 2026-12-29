@@ -53,13 +53,16 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class InputAccessibilityTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun SemanticsNodeInteraction.assertHasLabelText(expected: String) {
         val node = fetchSemanticsNode()
-        val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        val texts =
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .map { it.text }
         assertTrue(
             "Expected label '$expected' in SemanticsProperties.Text=$texts",
             texts.any { it.contains(expected) },
@@ -345,22 +348,24 @@ class InputAccessibilityTest {
 
     @Test
     fun artifactRevisionSheet_exposesLabelsForEditAndReviseInputs() {
-        val artifact = ArtifactItem(
-            id = "art-1",
-            title = "Landing Page",
-            type = "Website",
-            timestamp = "Just now",
-            sizeBytes = 64,
-            kind = "website",
-            source = "chat",
-        )
-        val version = ArtifactVersionItem(
-            id = "v1",
-            artifactId = "art-1",
-            versionNum = 1,
-            content = "<h1>Hello</h1>",
-            promptNote = "Initial",
-        )
+        val artifact =
+            ArtifactItem(
+                id = "art-1",
+                title = "Landing Page",
+                type = "Website",
+                timestamp = "Just now",
+                sizeBytes = 64,
+                kind = "website",
+                source = "chat",
+            )
+        val version =
+            ArtifactVersionItem(
+                id = "v1",
+                artifactId = "art-1",
+                versionNum = 1,
+                content = "<h1>Hello</h1>",
+                promptNote = "Initial",
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ArtifactRevisionSheet(

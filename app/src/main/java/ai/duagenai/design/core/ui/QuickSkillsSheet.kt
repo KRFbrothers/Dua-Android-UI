@@ -83,7 +83,7 @@ data class QuickSkillsUiState(
     val selectedSkillSlug: String? = null,
     val selectedSkillDetail: CatalogSkillDetail? = null,
     val detailLoading: Boolean = false,
-    val detailError: UiText? = null
+    val detailError: UiText? = null,
 ) {
     /** Skills that are installed and switched on: the "selected" count. */
     val selectedCount: Int get() = installed?.count { it.enabled } ?: items.count { it.installed }
@@ -110,53 +110,57 @@ fun QuickSkillsSheet(
     onDismissDetail: () -> Unit = {},
     onRetryDetail: () -> Unit = {},
     onLoadMore: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.testTag("quick_skills_sheet")
+        modifier = Modifier.testTag("quick_skills_sheet"),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = spacing.lg)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = spacing.lg),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.quick_skills_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() }
+                        modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = stringResource(
-                            R.string.quick_skills_subtitle,
-                            pluralStringResource(
-                                R.plurals.quick_skills_selected,
-                                state.selectedCount,
-                                state.selectedCount
+                        text =
+                            stringResource(
+                                R.string.quick_skills_subtitle,
+                                pluralStringResource(
+                                    R.plurals.quick_skills_selected,
+                                    state.selectedCount,
+                                    state.selectedCount,
+                                ),
+                                pluralStringResource(
+                                    R.plurals.quick_skills_total,
+                                    state.total,
+                                    state.total,
+                                ),
                             ),
-                            pluralStringResource(
-                                R.plurals.quick_skills_total,
-                                state.total,
-                                state.total
-                            )
-                        ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -166,7 +170,7 @@ fun QuickSkillsSheet(
                 onQueryChange = onQueryChange,
                 placeholder = stringResource(R.string.skill_library_search_hint),
                 inputTestTag = "skill_search_field",
-                modifier = Modifier.padding(horizontal = spacing.gutter)
+                modifier = Modifier.padding(horizontal = spacing.gutter),
             )
             Spacer(Modifier.size(spacing.sm))
             CatalogFilterRow(
@@ -174,7 +178,7 @@ fun QuickSkillsSheet(
                 selectedCategory = state.selectedCategory,
                 installedOnly = state.installedOnly,
                 onSelectCategory = onSelectCategory,
-                onToggleInstalledOnly = onToggleInstalledOnly
+                onToggleInstalledOnly = onToggleInstalledOnly,
             )
             // Above the list, not in it, so it shows however far the list is scrolled.
             state.toggleError?.let { error ->
@@ -182,10 +186,11 @@ fun QuickSkillsSheet(
                     text = error.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.sm)
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                        .testTag("quick_skills_toggle_error")
+                    modifier =
+                        Modifier
+                            .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.sm)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                            .testTag("quick_skills_toggle_error"),
                 )
             }
             Spacer(Modifier.size(spacing.sm))
@@ -193,7 +198,10 @@ fun QuickSkillsSheet(
             val itemCount by rememberUpdatedState(state.items.size)
             val nearEnd by remember {
                 derivedStateOf {
-                    val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    val last =
+                        listState.layoutInfo.visibleItemsInfo
+                            .lastOrNull()
+                            ?.index ?: 0
                     last >= itemCount - 3
                 }
             }
@@ -203,9 +211,10 @@ fun QuickSkillsSheet(
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 440.dp)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 440.dp),
             ) {
                 catalogStatusItems(state, onRetry)
                 items(state.items, key = { it.slug }) { skill ->
@@ -215,7 +224,7 @@ fun QuickSkillsSheet(
                         busy = skill.slug in state.busySlugs,
                         readOnly = isReadOnly,
                         onSelect = { onSelectSkill(skill.slug) },
-                        onToggle = { onToggle(skill.slug) }
+                        onToggle = { onToggle(skill.slug) },
                     )
                 }
                 if (state.loadingMore) {
@@ -240,7 +249,7 @@ fun QuickSkillsSheet(
             readOnly = isReadOnly,
             onDismiss = onDismissDetail,
             onRetry = onRetryDetail,
-            onToggle = { onToggle(detailSlug) }
+            onToggle = { onToggle(detailSlug) },
         )
     }
 }
@@ -251,53 +260,55 @@ private fun CatalogFilterRow(
     selectedCategory: String,
     installedOnly: Boolean,
     onSelectCategory: (String) -> Unit,
-    onToggleInstalledOnly: () -> Unit
+    onToggleInstalledOnly: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = spacing.gutter)
-            .testTag("skill_catalog_filters"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = spacing.gutter)
+                .testTag("skill_catalog_filters"),
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         DuaChip(
             label = stringResource(R.string.skill_catalog_filter_installed),
             selected = installedOnly,
             onClick = onToggleInstalledOnly,
             icon = if (installedOnly) DuaIcons.Check else null,
-            modifier = Modifier.testTag("skill_filter_installed")
+            modifier = Modifier.testTag("skill_filter_installed"),
         )
         categories.forEach { category ->
             DuaChip(
                 label = skillCategoryLabel(category),
                 selected = selectedCategory == category,
                 onClick = { onSelectCategory(category) },
-                modifier = Modifier.testTag("skill_category_$category")
+                modifier = Modifier.testTag("skill_category_$category"),
             )
         }
     }
 }
 
 @Composable
-private fun skillCategoryLabel(category: String): String = when (category.lowercase(Locale.US)) {
-    "all" -> stringResource(R.string.skill_catalog_category_all)
-    "productivity" -> stringResource(R.string.skill_catalog_category_productivity)
-    "development" -> stringResource(R.string.skill_catalog_category_development)
-    "creative" -> stringResource(R.string.skill_catalog_category_creative)
-    "business" -> stringResource(R.string.skill_catalog_category_business)
-    "document" -> stringResource(R.string.skill_catalog_category_document)
-    "communication" -> stringResource(R.string.skill_catalog_category_communication)
-    "research" -> stringResource(R.string.skill_catalog_category_research)
-    "automation" -> stringResource(R.string.skill_catalog_category_automation)
-    else -> category.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
-}
+private fun skillCategoryLabel(category: String): String =
+    when (category.lowercase(Locale.US)) {
+        "all" -> stringResource(R.string.skill_catalog_category_all)
+        "productivity" -> stringResource(R.string.skill_catalog_category_productivity)
+        "development" -> stringResource(R.string.skill_catalog_category_development)
+        "creative" -> stringResource(R.string.skill_catalog_category_creative)
+        "business" -> stringResource(R.string.skill_catalog_category_business)
+        "document" -> stringResource(R.string.skill_catalog_category_document)
+        "communication" -> stringResource(R.string.skill_catalog_category_communication)
+        "research" -> stringResource(R.string.skill_catalog_category_research)
+        "automation" -> stringResource(R.string.skill_catalog_category_automation)
+        else -> category.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
+    }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(
     state: QuickSkillsUiState,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
     when {
         state.loading && state.items.isEmpty() -> item { LoadingRow() }
@@ -313,7 +324,7 @@ private fun QuickSkillRow(
     busy: Boolean,
     readOnly: Boolean,
     onSelect: () -> Unit,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val openCd = stringResource(R.string.skill_detail_open_cd, skill.slug)
@@ -321,18 +332,20 @@ private fun QuickSkillRow(
         shape = TeamilyShapes.lg,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.gutter)
-            .testTag("quick_skill_row_${skill.slug}")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.gutter)
+                .testTag("quick_skill_row_${skill.slug}"),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 56.dp)
-                .clickable(role = Role.Button, onClickLabel = openCd, onClick = onSelect)
-                .padding(horizontal = spacing.md, vertical = spacing.sm),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 56.dp)
+                    .clickable(role = Role.Button, onClickLabel = openCd, onClick = onSelect)
+                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             SkillIcon()
             Spacer(Modifier.width(spacing.md))
@@ -343,7 +356,7 @@ private fun QuickSkillRow(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (skill.description.isNotBlank()) {
                     Text(
@@ -351,7 +364,7 @@ private fun QuickSkillRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -361,7 +374,7 @@ private fun QuickSkillRow(
                 added = added,
                 enabled = !readOnly && !busy,
                 compact = true,
-                onClick = onToggle
+                onClick = onToggle,
             )
         }
     }
@@ -379,37 +392,43 @@ private fun SkillDetailSheet(
     readOnly: Boolean,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.testTag("skill_detail_sheet")
+        modifier = Modifier.testTag("skill_detail_sheet"),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.gutter, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.gutter, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             when {
-                loading -> LoadingRow()
+                loading -> {
+                    LoadingRow()
+                }
 
-                error != null -> ErrorRow(error.asString(), onRetry = onRetry)
+                error != null -> {
+                    ErrorRow(error.asString(), onRetry = onRetry)
+                }
 
                 detail != null -> {
                     val skill = detail.skill
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.md)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
                         SkillIcon()
                         Column(Modifier.weight(1f)) {
@@ -417,22 +436,22 @@ private fun SkillDetailSheet(
                                 text = skill.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.semantics { heading() }
+                                modifier = Modifier.semantics { heading() },
                             )
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = skill.slug,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 if (detail.version.isNotBlank()) {
                                     Text(
                                         text = stringResource(R.string.skill_detail_version, detail.version),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -442,21 +461,22 @@ private fun SkillDetailSheet(
                         Text(
                             text = skill.description,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     if (skill.isOfficial || skill.category.isNotBlank() || skill.tags.isNotEmpty()) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         ) {
                             if (skill.isOfficial) {
                                 DuaChip(
                                     label = stringResource(R.string.skill_detail_official_badge),
                                     icon = DuaIcons.Sparkles,
-                                    selected = true
+                                    selected = true,
                                 )
                             }
                             if (skill.category.isNotBlank()) {
@@ -472,13 +492,14 @@ private fun SkillDetailSheet(
                             Text(
                                 text = stringResource(R.string.skill_detail_allowed_tools),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                             ) {
                                 skill.allowedTools.forEach { tool ->
                                     DuaChip(label = tool, icon = DuaIcons.Wrench)
@@ -491,19 +512,19 @@ private fun SkillDetailSheet(
                             Text(
                                 text = stringResource(R.string.skill_detail_instructions),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Surface(
                                 shape = TeamilyShapes.md,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
                                     text = detail.bodyMarkdown,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(spacing.md)
+                                    modifier = Modifier.padding(spacing.md),
                                 )
                             }
                         }
@@ -514,7 +535,7 @@ private fun SkillDetailSheet(
                         enabled = !readOnly && !busy,
                         compact = false,
                         onClick = onToggle,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -533,26 +554,29 @@ internal fun AddPill(
     enabled: Boolean,
     compact: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val cd = if (added) {
-        stringResource(R.string.skill_library_remove_cd, title)
-    } else {
-        stringResource(R.string.skill_library_add_cd, title)
-    }
-    val label = when {
-        added -> stringResource(R.string.skill_library_added)
-        compact -> stringResource(R.string.skill_library_add)
-        else -> stringResource(R.string.skill_library_add_skill)
-    }
-    val pillModifier = modifier
-        .heightIn(min = MinTouchTarget)
-        .semantics { contentDescription = cd }
+    val cd =
+        if (added) {
+            stringResource(R.string.skill_library_remove_cd, title)
+        } else {
+            stringResource(R.string.skill_library_add_cd, title)
+        }
+    val label =
+        when {
+            added -> stringResource(R.string.skill_library_added)
+            compact -> stringResource(R.string.skill_library_add)
+            else -> stringResource(R.string.skill_library_add_skill)
+        }
+    val pillModifier =
+        modifier
+            .heightIn(min = MinTouchTarget)
+            .semantics { contentDescription = cd }
     DuaButton(
         onClick = onClick,
         modifier = pillModifier,
         variant = if (added) DuaButtonVariant.Tonal else DuaButtonVariant.Outline,
-        enabled = enabled
+        enabled = enabled,
     ) {
         Text(label, maxLines = 1)
     }
@@ -564,7 +588,7 @@ internal fun SkillIcon() {
         shape = TeamilyShapes.capsule,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(32.dp)
+        modifier = Modifier.size(32.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(DuaIcons.Zap, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -575,31 +599,36 @@ internal fun SkillIcon() {
 @Composable
 internal fun LoadingRow() {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        contentAlignment = Alignment.Center,
     ) {
         DuaLoadingIndicator(
             contentDescription = stringResource(R.string.skills_loading),
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(28.dp),
         )
     }
 }
 
 @Composable
-internal fun ErrorRow(message: String, onRetry: () -> Unit) {
+internal fun ErrorRow(
+    message: String,
+    onRetry: () -> Unit,
+) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DuaStatusMessage(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
-            liveRegionMode = LiveRegionMode.Assertive
+            liveRegionMode = LiveRegionMode.Assertive,
         )
         DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = MinTouchTarget)) {
             Text(stringResource(R.string.skill_library_retry))
@@ -613,24 +642,26 @@ internal fun EmptyRow() {
         text = stringResource(R.string.skill_library_empty),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
     )
 }
 
 /** Catalog categories, in the order the chip row shows them. "all" sends no filter. */
-val SKILL_CATALOG_CATEGORIES: List<String> = listOf(
-    "all",
-    "productivity",
-    "development",
-    "creative",
-    "business",
-    "document",
-    "communication",
-    "research",
-    "automation"
-)
+val SKILL_CATALOG_CATEGORIES: List<String> =
+    listOf(
+        "all",
+        "productivity",
+        "development",
+        "creative",
+        "business",
+        "document",
+        "communication",
+        "research",
+        "automation",
+    )
 
 /** How long the search field waits after the last keystroke before asking the server. */
 internal const val SKILL_SEARCH_DEBOUNCE_MS = 300L

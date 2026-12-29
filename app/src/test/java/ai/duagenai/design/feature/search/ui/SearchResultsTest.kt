@@ -19,7 +19,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchResultsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -27,8 +26,9 @@ class SearchResultsTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SearchScreen(
-                    results = (1..5).map { SearchResult("c$it", SearchKind.Chat, "Plan $it", "Chat") } +
-                        SearchResult("s1", SearchKind.Space, "Plan brief.md", "Space · document", badge = "MD"),
+                    results =
+                        (1..5).map { SearchResult("c$it", SearchKind.Chat, "Plan $it", "Chat") } +
+                            SearchResult("s1", SearchKind.Space, "Plan brief.md", "Space · document", badge = "MD"),
                 )
             }
         }

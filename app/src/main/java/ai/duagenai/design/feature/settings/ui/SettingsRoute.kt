@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.model.NotificationSetting
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
@@ -8,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ai.duagenai.design.core.data.RemoteAccountDataSource
 
 /**
  * Thin wrapper: collects [SettingsViewModel.uiState] and feeds the existing
@@ -26,7 +26,7 @@ fun SettingsRoute(
     onOpenSkills: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleteFailedMsg = stringResource(R.string.settings_delete_account_failed)
@@ -54,7 +54,7 @@ fun SettingsRoute(
         },
         autoAgent = uiState.autoAgent,
         onToggleAutoAgent = viewModel::setAutoAgent,
-        embeddedLogin = embeddedLogin
+        embeddedLogin = embeddedLogin,
     )
 }
 

@@ -10,7 +10,6 @@ import org.junit.Test
  * padding.
  */
 class AgentsImeInsetsTest {
-
     @Test
     fun usesDockPadding_whenImeIsClosed() {
         // The dock's measured height already includes navigation-bar padding.

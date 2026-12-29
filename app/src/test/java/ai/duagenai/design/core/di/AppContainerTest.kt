@@ -27,8 +27,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,6 +46,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The Phase 1 manual DI container ([DefaultAppContainer]) and the
@@ -62,7 +62,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AppContainerTest {
-
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Before
@@ -118,9 +117,10 @@ class AppContainerTest {
     @Test
     fun `appSettingsStore builds a store only when there is no DuaGenAIApplication`() {
         val owned = (context as DuaGenAIApplication).container.settingsStore
-        val previewContext = object : ContextWrapper(context) {
-            override fun getApplicationContext(): Context = this
-        }
+        val previewContext =
+            object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context = this
+            }
         val fallback = previewContext.appSettingsStore()
         assertNotNull(fallback)
         assertNotSame(owned, fallback)
@@ -132,20 +132,22 @@ class AppContainerTest {
     fun `production code builds SettingsStore only in DefaultAppContainer and the no-application fallback`() {
         val mainSources = mainSourceDir()
         assertTrue("app/src/main was not found from ${System.getProperty("user.dir")}", mainSources != null)
-        val builders = mainSources!!.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .flatMap { file ->
-                file.readLines().asSequence()
-                    .filter { Regex("""\bSettingsStore\(""").containsMatchIn(it) }
-                    .filterNot { line ->
-                        val trimmed = line.trimStart()
-                        trimmed.startsWith("*") || trimmed.startsWith("//") ||
-                            trimmed.startsWith("class SettingsStore")
-                    }
-                    .map { file.name }
-            }
-            .toList()
-            .sorted()
+        val builders =
+            mainSources!!
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }
+                .flatMap { file ->
+                    file
+                        .readLines()
+                        .asSequence()
+                        .filter { Regex("""\bSettingsStore\(""").containsMatchIn(it) }
+                        .filterNot { line ->
+                            val trimmed = line.trimStart()
+                            trimmed.startsWith("*") || trimmed.startsWith("//") ||
+                                trimmed.startsWith("class SettingsStore")
+                        }.map { file.name }
+                }.toList()
+                .sorted()
         assertEquals(listOf("AppContainer.kt", "AppContainer.kt"), builders)
     }
 
@@ -196,107 +198,113 @@ class AppContainerTest {
     }
 
     @Test
-    fun `all 6 repositories survive refreshSession and rebuild on sign-out and account switch`() = runBlocking {
-        ApiConfig.overrideBaseUrl = "https://api.example"
-        val container = DefaultAppContainer(context)
-        val jwtA1 = fakeJwt(sub = "user-a", jti = "1")
-        val jwtA2 = fakeJwt(sub = "user-a", jti = "2")
-        val jwtB1 = fakeJwt(sub = "user-b", jti = "1")
+    fun `all 6 repositories survive refreshSession and rebuild on sign-out and account switch`() =
+        runBlocking {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            val container = DefaultAppContainer(context)
+            val jwtA1 = fakeJwt(sub = "user-a", jti = "1")
+            val jwtA2 = fakeJwt(sub = "user-a", jti = "2")
+            val jwtB1 = fakeJwt(sub = "user-b", jti = "1")
 
-        TokenStore.token = jwtA1
-        TokenStore.rememberRefreshToken("refresh-a1")
+            TokenStore.token = jwtA1
+            TokenStore.rememberRefreshToken("refresh-a1")
 
-        val convA = container.conversationsRepository
-        val agentsA = container.agentsRepository
-        val skillsA = container.skillsRepository
-        val memoryA = container.memoryRepository
-        val artifactsA = container.artifactsRepository
-        val channelsA = container.chatChannelsRepository
+            val convA = container.conversationsRepository
+            val agentsA = container.agentsRepository
+            val skillsA = container.skillsRepository
+            val memoryA = container.memoryRepository
+            val artifactsA = container.artifactsRepository
+            val channelsA = container.chatChannelsRepository
 
-        // Simulated hourly JWT rotation for the same user must keep all 6 repositories intact.
-        val refreshTransport = HttpTransport { _, _, _, _ ->
-            """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-a2"}}"""
+            // Simulated hourly JWT rotation for the same user must keep all 6 repositories intact.
+            val refreshTransport =
+                HttpTransport { _, _, _, _ ->
+                    """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-a2"}}"""
+                }
+            assertEquals(jwtA2, TokenStore.refreshSession(jwtA1, refreshTransport))
+
+            assertSame(convA, container.conversationsRepository)
+            assertSame(agentsA, container.agentsRepository)
+            assertSame(skillsA, container.skillsRepository)
+            assertSame(memoryA, container.memoryRepository)
+            assertSame(artifactsA, container.artifactsRepository)
+            assertSame(channelsA, container.chatChannelsRepository)
+
+            // Switching to a different account must rebuild all 6 repositories.
+            TokenStore.token = jwtB1
+            val convB = container.conversationsRepository
+            val agentsB = container.agentsRepository
+            val skillsB = container.skillsRepository
+            val memoryB = container.memoryRepository
+            val artifactsB = container.artifactsRepository
+            val channelsB = container.chatChannelsRepository
+
+            assertNotSame(convA, convB)
+            assertNotSame(agentsA, agentsB)
+            assertNotSame(skillsA, skillsB)
+            assertNotSame(memoryA, memoryB)
+            assertNotSame(artifactsA, artifactsB)
+            assertNotSame(channelsA, channelsB)
+
+            // Explicit sign-out must rebuild all 6 repositories again.
+            TokenStore.clear()
+            assertNotSame(convB, container.conversationsRepository)
+            assertNotSame(agentsB, container.agentsRepository)
+            assertNotSame(skillsB, container.skillsRepository)
+            assertNotSame(memoryB, container.memoryRepository)
+            assertNotSame(artifactsB, container.artifactsRepository)
+            assertNotSame(channelsB, container.chatChannelsRepository)
         }
-        assertEquals(jwtA2, TokenStore.refreshSession(jwtA1, refreshTransport))
-
-        assertSame(convA, container.conversationsRepository)
-        assertSame(agentsA, container.agentsRepository)
-        assertSame(skillsA, container.skillsRepository)
-        assertSame(memoryA, container.memoryRepository)
-        assertSame(artifactsA, container.artifactsRepository)
-        assertSame(channelsA, container.chatChannelsRepository)
-
-        // Switching to a different account must rebuild all 6 repositories.
-        TokenStore.token = jwtB1
-        val convB = container.conversationsRepository
-        val agentsB = container.agentsRepository
-        val skillsB = container.skillsRepository
-        val memoryB = container.memoryRepository
-        val artifactsB = container.artifactsRepository
-        val channelsB = container.chatChannelsRepository
-
-        assertNotSame(convA, convB)
-        assertNotSame(agentsA, agentsB)
-        assertNotSame(skillsA, skillsB)
-        assertNotSame(memoryA, memoryB)
-        assertNotSame(artifactsA, artifactsB)
-        assertNotSame(channelsA, channelsB)
-
-        // Explicit sign-out must rebuild all 6 repositories again.
-        TokenStore.clear()
-        assertNotSame(convB, container.conversationsRepository)
-        assertNotSame(agentsB, container.agentsRepository)
-        assertNotSame(skillsB, container.skillsRepository)
-        assertNotSame(memoryB, container.memoryRepository)
-        assertNotSame(artifactsB, container.artifactsRepository)
-        assertNotSame(channelsB, container.chatChannelsRepository)
-    }
 
     @Test
     fun `syncRealtimeConnection pushes rotated token in place without re-fetching session or reconnecting`() =
         runBlocking {
             ApiConfig.overrideBaseUrl = "https://api.example"
             var sessionFetches = 0
-            val accountTransport = HttpTransport { _, url, _, _ ->
-                if (url.endsWith("/api/account/session")) sessionFetches++
-                """
-            {
-              "configured": true,
-              "aiAccess": true,
-              "user": {"id": "user-a", "email": "a@example.com"},
-              "realtime": {
-                "enabled": true,
-                "url": "https://proj.supabase.co",
-                "anonKey": "anon-1",
-                "tables": ["dua_messages"]
-              }
-            }
-                """.trimIndent()
-            }
-            val accountDataSource = RemoteAccountDataSource(
-                JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider)
-            )
+            val accountTransport =
+                HttpTransport { _, url, _, _ ->
+                    if (url.endsWith("/api/account/session")) sessionFetches++
+                    """
+                    {
+                      "configured": true,
+                      "aiAccess": true,
+                      "user": {"id": "user-a", "email": "a@example.com"},
+                      "realtime": {
+                        "enabled": true,
+                        "url": "https://proj.supabase.co",
+                        "anonKey": "anon-1",
+                        "tables": ["dua_messages"]
+                      }
+                    }
+                    """.trimIndent()
+                }
+            val accountDataSource =
+                RemoteAccountDataSource(
+                    JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider),
+                )
             val sentFrames = mutableListOf<String>()
             var socketCount = 0
             val listeners = mutableListOf<LiveSocketListener>()
-            val socketFactory = LiveSocketFactory { _, listener ->
-                socketCount++
-                listeners += listener
-                object : LiveSocket {
-                    override fun send(text: String): Boolean {
-                        sentFrames += text
-                        return true
-                    }
+            val socketFactory =
+                LiveSocketFactory { _, listener ->
+                    socketCount++
+                    listeners += listener
+                    object : LiveSocket {
+                        override fun send(text: String): Boolean {
+                            sentFrames += text
+                            return true
+                        }
 
-                    override fun close(code: Int) {}
+                        override fun close(code: Int) {}
+                    }
                 }
-            }
             val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
-            val container = DefaultAppContainer(
-                context = context,
-                accountDataSourceOverride = accountDataSource,
-                realtimeClientOverride = realtimeClient
-            )
+            val container =
+                DefaultAppContainer(
+                    context = context,
+                    accountDataSourceOverride = accountDataSource,
+                    realtimeClientOverride = realtimeClient,
+                )
 
             val jwtA1 = fakeJwt(sub = "user-a", jti = "1")
             val jwtA2 = fakeJwt(sub = "user-a", jti = "2")
@@ -306,21 +314,23 @@ class AppContainerTest {
             container.syncRealtimeConnection(jwtA1)
             assertEquals(1, sessionFetches)
             assertEquals(1, socketCount)
-            val fakeSock = object : LiveSocket {
-                override fun send(text: String): Boolean {
-                    sentFrames += text
-                    return true
-                }
+            val fakeSock =
+                object : LiveSocket {
+                    override fun send(text: String): Boolean {
+                        sentFrames += text
+                        return true
+                    }
 
-                override fun close(code: Int) {}
-            }
+                    override fun close(code: Int) {}
+                }
             listeners[0].onOpen(fakeSock)
             assertEquals(1, sentFrames.size)
 
             // Rotate token via refreshSession and sync Realtime again.
-            val refreshTransport = HttpTransport { _, _, _, _ ->
-                """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-2"}}"""
-            }
+            val refreshTransport =
+                HttpTransport { _, _, _, _ ->
+                    """{"session":{"accessToken":"$jwtA2","refreshToken":"refresh-2"}}"""
+                }
             assertEquals(jwtA2, TokenStore.refreshSession(jwtA1, refreshTransport))
             container.syncRealtimeConnection(jwtA2)
 
@@ -336,63 +346,68 @@ class AppContainerTest {
         }
 
     @Test
-    fun `notifyForegroundResume refreshes artifacts once without emitting Loading over loaded state`() = runBlocking {
-        val fetchCount = AtomicInteger(0)
-        val resumeRefreshDone = CompletableDeferred<Unit>()
-        val seed = listOf(
-            ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L)
-        )
-        val inner = InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0L)
-        val countingSource = object : ArtifactsDataSource by inner {
-            override suspend fun getArtifacts(
-                q: String?,
-                type: String?,
-                source: String?,
-                bookmarked: Boolean?,
-                cursor: String?,
-                limit: Int
-            ): CursorPage<ArtifactItem> {
-                val n = fetchCount.incrementAndGet()
-                val page = inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
-                if (n == 2) resumeRefreshDone.complete(Unit)
-                return page
+    fun `notifyForegroundResume refreshes artifacts once without emitting Loading over loaded state`() =
+        runBlocking {
+            val fetchCount = AtomicInteger(0)
+            val resumeRefreshDone = CompletableDeferred<Unit>()
+            val seed =
+                listOf(
+                    ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L),
+                )
+            val inner = InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0L)
+            val countingSource =
+                object : ArtifactsDataSource by inner {
+                    override suspend fun getArtifacts(
+                        q: String?,
+                        type: String?,
+                        source: String?,
+                        bookmarked: Boolean?,
+                        cursor: String?,
+                        limit: Int,
+                    ): CursorPage<ArtifactItem> {
+                        val n = fetchCount.incrementAndGet()
+                        val page = inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
+                        if (n == 2) resumeRefreshDone.complete(Unit)
+                        return page
+                    }
+                }
+            val repo = ArtifactsRepository(dataSource = countingSource)
+            repo.load()
+            assertEquals(1, fetchCount.get())
+            assertTrue(repo.state.value is ArtifactsUiState.Loaded)
+
+            val container =
+                DefaultAppContainer(
+                    context = context,
+                    accountDataSourceOverride = null,
+                    realtimeClientOverride = null,
+                    artifactsRepositoryOverride = repo,
+                )
+            TokenStore.token = fakeJwt(sub = "owner", jti = "resume-1")
+
+            val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
+            val collector =
+                launch(Dispatchers.Unconfined) {
+                    repo.state.collect { observedStates += it }
+                }
+            try {
+                container.notifyForegroundResume()
+                withTimeout(5_000) {
+                    resumeRefreshDone.await()
+                    repo.isRefreshing.first { !it }
+                }
+            } finally {
+                collector.cancel()
             }
-        }
-        val repo = ArtifactsRepository(dataSource = countingSource)
-        repo.load()
-        assertEquals(1, fetchCount.get())
-        assertTrue(repo.state.value is ArtifactsUiState.Loaded)
 
-        val container = DefaultAppContainer(
-            context = context,
-            accountDataSourceOverride = null,
-            realtimeClientOverride = null,
-            artifactsRepositoryOverride = repo
-        )
-        TokenStore.token = fakeJwt(sub = "owner", jti = "resume-1")
-
-        val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
-        val collector = launch(Dispatchers.Unconfined) {
-            repo.state.collect { observedStates += it }
+            assertEquals(2, fetchCount.get())
+            assertEquals(2, repo.loadCount)
+            assertFalse(
+                "Foreground resume refresh must never emit Loading over a loaded list",
+                observedStates.any { it is ArtifactsUiState.Loading },
+            )
+            assertTrue(repo.state.value is ArtifactsUiState.Loaded)
         }
-        try {
-            container.notifyForegroundResume()
-            withTimeout(5_000) {
-                resumeRefreshDone.await()
-                repo.isRefreshing.first { !it }
-            }
-        } finally {
-            collector.cancel()
-        }
-
-        assertEquals(2, fetchCount.get())
-        assertEquals(2, repo.loadCount)
-        assertFalse(
-            "Foreground resume refresh must never emit Loading over a loaded list",
-            observedStates.any { it is ArtifactsUiState.Loading }
-        )
-        assertTrue(repo.state.value is ArtifactsUiState.Loaded)
-    }
 
     @Test
     fun `concurrent SpaceSaveEvents and realtime dua_artifacts INSERT coalesce into one active refresh`() =
@@ -401,66 +416,72 @@ class AppContainerTest {
             val fetchCount = AtomicInteger(0)
             val firstRefreshEntered = CompletableDeferred<Unit>()
             val releaseFirstRefresh = CompletableDeferred<Unit>()
-            val seed = listOf(
-                ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L)
-            )
+            val seed =
+                listOf(
+                    ArtifactItem(id = "a1", title = "Doc 1", type = "Document", timestamp = "Now", sizeBytes = 10L),
+                )
             val inner = InMemoryArtifactsDataSource(seed = seed, loadDelayMs = 0L)
-            val gatedSource = object : ArtifactsDataSource by inner {
-                override suspend fun getArtifacts(
-                    q: String?,
-                    type: String?,
-                    source: String?,
-                    bookmarked: Boolean?,
-                    cursor: String?,
-                    limit: Int
-                ): CursorPage<ArtifactItem> {
-                    val call = fetchCount.incrementAndGet()
-                    if (call == 2) {
-                        firstRefreshEntered.complete(Unit)
-                        releaseFirstRefresh.await()
+            val gatedSource =
+                object : ArtifactsDataSource by inner {
+                    override suspend fun getArtifacts(
+                        q: String?,
+                        type: String?,
+                        source: String?,
+                        bookmarked: Boolean?,
+                        cursor: String?,
+                        limit: Int,
+                    ): CursorPage<ArtifactItem> {
+                        val call = fetchCount.incrementAndGet()
+                        if (call == 2) {
+                            firstRefreshEntered.complete(Unit)
+                            releaseFirstRefresh.await()
+                        }
+                        return inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
                     }
-                    return inner.getArtifacts(q, type, source, bookmarked, cursor, limit)
                 }
-            }
             val repo = ArtifactsRepository(dataSource = gatedSource)
             repo.load()
             assertEquals(1, fetchCount.get())
 
-            val accountTransport = HttpTransport { _, _, _, _ ->
-                """
-                {
-                  "configured": true,
-                  "ai_access": true,
-                  "user": {"id": "owner", "email": "owner@example.com"},
-                  "realtime": {
-                    "enabled": true,
-                    "url": "https://proj.supabase.co",
-                    "anonKey": "anon-1",
-                    "tables": ["dua_artifacts"]
-                  }
+            val accountTransport =
+                HttpTransport { _, _, _, _ ->
+                    """
+                    {
+                      "configured": true,
+                      "ai_access": true,
+                      "user": {"id": "owner", "email": "owner@example.com"},
+                      "realtime": {
+                        "enabled": true,
+                        "url": "https://proj.supabase.co",
+                        "anonKey": "anon-1",
+                        "tables": ["dua_artifacts"]
+                      }
+                    }
+                    """.trimIndent()
                 }
-                """.trimIndent()
-            }
-            val accountDataSource = RemoteAccountDataSource(
-                JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider)
-            )
+            val accountDataSource =
+                RemoteAccountDataSource(
+                    JsonHttpClient(transport = accountTransport, tokenProvider = TokenStore.provider),
+                )
             val listeners = mutableListOf<LiveSocketListener>()
             val sockets = mutableListOf<LiveSocket>()
-            val socketFactory = LiveSocketFactory { _, listener ->
-                listeners += listener
-                object : LiveSocket {
-                    override fun send(text: String): Boolean = true
+            val socketFactory =
+                LiveSocketFactory { _, listener ->
+                    listeners += listener
+                    object : LiveSocket {
+                        override fun send(text: String): Boolean = true
 
-                    override fun close(code: Int) {}
-                }.also { sockets += it }
-            }
+                        override fun close(code: Int) {}
+                    }.also { sockets += it }
+                }
             val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
-            val container = DefaultAppContainer(
-                context = context,
-                accountDataSourceOverride = accountDataSource,
-                realtimeClientOverride = realtimeClient,
-                artifactsRepositoryOverride = repo
-            )
+            val container =
+                DefaultAppContainer(
+                    context = context,
+                    accountDataSourceOverride = accountDataSource,
+                    realtimeClientOverride = realtimeClient,
+                    artifactsRepositoryOverride = repo,
+                )
             val jwt = fakeJwt(sub = "owner", jti = "coalesce-1")
             TokenStore.token = jwt
             container.syncRealtimeConnection(jwt)
@@ -468,22 +489,25 @@ class AppContainerTest {
             listeners[0].onOpen(sockets[0])
 
             val observedStates = CopyOnWriteArrayList<ArtifactsUiState>()
-            val stateCollector = launch(Dispatchers.Unconfined) {
-                repo.state.collect { observedStates += it }
-            }
+            val stateCollector =
+                launch(Dispatchers.Unconfined) {
+                    repo.state.collect { observedStates += it }
+                }
             val insertSeen = CompletableDeferred<Unit>()
-            val eventCollector = launch(Dispatchers.Unconfined) {
-                container.realtimeEvents.collect { event ->
-                    if (event.table == "dua_artifacts" && event.eventType == "INSERT") {
-                        insertSeen.complete(Unit)
+            val eventCollector =
+                launch(Dispatchers.Unconfined) {
+                    container.realtimeEvents.collect { event ->
+                        if (event.table == "dua_artifacts" && event.eventType == "INSERT") {
+                            insertSeen.complete(Unit)
+                        }
                     }
                 }
-            }
 
             try {
                 // 1. Realtime INSERT starts the first refresh and suspends in flight.
-                val insertFrame = """{"event":"postgres_changes","payload":{"data":""" +
-                    """{"table":"dua_artifacts","type":"INSERT","record":{"id":"a2"}}}}"""
+                val insertFrame =
+                    """{"event":"postgres_changes","payload":{"data":""" +
+                        """{"table":"dua_artifacts","type":"INSERT","record":{"id":"a2"}}}}"""
                 listeners[0].onMessage(insertFrame)
                 withTimeout(5_000) {
                     insertSeen.await()
@@ -508,15 +532,18 @@ class AppContainerTest {
             assertEquals(2, repo.loadCount)
             assertFalse(
                 "Coalesced realtime refresh must never emit Loading over a loaded list",
-                observedStates.any { it is ArtifactsUiState.Loading }
+                observedStates.any { it is ArtifactsUiState.Loading },
             )
         }
 
-    private fun fakeJwt(sub: String, jti: String): String {
+    private fun fakeJwt(
+        sub: String,
+        jti: String,
+    ): String {
         val enc = { s: String ->
             Base64.encodeToString(
                 s.toByteArray(Charsets.UTF_8),
-                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
             )
         }
         return "${enc("""{"alg":"HS256","typ":"JWT"}""")}.${enc("""{"sub":"$sub","jti":"$jti"}""")}.sig"

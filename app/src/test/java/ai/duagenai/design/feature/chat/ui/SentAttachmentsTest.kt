@@ -29,8 +29,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.ByteArrayOutputStream
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -46,13 +44,14 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 /** A sent photo shows as a picture, never as its "[Attached photo: ...]" line. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SentAttachmentsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -61,11 +60,16 @@ class SentAttachmentsTest {
     @After
     fun tearDown() = clearSentPhotos(compose.activity.cacheDir)
 
-    private fun jpeg(size: Int): ByteArray = ByteArrayOutputStream().also {
-        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it)
-    }.toByteArray()
+    private fun jpeg(size: Int): ByteArray =
+        ByteArrayOutputStream()
+            .also {
+                Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it)
+            }.toByteArray()
 
-    private fun show(text: String, onRowClick: (() -> Unit)? = null) {
+    private fun show(
+        text: String,
+        onRowClick: (() -> Unit)? = null,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 UserBubble(SavedMessage(SavedMessage.USER, text, "9:00"), onRowClick = onRowClick)
@@ -259,8 +263,12 @@ class SentAttachmentsTest {
         keepSentPhoto(dir, line, jpeg(8))
         store.append("one", message)
 
-        fun chats() = File(dir, "sent_photos").listFiles().orEmpty().filter { it.extension == "chats" }
-            .flatMap { it.readLines() }
+        fun chats() =
+            File(dir, "sent_photos")
+                .listFiles()
+                .orEmpty()
+                .filter { it.extension == "chats" }
+                .flatMap { it.readLines() }
         scope.launch { trackSentPhotos(dir, store) }
         try {
             compose.waitUntil(10_000) { chats() == listOf("one") }

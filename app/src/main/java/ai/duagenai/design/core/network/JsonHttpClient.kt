@@ -1,10 +1,6 @@
 package ai.duagenai.design.core.network
 
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
-import java.net.URL
-import java.util.concurrent.atomic.AtomicReference
+import ai.duagenai.design.core.auth.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -17,7 +13,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import ai.duagenai.design.core.auth.TokenStore
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 
 /* ============================================================================
  *  The shared HTTP + JSON transport
@@ -132,7 +132,6 @@ data class ApiError(
      */
     val code: String? = null,
 ) : Exception(userMessage) {
-
     companion object {
         /**
          * Builds the error for a status code, with the feature's label.
@@ -145,28 +144,35 @@ data class ApiError(
          * @param serverCode the body's machine-readable `code`. [TOKEN_LIMIT_CODE] is never
          *   retryable, and its two-paragraph sentence is put on one line so it can be shown.
          */
-        fun forStatus(code: Int, label: String, serverMessage: String? = null, serverCode: String? = null) = ApiError(
+        fun forStatus(
+            code: Int,
+            label: String,
+            serverMessage: String? = null,
+            serverCode: String? = null,
+        ) = ApiError(
             status = code,
             // 5xx, 408 (timeout) and 429 (rate limit) are worth another try; the daily limit is not.
             retryable = serverCode != TOKEN_LIMIT_CODE && (code >= 500 || code == 408 || code == 429),
-            userMessage = safeServerMessage(oneLineLimitMessage(serverMessage, serverCode)) ?: when {
-                serverCode == TOKEN_LIMIT_CODE -> "$label: today's usage limit is reached. Try again tomorrow."
-                code == 401 || code == 403 -> "$label: sign-in required."
-                code == 404 -> "$label: not found."
-                code == 408 -> "$label: the response took too long."
-                code == 429 -> "$label: too many requests, try again shortly."
-                code >= 500 -> "$label: the server is unavailable."
-                else -> "$label could not be completed. Try again."
-            },
-            code = serverCode
+            userMessage =
+                safeServerMessage(oneLineLimitMessage(serverMessage, serverCode)) ?: when {
+                    serverCode == TOKEN_LIMIT_CODE -> "$label: today's usage limit is reached. Try again tomorrow."
+                    code == 401 || code == 403 -> "$label: sign-in required."
+                    code == 404 -> "$label: not found."
+                    code == 408 -> "$label: the response took too long."
+                    code == 429 -> "$label: too many requests, try again shortly."
+                    code >= 500 -> "$label: the server is unavailable."
+                    else -> "$label could not be completed. Try again."
+                },
+            code = serverCode,
         )
 
         /** Builds the error for a request that never reached the server. */
-        fun forNetworkFailure(label: String): ApiError = ApiError(
-            status = null,
-            retryable = true,
-            userMessage = "$label: no connection.",
-        )
+        fun forNetworkFailure(label: String): ApiError =
+            ApiError(
+                status = null,
+                retryable = true,
+                userMessage = "$label: no connection.",
+            )
 
         /**
          * A read that sat past the socket timeout.
@@ -175,12 +181,13 @@ data class ApiError(
          * a long document or agent turn. Retrying is reasonable. This is not
          * [forNetworkFailure], whose sentence is the offline one.
          */
-        fun forReadTimeout(label: String): ApiError = ApiError(
-            status = null,
-            retryable = true,
-            userMessage = "$label: the response took too long.",
-            timedOut = true,
-        )
+        fun forReadTimeout(label: String): ApiError =
+            ApiError(
+                status = null,
+                retryable = true,
+                userMessage = "$label: the response took too long.",
+                timedOut = true,
+            )
 
         /**
          * Builds the error for a 2xx response whose body is not the expected shape.
@@ -189,11 +196,15 @@ data class ApiError(
          * server-side problem, not a network one: retrying is reasonable, and the
          * user must not be shown a raw JSON parse exception.
          */
-        fun forMalformedResponse(label: String, serverMessage: String? = null): ApiError = ApiError(
-            status = null,
-            retryable = true,
-            userMessage = safeServerMessage(serverMessage) ?: "$label: unexpected response.",
-        )
+        fun forMalformedResponse(
+            label: String,
+            serverMessage: String? = null,
+        ): ApiError =
+            ApiError(
+                status = null,
+                retryable = true,
+                userMessage = safeServerMessage(serverMessage) ?: "$label: unexpected response.",
+            )
 
         /**
          * Accepts a server message only when it is safe to render.
@@ -210,19 +221,13 @@ data class ApiError(
         }
 
         /** [message] on one line when [code] is [TOKEN_LIMIT_CODE] (the server puts a blank line in it). */
-        internal fun oneLineLimitMessage(message: String?, code: String?): String? =
-            if (code == TOKEN_LIMIT_CODE) message?.replace(Regex("\\s+"), " ") else message
+        internal fun oneLineLimitMessage(
+            message: String?,
+            code: String?,
+        ): String? = if (code == TOKEN_LIMIT_CODE) message?.replace(Regex("\\s+"), " ") else message
     }
 }
 
-/**
- * Supplies the bearer token for a request.
- *
- * The auth seam: the client asks for a token per request, so a real app can
- * plug in its session store and a test can plug in a constant — neither has to
- * touch the transport. Returning null means "send the request anonymously",
- * which is the correct behaviour for a public endpoint.
- */
 /**
  * Converts a [Throwable] into a user-safe message for banners, snackbars, and
  * inline error states.
@@ -268,7 +273,12 @@ fun interface HttpTransport {
      *   that the client owns the "one token per request" rule and a fake
      *   transport can assert exactly which token a call carried.
      */
-    fun execute(method: String, url: String, body: String?, token: String?): String
+    fun execute(
+        method: String,
+        url: String,
+        body: String?,
+        token: String?,
+    ): String
 
     /**
      * Performs one request and delivers streamed lines to [onLine].
@@ -315,35 +325,40 @@ class UrlConnectionTransport(
      */
     private val readTimeoutMs: Int = 30_000,
 ) : HttpTransport {
-
-    override fun execute(method: String, url: String, body: String?, token: String?): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "application/json")
-            // dua-backend treats a client that sends this header, and no Origin,
-            // as the Android app. Account sign-in then returns the refresh token
-            // in JSON. HttpURLConnection does not send Origin, so this is the
-            // marker the server needs. It is set on every call, including
-            // anonymous ones, because the contract asks the native client for it.
-            setRequestProperty("X-Dua-Native", "1")
-            // The auth header. Without this line the whole TokenProvider seam
-            // was decorative: the client read a token and then dropped it.
-            sanitizeToken(token)?.let { setRequestProperty("Authorization", "Bearer $it") }
-            // Do NOT follow redirects on an authenticated request.
-            //
-            // WHY: HttpURLConnection re-issues the request against the redirect
-            // target, and a 3xx from a compromised or misconfigured endpoint
-            // would then carry the bearer token to a host of the server's
-            // choosing. A JSON API has no legitimate reason to redirect, so a
-            // 3xx is reported as a failure instead of being followed.
-            instanceFollowRedirects = false
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+    override fun execute(
+        method: String,
+        url: String,
+        body: String?,
+        token: String?,
+    ): String {
+        val connection =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                setRequestProperty("Accept", "application/json")
+                // dua-backend treats a client that sends this header, and no Origin,
+                // as the Android app. Account sign-in then returns the refresh token
+                // in JSON. HttpURLConnection does not send Origin, so this is the
+                // marker the server needs. It is set on every call, including
+                // anonymous ones, because the contract asks the native client for it.
+                setRequestProperty("X-Dua-Native", "1")
+                // The auth header. Without this line the whole TokenProvider seam
+                // was decorative: the client read a token and then dropped it.
+                sanitizeToken(token)?.let { setRequestProperty("Authorization", "Bearer $it") }
+                // Do NOT follow redirects on an authenticated request.
+                //
+                // WHY: HttpURLConnection re-issues the request against the redirect
+                // target, and a 3xx from a compromised or misconfigured endpoint
+                // would then carry the bearer token to a host of the server's
+                // choosing. A JSON API has no legitimate reason to redirect, so a
+                // 3xx is reported as a failure instead of being followed.
+                instanceFollowRedirects = false
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
             }
-        }
         try {
             if (body != null) {
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
@@ -354,9 +369,10 @@ class UrlConnectionTransport(
                 // body lives in errorStream, and it is where the backend puts
                 // `{"error":"..."}`. Reading it here is what lets the UI show
                 // the server's own sentence instead of a generic one.
-                val errorBody = runCatching {
-                    connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                }.getOrNull()
+                val errorBody =
+                    runCatching {
+                        connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    }.getOrNull()
                 throw HttpStatusException(code, errorBody)
             }
             return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -373,19 +389,20 @@ class UrlConnectionTransport(
         onLine: (String) -> Unit,
         onDisconnectReady: ((() -> Unit) -> Unit)?,
     ) {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "text/event-stream")
-            setRequestProperty("X-Dua-Native", "1")
-            sanitizeToken(token)?.let { setRequestProperty("Authorization", "Bearer $it") }
-            instanceFollowRedirects = false
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        val connection =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                setRequestProperty("Accept", "text/event-stream")
+                setRequestProperty("X-Dua-Native", "1")
+                sanitizeToken(token)?.let { setRequestProperty("Authorization", "Bearer $it") }
+                instanceFollowRedirects = false
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
             }
-        }
         onDisconnectReady?.invoke { runCatching { connection.disconnect() } }
         try {
             if (body != null) {
@@ -393,9 +410,10 @@ class UrlConnectionTransport(
             }
             val code = connection.responseCode
             if (code !in 200..299) {
-                val errorBody = runCatching {
-                    connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                }.getOrNull()
+                val errorBody =
+                    runCatching {
+                        connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    }.getOrNull()
                 throw HttpStatusException(code, errorBody)
             }
             connection.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -462,9 +480,8 @@ class JsonHttpClient(
      * When `false`, [requestOrThrow] and [stream] fast-fail with
      * [ApiError.forNetworkFailure] before burning retry backoff.
      */
-    private val isOnline: () -> Boolean = { true }
+    private val isOnline: () -> Boolean = { true },
 ) {
-
     /**
      * Runs [call] with the current token. On a `401` it asks [sessionRefresher]
      * for a new token and, if it gets a different one, runs [call] once more.
@@ -497,22 +514,28 @@ class JsonHttpClient(
      * coroutine is not a failed request, and swallowing it would break the
      * caller's structured concurrency.
      */
-    fun request(method: String, url: String, body: String? = null, label: String? = null): String = try {
-        val token = authToken()
+    fun request(
+        method: String,
+        url: String,
+        body: String? = null,
+        label: String? = null,
+    ): String =
         try {
-            transport.execute(method, url, body, token)
+            val token = authToken()
+            try {
+                transport.execute(method, url, body, token)
+            } catch (e: HttpStatusException) {
+                if (e.code != 401) throw e
+                val refresher = sessionRefresher ?: throw e
+                val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
+                transport.execute(method, url, body, fresh)
+            }
+        } catch (e: CancellationException) {
+            // Never convert cancellation into a failure. Rethrow as-is.
+            throw e
         } catch (e: HttpStatusException) {
-            if (e.code != 401) throw e
-            val refresher = sessionRefresher ?: throw e
-            val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
-            transport.execute(method, url, body, fresh)
+            throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
         }
-    } catch (e: CancellationException) {
-        // Never convert cancellation into a failure. Rethrow as-is.
-        throw e
-    } catch (e: HttpStatusException) {
-        throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
-    }
 
     /**
      * Like [request], but reports failure as a typed [ApiError].
@@ -521,7 +544,12 @@ class JsonHttpClient(
      * [ApiError.retryable] to decide whether to offer a Retry action, and can
      * show [ApiError.userMessage] without leaking internals.
      */
-    suspend fun requestOrThrow(method: String, url: String, body: String? = null, label: String? = null): String {
+    suspend fun requestOrThrow(
+        method: String,
+        url: String,
+        body: String? = null,
+        label: String? = null,
+    ): String {
         val effectiveLabel = label ?: this.label
         if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
         val attempts = retryPolicy.attemptsFor(method)
@@ -560,7 +588,7 @@ class JsonHttpClient(
         url: String,
         body: String? = null,
         label: String? = null,
-        onLine: (String) -> Unit
+        onLine: (String) -> Unit,
     ) {
         val effectiveLabel = label ?: this.label
         if (!isOnline()) throw ApiError.forNetworkFailure(effectiveLabel)
@@ -573,14 +601,15 @@ class JsonHttpClient(
             val disconnectRef = AtomicReference<(() -> Unit)?>(null)
             // The read below blocks its thread, so the job cannot complete until the next line comes.
             // This child hears the cancel at once and closes the connection under the read.
-            val watcher = CoroutineScope(currentCoroutineContext() + Dispatchers.IO)
-                .launch(start = CoroutineStart.UNDISPATCHED) {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        if (job?.isCancelled == true) disconnectRef.get()?.invoke()
+            val watcher =
+                CoroutineScope(currentCoroutineContext() + Dispatchers.IO)
+                    .launch(start = CoroutineStart.UNDISPATCHED) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            if (job?.isCancelled == true) disconnectRef.get()?.invoke()
+                        }
                     }
-                }
             try {
                 withSessionRetry { token ->
                     transport.stream(
@@ -595,7 +624,7 @@ class JsonHttpClient(
                         onDisconnectReady = { disconnect ->
                             disconnectRef.set(disconnect)
                             if (job?.isCancelled == true) disconnect()
-                        }
+                        },
                     )
                 }
                 return
@@ -623,11 +652,15 @@ class JsonHttpClient(
      * A [SocketTimeoutException] is a slow response, not an offline phone.
      * Every other [IOException] stays the offline failure.
      */
-    private fun failureForIo(error: IOException, label: String): ApiError = if (error is SocketTimeoutException) {
-        ApiError.forReadTimeout(label)
-    } else {
-        ApiError.forNetworkFailure(label)
-    }
+    private fun failureForIo(
+        error: IOException,
+        label: String,
+    ): ApiError =
+        if (error is SocketTimeoutException) {
+            ApiError.forReadTimeout(label)
+        } else {
+            ApiError.forNetworkFailure(label)
+        }
 
     /**
      * The bearer token for the next request, or null when anonymous.
@@ -664,14 +697,18 @@ class JsonHttpClient(
  * @param baseDelayMs the first backoff; it doubles per attempt (400, 800, …).
  * @param retryNonIdempotent when true, POST is retried too. Off by default.
  */
-class RetryPolicy(val maxAttempts: Int = 3, val baseDelayMs: Long = 400L, val retryNonIdempotent: Boolean = false) {
-
+class RetryPolicy(
+    val maxAttempts: Int = 3,
+    val baseDelayMs: Long = 400L,
+    val retryNonIdempotent: Boolean = false,
+) {
     /** How many attempts [method] gets. */
-    fun attemptsFor(method: String): Int = if (retryNonIdempotent || method.uppercase() in IDEMPOTENT) {
-        maxAttempts.coerceAtLeast(1)
-    } else {
-        1
-    }
+    fun attemptsFor(method: String): Int =
+        if (retryNonIdempotent || method.uppercase() in IDEMPOTENT) {
+            maxAttempts.coerceAtLeast(1)
+        } else {
+            1
+        }
 
     /**
      * Waits before the next attempt.
@@ -746,7 +783,10 @@ fun errorMessageOf(body: String?): String? {
     val text = body?.trim() ?: return null
     if (text.isEmpty() || !text.startsWith("{")) return null
     return runCatching {
-        org.json.JSONObject(text).optString("error", "").takeIf { it.isNotBlank() }
+        org.json
+            .JSONObject(text)
+            .optString("error", "")
+            .takeIf { it.isNotBlank() }
     }.getOrNull()
 }
 
@@ -761,7 +801,10 @@ fun errorCodeOf(body: String?): String? {
     val text = body?.trim() ?: return null
     if (text.isEmpty() || !text.startsWith("{")) return null
     return runCatching {
-        org.json.JSONObject(text).optString("code", "").takeIf { it.isNotBlank() }
+        org.json
+            .JSONObject(text)
+            .optString("code", "")
+            .takeIf { it.isNotBlank() }
     }.getOrNull()
 }
 
@@ -786,7 +829,7 @@ data class CursorPage<T>(
     val items: List<T>,
     val nextCursor: String? = null,
     val hasMore: Boolean = false,
-    val unreadCount: Int? = null
+    val unreadCount: Int? = null,
 )
 
 /**
@@ -798,7 +841,12 @@ data class CursorPage<T>(
  * A missing `has_more` falls back to "is there a cursor". A row without a usable
  * id costs that row only.
  */
-fun <T> parseCursorPage(body: String, key: String, label: String, parseItem: (JSONObject) -> T?): CursorPage<T> {
+fun <T> parseCursorPage(
+    body: String,
+    key: String,
+    label: String,
+    parseItem: (JSONObject) -> T?,
+): CursorPage<T> {
     val array = unwrapList(body, key, label)
     val items = ArrayList<T>(array.length())
     for (i in 0 until array.length()) {
@@ -807,33 +855,40 @@ fun <T> parseCursorPage(body: String, key: String, label: String, parseItem: (JS
     }
     val text = body.trim()
     val root = if (text.startsWith("{")) runCatching { JSONObject(text) }.getOrNull() else null
-    val cursor = root
-        ?.takeIf { it.has("next_cursor") && !it.isNull("next_cursor") }
-        ?.optString("next_cursor", "")
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-    val more = when {
-        root == null -> false
-        root.has("has_more") && !root.isNull("has_more") -> root.optBoolean("has_more", false)
-        else -> cursor != null
-    }
-    val unread = root
-        ?.takeIf { it.has("unread_count") && !it.isNull("unread_count") }
-        ?.optInt("unread_count", 0)
-        ?.coerceAtLeast(0)
+    val cursor =
+        root
+            ?.takeIf { it.has("next_cursor") && !it.isNull("next_cursor") }
+            ?.optString("next_cursor", "")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val more =
+        when {
+            root == null -> false
+            root.has("has_more") && !root.isNull("has_more") -> root.optBoolean("has_more", false)
+            else -> cursor != null
+        }
+    val unread =
+        root
+            ?.takeIf { it.has("unread_count") && !it.isNull("unread_count") }
+            ?.optInt("unread_count", 0)
+            ?.coerceAtLeast(0)
     return CursorPage(
         items = items,
         nextCursor = if (more) cursor else null,
         hasMore = more && cursor != null,
-        unreadCount = unread
+        unreadCount = unread,
     )
 }
 
 /** [url] plus the non-empty [params] as a percent-encoded query string. */
-fun withQuery(url: String, params: List<Pair<String, String?>>): String {
-    val query = params.mapNotNull { (name, value) ->
-        value?.takeIf { it.isNotEmpty() }?.let { encodePathSegment(name) + "=" + encodePathSegment(it) }
-    }
+fun withQuery(
+    url: String,
+    params: List<Pair<String, String?>>,
+): String {
+    val query =
+        params.mapNotNull { (name, value) ->
+            value?.takeIf { it.isNotEmpty() }?.let { encodePathSegment(name) + "=" + encodePathSegment(it) }
+        }
     if (query.isEmpty()) return url
     return url + (if (url.contains('?')) "&" else "?") + query.joinToString("&")
 }
@@ -864,12 +919,18 @@ fun withQuery(url: String, params: List<Pair<String, String?>>): String {
  * @param key the envelope key ("artifacts" / "memories").
  * @param label the feature label used in the failure message.
  */
-fun unwrapList(body: String, key: String, label: String): JSONArray {
+fun unwrapList(
+    body: String,
+    key: String,
+    label: String,
+): JSONArray {
     val text = body.trim()
     if (text.isEmpty()) throw ApiError.forMalformedResponse(label)
     return try {
         when {
-            text.startsWith("[") -> JSONArray(text)
+            text.startsWith("[") -> {
+                JSONArray(text)
+            }
 
             text.startsWith("{") -> {
                 val root = JSONObject(text)
@@ -882,7 +943,9 @@ fun unwrapList(body: String, key: String, label: String): JSONArray {
                     ?: throw ApiError.forMalformedResponse(label)
             }
 
-            else -> throw ApiError.forMalformedResponse(label)
+            else -> {
+                throw ApiError.forMalformedResponse(label)
+            }
         }
     } catch (e: ApiError) {
         throw e
@@ -912,14 +975,15 @@ internal fun JSONObject.optTrimmedString(key: String): String? =
  * Collects non-blank, non-null string elements from this [JSONArray],
  * optionally trimming each element.
  */
-internal fun JSONArray.optStringList(trim: Boolean = false): List<String> = buildList(length()) {
-    for (i in 0 until length()) {
-        if (isNull(i)) continue
-        val raw = optString(i)
-        val value = if (trim) raw.trim() else raw
-        if (value.isNotBlank() && value != "null") add(value)
+internal fun JSONArray.optStringList(trim: Boolean = false): List<String> =
+    buildList(length()) {
+        for (i in 0 until length()) {
+            if (isNull(i)) continue
+            val raw = optString(i)
+            val value = if (trim) raw.trim() else raw
+            if (value.isNotBlank() && value != "null") add(value)
+        }
     }
-}
 
 /**
  * The ONE [JsonHttpClient] the whole app shares.
@@ -963,13 +1027,14 @@ object HttpClientProvider {
      * It reads [TokenStore] on every request, so a sign-in flow only has to set
      * the token once and both features start sending it — no client rebuild.
      */
-    val client: JsonHttpClient = JsonHttpClient(
-        label = "Request",
-        tokenProvider = TokenStore.provider,
-        // An expired access token is refreshed once and the request resent.
-        sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
-        isOnline = { connectivityCheck() }
-    )
+    val client: JsonHttpClient =
+        JsonHttpClient(
+            label = "Request",
+            tokenProvider = TokenStore.provider,
+            // An expired access token is refreshed once and the request resent.
+            sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
+            isOnline = { connectivityCheck() },
+        )
 }
 
 /*

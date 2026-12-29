@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.network.ApiError
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,18 +8,17 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.network.ApiError
 
 /** `POST /api/imagine/image` and video job response parsing (API_CONTRACT.md, "Imagine and voice"). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ImagineClientTest {
-
     @Test
     fun firstImageUrlAndTypeAreRead() {
-        val image = parseImagineImage(
-            """{"images":[{"path":"p","mimeType":"image/jpeg","size":3,"url":"https://files.example/a.jpg","expiresIn":600}],"provider":"gemini"}""",
-        )
+        val image =
+            parseImagineImage(
+                """{"images":[{"path":"p","mimeType":"image/jpeg","size":3,"url":"https://files.example/a.jpg","expiresIn":600}],"provider":"gemini"}""",
+            )
         assertEquals("https://files.example/a.jpg", image.url)
         assertEquals("image/jpeg", image.mimeType)
     }
@@ -56,9 +56,10 @@ class ImagineClientTest {
         assertEquals(40, pending.progress)
         assertNull(pending.videoUrl)
 
-        val done = parseImagineVideoStatus(
-            """{"status":"succeeded","progress":100,"video":{"url":"https://files.example/v.mp4","mimeType":"video/mp4"}}""",
-        )
+        val done =
+            parseImagineVideoStatus(
+                """{"status":"succeeded","progress":100,"video":{"url":"https://files.example/v.mp4","mimeType":"video/mp4"}}""",
+            )
         assertEquals("succeeded", done.status)
         assertEquals("https://files.example/v.mp4", done.videoUrl)
         assertEquals("video/mp4", done.mimeType)

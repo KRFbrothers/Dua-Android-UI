@@ -19,7 +19,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the schedule entries (moved unchanged from MainTabEntries.kt). */
-internal fun EntryProviderScope<NavKey>.scheduleEntries(navigator: DuaNavigator, agentsViewModel: SharedAgents) {
+internal fun EntryProviderScope<NavKey>.scheduleEntries(
+    navigator: DuaNavigator,
+    agentsViewModel: SharedAgents,
+) {
     entry<DuaNavKey.Schedule> {
         // Signed in: the shared schedule list (every agent, or the one Automations opened).
         // Signed out: no call, and the screen stays empty.
@@ -33,19 +36,24 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(navigator: DuaNavigator,
         val all = agentsState.allTriggers
         val filterId = agentsState.scheduleAgentId
         val channel = agentsState.scheduleChannel
-        val shown = when {
-            all == null -> null
-            // Opened from Channel info: only that channel's schedules.
-            channel != null -> all.filter { it.conversationId == channel.id }
-            filterId == null -> all
-            else -> all.filter { it.agentId == filterId }
-        }
-        val banner = agentsState.automationsError?.asString() ?: when (agentsState.automationsNotice) {
-            AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
-            AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
-            AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
-            null -> channel?.let { stringResource(R.string.schedule_channel_banner, it.title) }
-        }
+        val shown =
+            when {
+                all == null -> null
+
+                // Opened from Channel info: only that channel's schedules.
+                channel != null -> all.filter { it.conversationId == channel.id }
+
+                filterId == null -> all
+
+                else -> all.filter { it.agentId == filterId }
+            }
+        val banner =
+            agentsState.automationsError?.asString() ?: when (agentsState.automationsNotice) {
+                AutomationsNotice.Saved -> stringResource(R.string.automation_notice_saved)
+                AutomationsNotice.Deleted -> stringResource(R.string.automation_notice_deleted)
+                AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
+                null -> channel?.let { stringResource(R.string.schedule_channel_banner, it.title) }
+            }
         val scheduleViewModel: ScheduleViewModel = viewModel(factory = ScheduleViewModel.factory())
         remember(scheduleViewModel) {
             scheduleViewModel.prepareInitial(loadEnabled = false)

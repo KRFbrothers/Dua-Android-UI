@@ -92,106 +92,114 @@ fun ChatRoute(
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Rule-based suggestions for the empty chat card; the caller fills them only for Dua AI chats. */
-    ruleSuggestions: List<RuleSuggestion> = emptyList()
+    ruleSuggestions: List<RuleSuggestion> = emptyList(),
 ) {
-    val strings = ChatStrings(
-        timeout = stringResource(R.string.chat_request_timeout),
-        emptyReply = stringResource(R.string.chat_reply_empty),
-        interrupted = stringResource(R.string.chat_reply_interrupted),
-        replyFailed = stringResource(R.string.chat_reply_failed),
-        defaultConversationTitle = stringResource(R.string.chat_default_title),
-        actionFailed = stringResource(R.string.chat_approval_error_generic),
-        memoryChip = stringResource(R.string.quick_actions_memory),
-        recallChip = stringResource(R.string.quick_actions_recall),
-        memorySaved = stringResource(R.string.chat_memory_saved),
-        memorySaveFailed = stringResource(R.string.chat_memory_save_failed),
-        liveUpdateComplete = stringResource(R.string.notif_live_complete),
-        liveUpdateStopped = stringResource(R.string.notif_live_stopped),
-        liveUpdateFailed = stringResource(R.string.notif_live_failed),
-        feedbackSaved = stringResource(R.string.chat_feedback_saved),
-        feedbackFailed = stringResource(R.string.chat_feedback_failed),
-        taskCreated = stringResource(R.string.tasks_created),
-        taskFailed = stringResource(R.string.tasks_action_failed),
-        taskPlanBusy = stringResource(R.string.chat_task_plan_busy),
-        taskTooLong = stringResource(R.string.chat_task_too_long),
-        voiceNoteBusy = stringResource(R.string.voice_note_busy),
-        signInRequired = stringResource(R.string.chat_sign_in_required),
-        teamStepDone = stringResource(R.string.chat_team_step_done),
-        teamStepFailed = stringResource(R.string.chat_team_step_failed),
-        teamStepSkipped = stringResource(R.string.chat_team_step_skipped)
-    )
+    val strings =
+        ChatStrings(
+            timeout = stringResource(R.string.chat_request_timeout),
+            emptyReply = stringResource(R.string.chat_reply_empty),
+            interrupted = stringResource(R.string.chat_reply_interrupted),
+            replyFailed = stringResource(R.string.chat_reply_failed),
+            defaultConversationTitle = stringResource(R.string.chat_default_title),
+            actionFailed = stringResource(R.string.chat_approval_error_generic),
+            memoryChip = stringResource(R.string.quick_actions_memory),
+            recallChip = stringResource(R.string.quick_actions_recall),
+            memorySaved = stringResource(R.string.chat_memory_saved),
+            memorySaveFailed = stringResource(R.string.chat_memory_save_failed),
+            liveUpdateComplete = stringResource(R.string.notif_live_complete),
+            liveUpdateStopped = stringResource(R.string.notif_live_stopped),
+            liveUpdateFailed = stringResource(R.string.notif_live_failed),
+            feedbackSaved = stringResource(R.string.chat_feedback_saved),
+            feedbackFailed = stringResource(R.string.chat_feedback_failed),
+            taskCreated = stringResource(R.string.tasks_created),
+            taskFailed = stringResource(R.string.tasks_action_failed),
+            taskPlanBusy = stringResource(R.string.chat_task_plan_busy),
+            taskTooLong = stringResource(R.string.chat_task_too_long),
+            voiceNoteBusy = stringResource(R.string.voice_note_busy),
+            signInRequired = stringResource(R.string.chat_sign_in_required),
+            teamStepDone = stringResource(R.string.chat_team_step_done),
+            teamStepFailed = stringResource(R.string.chat_team_step_failed),
+            teamStepSkipped = stringResource(R.string.chat_team_step_skipped),
+        )
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as? DuaGenAIApplication }
-    val factory = remember(app) {
-        app?.containerOrNull?.viewModelFactory ?: ChatViewModel.Factory
-    }
-    val liveUpdateHandler = remember(app) {
-        val notificationManager = app?.containerOrNull?.notificationManager ?: return@remember null
-        object : AgentLiveUpdateHandler {
-            override fun isAppInBackground(): Boolean = app.isInBackground
+    val factory =
+        remember(app) {
+            app?.containerOrNull?.viewModelFactory ?: ChatViewModel.Factory
+        }
+    val liveUpdateHandler =
+        remember(app) {
+            val notificationManager = app?.containerOrNull?.notificationManager ?: return@remember null
+            object : AgentLiveUpdateHandler {
+                override fun isAppInBackground(): Boolean = app.isInBackground
 
-            override fun postLiveUpdate(
-                runId: String,
-                agentName: String,
-                stageLabel: String,
-                progressPercent: Int,
-                isComplete: Boolean,
-                agentId: String?,
-                chatId: String?
-            ) {
-                notificationManager.postAgentLiveUpdate(
-                    runId = runId,
-                    agentName = agentName,
-                    stageLabel = stageLabel,
-                    progressPercent = progressPercent,
-                    isComplete = isComplete,
-                    agentId = agentId,
-                    chatId = chatId
-                )
+                override fun postLiveUpdate(
+                    runId: String,
+                    agentName: String,
+                    stageLabel: String,
+                    progressPercent: Int,
+                    isComplete: Boolean,
+                    agentId: String?,
+                    chatId: String?,
+                ) {
+                    notificationManager.postAgentLiveUpdate(
+                        runId = runId,
+                        agentName = agentName,
+                        stageLabel = stageLabel,
+                        progressPercent = progressPercent,
+                        isComplete = isComplete,
+                        agentId = agentId,
+                        chatId = chatId,
+                    )
+                }
             }
         }
-    }
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "ChatRoute needs a ViewModelStoreOwner" }
-    val defaultExtras = if (owner is HasDefaultViewModelProviderFactory) {
-        owner.defaultViewModelCreationExtras
-    } else {
-        CreationExtras.Empty
-    }
+    val defaultExtras =
+        if (owner is HasDefaultViewModelProviderFactory) {
+            owner.defaultViewModelCreationExtras
+        } else {
+            CreationExtras.Empty
+        }
     // Read only when the ViewModel is first created for this key.
-    val extras = MutableCreationExtras(defaultExtras).apply {
-        set(
-            ChatViewModel.ARGS_KEY,
-            ChatArgs(
-                chatId = chatId,
-                chatTitle = chatTitle,
-                isGroup = isGroup,
-                isDuaAiConversation = isDuaAiConversation,
-                conversationId = conversationId,
-                initialMessage = initialMessage,
-                seed = seed,
-                isNewThread = isNewThread
+    val extras =
+        MutableCreationExtras(defaultExtras).apply {
+            set(
+                ChatViewModel.ARGS_KEY,
+                ChatArgs(
+                    chatId = chatId,
+                    chatTitle = chatTitle,
+                    isGroup = isGroup,
+                    isDuaAiConversation = isDuaAiConversation,
+                    conversationId = conversationId,
+                    initialMessage = initialMessage,
+                    seed = seed,
+                    isNewThread = isNewThread,
+                ),
             )
+            set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)
+            set(ChatViewModel.STRINGS_KEY, strings)
+            chatDataSource?.let { set(ChatViewModel.CHAT_DATA_SOURCE_KEY, it) }
+            conversationsSource?.let { set(ChatViewModel.CONVERSATIONS_SOURCE_KEY, it) }
+            liveUpdateHandler?.let { set(ChatViewModel.LIVE_UPDATE_HANDLER_KEY, it) }
+            app?.containerOrNull?.memoryRepository?.let { set(ChatViewModel.MEMORY_REPOSITORY_KEY, it) }
+            app?.containerOrNull?.conversationsRepository?.let { set(ChatViewModel.CONVERSATIONS_REPOSITORY_KEY, it) }
+        }
+    val lease: ChatSessionLease =
+        viewModel(viewModelStoreOwner = owner, key = "chat-lease:$chatId") {
+            ChatSessionLease(chatSessions, chatId, retainWhenIdle)
+        }
+    val viewModel: ChatViewModel =
+        viewModel(
+            viewModelStoreOwner = lease.owner,
+            key = "chat:$chatId",
+            factory = factory,
+            extras = extras,
         )
-        set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)
-        set(ChatViewModel.STRINGS_KEY, strings)
-        chatDataSource?.let { set(ChatViewModel.CHAT_DATA_SOURCE_KEY, it) }
-        conversationsSource?.let { set(ChatViewModel.CONVERSATIONS_SOURCE_KEY, it) }
-        liveUpdateHandler?.let { set(ChatViewModel.LIVE_UPDATE_HANDLER_KEY, it) }
-        app?.containerOrNull?.memoryRepository?.let { set(ChatViewModel.MEMORY_REPOSITORY_KEY, it) }
-        app?.containerOrNull?.conversationsRepository?.let { set(ChatViewModel.CONVERSATIONS_REPOSITORY_KEY, it) }
-    }
-    val lease: ChatSessionLease = viewModel(viewModelStoreOwner = owner, key = "chat-lease:$chatId") {
-        ChatSessionLease(chatSessions, chatId, retainWhenIdle)
-    }
-    val viewModel: ChatViewModel = viewModel(
-        viewModelStoreOwner = lease.owner,
-        key = "chat:$chatId",
-        factory = factory,
-        extras = extras
-    )
-    val realtimeEvents = remember(context) {
-        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
-    }
+    val realtimeEvents =
+        remember(context) {
+            (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.realtimeEvents
+        }
     LaunchedEffect(realtimeEvents, viewModel) {
         realtimeEvents?.collect { event ->
             if (event.table == "dua_messages") {
@@ -199,9 +207,10 @@ fun ChatRoute(
             }
         }
     }
-    val quickSkills: QuickSkillsViewModel = viewModel(viewModelStoreOwner = owner, key = "quick-skills") {
-        QuickSkillsViewModel()
-    }
+    val quickSkills: QuickSkillsViewModel =
+        viewModel(viewModelStoreOwner = owner, key = "quick-skills") {
+            QuickSkillsViewModel()
+        }
     LaunchedEffect(quickSkills, skillsRepository) { skillsRepository?.let(quickSkills::bind) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
@@ -212,9 +221,10 @@ fun ChatRoute(
     // threads. Hydrated from ChatTranscriptStore (in-memory + SharedPreferences)
     // and synced back on edits and disposal so back navigation and process death
     // never lose unsent text.
-    val draftState: TextFieldState = rememberSaveable(chatId, saver = TextFieldState.Saver) {
-        TextFieldState(transcriptStore.draftFor(chatId).text)
-    }
+    val draftState: TextFieldState =
+        rememberSaveable(chatId, saver = TextFieldState.Saver) {
+            TextFieldState(transcriptStore.draftFor(chatId).text)
+        }
     LaunchedEffect(chatId, transcriptStore) {
         transcriptStore.awaitDraftsLoaded()
         val currentText = draftState.text.toString()
@@ -253,9 +263,10 @@ fun ChatRoute(
     // Local fallback for the agent tools when no caller hoists them (previews).
     var localSkills by rememberSaveable { mutableStateOf(enabledSkillIds.toList()) }
     val skills: Set<String> = if (onToggleSkill != null) enabledSkillIds else localSkills.toSet()
-    val toggleSkill: (String) -> Unit = onToggleSkill ?: { id ->
-        localSkills = if (id in localSkills) localSkills - id else localSkills + id
-    }
+    val toggleSkill: (String) -> Unit =
+        onToggleSkill ?: { id ->
+            localSkills = if (id in localSkills) localSkills - id else localSkills + id
+        }
     val currentSkills by rememberUpdatedState(skills)
 
     // Nav callback, not state: attached while this route is composed.
@@ -282,14 +293,18 @@ fun ChatRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is ChatUiEvent.ShowSnackbar -> scope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(event.message)
+                is ChatUiEvent.ShowSnackbar -> {
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(event.message)
+                    }
                 }
 
-                is ChatUiEvent.RuleSaved -> scope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(resources.getString(R.string.chat_rule_saved, event.rule))
+                is ChatUiEvent.RuleSaved -> {
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(resources.getString(R.string.chat_rule_saved, event.rule))
+                    }
                 }
             }
         }
@@ -331,11 +346,12 @@ fun ChatRoute(
         onOpenAgentCatalog = onOpenAgentCatalog,
         onOpenWorkspace = onOpenWorkspace,
         dynamicSkills = dynamicSkills,
-        quickSkillsSheet = if (skillsRepository != null) {
-            { onDismiss -> QuickSkillsRoute(viewModel = quickSkills, onDismiss = onDismiss) }
-        } else {
-            null
-        },
+        quickSkillsSheet =
+            if (skillsRepository != null) {
+                { onDismiss -> QuickSkillsRoute(viewModel = quickSkills, onDismiss = onDismiss) }
+            } else {
+                null
+            },
         highlightText = highlightText,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,
@@ -361,13 +377,16 @@ fun ChatRoute(
         onLoadAvailableMemories = viewModel::loadAvailableMemories,
         onAttachMemory = viewModel::attachMemory,
         onDetachMemory = viewModel::detachMemory,
-        onEnhancePrompt = viewModel::enhancePrompt
+        onEnhancePrompt = viewModel::enhancePrompt,
     )
 }
 
 /** Feeds the Quick Skills sheet from [viewModel], and tells it when the sheet opens and closes. */
 @Composable
-internal fun QuickSkillsRoute(viewModel: QuickSkillsViewModel, onDismiss: () -> Unit) {
+internal fun QuickSkillsRoute(
+    viewModel: QuickSkillsViewModel,
+    onDismiss: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.open() }
     QuickSkillsSheet(
@@ -384,6 +403,6 @@ internal fun QuickSkillsRoute(viewModel: QuickSkillsViewModel, onDismiss: () -> 
         onDismissDetail = viewModel::dismissDetail,
         onRetryDetail = viewModel::retryDetail,
         onLoadMore = viewModel::loadMore,
-        onRetry = viewModel::reload
+        onRetry = viewModel::reload,
     )
 }

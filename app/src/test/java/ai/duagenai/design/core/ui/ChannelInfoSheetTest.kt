@@ -26,13 +26,18 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class ChannelInfoSheetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val email = ChatChannel(
-        id = "c1", title = "Email checker", group = "Work", icon = "mail", color = "blue", subtitle = "Important mails only",
-    )
+    private val email =
+        ChatChannel(
+            id = "c1",
+            title = "Email checker",
+            group = "Work",
+            icon = "mail",
+            color = "blue",
+            subtitle = "Important mails only",
+        )
 
     private fun content(
         rules: ChannelRulesState,
@@ -65,7 +70,10 @@ class ChannelInfoSheetTest {
     fun showsTheChannelAndItsRulesWithDelete() {
         val deleted = mutableListOf<ChannelRule>()
         val rule = ChannelRule("r1", "Only important mails")
-        content(ChannelRulesState.Loaded(listOf(rule, ChannelRule("r2", "Update me at 8"))), onDelete = { deleted += it })
+        content(
+            ChannelRulesState.Loaded(listOf(rule, ChannelRule("r2", "Update me at 8"))),
+            onDelete = { deleted += it },
+        )
         compose.onNodeWithTag("channel_info_title").assertTextEquals("Email checker")
         compose.onNodeWithText("Work · Important mails only").assertExists()
         compose.onNodeWithText("Only important mails").assertExists()
@@ -109,10 +117,14 @@ class ChannelInfoSheetTest {
 
     @Test
     fun everythingExplainsItself() {
-        content(ChannelRulesState.Loaded(emptyList()), channel = ChatChannel(id = "e", title = "Everything", everything = true))
-        compose.onNodeWithText(
-            "Everything takes any request. Dua answers here and follows the matching channel's rules.",
-        ).assertExists()
+        content(
+            ChannelRulesState.Loaded(emptyList()),
+            channel = ChatChannel(id = "e", title = "Everything", everything = true),
+        )
+        compose
+            .onNodeWithText(
+                "Everything takes any request. Dua answers here and follows the matching channel's rules.",
+            ).assertExists()
     }
 
     @Test
@@ -120,7 +132,16 @@ class ChannelInfoSheetTest {
         var opened = 0
         content(
             ChannelRulesState.Loaded(emptyList()),
-            schedules = listOf(AgentTriggerItem(id = "t1", agentId = "dua-ai", conversationId = "c1", cronExpr = "0 8 * * *", prompt = "Check important mails")),
+            schedules =
+                listOf(
+                    AgentTriggerItem(
+                        id = "t1",
+                        agentId = "dua-ai",
+                        conversationId = "c1",
+                        cronExpr = "0 8 * * *",
+                        prompt = "Check important mails",
+                    ),
+                ),
             onManageSchedules = { opened++ },
         )
         compose.onNodeWithTag("channel_schedule_t1").assertExists()
@@ -153,10 +174,11 @@ class ChannelInfoSheetTest {
     fun openTasksUseTheirOwnStateIcon() {
         content(
             ChannelRulesState.Loaded(emptyList()),
-            tasks = listOf(
-                DuaTask(id = "f", title = "Draft reply", state = DuaTaskState.Failed, createdAtMs = 1),
-                DuaTask(id = "r", title = "Check mails", state = DuaTaskState.Running, createdAtMs = 2),
-            ),
+            tasks =
+                listOf(
+                    DuaTask(id = "f", title = "Draft reply", state = DuaTaskState.Failed, createdAtMs = 1),
+                    DuaTask(id = "r", title = "Check mails", state = DuaTaskState.Running, createdAtMs = 2),
+                ),
         )
         // The clickable row merges its children, so the icon's own tag is in the unmerged tree.
         compose.onNodeWithTag("hub_task_state_failed", useUnmergedTree = true).assertExists()

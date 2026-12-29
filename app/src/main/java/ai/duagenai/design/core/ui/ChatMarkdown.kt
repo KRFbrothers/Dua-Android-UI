@@ -61,13 +61,24 @@ import kotlinx.coroutines.delay
 
 /** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
 internal sealed interface ChatBlock {
-    data class Text(val raw: String) : ChatBlock
+    data class Text(
+        val raw: String,
+    ) : ChatBlock
 
-    data class Heading(val level: Int, val raw: String) : ChatBlock
+    data class Heading(
+        val level: Int,
+        val raw: String,
+    ) : ChatBlock
 
-    data class Code(val text: String, val language: String = "") : ChatBlock
+    data class Code(
+        val text: String,
+        val language: String = "",
+    ) : ChatBlock
 
-    data class Table(val header: List<String>, val rows: List<List<String>>) : ChatBlock
+    data class Table(
+        val header: List<String>,
+        val rows: List<List<String>>,
+    ) : ChatBlock
 
     data object Rule : ChatBlock
 }
@@ -89,7 +100,12 @@ private fun tableCells(line: String): List<String> {
     return cells.map { it.toString().trim() }
 }
 
-private data class LineSlice(val text: String, val startOffset: Int, val nextLineOffset: Int, val hasNewline: Boolean)
+private data class LineSlice(
+    val text: String,
+    val startOffset: Int,
+    val nextLineOffset: Int,
+    val hasNewline: Boolean,
+)
 
 private fun splitLinesWithOffsets(text: String): List<LineSlice> {
     val result = ArrayList<LineSlice>()
@@ -128,10 +144,11 @@ internal class ChatBlockCache {
         val previousRaw = cachedRaw
         if (previousRaw != null && raw == previousRaw) return lastBlocks
 
-        val canReuse = previousRaw != null &&
-            committedLength > 0 &&
-            raw.length >= committedLength &&
-            raw.regionMatches(0, previousRaw, 0, committedLength)
+        val canReuse =
+            previousRaw != null &&
+                committedLength > 0 &&
+                raw.length >= committedLength &&
+                raw.regionMatches(0, previousRaw, 0, committedLength)
 
         if (!canReuse) {
             committedLength = 0
@@ -160,11 +177,17 @@ internal class ChatBlockCache {
             val fence = if (leadChar == '`' || leadChar == '~') MARKDOWN_FENCE.matchEntire(lineText) else null
             val heading = if (fence == null && leadChar == '#') MARKDOWN_HEADING.matchEntire(lineText) else null
             val header = if (fence == null && heading == null && '|' in lineText) tableCells(lineText) else emptyList()
-            val divider = if (header.isNotEmpty()) {
-                lines.getOrNull(i + 1)?.text?.takeIf { '|' in it }?.let(::tableCells).orEmpty()
-            } else {
-                emptyList()
-            }
+            val divider =
+                if (header.isNotEmpty()) {
+                    lines
+                        .getOrNull(i + 1)
+                        ?.text
+                        ?.takeIf { '|' in it }
+                        ?.let(::tableCells)
+                        .orEmpty()
+                } else {
+                    emptyList()
+                }
             when {
                 fence != null -> {
                     val marker = fence.groupValues[1]
@@ -268,7 +291,11 @@ internal class ChatBlockCache {
 internal fun parseChatBlocks(raw: String): List<ChatBlock> = ChatBlockCache().parse(raw)
 
 /** One web page a reply names at its end; [id] is the number the reply uses for it, as in "[1]". */
-internal data class ReplySource(val id: String, val title: String, val url: String)
+internal data class ReplySource(
+    val id: String,
+    val title: String,
+    val url: String,
+)
 
 private const val SOURCES_MARK = "\n\nSources:\n"
 private val SOURCE_ENTRY = Regex("""\[(\d{1,3})]([^\n]*)\n(\S+)""")
@@ -281,16 +308,21 @@ internal fun splitReplySources(raw: String): Pair<String, List<ReplySource>> {
     val untouched = raw to emptyList<ReplySource>()
     val start = raw.lastIndexOf(SOURCES_MARK)
     if (start == -1) return untouched
-    val sources = raw.substring(start + SOURCES_MARK.length).trim().split("\n\n").map { entry ->
-        val (id, title, url) = SOURCE_ENTRY.matchEntire(entry.trim())?.destructured ?: return untouched
-        if (!UrlOpener.isWebUrl(url)) return untouched
-        ReplySource(id, title.trim().ifEmpty { url.substringAfter("://").substringBefore('/') }, url)
-    }
+    val sources =
+        raw.substring(start + SOURCES_MARK.length).trim().split("\n\n").map { entry ->
+            val (id, title, url) = SOURCE_ENTRY.matchEntire(entry.trim())?.destructured ?: return untouched
+            if (!UrlOpener.isWebUrl(url)) return untouched
+            ReplySource(id, title.trim().ifEmpty { url.substringAfter("://").substringBefore('/') }, url)
+        }
     return raw.substring(0, start).trimEnd() to sources
 }
 
 /** A paragraph ([level] 0, no [marker]) or one list item of a [ChatBlock.Text]; [level] 1 is the outer list. */
-internal data class ChatTextPart(val level: Int, val marker: String?, val text: String)
+internal data class ChatTextPart(
+    val level: Int,
+    val marker: String?,
+    val text: String,
+)
 
 private val LIST_ITEM = Regex("""^([ \t]*)([*\-•]|\d{1,3}[.)])[ \t]+(.*)$""")
 
@@ -318,12 +350,13 @@ internal fun chatTextParts(raw: String): List<ChatTextPart> {
                 while (indents.isNotEmpty() && indent < indents.last() + 2) indents.removeAt(indents.lastIndex)
                 indents += indent
                 val glyph = item.groupValues[2]
-                val marker = when {
-                    glyph[0].isDigit() -> glyph
-                    indents.size == 1 -> "•"
-                    indents.size == 2 -> "◦"
-                    else -> "▪"
-                }
+                val marker =
+                    when {
+                        glyph[0].isDigit() -> glyph
+                        indents.size == 1 -> "•"
+                        indents.size == 2 -> "◦"
+                        else -> "▪"
+                    }
                 parts += ChatTextPart(indents.size, marker, item.groupValues[3])
                 afterItem = true
             }
@@ -354,7 +387,11 @@ internal val LocalOpenChannel = compositionLocalOf<((String) -> Unit)?> { null }
 
 /** An agent reply drawn block by block; code and tables scroll sideways on their own. */
 @Composable
-internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener: UrlOpener = rememberUrlOpener()) {
+internal fun ChatMarkdown(
+    raw: String,
+    modifier: Modifier = Modifier,
+    urlOpener: UrlOpener = rememberUrlOpener(),
+) {
     val spacing = LocalDuaGenAISpacing.current
     val linkColor = teamilyPalette().accentText
     val ink = MaterialTheme.colorScheme.onSurface
@@ -369,96 +406,116 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
     val currentOpenCanvas by rememberUpdatedState(openCanvas)
     val currentOpenChannel by rememberUpdatedState(openChannel)
     val currentUrlOpener by rememberUpdatedState(urlOpener)
-    val stableOpenCanvas: ((String) -> Unit)? = remember(hasCanvasHandler) {
-        if (hasCanvasHandler) { id -> currentOpenCanvas?.invoke(id) } else null
-    }
-    val stableOpenChannel: ((String) -> Unit)? = remember(hasChannelHandler) {
-        if (hasChannelHandler) { id -> currentOpenChannel?.invoke(id) } else null
-    }
-    val stableOpenUrl: (String) -> Unit = remember {
-        { url -> currentUrlOpener.open(url) }
-    }
+    val stableOpenCanvas: ((String) -> Unit)? =
+        remember(hasCanvasHandler) {
+            if (hasCanvasHandler) { id -> currentOpenCanvas?.invoke(id) } else null
+        }
+    val stableOpenChannel: ((String) -> Unit)? =
+        remember(hasChannelHandler) {
+            if (hasChannelHandler) { id -> currentOpenChannel?.invoke(id) } else null
+        }
+    val stableOpenUrl: (String) -> Unit =
+        remember {
+            { url -> currentUrlOpener.open(url) }
+        }
 
-    fun inline(text: String) = formatChatMarkdown(
-        text,
-        linkColor,
-        onOpenCanvas = stableOpenCanvas,
-        onOpenChannel = stableOpenChannel,
-        onOpenLink = stableOpenUrl
-    )
+    fun inline(text: String) =
+        formatChatMarkdown(
+            text,
+            linkColor,
+            onOpenCanvas = stableOpenCanvas,
+            onOpenChannel = stableOpenChannel,
+            onOpenLink = stableOpenUrl,
+        )
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
         blocks.forEach { block ->
             when (block) {
-                is ChatBlock.Text -> Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    remember(block) { chatTextParts(block.raw) }.forEach { part ->
-                        val text: @Composable (Modifier) -> Unit = { partModifier ->
-                            Text(
-                                text = remember(part, linkColor, hasCanvasHandler, hasChannelHandler) {
-                                    inline(part.text)
-                                },
-                                style = body,
-                                color = ink,
-                                modifier = partModifier
-                            )
-                        }
-                        if (part.marker == null) {
-                            text(Modifier)
-                        } else {
-                            // One 16dp step per level, up to four, so deep items keep room for their text.
-                            Row(Modifier.padding(start = spacing.lg * (part.level.coerceAtMost(4) - 1))) {
+                is ChatBlock.Text -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        remember(block) { chatTextParts(block.raw) }.forEach { part ->
+                            val text: @Composable (Modifier) -> Unit = { partModifier ->
                                 Text(
-                                    text = part.marker,
+                                    text =
+                                        remember(part, linkColor, hasCanvasHandler, hasChannelHandler) {
+                                            inline(part.text)
+                                        },
                                     style = body,
                                     color = ink,
-                                    modifier = Modifier
-                                        .widthIn(min = spacing.lg)
-                                        .padding(end = spacing.xs)
-                                        .alignByBaseline()
+                                    modifier = partModifier,
                                 )
-                                text(Modifier.weight(1f).alignByBaseline())
+                            }
+                            if (part.marker == null) {
+                                text(Modifier)
+                            } else {
+                                // One 16dp step per level, up to four, so deep items keep room for their text.
+                                Row(Modifier.padding(start = spacing.lg * (part.level.coerceAtMost(4) - 1))) {
+                                    Text(
+                                        text = part.marker,
+                                        style = body,
+                                        color = ink,
+                                        modifier =
+                                            Modifier
+                                                .widthIn(min = spacing.lg)
+                                                .padding(end = spacing.xs)
+                                                .alignByBaseline(),
+                                    )
+                                    text(Modifier.weight(1f).alignByBaseline())
+                                }
                             }
                         }
                     }
                 }
 
-                is ChatBlock.Heading -> Text(
-                    text = remember(block, linkColor, hasCanvasHandler, hasChannelHandler) { inline(block.raw) },
-                    style = if (block.level <= 2) {
-                        MaterialTheme.typography.titleMedium
-                    } else {
-                        body.copy(fontWeight = FontWeight.Bold)
-                    },
-                    color = ink,
-                    modifier = Modifier.semantics { heading() }
-                )
+                is ChatBlock.Heading -> {
+                    Text(
+                        text = remember(block, linkColor, hasCanvasHandler, hasChannelHandler) { inline(block.raw) },
+                        style =
+                            if (block.level <= 2) {
+                                MaterialTheme.typography.titleMedium
+                            } else {
+                                body.copy(fontWeight = FontWeight.Bold)
+                            },
+                        color = ink,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
 
-                is ChatBlock.Code -> ChatFence(block = block, body = body, ink = ink)
+                is ChatBlock.Code -> {
+                    ChatFence(block = block, body = body, ink = ink)
+                }
 
-                is ChatBlock.Table -> Column(
-                    modifier = Modifier
-                        .testTag("chat_table")
-                        .horizontalScroll(rememberScrollState())
-                ) {
-                    (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
-                        Row {
-                            cells.forEach { cell ->
-                                Text(
-                                    text = remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) {
-                                        inline(cell)
-                                    },
-                                    style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
-                                    color = ink,
-                                    modifier = Modifier
-                                        .width(132.dp)
-                                        .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs)
-                                )
+                is ChatBlock.Table -> {
+                    Column(
+                        modifier =
+                            Modifier
+                                .testTag("chat_table")
+                                .horizontalScroll(rememberScrollState()),
+                    ) {
+                        (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
+                            Row {
+                                cells.forEach { cell ->
+                                    Text(
+                                        text =
+                                            remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) {
+                                                inline(cell)
+                                            },
+                                        style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
+                                        color = ink,
+                                        modifier =
+                                            Modifier
+                                                .width(132.dp)
+                                                .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
+                                    )
+                                }
                             }
+                            DuaDivider(modifier = Modifier.width(132.dp * cells.size))
                         }
-                        DuaDivider(modifier = Modifier.width(132.dp * cells.size))
                     }
                 }
 
-                ChatBlock.Rule -> DuaDivider()
+                ChatBlock.Rule -> {
+                    DuaDivider()
+                }
             }
         }
         if (sources.isNotEmpty()) ReplySources(sources, onOpen = stableOpenUrl)
@@ -467,7 +524,10 @@ internal fun ChatMarkdown(raw: String, modifier: Modifier = Modifier, urlOpener:
 
 /** The pages a reply used, as small chips with the page's name in place of its long link. */
 @Composable
-private fun ReplySources(sources: List<ReplySource>, onOpen: (String) -> Unit) {
+private fun ReplySources(
+    sources: List<ReplySource>,
+    onOpen: (String) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val accent = teamilyPalette().accentText
     val openLabel = stringResource(R.string.chat_source_open)
@@ -477,7 +537,7 @@ private fun ReplySources(sources: List<ReplySource>, onOpen: (String) -> Unit) {
                 text = stringResource(R.string.chat_sources),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier.semantics { heading() },
             )
             // Each chip is drawn 36dp high in a 48dp touch target, so the rows need no gap of their own.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
@@ -486,28 +546,29 @@ private fun ReplySources(sources: List<ReplySource>, onOpen: (String) -> Unit) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                        modifier = Modifier
-                            .testTag("chat_source")
-                            .minTouchTarget()
-                            .clip(TeamilyShapes.capsule)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(source.url) }
-                            .semantics(mergeDescendants = true) { contentDescription = label }
-                            .heightIn(min = 36.dp)
-                            .padding(horizontal = spacing.s14)
+                        modifier =
+                            Modifier
+                                .testTag("chat_source")
+                                .minTouchTarget()
+                                .clip(TeamilyShapes.capsule)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(source.url) }
+                                .semantics(mergeDescendants = true) { contentDescription = label }
+                                .heightIn(min = 36.dp)
+                                .padding(horizontal = spacing.s14),
                     ) {
                         Icon(
                             imageVector = DuaIcons.Globe,
                             contentDescription = null,
                             tint = accent,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = "${source.id} ${source.title}",
                             style = MaterialTheme.typography.labelLarge,
                             color = accent,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -519,7 +580,11 @@ private fun ReplySources(sources: List<ReplySource>, onOpen: (String) -> Unit) {
 private const val CODE_COPY_RESET_MS = 2_000L
 
 @Composable
-internal fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
+internal fun CodeBlock(
+    block: ChatBlock.Code,
+    body: TextStyle,
+    ink: Color,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val context = LocalContext.current
@@ -539,18 +604,20 @@ internal fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
     Surface(
         shape = TeamilyShapes.xs,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("chat_code")
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("chat_code"),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             DisableSelection {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = spacing.sm, end = spacing.xs)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = spacing.sm, end = spacing.xs),
                 ) {
                     Text(
                         text = languageLabel,
@@ -558,44 +625,45 @@ internal fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .padding(vertical = spacing.xs)
-                            .testTag("chat_code_language")
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .padding(vertical = spacing.xs)
+                                .testTag("chat_code_language"),
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-                        modifier = Modifier
-                            .testTag("chat_code_copy")
-                            .minTouchTarget()
-                            .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
-                            .clip(TeamilyShapes.xs)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = copyCd,
-                                onClick = {
-                                    context.getSystemService(ClipboardManager::class.java)
-                                        ?.setPrimaryClip(ClipData.newPlainText(clipLabel, block.text))
-                                    copied = true
-                                }
-                            )
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = copyCd
-                            }
-                            .padding(horizontal = spacing.smd, vertical = spacing.xs)
+                        modifier =
+                            Modifier
+                                .testTag("chat_code_copy")
+                                .minTouchTarget()
+                                .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+                                .clip(TeamilyShapes.xs)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = copyCd,
+                                    onClick = {
+                                        context
+                                            .getSystemService(ClipboardManager::class.java)
+                                            ?.setPrimaryClip(ClipData.newPlainText(clipLabel, block.text))
+                                        copied = true
+                                    },
+                                ).semantics(mergeDescendants = true) {
+                                    contentDescription = copyCd
+                                }.padding(horizontal = spacing.smd, vertical = spacing.xs),
                     ) {
                         Icon(
                             imageVector = if (copied) DuaIcons.Check else DuaIcons.Copy,
                             contentDescription = null,
                             tint = actionTint,
-                            modifier = Modifier.size(sizes.searchIcon)
+                            modifier = Modifier.size(sizes.searchIcon),
                         )
                         Text(
                             text = copyActionLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = actionTint,
-                            maxLines = 1
+                            maxLines = 1,
                         )
                     }
                 }
@@ -606,10 +674,11 @@ internal fun CodeBlock(block: ChatBlock.Code, body: TextStyle, ink: Color) {
                 style = body.merge(TeamilyMonoStyle),
                 color = ink,
                 softWrap = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(spacing.sm)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(spacing.sm),
             )
         }
     }
