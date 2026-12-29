@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -9,6 +8,7 @@ import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.teamilyPressScale
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.ui.DuaAttentionDot
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import androidx.compose.foundation.Canvas

@@ -15,11 +15,13 @@ enum class HomeTab(@param:StringRes val labelRes: Int) {
 
     /** The agent chats list, labelled "Agents chats". */
     Chats(R.string.home_tab_chats),
+
     /** Space, with its Canvases and Memory panes; its route is still `artifacts`. */
     Space(R.string.home_tab_space),
 
     /** The owner's linked computers: the dock's circle. */
     Computers(R.string.dua_bar_computers),
+
     /** The Agents screen, opened from the Agents chats top bar's robot button. */
-    Managed(R.string.home_tab_agents),
+    Managed(R.string.home_tab_agents)
 }

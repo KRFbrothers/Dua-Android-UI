@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DuaFeatures
@@ -28,6 +27,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.LocalMainChatChrome
+import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.compose.foundation.background

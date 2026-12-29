@@ -32,9 +32,13 @@ interface SharedSettingsState {
 /** Cross-feature port to the app-scoped Settings ViewModel. */
 interface SharedSettings {
     val uiState: StateFlow<SharedSettingsState>
+
     fun setReplyLanguage(language: String?)
+
     fun setAgentMuted(agentId: String, on: Boolean)
+
     fun setAgentPinned(agentId: String, on: Boolean)
+
     fun forgetAgent(agentId: String)
 }
 
@@ -47,6 +51,7 @@ interface SharedConversationsState {
 /** Cross-feature port to the app-scoped Home conversations ViewModel. */
 interface SharedConversations {
     val uiState: StateFlow<SharedConversationsState>
+
     fun retry()
 }
 
@@ -61,7 +66,9 @@ interface SharedArtifactsState {
 /** Cross-feature port to the app-scoped Artifacts ViewModel. */
 interface SharedArtifacts {
     val uiState: StateFlow<SharedArtifactsState>
+
     fun retry()
+
     fun requestOpenArtifact(id: String)
 }
 
@@ -80,17 +87,18 @@ interface SharedMemoryState {
 /** Cross-feature port to the app-scoped Memory ViewModel. */
 interface SharedMemory {
     val uiState: StateFlow<SharedMemoryState>
+
     fun retry()
+
     fun retryLoadMore()
+
     fun setQuery(query: String)
+
     fun setTopic(topic: String?)
+
     fun openPage(id: String, markReadFailed: String = "")
-    fun editPageBody(
-        id: String,
-        changedMessage: String,
-        edit: (MemoryItem) -> String?,
-        onFinished: (String?) -> Unit,
-    )
+
+    fun editPageBody(id: String, changedMessage: String, edit: (MemoryItem) -> String?, onFinished: (String?) -> Unit)
 }
 
 /** Cross-feature read-only slice of Agents state. */
@@ -113,19 +121,34 @@ interface SharedAgentsState {
 /** Cross-feature port to the app-scoped Agents ViewModel. */
 interface SharedAgents {
     val uiState: StateFlow<SharedAgentsState>
+
     fun retry()
+
     fun retrySkills()
+
     fun selectTab(tab: AgentsTab)
+
     fun loadTeams()
+
     fun createTeam(request: TeamCreateRequest)
+
     fun teamTaken()
+
     fun teamErrorShown()
+
     fun ensureSchedulesLoaded()
+
     fun loadAllTriggers()
+
     fun openScheduleForChannel(channelId: String, title: String)
+
     fun clearScheduleDraft()
+
     fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean)
+
     fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean)
+
     fun runTrigger(trigger: AgentTriggerItem)
+
     fun deleteTrigger(trigger: AgentTriggerItem)
 }

@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.nextactions.ui
 
 import ai.duagenai.design.core.ui.ListLoad
-import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.SharedMemoryState
+import ai.duagenai.design.core.ui.listLoad
 
 /**
  * Where the Next Actions list stands. It is a page inside the loaded memories, so a missing page

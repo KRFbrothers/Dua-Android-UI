@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.me.navigation
 
-import ai.duagenai.design.feature.me.ui.PublicProfileScreen
 import ai.duagenai.design.core.ui.SharedSettings
+import ai.duagenai.design.feature.me.ui.PublicProfileScreen
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue

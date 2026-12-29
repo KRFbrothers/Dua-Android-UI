@@ -26,7 +26,7 @@ fun SettingsRoute(
     onOpenSkills: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleteFailedMsg = stringResource(R.string.settings_delete_account_failed)
@@ -54,7 +54,7 @@ fun SettingsRoute(
         },
         autoAgent = uiState.autoAgent,
         onToggleAutoAgent = viewModel::setAutoAgent,
-        embeddedLogin = embeddedLogin,
+        embeddedLogin = embeddedLogin
     )
 }
 

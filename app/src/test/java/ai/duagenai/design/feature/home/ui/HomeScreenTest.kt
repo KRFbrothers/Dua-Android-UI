@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.artifactTime
@@ -11,6 +10,7 @@ import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.HomeTab
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue

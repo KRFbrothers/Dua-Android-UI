@@ -1,10 +1,10 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import ai.duagenai.design.core.ui.SharedArtifactsState
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.PagingState
-import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.core.ui.SharedArtifactsState
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 

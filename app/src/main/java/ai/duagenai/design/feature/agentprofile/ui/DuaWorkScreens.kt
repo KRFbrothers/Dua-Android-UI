@@ -126,7 +126,6 @@ internal fun rememberAgentColors(): AgentColors {
 // Per-agent identity — every agent reuses these screens with its id + name
 // ---------------------------------------------------------------------------
 
-
 /** Only agents the user made can be deleted; built-in agents cannot. */
 fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PREFIX)
 

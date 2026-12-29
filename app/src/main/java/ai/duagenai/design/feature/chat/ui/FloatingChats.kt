@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -12,6 +11,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.touchTarget48
 import androidx.compose.animation.AnimatedContent

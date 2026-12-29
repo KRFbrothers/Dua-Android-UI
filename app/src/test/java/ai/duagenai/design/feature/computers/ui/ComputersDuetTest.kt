@@ -1,9 +1,9 @@
 package ai.duagenai.design.feature.computers.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.computers.data.ComputerItem
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
-import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.homeDockTag
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions

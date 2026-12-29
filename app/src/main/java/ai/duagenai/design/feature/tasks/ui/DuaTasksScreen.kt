@@ -1,7 +1,5 @@
 package ai.duagenai.design.feature.tasks.ui
 
-import ai.duagenai.design.core.ui.taskStateIcon
-import ai.duagenai.design.core.ui.taskStateLabel
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
@@ -29,6 +27,8 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.taskStateIcon
+import ai.duagenai.design.core.ui.taskStateLabel
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut

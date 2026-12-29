@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.common.ReplyChartPoint
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.parseReplyChart
 import ai.duagenai.design.core.common.replyChartsAsText
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.ChatMarkdown
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed

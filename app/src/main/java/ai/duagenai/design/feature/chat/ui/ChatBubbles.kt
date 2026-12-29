@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.chat.ui
 
-import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.designsystem.DemoBadge
@@ -16,9 +15,12 @@ import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextShimmer
 import ai.duagenai.design.core.ui.ThreadMark
@@ -59,8 +61,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import ai.duagenai.design.core.ui.DuaStatusMessage
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon

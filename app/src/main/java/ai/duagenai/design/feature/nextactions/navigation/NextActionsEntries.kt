@@ -22,10 +22,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the NextActions entry: the Next actions page Dua keeps in memory, read from [memoryViewModel]. */
-internal fun EntryProviderScope<NavKey>.nextActionsEntries(
-    navigator: DuaNavigator,
-    memoryViewModel: SharedMemory,
-) {
+internal fun EntryProviderScope<NavKey>.nextActionsEntries(navigator: DuaNavigator, memoryViewModel: SharedMemory) {
     entry<DuaNavKey.NextActions> {
         val changedMessage = stringResource(R.string.next_actions_changed)
         val addPrompt = stringResource(R.string.next_actions_add_prompt)

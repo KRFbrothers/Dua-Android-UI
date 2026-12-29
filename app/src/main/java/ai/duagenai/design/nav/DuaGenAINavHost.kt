@@ -1,7 +1,5 @@
 package ai.duagenai.design.nav
 
-import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
-import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.SessionWiper
@@ -27,6 +25,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.di.appSettingsStore
 import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.network.LocalIsOnline
@@ -43,6 +42,7 @@ import ai.duagenai.design.core.ui.demoArtifacts
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.sampleMemories
 import ai.duagenai.design.feature.agentcatalog.navigation.agentCatalogEntries
+import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
 import ai.duagenai.design.feature.agentprofile.navigation.agentProfileEntries
 import ai.duagenai.design.feature.agents.navigation.agentsEntries
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
@@ -63,9 +63,9 @@ import ai.duagenai.design.feature.create.navigation.createEntries
 import ai.duagenai.design.feature.home.navigation.homeEntries
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
-import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.login.navigation.loginEntries
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.make.navigation.makeEntries
 import ai.duagenai.design.feature.me.navigation.meEntries
 import ai.duagenai.design.feature.me.navigation.profileListEntries
@@ -627,9 +627,9 @@ fun DuaGenAINavHost(
                                                 viewModel = agentsViewModel,
                                                 query = query,
                                                 onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-                                                contentPadding = padding,
+                                                contentPadding = padding
                                             )
-                                        },
+                                        }
                                     )
                                     artifactsEntries(
                                         navigator = navigator,
@@ -721,9 +721,9 @@ fun DuaGenAINavHost(
                                             LoginRoute(
                                                 accountDataSource = accountDataSource,
                                                 onBack = onBack,
-                                                onAuthenticated = onAuthenticated,
+                                                onAuthenticated = onAuthenticated
                                             )
-                                        },
+                                        }
                                     )
                                     loginEntries(
                                         navigator = navigator

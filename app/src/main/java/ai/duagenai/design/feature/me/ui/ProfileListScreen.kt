@@ -1,15 +1,31 @@
 package ai.duagenai.design.feature.me.ui
 
-import ai.duagenai.design.core.model.ProfileListRow
-import ai.duagenai.design.core.model.profileChatRows
-import ai.duagenai.design.core.common.artifactTime
-import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.DUA_AI_PINNED_SUBTITLE
+import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
+import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.common.shownChatTitle
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.ProfileListRow
+import ai.duagenai.design.core.model.profileChatRows
+import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.FlowPage
+import ai.duagenai.design.core.ui.LocalProfileLook
 import ai.duagenai.design.core.ui.Monogram
-import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.ui.SettingsRow
+import ai.duagenai.design.core.ui.minTouchTarget
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -51,27 +67,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
-import ai.duagenai.design.core.ui.LocalProfileLook
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.minTouchTarget
-import androidx.compose.ui.text.font.FontWeight
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.FlowPage
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
-import ai.duagenai.design.core.ui.SettingsRow
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.common.shownChatTitle
-import ai.duagenai.design.core.common.DUA_AI_PINNED_SUBTITLE
-import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun ProfileListScreen(
@@ -364,3 +364,20 @@ private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
 private fun ProfileListDark() = DuaGenAITheme(darkTheme = true) {
     ProfileListScreen(
         title = "Chats",
+        rows = profileChatRows(emptyList()),
+        onBack = {},
+        onOpenRow = {},
+    )
+}
+
+@Preview(name = "Public profile — light", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun PublicProfileLight() = DuaGenAITheme(darkTheme = false) {
+    PublicProfileScreen(onOpenSettings = {})
+}
+
+@Preview(name = "Public profile — dark", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun PublicProfileDark() = DuaGenAITheme(darkTheme = true) {
+    PublicProfileScreen(onOpenSettings = {})
+}

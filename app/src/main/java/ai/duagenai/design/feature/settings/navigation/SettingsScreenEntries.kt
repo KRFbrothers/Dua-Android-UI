@@ -1,13 +1,12 @@
 package ai.duagenai.design.feature.settings.navigation
 
-import androidx.compose.runtime.Composable
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.core.ui.SharedArtifacts
-import ai.duagenai.design.core.ui.SharedAgents
-import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.core.model.profileAgentRows
 import ai.duagenai.design.core.model.profileArtifactRows
 import ai.duagenai.design.core.model.profileChatRows
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
+import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.feature.settings.ui.ProfileRoute
 import ai.duagenai.design.feature.settings.ui.SettingsRoute
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
@@ -15,6 +14,7 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
 import ai.duagenai.design.nav.SettingsSections
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -29,7 +29,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
 ) {
     entry<DuaNavKey.Settings> {
         SettingsRoute(
@@ -42,7 +42,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             onOpenSkills = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onOpenAppearance = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE)) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
-            embeddedLogin = embeddedLogin,
+            embeddedLogin = embeddedLogin
         )
     }
     entry<DuaNavKey.Profile> {

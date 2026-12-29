@@ -1,21 +1,21 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.ui.SharedAgentsState
-import ai.duagenai.design.core.model.ScheduleChannel
-import ai.duagenai.design.core.ui.AgentTeamsState
-import ai.duagenai.design.core.model.AgentsTab
-import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.CreatedTeam
+import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.WorkflowExecutionItem
+import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.SharedAgentsState
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
@@ -157,4 +157,3 @@ internal fun visibleAgents(
         AgentsSort.Name -> matched.sortedBy { it.name.lowercase() }
     }
 }
-

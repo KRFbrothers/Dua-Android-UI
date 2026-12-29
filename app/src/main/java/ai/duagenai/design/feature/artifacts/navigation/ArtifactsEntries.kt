@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.artifacts.navigation
 
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.Composable

@@ -12,7 +12,7 @@ data class NextAction(
     val byAgent: Boolean,
     val done: Boolean = false,
     /** Its line in the memory page, so a tick is saved on that line; -1 for a sample. */
-    val line: Int = -1,
+    val line: Int = -1
 )
 
 /** The filter chips above the list. */
@@ -32,8 +32,21 @@ internal fun NextAction.matches(filter: NextActionFilter): Boolean = when (filte
 val sampleNextActions = listOf(
     NextAction("n1", "Review release edge-case tests", "PR Triage · Due 5:00 PM", NextActionDue.Today, byAgent = true),
     NextAction("n2", "Approve the roadmap milestone draft", "Dua · Due Today", NextActionDue.Today, byAgent = false),
-    NextAction("n3", "Audit dark mode contrast tokens", "Design Review · Tomorrow", NextActionDue.Upcoming, byAgent = true),
-    NextAction("n4", "Sync repo indexing rules", "Agents · Completed", NextActionDue.Upcoming, byAgent = true, done = true),
+    NextAction(
+        "n3",
+        "Audit dark mode contrast tokens",
+        "Design Review · Tomorrow",
+        NextActionDue.Upcoming,
+        byAgent = true
+    ),
+    NextAction(
+        "n4",
+        "Sync repo indexing rules",
+        "Agents · Completed",
+        NextActionDue.Upcoming,
+        byAgent = true,
+        done = true
+    )
 )
 
 /** Parses markdown bullets from `mem_next_actions` into [NextAction] rows. */
@@ -49,7 +62,9 @@ internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memo
             sectionDue = when {
                 heading.contains("upcoming") || heading.contains("later") || heading.contains("tomorrow") ->
                     NextActionDue.Upcoming
+
                 heading.contains("today") -> NextActionDue.Today
+
                 else -> sectionDue
             }
             continue
@@ -66,8 +81,11 @@ internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memo
         val agentSuffix = when {
             // Written by the server, which still calls the agent "Dua AI"; both names count.
             rawText.endsWith("(Dua AI)", ignoreCase = true) -> rawText.length - "(Dua AI)".length
+
             rawText.endsWith("(Dua Gen AI)", ignoreCase = true) -> rawText.length - "(Dua Gen AI)".length
+
             rawText.endsWith("(agent)", ignoreCase = true) -> rawText.length - "(agent)".length
+
             else -> -1
         }
         val byAgent = agentSuffix >= 0
@@ -80,7 +98,7 @@ internal fun nextActionsFromMemoryBody(body: String, sourceLabel: String = "Memo
                 due = sectionDue ?: if (index < 3) NextActionDue.Today else NextActionDue.Upcoming,
                 byAgent = byAgent,
                 done = done,
-                line = lineIndex,
+                line = lineIndex
             )
             index++
         }

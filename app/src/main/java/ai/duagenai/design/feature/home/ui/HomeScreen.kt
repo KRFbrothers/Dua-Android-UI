@@ -12,7 +12,6 @@
     androidx.compose.material3.ExperimentalMaterial3Api::class,
 )
 
-
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R

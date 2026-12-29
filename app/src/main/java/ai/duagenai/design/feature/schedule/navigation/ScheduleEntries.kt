@@ -2,8 +2,8 @@ package ai.duagenai.design.feature.schedule.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.model.AutomationsNotice
+import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.feature.schedule.ui.ScheduleRoute
 import ai.duagenai.design.feature.schedule.ui.ScheduleViewModel
 import ai.duagenai.design.nav.DuaNavKey
@@ -19,10 +19,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the schedule entries (moved unchanged from MainTabEntries.kt). */
-internal fun EntryProviderScope<NavKey>.scheduleEntries(
-    navigator: DuaNavigator,
-    agentsViewModel: SharedAgents,
-) {
+internal fun EntryProviderScope<NavKey>.scheduleEntries(navigator: DuaNavigator, agentsViewModel: SharedAgents) {
     entry<DuaNavKey.Schedule> {
         // Signed in: the shared schedule list (every agent, or the one Automations opened).
         // Signed out: no call, and the screen stays empty.

@@ -2,10 +2,10 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.CAMERA_CAPTURE_DIR
-import ai.duagenai.design.core.data.ChatFilePayload
-import ai.duagenai.design.core.data.ENGINE_MAX_FILES
 import ai.duagenai.design.core.common.AudioNotePlayer
 import ai.duagenai.design.core.common.AudioNoteRecorder
+import ai.duagenai.design.core.data.ChatFilePayload
+import ai.duagenai.design.core.data.ENGINE_MAX_FILES
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver

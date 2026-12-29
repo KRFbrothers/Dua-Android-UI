@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.GoogleSignIn
@@ -11,6 +10,7 @@ import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.network.safeUserMessage
+import ai.duagenai.design.core.ui.SharedSettings
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
@@ -45,7 +45,8 @@ class SettingsViewModel(
     initialClearSession: (suspend () -> Unit)? = null,
     initialIsSignedIn: (() -> Boolean)? = null,
     private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE
-) : ViewModel(), SharedSettings {
+) : ViewModel(),
+    SharedSettings {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     override val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()

@@ -33,12 +33,11 @@ internal val BUILT_IN_AGENT_IDS: Set<String> = setOf(
     "chat_webpage_developer",
     "chat_slides_assistant",
     "chat_market_research",
-    "chat_accounting_assistant",
+    "chat_accounting_assistant"
 )
 
 /** True for an agent's thread (built-in or user-made). */
-fun isAgentChatId(chatId: String): Boolean =
-    chatId.startsWith(MADE_AGENT_PREFIX) || chatId in BUILT_IN_AGENT_IDS
+fun isAgentChatId(chatId: String): Boolean = chatId.startsWith(MADE_AGENT_PREFIX) || chatId in BUILT_IN_AGENT_IDS
 
 /** Whether [chatId] is a group the user created (New Group), not an agent. */
 fun isGroupChatId(chatId: String): Boolean = chatId.startsWith(GROUP_CHAT_PREFIX)

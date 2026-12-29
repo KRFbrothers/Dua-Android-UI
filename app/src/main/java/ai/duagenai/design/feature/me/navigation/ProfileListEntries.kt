@@ -1,13 +1,13 @@
 package ai.duagenai.design.feature.me.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.model.profileArtifactRows
+import ai.duagenai.design.core.model.profileChatRows
 import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.feature.me.ui.ProfileListScreen
-import ai.duagenai.design.core.model.profileAgentRows
-import ai.duagenai.design.core.model.profileArtifactRows
-import ai.duagenai.design.core.model.profileChatRows
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
@@ -22,7 +22,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
     navigator: DuaNavigator,
     agentsViewModel: SharedAgents,
     homeViewModel: SharedConversations,
-    artifactsViewModel: SharedArtifacts,
+    artifactsViewModel: SharedArtifacts
 ) {
     entry<DuaNavKey.ProfileList> { key ->
         when (key.kind) {

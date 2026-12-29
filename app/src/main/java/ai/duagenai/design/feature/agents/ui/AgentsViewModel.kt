@@ -1,11 +1,5 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.ui.SharedAgents
-import ai.duagenai.design.core.model.ScheduleChannel
-import ai.duagenai.design.core.ui.AgentTeamsState
-import ai.duagenai.design.core.model.AgentsTab
-import ai.duagenai.design.core.model.visibleAgentsTabs
-import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
@@ -22,9 +16,15 @@ import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.nextCatalogOffset
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentTriggerItem
+import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.AutomationsNotice
+import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.WorkflowExecutionItem
+import ai.duagenai.design.core.model.visibleAgentsTabs
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.ui.UiText
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -60,7 +60,8 @@ class AgentsViewModel(
     initialSkills: SkillsRepository? = null,
     savedState: SavedStateHandle? = null,
     private val workflowsSource: RemoteWorkflowsDataSource = RemoteWorkflowsDataSource()
-) : ViewModel(), SharedAgents {
+) : ViewModel(),
+    SharedAgents {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(

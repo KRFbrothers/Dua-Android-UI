@@ -1,10 +1,10 @@
 package ai.duagenai.design.feature.home.ui
 
-import ai.duagenai.design.core.ui.SharedConversationsState
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.ui.SharedConversationsState
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 

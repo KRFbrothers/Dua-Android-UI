@@ -1,9 +1,9 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.SharedSettingsState
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.core.ui.SharedSettingsState
 import androidx.compose.runtime.Immutable
 
 /**

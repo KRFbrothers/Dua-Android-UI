@@ -117,7 +117,7 @@ fun SettingsScreen(
     onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
     autoAgent: Boolean = true,
     onToggleAutoAgent: (Boolean) -> Unit = {},
-    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val spacing = LocalDuaGenAISpacing.current
@@ -135,7 +135,7 @@ fun SettingsScreen(
     if (showEmbeddedLogin) {
         embeddedLogin(
             { showEmbeddedLogin = false },
-            { showEmbeddedLogin = false },
+            { showEmbeddedLogin = false }
         )
         return
     }

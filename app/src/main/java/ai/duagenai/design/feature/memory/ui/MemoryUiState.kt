@@ -1,14 +1,14 @@
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.core.ui.SharedMemoryState
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
-import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.data.isGeneratedPage
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.ui.SharedMemoryState
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
 
@@ -52,7 +52,7 @@ data class MemoryUiState(
     /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
     override val paging: PagingState = PagingState(),
     /** Unread memories, for the Memory header and the Space toggle badge. */
-    override val unreadCount: Int = 0,
+    override val unreadCount: Int = 0
 ) : SharedMemoryState {
     /** The Profile page the reorganize pass wrote, or null before the first pass. */
     val profilePage: MemoryItem? get() = memories.firstOrNull { it.id == PROFILE_MEMORY_ID }
