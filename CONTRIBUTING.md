@@ -27,13 +27,13 @@ Do not run these on the owner's laptop, which is low on memory and hangs (`AGENT
 
 ### Local pre-commit hooks (optional, fast)
 
-To catch stale documentation claims and staged secrets before committing — in a few seconds and without running Gradle — enable the repository Git hooks once per clone:
+To catch stale documentation claims, Kotlin style issues, and staged secrets before committing — in a few seconds and without running Gradle — enable the repository Git hooks once per clone:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-`.githooks/pre-commit` runs `node scripts/check-agents-md.mjs` and, when `gitleaks` is on your `PATH`, `gitleaks protect --staged --redact`. If `gitleaks` is not installed locally, the hook prints an install hint and CI still scans every pull request.
+`.githooks/pre-commit` runs `node scripts/check-agents-md.mjs`, runs `ktlint --baseline=ktlint-baseline.xml` on staged `.kt` and `.kts` files when `ktlint` (2.0.0) is on your `PATH`, and runs `gitleaks protect --staged --redact` when `gitleaks` is on your `PATH`. If `ktlint` or `gitleaks` is not installed locally, the hook prints an install hint and CI still checks every pull request.
 
 ---
 
