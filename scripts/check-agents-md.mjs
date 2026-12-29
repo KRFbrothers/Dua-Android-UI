@@ -864,6 +864,59 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
 });
+claim("3", "debug-apk-release.yml ignores non-app paths on push while keeping workflow_dispatch unfiltered", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const pushMatch = src.match(/^  push:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const pushBlock = pushMatch ? pushMatch[1] : "";
+  const dispatchMatch = src.match(/^  workflow_dispatch:\s*([^\r\n]*)\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const dispatchBody = dispatchMatch ? dispatchMatch[2] : "";
+  const requiredIgnored = [
+    "**/*.md",
+    "docs/**",
+    "scripts/**",
+    ".githooks/**",
+    ".editorconfig",
+    "ktlint-baseline.xml",
+    ".gitleaks.toml",
+    ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+  ];
+  const pathsIgnoreMatch = pushBlock.match(/^    paths-ignore:\r?\n((?:      -\s*[^\r\n]+\r?\n?)+)/m);
+  const ignored = pathsIgnoreMatch
+    ? pathsIgnoreMatch[1]
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/^-\s*/, "").replace(/^["']|["']$/g, ""))
+        .filter(Boolean)
+    : [];
+  const missing = requiredIgnored.filter((p) => !ignored.includes(p));
+  const dispatchUnfiltered = Boolean(dispatchMatch) && !/paths(?:-ignore)?:/.test(dispatchBody);
+  const ok = missing.length === 0 && dispatchUnfiltered;
+  return {
+    ok,
+    expected: "all 9 non-app paths in on.push.paths-ignore and unfiltered workflow_dispatch",
+    actual: ok ? `${ignored.length} ignored paths, unfiltered workflow_dispatch` : `missing=[${missing.join(", ")}] dispatchUnfiltered=${dispatchUnfiltered}`,
+  };
+});
+claim("3", "debug-apk-release.yml uses job-level concurrency to cancel superseded tests without interrupting publish", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const noWorkflowConcurrency = !/^concurrency:/m.test(src);
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const publishJob = publishMatch ? publishMatch[1] : "";
+  const testOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-test-\$\{\{\s*github\.ref\s*\}\}/m.test(testJob) &&
+    /^\s+cancel-in-progress:\s*true\b/m.test(testJob);
+  const publishOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-publish-\$\{\{\s*github\.ref\s*\}\}/m.test(publishJob) &&
+    /^\s+cancel-in-progress:\s*false\b/m.test(publishJob);
+  const ok = noWorkflowConcurrency && testOk && publishOk;
+  return {
+    ok,
+    expected: "no workflow-level concurrency; test cancels in-progress; build-and-publish does not",
+    actual: ok ? "present" : `noWorkflowConcurrency=${noWorkflowConcurrency} testOk=${testOk} publishOk=${publishOk}`,
+  };
+});
 claim("4", "the CI debug APK is signed with the fixed keystore from DUA_DEBUG_KEYSTORE_B64", () => {
   const wf = read(".github/workflows/debug-apk-release.yml");
   const gradle = read("app/build.gradle.kts");
