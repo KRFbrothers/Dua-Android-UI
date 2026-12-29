@@ -10,12 +10,11 @@ import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
-import ai.duagenai.design.core.model.AgentInstructionItem
-import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
-import ai.duagenai.design.feature.agentprofile.ui.DuaAgentProfileScreen
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileMessages
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileRoute
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileViewModel
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
 import ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent
@@ -27,19 +26,14 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
 import ai.duagenai.design.nav.WorkspaceTabs
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** Registers the agentProfile entries (moved unchanged from AgentEntries.kt). */
 internal fun EntryProviderScope<NavKey>.agentProfileEntries(
@@ -71,123 +65,51 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
         val clearHistoryFailed = stringResource(R.string.agent_clear_history_failed)
         val deleteAgentFailed = stringResource(R.string.agent_delete_failed)
 
-        var instructions by remember(resolvedAgentId) { mutableStateOf<List<AgentInstructionItem>>(emptyList()) }
-        var instructionsLoading by remember(resolvedAgentId) { mutableStateOf(true) }
-        var instructionsError by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
-        var instructionsAttempt by remember(resolvedAgentId) { mutableIntStateOf(0) }
-
-        var triggers by remember(resolvedAgentId) { mutableStateOf<List<AgentTriggerItem>>(emptyList()) }
-        var triggersLoading by remember(resolvedAgentId) { mutableStateOf(true) }
-        var triggersError by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
-        var triggersAttempt by remember(resolvedAgentId) { mutableIntStateOf(0) }
-
-        var runningTriggerId by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
-        var triggerNotice by remember(resolvedAgentId) { mutableStateOf<String?>(null) }
-        var clearingHistory by remember(resolvedAgentId) { mutableStateOf(false) }
-        var deletingAgent by remember(resolvedAgentId) { mutableStateOf(false) }
-
-        LaunchedEffect(resolvedAgentId, agentsRepository, instructionsAttempt) {
-            instructionsLoading = true
-            instructionsError = null
-            try {
-                instructions = agentsRepository.fetchInstructions(resolvedAgentId)
-                instructionsLoading = false
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                instructionsLoading = false
-                instructionsError = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: instructionsLoadFailed
-            }
-        }
-
-        LaunchedEffect(resolvedAgentId, agentsRepository, triggersAttempt) {
-            triggersLoading = true
-            triggersError = null
-            try {
-                triggers = agentsRepository.fetchTriggers(resolvedAgentId)
-                triggersLoading = false
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                triggersLoading = false
-                triggersError = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: triggersLoadFailed
-            }
-        }
-
-        DuaAgentProfileScreen(
+        val profileViewModel: AgentProfileViewModel = viewModel(factory = AgentProfileViewModel.factory())
+        AgentProfileRoute(
+            viewModel = profileViewModel,
             agentId = id,
+            resolvedAgentId = resolvedAgentId,
             agentName = name,
-            onBack = navigator::popBack,
-            onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.HUB)) },
-            onOpenOverview = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW)) },
-            onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
+            messages = AgentProfileMessages(
+                instructionsLoadFailed = instructionsLoadFailed,
+                triggersLoadFailed = triggersLoadFailed,
+                triggerRunSuccess = triggerRunSuccess,
+                triggerRunFailed = triggerRunFailed,
+                historyCleared = historyCleared,
+                clearHistoryFailed = clearHistoryFailed,
+                deleteAgentFailed = deleteAgentFailed
+            ),
+            signedIn = { TokenStore.token != null },
+            fetchInstructions = agentsRepository::fetchInstructions,
+            fetchTriggers = agentsRepository::fetchTriggers,
+            runTrigger = { agentId, triggerId -> agentsRepository.runTrigger(agentId, triggerId) },
+            clearLocalHistory = { transcriptStore.clear(id) },
+            clearHistory = {
+                clearAgentHistory(
+                    agentId = id,
+                    resolvedAgentId = resolvedAgentId,
+                    conversationsRepository = conversationsRepository,
+                    transcriptStore = transcriptStore
+                )
+            },
+            deleteAgent = {
+                deleteAgent(
+                    agentId = id,
+                    agentsRepository = agentsRepository,
+                    transcriptStore = transcriptStore,
+                    forgetAgent = settingsViewModel::forgetAgent,
+                    popToHome = navigator::popToHome
+                )
+            },
+            actionScope = scope,
             muted = id in settingsState.mutedAgents,
             onMutedChange = { on -> settingsViewModel.setAgentMuted(id, on) },
             pinned = id in settingsState.pinnedAgents,
             onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
             skillsList = remoteSkills.orEmpty().filter { it.enabled },
-            instructionsList = instructions,
-            instructionsLoading = instructionsLoading,
-            instructionsError = instructionsError,
-            onRetryInstructions = { instructionsAttempt++ },
-            triggersList = triggers,
-            triggersLoading = triggersLoading,
-            triggersError = triggersError,
-            onRetryTriggers = { triggersAttempt++ },
-            onRunTrigger = { triggerId ->
-                if (runningTriggerId == null) {
-                    runningTriggerId = triggerId
-                    scope.launch {
-                        try {
-                            agentsRepository.runTrigger(resolvedAgentId, triggerId)
-                            runCatching { agentsRepository.fetchTriggers(resolvedAgentId) }
-                                .onSuccess { triggers = it }
-                            triggerNotice = triggerRunSuccess
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            triggerNotice = triggerRunFailed
-                        } finally {
-                            runningTriggerId = null
-                        }
-                    }
-                }
-            },
-            runningTriggerId = runningTriggerId,
-            triggerNotice = triggerNotice,
-            onConsumeTriggerNotice = { triggerNotice = null },
             replyLanguage = settingsState.replyLanguage,
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
-            onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
-            onClearHistory = {
-                if (!clearingHistory && !deletingAgent) {
-                    if (TokenStore.token == null) {
-                        transcriptStore.clear(id)
-                        triggerNotice = historyCleared
-                    } else {
-                        clearingHistory = true
-                        scope.launch {
-                            try {
-                                clearAgentHistory(
-                                    agentId = id,
-                                    resolvedAgentId = resolvedAgentId,
-                                    conversationsRepository = conversationsRepository,
-                                    transcriptStore = transcriptStore
-                                )
-                                triggerNotice = historyCleared
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                triggerNotice =
-                                    (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: clearHistoryFailed
-                            } finally {
-                                clearingHistory = false
-                            }
-                        }
-                    }
-                }
-            },
-            clearingHistory = clearingHistory,
             canDelete = !isOfficialAgentThread(id) &&
                 (
                     matchedAgent?.let {
@@ -196,39 +118,12 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                     ),
             avatar = matchedAgent?.avatar,
             canEditLook = matchedAgent?.editable == true,
-            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
-            onDelete = {
-                if (!deletingAgent && !clearingHistory) {
-                    deletingAgent = true
-                    scope.launch {
-                        try {
-                            when (
-                                val result = deleteAgent(
-                                    agentId = id,
-                                    agentsRepository = agentsRepository,
-                                    transcriptStore = transcriptStore,
-                                    forgetAgent = settingsViewModel::forgetAgent,
-                                    popToHome = navigator::popToHome
-                                )
-                            ) {
-                                WriteResult.Success -> Unit
-
-                                is WriteResult.Failure -> {
-                                    triggerNotice = result.message.takeIf { it.isNotBlank() } ?: deleteAgentFailed
-                                }
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            triggerNotice =
-                                (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: deleteAgentFailed
-                        } finally {
-                            deletingAgent = false
-                        }
-                    }
-                }
-            },
-            deletingAgent = deletingAgent
+            onBack = navigator::popBack,
+            onOpenWorkspace = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.HUB)) },
+            onOpenOverview = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW)) },
+            onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
+            onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
+            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) }
         )
     }
     entry<DuaNavKey.AgentWorkspace> { key ->
