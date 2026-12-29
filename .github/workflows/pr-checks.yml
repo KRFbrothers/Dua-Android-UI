@@ -29,9 +29,10 @@ permissions:
   contents: read
 
 # A new push to the same PR cancels the older run of all jobs, so stale runs
-# never hold a runner.
+# never hold a runner. Non-base title/body edits use a per-run group so they
+# cannot cancel an active run before job `if` guards skip them.
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number }}
+  group: pr-checks-${{ github.event.pull_request.number }}${{ (github.event.action == 'edited' && github.event.changes.base == null) && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -83,29 +84,17 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 21, Android SDK, and Gradle
+        uses: ./.github/actions/setup-android-gradle
         with:
-          distribution: temurin
-          java-version: "21"
+          platform-package: "platforms;android-37.0"
+          build-tools-package: "build-tools;37.0.0"
 
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: platform-tools
-
-      - name: Accept Android SDK licenses & install SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      # --max-workers=1 keeps memory low on the 2-core private runner.
+      # --max-workers=2 uses two Gradle workers with bounded CI heap limits on
+      # 4-vCPU 16 GB public ubuntu-latest runners.
       # The step timeout stops a hung test after 12 min (a green run takes
       # ~6-7 min) instead of letting it burn the whole job timeout.
       - name: Run unit tests and Android lint
@@ -115,7 +104,7 @@ jobs:
         env:
           DUA_API_BASE_URL: https://127.0.0.1:9
           DUA_ENGINE_BASE_URL: https://127.0.0.1:9
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
   r8-release:
     name: R8 release minify
@@ -128,32 +117,19 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up JDK 21, Android SDK, and Gradle
+        uses: ./.github/actions/setup-android-gradle
         with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: platform-tools
-
-      - name: Accept Android SDK licenses & install SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+          platform-package: "platforms;android-37.0"
+          build-tools-package: "build-tools;37.0.0"
 
       # A green R8 run takes ~4-6 min; stop a hang after 10.
       - name: R8 release minify check
         timeout-minutes: 10
-        run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
+        run: ./gradlew :app:minifyReleaseWithR8 --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
   kotlin-style:
     name: Kotlin style
@@ -184,7 +160,7 @@ jobs:
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
 
       - name: Run ktlint
-        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt"
+        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts"
 
   pr-checks-gate:
     name: PR checks gate
