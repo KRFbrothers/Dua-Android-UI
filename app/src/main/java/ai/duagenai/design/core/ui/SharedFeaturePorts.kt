@@ -39,6 +39,9 @@ interface SharedSettings {
 
     fun setReplyLanguage(language: String?)
 
+    /** Saves Appearance > Reading Mode, the same choice the chat's agent-mode sheet changes. */
+    fun setReadingMode(mode: ReadingMode) {}
+
     fun setAgentMuted(
         agentId: String,
         on: Boolean,

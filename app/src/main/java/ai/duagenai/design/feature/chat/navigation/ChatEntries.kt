@@ -222,6 +222,7 @@ internal fun ChatThread(
                 },
             replyLanguage = settingsState.replyLanguage,
             readingMode = settingsState.readingMode,
+            onSelectReadingMode = settingsViewModel::setReadingMode,
             autoAgent = settingsState.autoAgent,
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },

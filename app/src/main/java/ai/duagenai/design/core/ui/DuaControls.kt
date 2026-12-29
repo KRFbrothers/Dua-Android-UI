@@ -377,6 +377,8 @@ fun DuaSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     role: Role = Role.Tab,
+    /** Narrower side padding inside text cells, for four or more segments on a narrow phone. */
+    compactLabelPadding: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
@@ -450,7 +452,10 @@ fun DuaSegmentedControl(
                                     .activePill(active)
                                     .clip(CircleShape)
                                     .background(if (active) palette.segmentOn else track)
-                                    .padding(horizontal = spacing.smd, vertical = spacing.xs),
+                                    .padding(
+                                        horizontal = if (compactLabelPadding) spacing.xs else spacing.smd,
+                                        vertical = spacing.xs,
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
