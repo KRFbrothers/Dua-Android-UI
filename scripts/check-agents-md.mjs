@@ -561,12 +561,12 @@ claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-sty
   const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
   const hasGuard = job.includes("github.event.changes.base != null");
   const hasChecksum = /sha256sum\s+-c/.test(job);
-  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"\s+"\*\*\/\*\.kts"/.test(job);
   const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
   const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
   return {
     ok,
-    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt and **/*.kts, no Android SDK or Gradle",
     actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
   };
 });
@@ -888,13 +888,21 @@ claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
   if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
   const src = read(".githooks/pre-commit");
   const runsCheck = src.includes("node scripts/check-agents-md.mjs");
+  const runsKtlint =
+    src.includes("git diff --cached --name-only --diff-filter=ACMR") &&
+    src.includes("ktlint --baseline=ktlint-baseline.xml") &&
+    src.includes("*.kt") &&
+    src.includes("*.kts");
   const runsGitleaks = src.includes("gitleaks protect --staged --redact");
   const noGradlew = !src.includes("./gradlew");
-  const ok = runsCheck && runsGitleaks && noGradlew;
+  const ok = runsCheck && runsKtlint && runsGitleaks && noGradlew;
   return {
     ok,
-    expected: "runs check-agents-md.mjs and gitleaks protect --staged --redact, without ./gradlew",
-    actual: ok ? "holds" : `check=${runsCheck} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+    expected:
+      "runs check-agents-md.mjs, staged ktlint --baseline=ktlint-baseline.xml (.kt/.kts), and gitleaks protect --staged --redact, without ./gradlew",
+    actual: ok
+      ? "holds"
+      : `check=${runsCheck} ktlint=${runsKtlint} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
   };
 });
 

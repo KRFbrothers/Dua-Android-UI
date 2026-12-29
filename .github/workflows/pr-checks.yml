@@ -184,7 +184,7 @@ jobs:
           echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
 
       - name: Run ktlint
-        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt"
+        run: ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts"
 
   pr-checks-gate:
     name: PR checks gate
