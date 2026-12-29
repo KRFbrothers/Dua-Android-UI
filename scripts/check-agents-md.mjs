@@ -791,17 +791,67 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
-  const src = read(".github/workflows/debug-apk-release.yml");
-  const usesLines = src
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => /^-?\s*uses:\s*/.test(l));
-  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+claim("3", "workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const externalUses = [];
+  const invalidLocal = [];
+  for (const file of files) {
+    const usesLines = read(file)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => /^-?\s*uses:\s*/.test(l));
+    for (const line of usesLines) {
+      const localMatch = line.match(/^-?\s*uses:\s*(\.\/\.github\/actions\/[^\s#]+)/);
+      if (localMatch) {
+        const localDir = localMatch[1].replace(/^\.\//, "");
+        if (!exists(`${localDir}/action.yml`) && !exists(`${localDir}/action.yaml`)) {
+          invalidLocal.push(`${file}: ${line}`);
+        }
+        continue;
+      }
+      externalUses.push({ file, line });
+    }
+  }
+  const unpinned = externalUses.filter(({ line }) => !/@[0-9a-f]{40}\b/.test(line));
   return {
-    ok: usesLines.length > 0 && unpinned.length === 0,
-    expected: "all uses: lines pinned to a 40-char commit SHA",
-    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+    ok: externalUses.length > 0 && unpinned.length === 0 && invalidLocal.length === 0,
+    expected: "all external uses: lines pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
+    actual:
+      unpinned.length || invalidLocal.length
+        ? [...unpinned.map((u) => `${u.file}: ${u.line}`), ...invalidLocal].join("; ")
+        : `${externalUses.length} external pinned`,
+  };
+});
+claim("3", "pr-checks.yml and debug-apk-release.yml share .github/actions/setup-android-gradle and use --max-workers=2 with CI heap limits", () => {
+  const actionPath = ".github/actions/setup-android-gradle/action.yml";
+  const hasAction = exists(actionPath);
+  const files = [".github/workflows/pr-checks.yml", ".github/workflows/debug-apk-release.yml"];
+  const usesSharedAction = files.every((f) => read(f).includes("uses: ./.github/actions/setup-android-gradle"));
+  const gradleLines = files.flatMap((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.includes("./gradlew ")),
+  );
+  const validGradleLines =
+    gradleLines.length === 4 &&
+    gradleLines.every(
+      (l) =>
+        l.includes("--max-workers=2") &&
+        l.includes('-Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"') &&
+        l.includes('-Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"'),
+    );
+  const ok = hasAction && usesSharedAction && validGradleLines;
+  return {
+    ok,
+    expected: "shared setup-android-gradle action and 4 CI Gradle invocations with --max-workers=2 and bounded CI heap flags",
+    actual: ok
+      ? "present"
+      : `hasAction=${hasAction}, usesSharedAction=${usesSharedAction}, gradleLines=${gradleLines.length}, validGradleLines=${validGradleLines}`,
   };
 });
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
@@ -938,11 +988,19 @@ claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or conne
 });
 claim("3", "pr-checks.yml has contents: read", () => has(".github/workflows/pr-checks.yml", "contents: read"));
 claim("3", "SDK package install failure is not swallowed", () => {
-  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => read(f).includes('build-tools;37.0.0" || true'));
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const bad = files.filter((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .some((line) => /\bsdkmanager\b/.test(line) && !line.includes("--licenses") && /\|\|\s*true\b/.test(line)),
+  );
   return {
     ok: bad.length === 0,
-    expected: "neither workflow swallows the platform install",
+    expected: "neither workflows nor .github/actions swallow SDK package installs",
     actual: bad.length ? bad.join(", ") : "clean",
   };
 });
