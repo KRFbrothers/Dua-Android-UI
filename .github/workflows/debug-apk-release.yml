@@ -14,9 +14,10 @@
 # runner generated its own throwaway debug keystore, so every release had a
 # different signature and a phone could not install it as an update ("App not
 # installed") without uninstalling first. The keystore is never committed.
-# If the secret is not set yet, the run warns and falls back to the throwaway
-# key. The release notes print the signing certificate's SHA-256 so you can
-# check that every release carries the same one.
+# If the secret is missing or decodes to an empty file, the job fails fast
+# instead of falling back to a throwaway key. The workflow verifies both APKs
+# with apksigner and confirms they share one SHA-256 signing certificate before
+# attesting or publishing the release.
 
 name: Debug APK Release
 
@@ -135,18 +136,23 @@ jobs:
           build-tools-package: "build-tools;37.0.0"
 
       # Writes the fixed debug keystore from the secret to a temp file and
-      # points app/build.gradle.kts at it (DUA_DEBUG_KEYSTORE_PATH).
+      # points app/build.gradle.kts at it (DUA_DEBUG_KEYSTORE_PATH). Fails fast
+      # if the secret is missing or decodes to an empty file.
       - name: Restore the fixed debug signing key
         env:
           DEBUG_KEYSTORE_B64: ${{ secrets.DUA_DEBUG_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
           if [ -z "${DEBUG_KEYSTORE_B64}" ]; then
-            echo "::warning::DUA_DEBUG_KEYSTORE_B64 is not set: this APK is signed with a one-off key and cannot update an installed copy."
-            exit 0
+            echo "::error::DUA_DEBUG_KEYSTORE_B64 is not set; refusing to build with an ephemeral debug key."
+            exit 1
           fi
           KEYSTORE="${RUNNER_TEMP}/dua-debug.keystore"
           printf '%s' "${DEBUG_KEYSTORE_B64}" | base64 -d > "${KEYSTORE}"
+          if [ ! -s "${KEYSTORE}" ]; then
+            echo "::error::DUA_DEBUG_KEYSTORE_B64 decoded to an empty keystore file."
+            exit 1
+          fi
           echo "DUA_DEBUG_KEYSTORE_PATH=${KEYSTORE}" >> "${GITHUB_ENV}"
 
       # Same memory settings as pr-checks.yml: two Gradle workers with bounded
@@ -186,21 +192,33 @@ jobs:
           echo "perf_sha256=$PERF_APK_SHA256" >> "$GITHUB_OUTPUT"
           # The signing certificate's SHA-256, so every release shows which
           # key signed it. Same value on every release = updates install.
-          APKSIGNER="$(ls "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)"
-          CERTS="$("${APKSIGNER}" verify --print-certs "$ASSET" 2>&1 || true)"
+          APKSIGNER="$(ls -1 "${ANDROID_HOME:-}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "${APKSIGNER}" ] || [ ! -f "${APKSIGNER}" ] || [ ! -x "${APKSIGNER}" ]; then
+            echo "::error::Executable apksigner not found under ${ANDROID_HOME:-<unset>}/build-tools"
+            exit 1
+          fi
+          CERTS="$("${APKSIGNER}" verify --print-certs "$ASSET")"
           # Log every certificate line, so the format is visible if it changes.
           printf '%s\n' "${CERTS}" | grep -i 'certificate' || true
           # First "...certificate SHA-256 digest: <hex>" line, whatever label
           # precedes it ("Signer #1", "Signer (minSdkVersion=...)", ...).
-          CERT_SHA256="$(printf '%s\n' "${CERTS}" | grep -m1 -i 'certificate SHA-256 digest:' | sed 's/.*[Dd]igest:[[:space:]]*//' || true)"
-          PERF_CERTS="$("${APKSIGNER}" verify --print-certs "$PERF_ASSET" 2>&1 || true)"
-          PERF_CERT_SHA256="$(printf '%s\n' "${PERF_CERTS}" | grep -m1 -i 'certificate SHA-256 digest:' | sed 's/.*[Dd]igest:[[:space:]]*//' || true)"
-          echo "cert=${CERT_SHA256:-unknown}" >> "$GITHUB_OUTPUT"
-          echo "perf_cert=${PERF_CERT_SHA256:-unknown}" >> "$GITHUB_OUTPUT"
+          CERT_SHA256="$(printf '%s\n' "${CERTS}" | grep -m1 -i 'certificate SHA-256 digest:' | sed 's/.*[Dd]igest:[[:space:]]*//' | tr -d '[:space:]' || true)"
+          PERF_CERTS="$("${APKSIGNER}" verify --print-certs "$PERF_ASSET")"
+          PERF_CERT_SHA256="$(printf '%s\n' "${PERF_CERTS}" | grep -m1 -i 'certificate SHA-256 digest:' | sed 's/.*[Dd]igest:[[:space:]]*//' | tr -d '[:space:]' || true)"
+          if [[ ! "${CERT_SHA256}" =~ ^[0-9a-fA-F]{64}$ ]] || [[ ! "${PERF_CERT_SHA256}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "::error::Failed to extract valid SHA-256 signing certificate digests (debug='${CERT_SHA256}', perf='${PERF_CERT_SHA256}')."
+            exit 1
+          fi
+          if [ "${CERT_SHA256,,}" != "${PERF_CERT_SHA256,,}" ]; then
+            echo "::error::Debug and perf APKs have different signing certificates (debug='${CERT_SHA256}', perf='${PERF_CERT_SHA256}')."
+            exit 1
+          fi
+          echo "cert=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "perf_cert=${PERF_CERT_SHA256}" >> "$GITHUB_OUTPUT"
           echo "Debug APK SHA-256: ${APK_SHA256}"
           echo "Perf APK SHA-256: ${PERF_APK_SHA256}"
-          echo "Debug signing certificate SHA-256: ${CERT_SHA256:-unknown}"
-          echo "Perf signing certificate SHA-256: ${PERF_CERT_SHA256:-unknown}"
+          echo "Debug signing certificate SHA-256: ${CERT_SHA256}"
+          echo "Perf signing certificate SHA-256: ${PERF_CERT_SHA256}"
           echo "Built $ASSET ($(du -h "$ASSET" | cut -f1)) and $PERF_ASSET ($(du -h "$PERF_ASSET" | cut -f1))"
 
       # Runs before publishing the release so a failed attestation aborts the job
