@@ -8532,22 +8532,22 @@
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/search/navigation/SearchEntries.kt">
         <error line="3" column="1" source="standard:import-ordering" />
-        <error line="53" column="66" source="standard:trailing-comma-on-declaration-site" />
-        <error line="162" column="42" source="standard:trailing-comma-on-declaration-site" />
-        <error line="189" column="22" source="standard:property-wrapping" />
-        <error line="189" column="121" source="standard:max-line-length" />
-        <error line="197" column="43" source="standard:trailing-comma-on-call-site" />
-        <error line="208" column="52" source="standard:trailing-comma-on-call-site" />
-        <error line="220" column="47" source="standard:trailing-comma-on-call-site" />
-        <error line="228" column="93" source="standard:trailing-comma-on-call-site" />
-        <error line="246" column="36" source="standard:trailing-comma-on-call-site" />
-        <error line="248" column="73" source="standard:trailing-comma-on-call-site" />
-        <error line="272" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="273" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="278" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="283" column="1" source="standard:blank-line-between-when-conditions" />
-        <error line="270" column="61" source="standard:trailing-comma-on-call-site" />
-        <error line="288" column="14" source="standard:trailing-comma-on-call-site" />
+        <error line="54" column="66" source="standard:trailing-comma-on-declaration-site" />
+        <error line="170" column="42" source="standard:trailing-comma-on-declaration-site" />
+        <error line="198" column="22" source="standard:property-wrapping" />
+        <error line="198" column="121" source="standard:max-line-length" />
+        <error line="206" column="43" source="standard:trailing-comma-on-call-site" />
+        <error line="217" column="52" source="standard:trailing-comma-on-call-site" />
+        <error line="229" column="47" source="standard:trailing-comma-on-call-site" />
+        <error line="237" column="93" source="standard:trailing-comma-on-call-site" />
+        <error line="253" column="43" source="standard:trailing-comma-on-call-site" />
+        <error line="255" column="73" source="standard:trailing-comma-on-call-site" />
+        <error line="281" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="282" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="287" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="292" column="1" source="standard:blank-line-between-when-conditions" />
+        <error line="279" column="61" source="standard:trailing-comma-on-call-site" />
+        <error line="297" column="14" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt">
         <error line="3" column="1" source="standard:import-ordering" />
