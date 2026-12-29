@@ -1063,6 +1063,102 @@ claim("3", "pr-checks.yml and debug-apk-release.yml run SHA-pinned gradle/action
     actual: failed.length ? `failed: ${failed.join(", ")}` : "all Gradle jobs validated",
   };
 });
+claim("3", "setup-android-gradle action configures SHA-pinned setup-gradle with high-churn cache exclusion defaults and cache inputs", () => {
+  const actionPath = ".github/actions/setup-android-gradle/action.yml";
+  if (!exists(actionPath)) {
+    return { ok: false, expected: `${actionPath} present`, actual: "missing" };
+  }
+  const src = read(actionPath)
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
+  const requiredExcludes = ["caches/build-cache-1", "caches/*/transforms", "caches/transforms-*"];
+  const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(src);
+  const forwardsReadOnly = /^\s+cache-read-only:\s*\$\{\{\s*inputs\.cache-read-only\s*\}\}\s*$/m.test(src);
+  const forwardsCleanup = /^\s+cache-cleanup:\s*\$\{\{\s*inputs\.cache-cleanup\s*\}\}\s*$/m.test(src);
+  const forwardsExcludes = /^\s+gradle-home-cache-excludes:\s*\$\{\{\s*inputs\.gradle-home-cache-excludes\s*\}\}\s*$/m.test(src);
+  const missingExcludes = requiredExcludes.filter((p) => !src.includes(p));
+  const ok = hasSetupGradle && forwardsReadOnly && forwardsCleanup && forwardsExcludes && missingExcludes.length === 0;
+  return {
+    ok,
+    expected: "SHA-pinned setup-gradle forwarding cache-read-only, cache-cleanup, and default high-churn gradle-home-cache-excludes",
+    actual: ok
+      ? "configured"
+      : `setupGradle=${hasSetupGradle}, readOnly=${forwardsReadOnly}, cleanup=${forwardsCleanup}, excludes=${forwardsExcludes}, missing=${missingExcludes.join("|") || "none"}`,
+  };
+});
+claim("3", "pr-checks.yml configures setup-android-gradle with cache-read-only: true", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const jobs = ["unit-tests", "r8-release"];
+  const failures = [];
+  for (const jobName of jobs) {
+    const m = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    const body = m
+      ? m[1]
+          .split(/\r?\n/)
+          .filter((l) => !/^\s*#/.test(l))
+          .join("\n")
+      : "";
+    const usesSharedAction = /uses:\s*\.\/\.github\/actions\/setup-android-gradle\b/.test(body);
+    const hasReadOnly = /^\s+cache-read-only:\s*true\s*$/m.test(body);
+    const clearsExcludes = /^\s+gradle-home-cache-excludes:\s*(?:""|''|)\s*$/m.test(body);
+    if (!usesSharedAction || !hasReadOnly || clearsExcludes) {
+      failures.push(
+        `${jobName}(sharedAction=${usesSharedAction}, readOnly=${hasReadOnly}, clearsExcludes=${clearsExcludes})`,
+      );
+    }
+  }
+  return {
+    ok: failures.length === 0,
+    expected: "unit-tests and r8-release use ./.github/actions/setup-android-gradle with cache-read-only: true",
+    actual: failures.length ? failures.join("; ") : "both configured",
+  };
+});
+claim("3", "debug-apk-release.yml configures setup-android-gradle with cache-cleanup: on-success", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const jobs = ["test", "build-and-publish"];
+  const failures = [];
+  for (const jobName of jobs) {
+    const m = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    const body = m
+      ? m[1]
+          .split(/\r?\n/)
+          .filter((l) => !/^\s*#/.test(l))
+          .join("\n")
+      : "";
+    const usesSharedAction = /uses:\s*\.\/\.github\/actions\/setup-android-gradle\b/.test(body);
+    const hasCleanup = /^\s+cache-cleanup:\s*on-success\s*$/m.test(body);
+    const clearsExcludes = /^\s+gradle-home-cache-excludes:\s*(?:""|''|)\s*$/m.test(body);
+    if (!usesSharedAction || !hasCleanup || clearsExcludes) {
+      failures.push(
+        `${jobName}(sharedAction=${usesSharedAction}, cleanup=${hasCleanup}, clearsExcludes=${clearsExcludes})`,
+      );
+    }
+  }
+  return {
+    ok: failures.length === 0,
+    expected: "test and build-and-publish use ./.github/actions/setup-android-gradle with cache-cleanup: on-success",
+    actual: failures.length ? failures.join("; ") : "both configured",
+  };
+});
+claim("3", "docs/BUILD.md documents the CI Gradle cache exclusion and lifecycle policy", () => {
+  const doc = read("docs/BUILD.md");
+  const needed = [
+    ".github/actions/setup-android-gradle/action.yml",
+    "gradle-home-cache-excludes",
+    "caches/build-cache-1",
+    "caches/*/transforms",
+    "caches/transforms-*",
+    "cache-read-only: true",
+    "cache-cleanup: on-success",
+  ];
+  const missing = needed.filter((token) => !doc.includes(token));
+  return {
+    ok: missing.length === 0,
+    expected: "all Gradle cache exclusion and lifecycle settings documented in docs/BUILD.md",
+    actual: missing.length ? `missing ${missing.join(", ")}` : "all documented",
+  };
+});
 claim("4", "debug-apk-release.yml fails fast when DUA_DEBUG_KEYSTORE_B64 is missing or decodes empty", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const stepMatch = src.match(/- name: Restore the fixed debug signing key[\s\S]*?(?=\n\s+- name:|\n\s+# |\n\w|$)/);

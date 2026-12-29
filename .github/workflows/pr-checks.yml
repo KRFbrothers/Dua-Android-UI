@@ -92,6 +92,7 @@ jobs:
         with:
           platform-package: "platforms;android-37.0"
           build-tools-package: "build-tools;37.0.0"
+          cache-read-only: true
 
       # --max-workers=2 uses two Gradle workers with bounded CI heap limits on
       # 4-vCPU 16 GB public ubuntu-latest runners.
@@ -120,6 +121,7 @@ jobs:
         with:
           platform-package: "platforms;android-37.0"
           build-tools-package: "build-tools;37.0.0"
+          cache-read-only: true
 
       # A green R8 run takes ~4-6 min; stop a hang after 10.
       - name: R8 release minify check

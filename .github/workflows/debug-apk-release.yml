@@ -94,6 +94,7 @@ jobs:
         with:
           platform-package: "platforms;android-37.0"
           build-tools-package: "build-tools;37.0.0"
+          cache-cleanup: on-success
 
       # Runs JVM unit tests in this read-only job as a release gate before
       # signing keys or write permissions are exposed.
@@ -129,6 +130,7 @@ jobs:
         with:
           platform-package: "platforms;android-37.0"
           build-tools-package: "build-tools;37.0.0"
+          cache-cleanup: on-success
 
       # Writes the fixed debug keystore from the secret to a temp file and
       # points app/build.gradle.kts at it (DUA_DEBUG_KEYSTORE_PATH). Fails fast
