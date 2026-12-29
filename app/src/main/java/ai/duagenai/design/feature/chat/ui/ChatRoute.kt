@@ -384,6 +384,6 @@ internal fun QuickSkillsRoute(viewModel: QuickSkillsViewModel, onDismiss: () -> 
         onDismissDetail = viewModel::dismissDetail,
         onRetryDetail = viewModel::retryDetail,
         onLoadMore = viewModel::loadMore,
-        onRetry = viewModel::reload,
+        onRetry = viewModel::reload
     )
 }

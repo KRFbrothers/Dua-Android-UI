@@ -60,11 +60,11 @@ class QuickSkillsSheetTest {
 
     /** An in-memory catalog of two entries; installs land in the inner own-skills list. */
     private class FakeCatalogSource(
-        private val inner: InMemorySkillsDataSource = InMemorySkillsDataSource(seed = emptyList()),
+        private val inner: InMemorySkillsDataSource = InMemorySkillsDataSource(seed = emptyList())
     ) : SkillsDataSource by inner {
         val catalog = listOf(
             CatalogSkill("pdf-summarizer", "PDF Summarizer", "Summarize long PDFs", "document", "1.2.0"),
-            CatalogSkill("brainstorming", "Brainstorming", "Generate ideas before building", "creative", "0.1.0"),
+            CatalogSkill("brainstorming", "Brainstorming", "Generate ideas before building", "creative", "0.1.0")
         )
 
         override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage {
@@ -102,7 +102,7 @@ class QuickSkillsSheetTest {
 
     /** Thirty entries, so there is a second page. [failing] makes Add and the second page fail. */
     private class FlakyCatalogSource(
-        private val inner: InMemorySkillsDataSource = InMemorySkillsDataSource(seed = emptyList()),
+        private val inner: InMemorySkillsDataSource = InMemorySkillsDataSource(seed = emptyList())
     ) : SkillsDataSource by inner {
         var failing = true
         private val catalog = List(30) { CatalogSkill("skill-$it", "Skill $it", "About $it", "document", "1.0.0") }
@@ -254,30 +254,30 @@ class QuickSkillsSheetTest {
                 category: String?,
                 limit: Int,
                 offset: Int,
-                installed: Boolean,
+                installed: Boolean
             ): CatalogPage = if (offset == 0) {
                 CatalogPage(
                     skills = listOf(
                         CatalogSkill("alpha", "Alpha", "First", "development", "1.0.0"),
-                        CatalogSkill("beta", "Beta", "Second", "development", "1.0.0"),
+                        CatalogSkill("beta", "Beta", "Second", "development", "1.0.0")
                     ),
                     total = 3,
                     limit = limit,
                     offset = 0,
                     hasMore = true,
-                    nextOffset = 2,
+                    nextOffset = 2
                 )
             } else {
                 CatalogPage(
                     skills = listOf(
                         CatalogSkill("beta", "Beta", "Duplicate", "development", "1.0.0"),
-                        CatalogSkill("gamma", "Gamma", "Third", "development", "1.0.0"),
+                        CatalogSkill("gamma", "Gamma", "Third", "development", "1.0.0")
                     ),
                     total = 3,
                     limit = limit,
                     offset = 2,
                     hasMore = false,
-                    nextOffset = null,
+                    nextOffset = null
                 )
             }
         }
@@ -301,12 +301,12 @@ class QuickSkillsSheetTest {
                 detailCalls += slug
                 val skill = base.catalog.first { it.slug == slug }.copy(
                     allowedTools = listOf("search_skills", "load_skill"),
-                    isOfficial = true,
+                    isOfficial = true
                 )
                 return CatalogSkillDetail(
                     skill = skill,
                     bodyMarkdown = "Detailed markdown instructions.",
-                    version = skill.version,
+                    version = skill.version
                 )
             }
         }

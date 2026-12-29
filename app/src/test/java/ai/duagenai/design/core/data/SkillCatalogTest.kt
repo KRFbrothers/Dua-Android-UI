@@ -100,7 +100,7 @@ class SkillCatalogTest {
     fun `catalog path carries query, category, limit and offset`() {
         assertEquals(
             "/api/skills/catalog?q=pdf%20tools&category=document&limit=25&offset=50",
-            catalogPath(" pdf tools ", "Document", 25, 50),
+            catalogPath(" pdf tools ", "Document", 25, 50)
         )
         // "all" and a blank query send no filter.
         assertEquals("/api/skills/catalog?limit=25&offset=0", catalogPath("", "all", 25, 0))
@@ -123,7 +123,7 @@ class SkillCatalogTest {
         assertEquals(2, page.skills.size)
         assertEquals(
             "https://api.example/api/skills/catalog?q=pdf&category=document&limit=25&offset=25",
-            server.calls.last().url,
+            server.calls.last().url
         )
 
         val installed = source.installSkill("pdf-summarizer")
@@ -199,7 +199,7 @@ class SkillCatalogTest {
         assertEquals(listOf("search_skills", "load_skill"), item.allowedTools)
         assertEquals(
             "/api/skills/catalog?q=creator&category=development&limit=20&offset=0&installed=true",
-            catalogPath("creator", "development", 20, 0, installed = true),
+            catalogPath("creator", "development", 20, 0, installed = true)
         )
     }
 

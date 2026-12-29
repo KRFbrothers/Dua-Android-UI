@@ -3779,7 +3779,6 @@ class ChatViewModelTest {
             advanceUntilIdle()
             assertNull(vm.uiState.value.skillProgress)
 
-            // Stop cancellation also clears an active skill progress state.
             val cancelGate = kotlinx.coroutines.CompletableDeferred<Unit>()
             val cancelSource = object : ChatDataSource {
                 override suspend fun sendMessage(
@@ -3819,9 +3818,11 @@ class ChatViewModelTest {
             runCurrent()
             assertEquals(SkillProgressState.Searching, vmCancel.uiState.value.skillProgress)
 
-            vmCancel.stopStreaming()
+            vmCancel.onStop()
             advanceUntilIdle()
             assertFalse(vmCancel.uiState.value.isStreaming)
             assertNull(vmCancel.uiState.value.skillProgress)
         }
 }
+
+private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"

@@ -14,7 +14,7 @@ data class SkillItem(
     val enabled: Boolean = true,
     val isStarter: Boolean = false,
     val createdAt: String? = null,
-    val updatedAt: String? = null,
+    val updatedAt: String? = null
 ) : Identifiable {
     val name: String get() = title
     val description: String get() = summary
@@ -33,7 +33,7 @@ data class CatalogSkill(
     val isOfficial: Boolean = false,
     val isPinned: Boolean = false,
     val pinnedVersion: String? = null,
-    val updatedAt: String? = null,
+    val updatedAt: String? = null
 ) {
     val name: String get() = title
     val currentVersion: String get() = version
@@ -46,7 +46,7 @@ data class CatalogSkillDetail(
     val bodyMarkdown: String = "",
     val version: String = skill.version,
     val resourcesManifest: List<String> = emptyList(),
-    val contentSha256: String = "",
+    val contentSha256: String = ""
 )
 
 /** One page of `GET /api/skills/catalog`. */
@@ -57,5 +57,5 @@ data class CatalogPage(
     val offset: Int = 0,
     val categories: List<String> = emptyList(),
     val hasMore: Boolean = nextCatalogOffset(offset + skills.size, total, skills.size, limit) != null,
-    val nextOffset: Int? = nextCatalogOffset(offset + skills.size, total, skills.size, limit),
+    val nextOffset: Int? = nextCatalogOffset(offset + skills.size, total, skills.size, limit)
 )

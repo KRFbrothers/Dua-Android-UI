@@ -76,7 +76,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -107,8 +106,7 @@ private val AGENT_AVATAR_SIZE = 28.dp
 internal fun TypingBubble(
     chatTitle: String,
     statusLabel: String? = null,
-    thinking: String = "",
-    skillProgress: SkillProgressState? = null,
+    thinking: String = "", skillProgress: SkillProgressState? = null
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val activeStatus = statusLabel?.takeIf { it.isNotBlank() }
@@ -150,83 +148,10 @@ internal fun TypingBubble(
                 )
             }
         }
-        if (skillProgress != null) {
-            Spacer(Modifier.height(spacing.xs))
-            SkillProgressChip(
-                state = skillProgress,
-                modifier = Modifier.padding(start = AGENT_AVATAR_SIZE + spacing.smd),
-            )
-        }
-        // Dua AI's live thought summary sits under the status, open and as wide as the reply will be.
+        skillProgress?.let { SkillProgressChip(it, Modifier.padding(top = spacing.xs, start = AGENT_AVATAR_SIZE)) }
         if (thinking.isNotBlank()) {
             Spacer(Modifier.height(spacing.sm))
             ThoughtCard(thought = thinking, isThinkingActive = true)
-        }
-    }
-}
-
-/**
- * Compact, accessible live status chip shown near the active streaming assistant reply
- * while the engine runs progressive skill discovery (`search_skills` / `load_skill`).
- */
-@Composable
-internal fun SkillProgressChip(
-    state: SkillProgressState,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val reduceMotion = rememberReduceMotion()
-    val pulseAlpha = if (reduceMotion) {
-        1f
-    } else {
-        val transition = rememberInfiniteTransition(label = "skillProgressPulse")
-        transition.animateFloat(
-            initialValue = 0.72f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "skillProgressAlpha",
-        ).value
-    }
-    val icon = when (state) {
-        SkillProgressState.Searching -> DuaIcons.Sparkles
-        SkillProgressState.Loading -> DuaIcons.Wrench
-    }
-    val label = when (state) {
-        SkillProgressState.Searching -> stringResource(R.string.chat_skill_searching)
-        SkillProgressState.Loading -> stringResource(R.string.chat_skill_loading)
-    }
-    Surface(
-        shape = TeamilyShapes.capsule,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier
-            .testTag("chat_skill_progress_chip")
-            .semantics(mergeDescendants = true) {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(16.dp)
-                    .alpha(pulseAlpha),
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-            )
         }
     }
 }
@@ -1199,5 +1124,68 @@ internal fun ChatMessageRow(msg: SavedMessage, state: ChatMessageRowState, actio
             },
             onRetry = if (state.showRetry) actions.onRetry else null
         )
+    }
+}
+
+/**
+ * Compact, accessible live status chip shown near the active streaming assistant reply
+ * while the engine runs progressive skill discovery (`search_skills` / `load_skill`).
+ */
+@Composable
+internal fun SkillProgressChip(state: SkillProgressState, modifier: Modifier = Modifier) {
+    val spacing = LocalDuaGenAISpacing.current
+    val reduceMotion = rememberReduceMotion()
+    val pulseAlpha = if (reduceMotion) {
+        1f
+    } else {
+        val transition = rememberInfiniteTransition(label = "skillProgressPulse")
+        transition.animateFloat(
+            initialValue = 0.72f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "skillProgressAlpha"
+        ).value
+    }
+    val icon = when (state) {
+        SkillProgressState.Searching -> DuaIcons.Sparkles
+        SkillProgressState.Loading -> DuaIcons.Wrench
+    }
+    val label = when (state) {
+        SkillProgressState.Searching -> stringResource(R.string.chat_skill_searching)
+        SkillProgressState.Loading -> stringResource(R.string.chat_skill_loading)
+    }
+    Surface(
+        shape = TeamilyShapes.capsule,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+            .testTag("chat_skill_progress_chip")
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                liveRegion = LiveRegionMode.Polite
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(16.dp)
+                    .let { m -> if (pulseAlpha < 1f) m.graphicsLayer(alpha = pulseAlpha) else m }
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1
+            )
+        }
     }
 }

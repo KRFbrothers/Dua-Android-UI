@@ -118,7 +118,7 @@ class QuickSkillsViewModel : ViewModel() {
                     category = snapshot.selectedCategory,
                     offset = 0,
                     limit = SKILLS_CATALOG_PAGE_SIZE,
-                    installed = snapshot.installedOnly,
+                    installed = snapshot.installedOnly
                 )
                 val deduped = page.skills.distinctBy { it.slug }
                 nextOffset = resolveNextOffset(page, deduped.size)
@@ -129,7 +129,7 @@ class QuickSkillsViewModel : ViewModel() {
                         total = page.total,
                         categories = categories,
                         hasMore = nextOffset != null,
-                        loading = false,
+                        loading = false
                     )
                 }
             } catch (e: CancellationException) {
@@ -159,7 +159,7 @@ class QuickSkillsViewModel : ViewModel() {
                     category = snapshot.selectedCategory,
                     offset = offset,
                     limit = SKILLS_CATALOG_PAGE_SIZE,
-                    installed = snapshot.installedOnly,
+                    installed = snapshot.installedOnly
                 )
                 val shown = _uiState.value.items
                 val known = shown.mapTo(HashSet()) { it.slug }
@@ -186,7 +186,7 @@ class QuickSkillsViewModel : ViewModel() {
                 selectedSkillSlug = slug,
                 selectedSkillDetail = null,
                 detailLoading = true,
-                detailError = null,
+                detailError = null
             )
         }
         detailJob = viewModelScope.launch {
@@ -228,7 +228,7 @@ class QuickSkillsViewModel : ViewModel() {
                 selectedSkillSlug = null,
                 selectedSkillDetail = null,
                 detailLoading = false,
-                detailError = null,
+                detailError = null
             )
         }
     }
@@ -252,7 +252,7 @@ class QuickSkillsViewModel : ViewModel() {
                     } else {
                         detail
                     }
-                },
+                }
             )
         }
         viewModelScope.launch {
@@ -262,6 +262,7 @@ class QuickSkillsViewModel : ViewModel() {
                 val done = state.copy(busySlugs = state.busySlugs - slug)
                 when (result) {
                     is WriteResult.Success -> done
+
                     is WriteResult.Failure -> done.copy(
                         toggleError = UiText.DynamicString(result.message),
                         items = done.items.map {
@@ -273,7 +274,7 @@ class QuickSkillsViewModel : ViewModel() {
                             } else {
                                 detail
                             }
-                        },
+                        }
                     )
                 }
             }
@@ -286,7 +287,7 @@ class QuickSkillsViewModel : ViewModel() {
             loaded = loadedCount,
             total = page.total,
             lastPageSize = page.skills.size,
-            limit = page.limit.coerceAtLeast(1),
+            limit = page.limit.coerceAtLeast(1)
         )
     }
 
