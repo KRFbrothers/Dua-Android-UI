@@ -8,7 +8,7 @@ Read [`AGENTS.md`](AGENTS.md) first. `CLAUDE.md`, `.aider.conf.yml`, and `.gemin
 
 ## 1. What this repository is
 
-A Kotlin + Jetpack Compose Android app with one Gradle module `:app` (`applicationId` and `namespace`: `ai.duagenai.design`). It is a UI client for two backends in `KRFbrothers/Dua-Backend`: the Node API and the Python engine. Both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as hardcoded literals.
+A Kotlin + Jetpack Compose Android app with one Gradle module `:app` (`applicationId`: `ai.krfbrothers.dua`, `namespace`: `ai.duagenai.design`). It is a UI client for two backends in `KRFbrothers/Dua-Backend`: the Node API and the Python engine. Both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as hardcoded literals.
 
 There is no backend, no database, no Room, and no migrations here. Backend rules live in the backend repository's `AGENTS.md`.
 

@@ -228,8 +228,8 @@ claim("1", "one Gradle module, :app, and no other include()", () => {
 
 claim("1", "no android/ directory at the repo root", () => absent("android"));
 
-claim("1", "applicationId is ai.duagenai.design", () =>
-  has("app/build.gradle.kts", 'applicationId = "ai.duagenai.design"'),
+claim("1", "applicationId is ai.krfbrothers.dua", () =>
+  has("app/build.gradle.kts", 'applicationId = "ai.krfbrothers.dua"'),
 );
 
 claim("1", "namespace is ai.duagenai.design", () =>

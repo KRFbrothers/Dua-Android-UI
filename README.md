@@ -1,6 +1,6 @@
 # Dua-Android-UI
 
-The Android UI client for Dua Gen AI: Kotlin plus Jetpack Compose, one Gradle module `:app`, `applicationId` and `namespace` `ai.duagenai.design`.
+The Android UI client for Dua Gen AI: Kotlin plus Jetpack Compose, one Gradle module `:app`, `applicationId` `ai.krfbrothers.dua` and `namespace` `ai.duagenai.design`.
 
 This repository is the **client only**. There is no backend, no database, no Room and no migrations here. The app talks to two services that live in `KRFbrothers/dua-backend`: the Node API for personal chat and the Python engine for agent chat. Both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen.
 

@@ -125,7 +125,7 @@ sequenceDiagram
 | --- | --- |
 | Language | Kotlin only. 96 Kotlin files in `app/src/main/java`, 64 test files in `app/src/test/java`. |
 | UI toolkit | Jetpack Compose with Material 3. No XML layouts (`themes.xml` is only for the launch window). |
-| Modules | One Gradle module, `:app`. Package and `applicationId` are `ai.duagenai.design`. |
+| Modules | One Gradle module, `:app`. Package and `namespace` are `ai.duagenai.design`; `applicationId` is `ai.krfbrothers.dua`. |
 | Navigation | Jetpack Navigation 3: one `NavDisplay` in `nav/DuaGenAINavHost.kt`, keys in `nav/DuaNavKeys.kt`. |
 | Dependency injection (DI) | By hand. No Hilt, no Koin. `DuaGenAIApplication` builds one `DefaultAppContainer` (`core/di/AppContainer.kt`). |
 | Network | Plain `HttpURLConnection` wrapped by `JsonHttpClient` (`data/JsonHttpClient.kt`). JSON is parsed by hand with `org.json`. No Retrofit, no OkHttp. |
