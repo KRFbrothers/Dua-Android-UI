@@ -21,7 +21,7 @@ internal fun EntryProviderScope<NavKey>.computersEntries(
     navigator: DuaNavigator,
     openDrawer: () -> Unit,
     tabDock: @Composable () -> Unit,
-    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }
+    openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Computers> {
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
@@ -30,7 +30,7 @@ internal fun EntryProviderScope<NavKey>.computersEntries(
             signedIn = sessionToken != null,
             onOpenDrawer = openDrawer,
             onSignIn = openSignIn,
-            bottomBar = tabDock
+            bottomBar = tabDock,
         )
     }
 }

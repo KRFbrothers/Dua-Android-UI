@@ -18,10 +18,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -32,6 +28,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * End-to-end Robolectric verification that an hourly 401 JWT refresh while
@@ -42,7 +42,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SessionRotationNavHostTest {
-
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
@@ -62,49 +61,83 @@ class SessionRotationNavHostTest {
         requests.clear()
         expireOldToken.set(false)
 
-        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-            createContext("/") { exchange ->
-                val path = exchange.requestURI.path
-                val auth = exchange.requestHeaders.getFirst("Authorization")
-                requests += "${exchange.requestMethod} $path"
-                // Consume request body if any.
-                exchange.requestBody.use { it.readBytes() }
+        server =
+            HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+                createContext("/") { exchange ->
+                    val path = exchange.requestURI.path
+                    val auth = exchange.requestHeaders.getFirst("Authorization")
+                    requests += "${exchange.requestMethod} $path"
+                    // Consume request body if any.
+                    exchange.requestBody.use { it.readBytes() }
 
-                val (status, body) = when {
-                    path == "/api/account/refresh" -> 200 to
-                        """{"session":{"accessToken":"$jwt2","refreshToken":"refresh-2"}}"""
-                    expireOldToken.get() && auth == "Bearer $jwt1" -> 401 to
-                        """{"error":"Token expired"}"""
-                    path == "/api/account/session" -> 200 to
-                        """
-                        {
-                          "configured": true,
-                          "aiAccess": true,
-                          "user": {"id": "owner-1", "email": "owner@example.com", "displayName": "Owner"},
-                          "realtime": {
-                            "enabled": true,
-                            "url": "https://proj.supabase.co",
-                            "anonKey": "anon-1",
-                            "tables": ["dua_messages", "dua_artifacts"]
-                          }
+                    val (status, body) =
+                        when {
+                            path == "/api/account/refresh" -> {
+                                200 to
+                                    """{"session":{"accessToken":"$jwt2","refreshToken":"refresh-2"}}"""
+                            }
+
+                            expireOldToken.get() && auth == "Bearer $jwt1" -> {
+                                401 to
+                                    """{"error":"Token expired"}"""
+                            }
+
+                            path == "/api/account/session" -> {
+                                200 to
+                                    """
+                                    {
+                                      "configured": true,
+                                      "aiAccess": true,
+                                      "user": {"id": "owner-1", "email": "owner@example.com", "displayName": "Owner"},
+                                      "realtime": {
+                                        "enabled": true,
+                                        "url": "https://proj.supabase.co",
+                                        "anonKey": "anon-1",
+                                        "tables": ["dua_messages", "dua_artifacts"]
+                                      }
+                                    }
+                                    """.trimIndent()
+                            }
+
+                            path.startsWith("/api/conversations") -> {
+                                200 to """{"conversations":[]}"""
+                            }
+
+                            path.startsWith("/api/agents") -> {
+                                200 to """{"agents":[]}"""
+                            }
+
+                            path.startsWith("/api/skills") -> {
+                                200 to """{"skills":[]}"""
+                            }
+
+                            path.startsWith("/api/artifacts") -> {
+                                200 to """{"artifacts":[]}"""
+                            }
+
+                            path.startsWith("/api/memory") -> {
+                                200 to """{"memories":[],"topics":[]}"""
+                            }
+
+                            path.startsWith("/api/tasks") -> {
+                                200 to """{"tasks":[]}"""
+                            }
+
+                            path.startsWith("/api/chat-channels") -> {
+                                200 to """{"channels":[]}"""
+                            }
+
+                            else -> {
+                                200 to """{"ok":true}"""
+                            }
                         }
-                        """.trimIndent()
-                    path.startsWith("/api/conversations") -> 200 to """{"conversations":[]}"""
-                    path.startsWith("/api/agents") -> 200 to """{"agents":[]}"""
-                    path.startsWith("/api/skills") -> 200 to """{"skills":[]}"""
-                    path.startsWith("/api/artifacts") -> 200 to """{"artifacts":[]}"""
-                    path.startsWith("/api/memory") -> 200 to """{"memories":[],"topics":[]}"""
-                    path.startsWith("/api/tasks") -> 200 to """{"tasks":[]}"""
-                    path.startsWith("/api/chat-channels") -> 200 to """{"channels":[]}"""
-                    else -> 200 to """{"ok":true}"""
+                    val bytes = body.toByteArray(Charsets.UTF_8)
+                    exchange.responseHeaders.add("Content-Type", "application/json")
+                    exchange.sendResponseHeaders(status, bytes.size.toLong())
+                    exchange.responseBody.use { it.write(bytes) }
                 }
-                val bytes = body.toByteArray(Charsets.UTF_8)
-                exchange.responseHeaders.add("Content-Type", "application/json")
-                exchange.sendResponseHeaders(status, bytes.size.toLong())
-                exchange.responseBody.use { it.write(bytes) }
+                start()
             }
-            start()
-        }
         ApiConfig.overrideBaseUrl = "http://127.0.0.1:${server.address.port}"
     }
 
@@ -124,23 +157,26 @@ class SessionRotationNavHostTest {
         val socketCreates = AtomicInteger(0)
         val sentFrames = CopyOnWriteArrayList<String>()
         val listeners = CopyOnWriteArrayList<LiveSocketListener>()
-        val socketFactory = LiveSocketFactory { _, listener ->
-            socketCreates.incrementAndGet()
-            listeners += listener
-            object : LiveSocket {
-                override fun send(text: String): Boolean {
-                    sentFrames += text
-                    return true
+        val socketFactory =
+            LiveSocketFactory { _, listener ->
+                socketCreates.incrementAndGet()
+                listeners += listener
+                object : LiveSocket {
+                    override fun send(text: String): Boolean {
+                        sentFrames += text
+                        return true
+                    }
+
+                    override fun close(code: Int) {}
                 }
-                override fun close(code: Int) {}
             }
-        }
         val realtimeClient = SupabaseRealtimeClient(socketFactory = socketFactory)
-        val testContainer = DefaultAppContainer(
-            context = app,
-            accountDataSourceOverride = null,
-            realtimeClientOverride = realtimeClient,
-        )
+        val testContainer =
+            DefaultAppContainer(
+                context = app,
+                accountDataSourceOverride = null,
+                realtimeClientOverride = realtimeClient,
+            )
         app.container = testContainer
 
         TokenStore.token = jwt1
@@ -162,13 +198,15 @@ class SessionRotationNavHostTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             socketCreates.get() == 1 && requests.size >= 6
         }
-        val liveSock = object : LiveSocket {
-            override fun send(text: String): Boolean {
-                sentFrames += text
-                return true
+        val liveSock =
+            object : LiveSocket {
+                override fun send(text: String): Boolean {
+                    sentFrames += text
+                    return true
+                }
+
+                override fun close(code: Int) {}
             }
-            override fun close(code: Int) {}
-        }
         listeners[0].onOpen(liveSock)
         composeRule.waitForIdle()
         // Allow any in-flight startup IO calls to finish before measuring the rotation.
@@ -184,9 +222,10 @@ class SessionRotationNavHostTest {
         requests.clear()
         expireOldToken.set(true)
 
-        val response = runBlocking {
-            HttpClientProvider.client.requestOrThrow("GET", ApiConfig.url("/api/conversations"))
-        }
+        val response =
+            runBlocking {
+                HttpClientProvider.client.requestOrThrow("GET", ApiConfig.url("/api/conversations"))
+            }
         assertEquals("""{"conversations":[]}""", response)
         assertEquals(jwt2, TokenStore.token)
 
@@ -213,10 +252,16 @@ class SessionRotationNavHostTest {
         assertEquals("realtime:public", tokenFrame.getString("topic"))
         assertEquals("access_token", tokenFrame.getString("event"))
         assertEquals(jwt2, tokenFrame.getJSONObject("payload").getString("access_token"))
-        assertTrue("Expected zero /api/account/session calls on rotation", requests.none { it.contains("/api/account/session") })
+        assertTrue(
+            "Expected zero /api/account/session calls on rotation",
+            requests.none { it.contains("/api/account/session") },
+        )
     }
 
-    private fun fakeJwt(sub: String, jti: String): String {
+    private fun fakeJwt(
+        sub: String,
+        jti: String,
+    ): String {
         val enc = { s: String ->
             Base64.encodeToString(
                 s.toByteArray(Charsets.UTF_8),

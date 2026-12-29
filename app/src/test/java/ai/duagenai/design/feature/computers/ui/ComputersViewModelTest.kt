@@ -5,8 +5,8 @@ import ai.duagenai.design.feature.computers.data.ComputerItem
 import ai.duagenai.design.feature.computers.data.ComputersDataSource
 import ai.duagenai.design.feature.computers.data.ComputersRepository
 import ai.duagenai.design.feature.computers.data.PairCode
-import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,14 +35,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ComputersViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
 
     private class FakeSource : ComputersDataSource {
-        var computers = mutableListOf(
-            ComputerItem("pc1", "Fareed PC", "windows", online = true, folders = listOf("Dua")),
-        )
+        var computers =
+            mutableListOf(
+                ComputerItem("pc1", "Fareed PC", "windows", online = true, folders = listOf("Dua")),
+            )
         var failList: Exception? = null
         var failPair: Exception? = null
         var held: CompletableDeferred<Unit>? = null
@@ -77,110 +77,123 @@ class ComputersViewModelTest {
     }
 
     private fun viewModel(source: FakeSource): ComputersViewModel {
-        val factory = viewModelFactory { initializer { ComputersViewModel(ComputersRepository(source), clock = { 42L }) } }
+        val factory =
+            viewModelFactory { initializer { ComputersViewModel(ComputersRepository(source), clock = { 42L }) } }
         return ViewModelProvider(store, factory)[ComputersViewModel::class.java]
     }
 
     @Test
-    fun loadShowsTheComputers() = runTest(dispatcher) {
-        val vm = viewModel(FakeSource())
-        assertEquals(ComputersUiState.Loading, vm.uiState.value)
-        vm.load()
-        advanceUntilIdle()
-        val state = vm.uiState.value as ComputersUiState.Success
-        assertEquals(listOf("Fareed PC"), state.computers.map { it.name })
-        assertEquals(42L, state.checkedAtMillis)
-    }
+    fun loadShowsTheComputers() =
+        runTest(dispatcher) {
+            val vm = viewModel(FakeSource())
+            assertEquals(ComputersUiState.Loading, vm.uiState.value)
+            vm.load()
+            advanceUntilIdle()
+            val state = vm.uiState.value as ComputersUiState.Success
+            assertEquals(listOf("Fareed PC"), state.computers.map { it.name })
+            assertEquals(42L, state.checkedAtMillis)
+        }
 
     @Test
-    fun loadErrorKeepsTheSafeMessageAndRetryRecovers() = runTest(dispatcher) {
-        val source = FakeSource().apply { failList = ApiError(status = 500, retryable = true, userMessage = "Server is busy.") }
-        val vm = viewModel(source)
-        vm.load()
-        advanceUntilIdle()
-        assertEquals(ComputersUiState.Error("Server is busy."), vm.uiState.value)
+    fun loadErrorKeepsTheSafeMessageAndRetryRecovers() =
+        runTest(dispatcher) {
+            val source =
+                FakeSource().apply {
+                    failList = ApiError(status = 500, retryable = true, userMessage = "Server is busy.")
+                }
+            val vm = viewModel(source)
+            vm.load()
+            advanceUntilIdle()
+            assertEquals(ComputersUiState.Error("Server is busy."), vm.uiState.value)
 
-        source.failList = IllegalStateException("raw internals")
-        vm.load()
-        advanceUntilIdle()
-        assertEquals(ComputersUiState.Error(null), vm.uiState.value)
+            source.failList = IllegalStateException("raw internals")
+            vm.load()
+            advanceUntilIdle()
+            assertEquals(ComputersUiState.Error(null), vm.uiState.value)
 
-        source.failList = null
-        vm.load()
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value is ComputersUiState.Success)
-    }
+            source.failList = null
+            vm.load()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value is ComputersUiState.Success)
+        }
 
     /** A request on the network cannot be called back: it may fail after the newer one has answered. */
     @Test
-    fun aDroppedLoadThatFailsLateDoesNotHideTheNewerOne() = runTest(dispatcher) {
-        val old = CompletableDeferred<Unit>()
-        val source = FakeSource().apply { held = old }
-        val vm = viewModel(source)
-        vm.load()
-        advanceUntilIdle()
-        source.held = null
-        vm.load()
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value is ComputersUiState.Success)
+    fun aDroppedLoadThatFailsLateDoesNotHideTheNewerOne() =
+        runTest(dispatcher) {
+            val old = CompletableDeferred<Unit>()
+            val source = FakeSource().apply { held = old }
+            val vm = viewModel(source)
+            vm.load()
+            advanceUntilIdle()
+            source.held = null
+            vm.load()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value is ComputersUiState.Success)
 
-        old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value is ComputersUiState.Success)
-    }
-
-    @Test
-    fun signedOutMakesNoCall() = runTest(dispatcher) {
-        val source = FakeSource()
-        val vm = viewModel(source)
-        vm.showSignedOut()
-        advanceUntilIdle()
-        assertEquals(ComputersUiState.SignedOut, vm.uiState.value)
-        assertEquals(0, source.lists)
-    }
-
-    @Test
-    fun addShowsThePairCodeAndDoneChecksTheListAgain() = runTest(dispatcher) {
-        val source = FakeSource()
-        val vm = viewModel(source)
-        vm.load()
-        advanceUntilIdle()
-        vm.makePairCode()
-        advanceUntilIdle()
-        assertEquals("DUA-ABCD-EFGH", vm.pairCode.value?.code)
-        assertEquals(false, (vm.uiState.value as ComputersUiState.Success).busy)
-
-        vm.dismissPairCode()
-        advanceUntilIdle()
-        assertNull(vm.pairCode.value)
-        assertEquals(2, source.lists)
-    }
-
-    @Test
-    fun addFailureSendsTheServerMessage() = runTest(dispatcher) {
-        val source = FakeSource().apply {
-            failPair = ApiError(status = 409, retryable = false, userMessage = "You can link up to 10 computers.")
+            old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value is ComputersUiState.Success)
         }
-        val vm = viewModel(source)
-        vm.load()
-        advanceUntilIdle()
-        vm.makePairCode()
-        advanceUntilIdle()
-        assertNull(vm.pairCode.value)
-        assertEquals(ComputersUiEvent.Failed("You can link up to 10 computers."), vm.events.first())
-    }
 
     @Test
-    fun removeDropsTheRowAndSaysSo() = runTest(dispatcher) {
-        val source = FakeSource()
-        val vm = viewModel(source)
-        vm.load()
-        advanceUntilIdle()
-        val pc = (vm.uiState.value as ComputersUiState.Success).computers.single()
-        vm.remove(pc)
-        advanceUntilIdle()
-        assertEquals(listOf("pc1"), source.removed)
-        assertTrue((vm.uiState.value as ComputersUiState.Success).computers.isEmpty())
-        assertEquals(ComputersUiEvent.Removed("Fareed PC"), vm.events.first())
-    }
+    fun signedOutMakesNoCall() =
+        runTest(dispatcher) {
+            val source = FakeSource()
+            val vm = viewModel(source)
+            vm.showSignedOut()
+            advanceUntilIdle()
+            assertEquals(ComputersUiState.SignedOut, vm.uiState.value)
+            assertEquals(0, source.lists)
+        }
+
+    @Test
+    fun addShowsThePairCodeAndDoneChecksTheListAgain() =
+        runTest(dispatcher) {
+            val source = FakeSource()
+            val vm = viewModel(source)
+            vm.load()
+            advanceUntilIdle()
+            vm.makePairCode()
+            advanceUntilIdle()
+            assertEquals("DUA-ABCD-EFGH", vm.pairCode.value?.code)
+            assertEquals(false, (vm.uiState.value as ComputersUiState.Success).busy)
+
+            vm.dismissPairCode()
+            advanceUntilIdle()
+            assertNull(vm.pairCode.value)
+            assertEquals(2, source.lists)
+        }
+
+    @Test
+    fun addFailureSendsTheServerMessage() =
+        runTest(dispatcher) {
+            val source =
+                FakeSource().apply {
+                    failPair =
+                        ApiError(status = 409, retryable = false, userMessage = "You can link up to 10 computers.")
+                }
+            val vm = viewModel(source)
+            vm.load()
+            advanceUntilIdle()
+            vm.makePairCode()
+            advanceUntilIdle()
+            assertNull(vm.pairCode.value)
+            assertEquals(ComputersUiEvent.Failed("You can link up to 10 computers."), vm.events.first())
+        }
+
+    @Test
+    fun removeDropsTheRowAndSaysSo() =
+        runTest(dispatcher) {
+            val source = FakeSource()
+            val vm = viewModel(source)
+            vm.load()
+            advanceUntilIdle()
+            val pc = (vm.uiState.value as ComputersUiState.Success).computers.single()
+            vm.remove(pc)
+            advanceUntilIdle()
+            assertEquals(listOf("pc1"), source.removed)
+            assertTrue((vm.uiState.value as ComputersUiState.Success).computers.isEmpty())
+            assertEquals(ComputersUiEvent.Removed("Fareed PC"), vm.events.first())
+        }
 }

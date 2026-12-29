@@ -34,7 +34,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UiTextAndLocalizationTest {
-
     private val dispatcher = StandardTestDispatcher()
 
     @Before
@@ -59,7 +58,10 @@ class UiTextAndLocalizationTest {
     @Test
     fun `nextRunSummary returns UiText StringResource without Android Context`() {
         assertEquals(UiText.StringResource(R.string.automations_next_run_hourly), nextRunSummary("0 * * * *"))
-        assertEquals(UiText.StringResource(R.string.automations_next_run_interval, "15"), nextRunSummary("*/15 * * * *"))
+        assertEquals(
+            UiText.StringResource(R.string.automations_next_run_interval, "15"),
+            nextRunSummary("*/15 * * * *"),
+        )
         assertEquals(UiText.StringResource(R.string.automations_next_run_daily, 9, 30), nextRunSummary("30 9 * * *"))
         assertEquals(null, nextRunSummary("invalid"))
     }
@@ -68,16 +70,17 @@ class UiTextAndLocalizationTest {
     fun `AgentsViewModel preserves non-blank ApiError userMessage and uses StringResource fallback otherwise`() =
         runTest(dispatcher) {
             var nextError: Exception = ApiError(status = 500, retryable = true, userMessage = "Backend down")
-            val source = object : AgentsDataSource by InMemoryAgentsDataSource(emptyList()) {
-                override suspend fun fetchCatalog(
-                    query: String,
-                    category: String?,
-                    limit: Int,
-                    offset: Int,
-                ): AgentCatalogPage = throw nextError
+            val source =
+                object : AgentsDataSource by InMemoryAgentsDataSource(emptyList()) {
+                    override suspend fun fetchCatalog(
+                        query: String,
+                        category: String?,
+                        limit: Int,
+                        offset: Int,
+                    ): AgentCatalogPage = throw nextError
 
-                override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = throw nextError
-            }
+                    override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem = throw nextError
+                }
             val repo = AgentsRepository(source)
             val vm = AgentsViewModel(initialAgents = repo)
 
@@ -98,7 +101,8 @@ class UiTextAndLocalizationTest {
             advanceUntilIdle()
             assertEquals(
                 UiText.StringResource(R.string.agents_ready_made_detail_load_failed),
-                vm.uiState.value.readyMade.detail?.error,
+                vm.uiState.value.readyMade.detail
+                    ?.error,
             )
         }
 
@@ -113,7 +117,9 @@ class UiTextAndLocalizationTest {
             vm.createPage(title = "New note", topic = "Work", body = "Details", failureMessage = "Failed")
             advanceUntilIdle()
 
-            val created = vm.uiState.value.memories.first()
+            val created =
+                vm.uiState.value.memories
+                    .first()
             assertEquals("", created.timestamp)
             assertTrue(created.createdAtMs > 0L)
         }
@@ -125,7 +131,8 @@ class UiTextAndLocalizationTest {
         assertFalse(MemoryCategory.Finance.matches(projectMemory))
         assertEquals(R.string.memory_category_project, MemoryCategory.Project.labelRes)
 
-        val codeArtifact = ArtifactItem(id = "a1", title = "Code", type = "Code", timestamp = "", sizeBytes = 1, kind = "code")
+        val codeArtifact =
+            ArtifactItem(id = "a1", title = "Code", type = "Code", timestamp = "", sizeBytes = 1, kind = "code")
         assertTrue(ArtifactFilter.Code.matches(codeArtifact))
         assertFalse(ArtifactFilter.Image.matches(codeArtifact))
         assertEquals(R.string.artifacts_filter_code, ArtifactFilter.Code.labelRes)

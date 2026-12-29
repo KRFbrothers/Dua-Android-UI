@@ -1,7 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
 import ai.duagenai.design.core.common.DuaFeatures
-import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentItem
@@ -18,13 +17,18 @@ import ai.duagenai.design.core.ui.AgentTeamsState
 import ai.duagenai.design.core.ui.SharedAgentsState
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 
 /** The order the agent list is shown in. */
 enum class AgentsSort { Recent, Newest, Name }
 
 /** The details sheet of one ready-made agent. [instructions] is null until loaded. */
 @Immutable
-data class ReadyMadeDetail(val item: AgentCatalogItem, val instructions: String? = null, val error: UiText? = null)
+data class ReadyMadeDetail(
+    val item: AgentCatalogItem,
+    val instructions: String? = null,
+    val error: UiText? = null,
+)
 
 /** The Ready-made list of the Agents sub-tab. [items] is null until the first load ends. */
 @Immutable
@@ -42,7 +46,7 @@ data class ReadyMadeAgentsState(
     val busySlugs: Set<String> = emptySet(),
     /** Why the last Add of a slug failed. */
     val addErrors: Map<String, String> = emptyMap(),
-    val detail: ReadyMadeDetail? = null
+    val detail: ReadyMadeDetail? = null,
 ) {
     val canLoadMore: Boolean get() = nextOffset != null && !loadingMore && error == null && items != null
 }
@@ -99,14 +103,17 @@ data class AgentsUiState(
     val workflowRunsLoading: Boolean = false,
     val workflowRunsError: UiText? = null,
     val workflowRunsRetryable: Boolean = true,
-    val workflowRunBusy: Boolean = false
+    val workflowRunBusy: Boolean = false,
 ) : SharedAgentsState
 
 /** The four chips of the Automations sub-tab. */
 enum class AutomationsSegment { Mine, Work, Life, History }
 
 /** True when [trigger] matches the search [query] by its prompt. */
-internal fun triggerMatches(trigger: AgentTriggerItem, query: String): Boolean {
+internal fun triggerMatches(
+    trigger: AgentTriggerItem,
+    query: String,
+): Boolean {
     val needle = query.trim()
     return needle.isEmpty() || trigger.prompt.contains(needle, ignoreCase = true)
 }
@@ -116,16 +123,22 @@ private val IsoDate = Regex("""^\d{4}-\d{2}-\d{2}.*""")
 
 /** Each agent's newest chat time. */
 internal fun lastChatTimes(conversations: List<ConversationItem>): Map<String, String> =
-    conversations.filter { IsoDate.matches(it.lastMessageAt) }
+    conversations
+        .filter { IsoDate.matches(it.lastMessageAt) }
         .groupBy { it.agentId }
         .mapValues { (_, chats) -> chats.maxOf { it.lastMessageAt } }
 
 /** True when [item] is already one of the owner's agents: by the server's flag or by the loaded list. */
-internal fun isInMyAgents(item: AgentCatalogItem, agents: List<AgentItem>): Boolean =
-    item.installed || agents.any { it.id == item.slug }
+internal fun isInMyAgents(
+    item: AgentCatalogItem,
+    agents: List<AgentItem>,
+): Boolean = item.installed || agents.any { it.id == item.slug }
 
 /** The ready-made agents whose name or description has [query]. */
-internal fun visibleReadyMade(items: List<AgentCatalogItem>, query: String): List<AgentCatalogItem> {
+internal fun visibleReadyMade(
+    items: List<AgentCatalogItem>,
+    query: String,
+): List<AgentCatalogItem> {
     val needle = query.trim()
     return items.filter {
         it.name.contains(needle, ignoreCase = true) || it.description.contains(needle, ignoreCase = true)
@@ -137,17 +150,18 @@ internal fun visibleAgents(
     agents: List<AgentItem>,
     query: String,
     sort: AgentsSort,
-    lastChatAt: Map<String, String> = emptyMap()
+    lastChatAt: Map<String, String> = emptyMap(),
 ): List<AgentItem> {
     val needle = query.trim()
-    val matched = if (needle.isEmpty()) {
-        agents
-    } else {
-        agents.filter { agent ->
-            agent.name.contains(needle, ignoreCase = true) ||
-                agent.description.contains(needle, ignoreCase = true)
+    val matched =
+        if (needle.isEmpty()) {
+            agents
+        } else {
+            agents.filter { agent ->
+                agent.name.contains(needle, ignoreCase = true) ||
+                    agent.description.contains(needle, ignoreCase = true)
+            }
         }
-    }
     return when (sort) {
         // The sort is stable, so agents without a chat keep the server's order after the others.
         AgentsSort.Recent -> matched.sortedByDescending { lastChatAt[it.id].orEmpty() }

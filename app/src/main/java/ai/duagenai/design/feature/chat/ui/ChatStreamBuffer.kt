@@ -23,7 +23,7 @@ internal class ChatStreamBuffer(
     private val onFlushText: (agentId: String?, agentName: String?, delta: String, initialThinking: String) -> Unit,
     private val onFlushReplyThinking: (delta: String, agentId: String?) -> Unit,
     private val onTranscriptUpdated: () -> Unit,
-    private val flushIntervalMs: Long = STREAM_FLUSH_INTERVAL_MS
+    private val flushIntervalMs: Long = STREAM_FLUSH_INTERVAL_MS,
 ) {
     /** True once Dua AI's reply bubble has started; later thoughts go onto that bubble, not the live card. */
     var replyBubbleStarted: Boolean = false
@@ -51,7 +51,10 @@ internal class ChatStreamBuffer(
      * A Dua AI thought-summary chunk: buffered and flushed on a frame-paced cadence to the live
      * Thought card while no answer text has arrived, then to the reply bubble's own card.
      */
-    fun appendThinking(delta: String, agentId: String?) {
+    fun appendThinking(
+        delta: String,
+        agentId: String?,
+    ) {
         if (delta.isEmpty()) return
         var flushNow = false
         synchronized(lock) {
@@ -80,7 +83,12 @@ internal class ChatStreamBuffer(
      * Buffers an incoming answer chunk and flushes immediately on the first chunk of a turn,
      * on agent switches, or on the next frame-paced tick.
      */
-    fun bufferTextChunk(rawAgentId: String?, targetAgentId: String?, targetAgentName: String?, delta: String) {
+    fun bufferTextChunk(
+        rawAgentId: String?,
+        targetAgentId: String?,
+        targetAgentName: String?,
+        delta: String,
+    ) {
         var flushNow = false
         synchronized(lock) {
             if (pendingText.isNotEmpty() && pendingTextAgentId != targetAgentId) {
@@ -141,10 +149,11 @@ internal class ChatStreamBuffer(
 
     private fun scheduleFlushLocked() {
         if (streamFlushJob?.isActive == true) return
-        streamFlushJob = scope.launch {
-            delay(flushIntervalMs)
-            flush(includeLiveThinking = true)
-        }
+        streamFlushJob =
+            scope.launch {
+                delay(flushIntervalMs)
+                flush(includeLiveThinking = true)
+            }
     }
 
     private fun flushLocked(includeLiveThinking: Boolean) {

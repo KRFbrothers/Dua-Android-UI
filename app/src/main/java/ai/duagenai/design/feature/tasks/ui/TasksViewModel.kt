@@ -42,14 +42,15 @@ data class TasksUiState(
     val adding: Boolean = false,
     val busyTaskIds: Set<String> = emptySet(),
     /** Bumped by [TasksViewModel.retry]; the route reloads when it changes. */
-    val reloadToken: Int = 0
+    val reloadToken: Int = 0,
 ) {
     /** What the list shows: the local tasks first, then the saved ones. */
     val shown: TasksLoad
-        get() = when (val current = remote) {
-            is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)
-            else -> current
-        }
+        get() =
+            when (val current = remote) {
+                is TasksLoad.Loaded -> TasksLoad.Loaded(localTasks + current.tasks)
+                else -> current
+            }
 }
 
 /** One-time messages for the Tasks snackbar. */
@@ -57,7 +58,9 @@ sealed interface TasksUiEvent {
     data object Created : TasksUiEvent
 
     /** [message] is the server's safe sentence, or null to show the generic "Could not update task". */
-    data class ActionFailed(val message: String?) : TasksUiEvent
+    data class ActionFailed(
+        val message: String?,
+    ) : TasksUiEvent
 }
 
 /**
@@ -66,7 +69,6 @@ sealed interface TasksUiEvent {
  * so this class never builds a data source itself.
  */
 class TasksViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(TasksUiState())
     val uiState: StateFlow<TasksUiState> = _uiState.asStateFlow()
 
@@ -78,16 +80,20 @@ class TasksViewModel : ViewModel() {
     private var loadJob: Job? = null
 
     /** Sets the first frame before anything is collected, so signed out never flashes the spinner. */
-    fun prepareInitial(signedOut: Boolean, remoteEnabled: Boolean) {
+    fun prepareInitial(
+        signedOut: Boolean,
+        remoteEnabled: Boolean,
+    ) {
         if (prepared) return
         prepared = true
         _uiState.update {
             it.copy(
-                remote = when {
-                    signedOut -> TasksLoad.SignedOut
-                    !remoteEnabled -> TasksLoad.Loaded(emptyList())
-                    else -> TasksLoad.Loading
-                }
+                remote =
+                    when {
+                        signedOut -> TasksLoad.SignedOut
+                        !remoteEnabled -> TasksLoad.Loaded(emptyList())
+                        else -> TasksLoad.Loading
+                    },
             )
         }
     }
@@ -97,7 +103,10 @@ class TasksViewModel : ViewModel() {
      * Signed out: show the sign-in prompt. With [load]: show the spinner, then the list or the failure.
      * Without [load] (previews): leave the list as it is.
      */
-    fun sync(signedOut: Boolean, load: (suspend () -> List<DuaTask>)?) {
+    fun sync(
+        signedOut: Boolean,
+        load: (suspend () -> List<DuaTask>)?,
+    ) {
         prepared = true
         loadJob?.cancel()
         trackAttention = !signedOut && load != null
@@ -107,18 +116,20 @@ class TasksViewModel : ViewModel() {
         }
         if (load == null) return
         _uiState.update { it.copy(remote = TasksLoad.Loading) }
-        loadJob = viewModelScope.launch {
-            val result = try {
-                TasksLoad.Loaded(load())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d(TAG, "Failed to load tasks", e)
-                TasksLoad.Failed(e.safeUserMessage(""))
+        loadJob =
+            viewModelScope.launch {
+                val result =
+                    try {
+                        TasksLoad.Loaded(load())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.d(TAG, "Failed to load tasks", e)
+                        TasksLoad.Failed(e.safeUserMessage(""))
+                    }
+                _uiState.update { it.copy(remote = result) }
+                if (result is TasksLoad.Loaded) publishAttention(result.tasks)
             }
-            _uiState.update { it.copy(remote = result) }
-            if (result is TasksLoad.Loaded) publishAttention(result.tasks)
-        }
     }
 
     /** Try again after a failed load. */
@@ -131,15 +142,19 @@ class TasksViewModel : ViewModel() {
     }
 
     /** Quick-add. With [create] the task is saved and queued; without it the task stays in memory only. */
-    fun add(prompt: String, create: (suspend (String) -> DuaTask)?) {
+    fun add(
+        prompt: String,
+        create: (suspend (String) -> DuaTask)?,
+    ) {
         if (create == null) {
             _uiState.update { state ->
-                val local = DuaTask(
-                    id = "local-${state.localTasks.size}-${System.nanoTime()}",
-                    title = prompt,
-                    state = DuaTaskState.Queued,
-                    createdAtMs = System.currentTimeMillis()
-                )
+                val local =
+                    DuaTask(
+                        id = "local-${state.localTasks.size}-${System.nanoTime()}",
+                        title = prompt,
+                        state = DuaTaskState.Queued,
+                        createdAtMs = System.currentTimeMillis(),
+                    )
                 state.copy(localTasks = listOf(local) + state.localTasks)
             }
             return
@@ -150,11 +165,12 @@ class TasksViewModel : ViewModel() {
                 val task = create(prompt)
                 _uiState.update { state ->
                     val current = state.remote
-                    val remote = if (current is TasksLoad.Loaded) {
-                        TasksLoad.Loaded(listOf(task) + current.tasks.filterNot { it.id == task.id })
-                    } else {
-                        TasksLoad.Loaded(listOf(task))
-                    }
+                    val remote =
+                        if (current is TasksLoad.Loaded) {
+                            TasksLoad.Loaded(listOf(task) + current.tasks.filterNot { it.id == task.id })
+                        } else {
+                            TasksLoad.Loaded(listOf(task))
+                        }
                     state.copy(remote = remote)
                 }
                 (_uiState.value.remote as? TasksLoad.Loaded)?.let { publishAttention(it.tasks) }
@@ -171,7 +187,11 @@ class TasksViewModel : ViewModel() {
     }
 
     /** Start, Continue, Cancel or Retry on one task; the row shows it busy until the call returns. */
-    fun runAction(task: DuaTask, action: DuaTaskAction, handler: suspend (DuaTask, DuaTaskAction) -> DuaTask) {
+    fun runAction(
+        task: DuaTask,
+        action: DuaTaskAction,
+        handler: suspend (DuaTask, DuaTaskAction) -> DuaTask,
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(busyTaskIds = it.busyTaskIds + task.id) }
             try {
@@ -180,7 +200,7 @@ class TasksViewModel : ViewModel() {
                     val current = state.remote
                     if (current is TasksLoad.Loaded) {
                         state.copy(
-                            remote = TasksLoad.Loaded(current.tasks.map { if (it.id == updated.id) updated else it })
+                            remote = TasksLoad.Loaded(current.tasks.map { if (it.id == updated.id) updated else it }),
                         )
                     } else {
                         state
@@ -209,9 +229,10 @@ class TasksViewModel : ViewModel() {
         private const val TAG = "DuaTasksScreen"
 
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/tasks`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TasksViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { TasksViewModel() }
+            }
     }
 }
 
@@ -240,7 +261,7 @@ fun TasksRoute(
     signedOut: Boolean = false,
     userName: String = "",
     openTaskRequest: String? = null,
-    onOpenTaskRequestHandled: () -> Unit = {}
+    onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -260,10 +281,11 @@ fun TasksRoute(
             }
         }
     }
-    val shown = when (val current = state.shown) {
-        is TasksLoad.Failed -> if (current.message.isBlank()) TasksLoad.Failed(fallbackError) else current
-        else -> current
-    }
+    val shown =
+        when (val current = state.shown) {
+            is TasksLoad.Failed -> if (current.message.isBlank()) TasksLoad.Failed(fallbackError) else current
+            else -> current
+        }
     DuaTasksScreen(
         load = shown,
         filter = state.filter,
@@ -282,11 +304,12 @@ fun TasksRoute(
         busyTaskIds = state.busyTaskIds,
         onOpenStudio = onOpenStudio,
         bottomBar = bottomBar,
-        onTaskAction = onAction?.let { handler ->
-            { task, action -> viewModel.runAction(task, action, handler) }
-        },
+        onTaskAction =
+            onAction?.let { handler ->
+                { task, action -> viewModel.runAction(task, action, handler) }
+            },
         onAdd = { prompt -> viewModel.add(prompt, onCreateTask) },
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -311,7 +334,7 @@ fun DuaTasksRoute(
     signedOut: Boolean = false,
     userName: String = "",
     openTaskRequest: String? = null,
-    onOpenTaskRequestHandled: () -> Unit = {}
+    onOpenTaskRequestHandled: () -> Unit = {},
 ) {
     val viewModel: TasksViewModel = viewModel(factory = TasksViewModel.factory())
     remember(viewModel) {
@@ -334,6 +357,6 @@ fun DuaTasksRoute(
         signedOut = signedOut,
         userName = userName,
         openTaskRequest = openTaskRequest,
-        onOpenTaskRequestHandled = onOpenTaskRequestHandled
+        onOpenTaskRequestHandled = onOpenTaskRequestHandled,
     )
 }

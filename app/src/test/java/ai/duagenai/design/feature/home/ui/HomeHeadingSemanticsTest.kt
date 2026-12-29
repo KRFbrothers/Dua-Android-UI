@@ -25,7 +25,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class HomeHeadingSemanticsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -37,10 +36,11 @@ class HomeHeadingSemanticsTest {
     fun collapsibleSectionHeadersExposeHeadingButtonAndExpandedState() {
         val expandedState = compose.activity.getString(R.string.home_section_expanded)
         val collapsedState = compose.activity.getString(R.string.home_section_collapsed)
-        val conversations = listOf(
-            ConversationItem(id = "c1", title = "Alpha thread", pinned = true),
-            ConversationItem(id = "c2", title = "Regular thread", pinned = false),
-        )
+        val conversations =
+            listOf(
+                ConversationItem(id = "c1", title = "Alpha thread", pinned = true),
+                ConversationItem(id = "c2", title = "Regular thread", pinned = false),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentHomeList(

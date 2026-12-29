@@ -60,7 +60,10 @@ fun Modifier.minTouchTarget(): Modifier = minimumInteractiveComponentSize()
  *     .size(78.dp, 32.dp).clip(shape).indication(src, LocalIndication.current)
  * ```
  */
-fun Modifier.touchTarget48(interaction: Modifier, shiftUp: Dp = 0.dp): Modifier {
+fun Modifier.touchTarget48(
+    interaction: Modifier,
+    shiftUp: Dp = 0.dp,
+): Modifier {
     // The drawn size and its offset inside the touch box, written by the inner
     // layout and read by the outer one in the same measure pass (the outer
     // measures the inner first).
@@ -79,8 +82,7 @@ fun Modifier.touchTarget48(interaction: Modifier, shiftUp: Dp = 0.dp): Modifier 
                     -drawn[3] - (p.height - p.measuredHeight) / 2,
                 )
             }
-        }
-        .then(interaction)
+        }.then(interaction)
         .layout { measurable, constraints ->
             val p = measurable.measure(constraints)
             val min = MinTouchTarget.roundToPx()

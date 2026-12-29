@@ -1,7 +1,8 @@
 package ai.duagenai.design.core.common
 
-import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.designsystem.TeamilyMonoFontFamily
+import ai.duagenai.design.core.ui.UrlOpener
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -11,9 +12,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.withLink
-import ai.duagenai.design.core.ui.UrlOpener
+import androidx.compose.ui.text.withStyle
 
 /**
  * Dua AI's local conversation id.
@@ -29,8 +29,7 @@ const val AGENT_CHAT_ID = "chat_agent"
  * True for the single official Dua AI agent thread — whether opened from
  * Home's local route ([AGENT_CHAT_ID]) or from backend agent id `"dua-ai"`.
  */
-fun isOfficialAgentThread(chatId: String): Boolean =
-    chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
+fun isOfficialAgentThread(chatId: String): Boolean = chatId == AGENT_CHAT_ID || isOfficialAgentId(chatId)
 
 private val NOW_LABEL_FORMAT: ThreadLocal<java.text.SimpleDateFormat> =
     ThreadLocal.withInitial { java.text.SimpleDateFormat("h:mm a", java.util.Locale.US) }
@@ -136,7 +135,11 @@ private fun AnnotatedString.Builder.appendChatInline(
     onOpenChannel: ((String) -> Unit)? = null,
 ) {
     val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
-    fun link(label: String, url: String) {
+
+    fun link(
+        label: String,
+        url: String,
+    ) {
         withLink(LinkAnnotation.Clickable(url, styles) { onOpenLink?.invoke(url) }) { append(label) }
     }
     var index = 0
@@ -180,11 +183,12 @@ private fun AnnotatedString.Builder.appendChatInline(
                 val channelId = if (canvasId == null) channelIdOf(target) else null
                 when {
                     canvasId != null || channelId != null -> {
-                        val open: (() -> Unit)? = when {
-                            canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
-                            channelId != null -> onOpenChannel?.let { { it(channelId) } }
-                            else -> null
-                        }
+                        val open: (() -> Unit)? =
+                            when {
+                                canvasId != null -> onOpenCanvas?.let { { it(canvasId) } }
+                                channelId != null -> onOpenChannel?.let { { it(channelId) } }
+                                else -> null
+                            }
                         if (open != null) {
                             withLink(LinkAnnotation.Clickable(target, styles) { open() }) { append(label) }
                         } else {
@@ -193,6 +197,7 @@ private fun AnnotatedString.Builder.appendChatInline(
                         index = match.range.last + 1
                         continue
                     }
+
                     onOpenLink != null && UrlOpener.isWebUrl(target) -> {
                         link(label, target)
                         index = match.range.last + 1
@@ -224,7 +229,10 @@ private fun AnnotatedString.Builder.appendChatInline(
  * The closing `*` of the `*italic*` that opens at [start], or -1 when that star is plain text. Both stars must
  * hug their words on one line, with no letter or digit outside them, so `2 * 3`, `2*3*4` and `*.kt` stay as typed.
  */
-private fun italicEnd(text: String, start: Int): Int {
+private fun italicEnd(
+    text: String,
+    start: Int,
+): Int {
     val before = text.getOrNull(start - 1)
     val first = text.getOrNull(start + 1)
     if (before != null && !before.isWhitespace() && before !in "([{\"'“‘") return -1

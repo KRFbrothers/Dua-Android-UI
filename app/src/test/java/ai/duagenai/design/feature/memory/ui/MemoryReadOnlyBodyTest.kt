@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryReadOnlyBodyTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -55,7 +54,16 @@ class MemoryReadOnlyBodyTest {
 
     @Test
     fun theProfilePageShowsTitledBlocksAndNoEditor() {
-        page(MemoryItem(PROFILE_MEMORY_ID, "My profile", "Builds the Dua app.", "", "profile", body = "## Projects\n\n- Dua app"))
+        page(
+            MemoryItem(
+                PROFILE_MEMORY_ID,
+                "My profile",
+                "Builds the Dua app.",
+                "",
+                "profile",
+                body = "## Projects\n\n- Dua app",
+            ),
+        )
         compose.onNodeWithTag("memory_page_readonly").assertExists()
         compose.onNodeWithText("Projects").assertExists()
         compose.onNodeWithText("• Dua app").assertExists()

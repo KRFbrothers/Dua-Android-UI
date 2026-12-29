@@ -83,9 +83,10 @@ internal fun ProfileListScreen(
     FlowPage(title = title, onBack = onBack) {
         if (rows.isEmpty()) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = LocalDuaGenAISpacing.current.gutter, vertical = 48.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LocalDuaGenAISpacing.current.gutter, vertical = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -103,10 +104,11 @@ internal fun ProfileListScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(
-                    top = LocalDuaGenAISpacing.current.sm,
-                    bottom = LocalDuaGenAISpacing.current.xxl,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        top = LocalDuaGenAISpacing.current.sm,
+                        bottom = LocalDuaGenAISpacing.current.xxl,
+                    ),
             ) {
                 items(rows, key = { it.id }) { row ->
                     SettingsRow(
@@ -151,9 +153,10 @@ internal fun PublicProfileScreen(
             .statusBarsPadding(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.xs, vertical = spacing.xs),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xs, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack, modifier = Modifier.testTag("me_back")) {
@@ -179,16 +182,18 @@ internal fun PublicProfileScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = spacing.lg, end = spacing.xs, top = spacing.smd),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = spacing.lg, end = spacing.xs, top = spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = editCd, onClick = onEditProfile),
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = editCd, onClick = onEditProfile),
                     contentAlignment = Alignment.Center,
                 ) {
                     val initial = Monogram.initial(displayName)
@@ -201,11 +206,12 @@ internal fun PublicProfileScreen(
                         )
                     } else {
                         Box(
-                            modifier = Modifier
-                                .size(sizes.listCardMin)
-                                .clip(CircleShape)
-                                .background(palette.primarySoft)
-                                .semantics { contentDescription = editCd },
+                            modifier =
+                                Modifier
+                                    .size(sizes.listCardMin)
+                                    .clip(CircleShape)
+                                    .background(palette.primarySoft)
+                                    .semantics { contentDescription = editCd },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (initial != null) {
@@ -255,10 +261,11 @@ internal fun PublicProfileScreen(
                 }
                 IconButton(
                     onClick = {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, profileHandle)
-                        }
+                        val send =
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, profileHandle)
+                            }
                         runCatching {
                             context.startActivity(
                                 Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -276,9 +283,10 @@ internal fun PublicProfileScreen(
             }
             Text(
                 text = stringResource(R.string.public_profile_about_heading),
-                modifier = Modifier
-                    .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd)
-                    .semantics { heading() },
+                modifier =
+                    Modifier
+                        .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg + spacing.smd)
+                        .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -286,7 +294,7 @@ internal fun PublicProfileScreen(
                 text = stringResource(R.string.public_profile_about_intro),
                 modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs),
                 style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             aboutItems.forEach { item -> AboutRow(item) }
             Spacer(Modifier.navigationBarsPadding().height(spacing.lg))
@@ -294,17 +302,26 @@ internal fun PublicProfileScreen(
     }
 }
 
-private data class AboutItem(val icon: ImageVector, @param:StringRes val title: Int, @param:StringRes val body: Int)
+private data class AboutItem(
+    val icon: ImageVector,
+    @param:StringRes val title: Int,
+    @param:StringRes val body: Int,
+)
 
 /** What the app can do today. A feature that goes away takes its line here with it. */
-private val aboutItems = listOf(
-    AboutItem(DuaIcons.MessageSquare, R.string.public_profile_about_chat, R.string.public_profile_about_chat_body),
-    AboutItem(DuaIcons.Mic, R.string.public_profile_about_voice, R.string.public_profile_about_voice_body),
-    AboutItem(DuaIcons.FileText, R.string.public_profile_about_make, R.string.public_profile_about_make_body),
-    AboutItem(DuaIcons.Brain, R.string.public_profile_about_memory, R.string.public_profile_about_memory_body),
-    AboutItem(DuaIcons.Calendar, R.string.public_profile_about_schedule, R.string.public_profile_about_schedule_body),
-    AboutItem(DuaIcons.Bot, R.string.public_profile_about_agents, R.string.public_profile_about_agents_body)
-)
+private val aboutItems =
+    listOf(
+        AboutItem(DuaIcons.MessageSquare, R.string.public_profile_about_chat, R.string.public_profile_about_chat_body),
+        AboutItem(DuaIcons.Mic, R.string.public_profile_about_voice, R.string.public_profile_about_voice_body),
+        AboutItem(DuaIcons.FileText, R.string.public_profile_about_make, R.string.public_profile_about_make_body),
+        AboutItem(DuaIcons.Brain, R.string.public_profile_about_memory, R.string.public_profile_about_memory_body),
+        AboutItem(
+            DuaIcons.Calendar,
+            R.string.public_profile_about_schedule,
+            R.string.public_profile_about_schedule_body,
+        ),
+        AboutItem(DuaIcons.Bot, R.string.public_profile_about_agents, R.string.public_profile_about_agents_body),
+    )
 
 /** One line of "What you can do": it is read, not tapped. */
 @Composable
@@ -313,23 +330,25 @@ private fun AboutRow(item: AboutItem) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.lg, vertical = spacing.smd)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg, vertical = spacing.smd)
+                .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(sizes.controlButton)
-                .background(palette.primarySoft, DuagenAIShapeTokens.iconTile),
-            contentAlignment = Alignment.Center
+            modifier =
+                Modifier
+                    .size(sizes.controlButton)
+                    .background(palette.primarySoft, DuagenAIShapeTokens.iconTile),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 item.icon,
                 contentDescription = null,
                 tint = palette.accentText,
-                modifier = Modifier.size(sizes.iconBase)
+                modifier = Modifier.size(sizes.iconBase),
             )
         }
         Spacer(Modifier.width(spacing.s12))
@@ -337,12 +356,12 @@ private fun AboutRow(item: AboutItem) {
             Text(
                 text = stringResource(item.title),
                 style = DuaGenAITextStyles.cardTitle,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = stringResource(item.body),
                 style = DuaGenAITextStyles.snippet,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -350,34 +369,38 @@ private fun AboutRow(item: AboutItem) {
 
 @Preview(name = "Profile list — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun ProfileListLight() = DuaGenAITheme(darkTheme = false) {
-    ProfileListScreen(
-        title = "Chats",
-        rows = profileChatRows(emptyList()),
-        onBack = {},
-        onOpenRow = {},
-    )
-}
+private fun ProfileListLight() =
+    DuaGenAITheme(darkTheme = false) {
+        ProfileListScreen(
+            title = "Chats",
+            rows = profileChatRows(emptyList()),
+            onBack = {},
+            onOpenRow = {},
+        )
+    }
 
 @Preview(name = "Profile list — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun ProfileListDark() = DuaGenAITheme(darkTheme = true) {
-    ProfileListScreen(
-        title = "Chats",
-        rows = profileChatRows(emptyList()),
-        onBack = {},
-        onOpenRow = {},
-    )
-}
+private fun ProfileListDark() =
+    DuaGenAITheme(darkTheme = true) {
+        ProfileListScreen(
+            title = "Chats",
+            rows = profileChatRows(emptyList()),
+            onBack = {},
+            onOpenRow = {},
+        )
+    }
 
 @Preview(name = "Public profile — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun PublicProfileLight() = DuaGenAITheme(darkTheme = false) {
-    PublicProfileScreen(onOpenSettings = {})
-}
+private fun PublicProfileLight() =
+    DuaGenAITheme(darkTheme = false) {
+        PublicProfileScreen(onOpenSettings = {})
+    }
 
 @Preview(name = "Public profile — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun PublicProfileDark() = DuaGenAITheme(darkTheme = true) {
-    PublicProfileScreen(onOpenSettings = {})
-}
+private fun PublicProfileDark() =
+    DuaGenAITheme(darkTheme = true) {
+        PublicProfileScreen(onOpenSettings = {})
+    }

@@ -55,7 +55,6 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -66,6 +65,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import java.io.File
 
 /**
  * Tests for the agent profile Instructions/Triggers loading and running,
@@ -74,13 +74,12 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentProfileAndSkillsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private class FakeProfileAgentsSource(
         agents: List<AgentItem> = emptyList(),
-        private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(agents)
+        private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(agents),
     ) : AgentsDataSource by inner {
         var instructionsGate: CompletableDeferred<Unit>? = null
         var triggersGate: CompletableDeferred<Unit>? = null
@@ -111,7 +110,10 @@ class AgentProfileAndSkillsTest {
             return triggerRows
         }
 
-        override suspend fun runTrigger(agentId: String, triggerId: String): AgentTriggerItem {
+        override suspend fun runTrigger(
+            agentId: String,
+            triggerId: String,
+        ): AgentTriggerItem {
             if (failRun) throw IllegalStateException("run failed")
             ranTriggers += agentId to triggerId
             val updated = triggerRows.first { it.id == triggerId }.copy(lastRunAt = "Just now")
@@ -130,7 +132,7 @@ class AgentProfileAndSkillsTest {
 
     private class FakeClearConversationsSource(
         seed: List<ConversationItem> = emptyList(),
-        private val inner: InMemoryConversationsDataSource = InMemoryConversationsDataSource(seed)
+        private val inner: InMemoryConversationsDataSource = InMemoryConversationsDataSource(seed),
     ) : ConversationsDataSource by inner {
         var clearGate: CompletableDeferred<Unit>? = null
         var failClear = false
@@ -150,16 +152,18 @@ class AgentProfileAndSkillsTest {
 
     @Test
     fun `agent profile shows loading, empty, error with Retry, and Run calls runTrigger`() {
-        val source = FakeProfileAgentsSource(
-            agents = listOf(
-                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true)
-            )
-        ).apply {
-            instructionsGate = CompletableDeferred()
-            triggersGate = CompletableDeferred()
-            failInstructions = true
-            failTriggers = true
-        }
+        val source =
+            FakeProfileAgentsSource(
+                agents =
+                    listOf(
+                        AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true),
+                    ),
+            ).apply {
+                instructionsGate = CompletableDeferred()
+                triggersGate = CompletableDeferred()
+                failInstructions = true
+                failTriggers = true
+            }
         val agentsRepo = AgentsRepository(source)
         val skillsRepo = SkillsRepository(InMemorySkillsDataSource())
         lateinit var backStack: NavBackStack<NavKey>
@@ -170,7 +174,7 @@ class AgentProfileAndSkillsTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     agentsRepositoryOverride = agentsRepo,
-                    skillsRepositoryOverride = skillsRepo
+                    skillsRepositoryOverride = skillsRepo,
                 )
             }
         }
@@ -210,13 +214,25 @@ class AgentProfileAndSkillsTest {
         compose.onNodeWithText("No schedules yet.").performScrollTo().assertIsDisplayed()
 
         // Re-open with real instructions and triggers -> lists them, and Run calls runTrigger + refreshes.
-        source.instructionRows = listOf(
-            AgentInstructionItem(id = "i1", agentId = OFFICIAL_AGENT_ID, instruction = "Answer in bullet points"),
-            AgentInstructionItem(id = "i2", agentId = OFFICIAL_AGENT_ID, instruction = "Skip fluff", isActive = false)
-        )
-        source.triggerRows = listOf(
-            AgentTriggerItem(id = "t1", agentId = OFFICIAL_AGENT_ID, cronExpr = "0 9 * * *", prompt = "Daily digest")
-        )
+        source.instructionRows =
+            listOf(
+                AgentInstructionItem(id = "i1", agentId = OFFICIAL_AGENT_ID, instruction = "Answer in bullet points"),
+                AgentInstructionItem(
+                    id = "i2",
+                    agentId = OFFICIAL_AGENT_ID,
+                    instruction = "Skip fluff",
+                    isActive = false,
+                ),
+            )
+        source.triggerRows =
+            listOf(
+                AgentTriggerItem(
+                    id = "t1",
+                    agentId = OFFICIAL_AGENT_ID,
+                    cronExpr = "0 9 * * *",
+                    prompt = "Daily digest",
+                ),
+            )
         compose.runOnUiThread { backStack.removeLastOrNull() }
         compose.waitForIdle()
         compose.runOnUiThread { backStack.add(DuaNavKey.AgentProfile(AGENT_CHAT_ID, DUA_AI_TITLE)) }
@@ -239,21 +255,24 @@ class AgentProfileAndSkillsTest {
 
     @Test
     fun `run trigger failure shows error snackbar`() {
-        val source = FakeProfileAgentsSource(
-            agents = listOf(
-                AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true)
-            )
-        ).apply {
-            failRun = true
-            triggerRows = listOf(
-                AgentTriggerItem(
-                    id = "t1",
-                    agentId = OFFICIAL_AGENT_ID,
-                    cronExpr = "0 9 * * *",
-                    prompt = "Daily digest"
-                )
-            )
-        }
+        val source =
+            FakeProfileAgentsSource(
+                agents =
+                    listOf(
+                        AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true),
+                    ),
+            ).apply {
+                failRun = true
+                triggerRows =
+                    listOf(
+                        AgentTriggerItem(
+                            id = "t1",
+                            agentId = OFFICIAL_AGENT_ID,
+                            cronExpr = "0 9 * * *",
+                            prompt = "Daily digest",
+                        ),
+                    )
+            }
         val agentsRepo = AgentsRepository(source)
         lateinit var backStack: NavBackStack<NavKey>
 
@@ -263,7 +282,7 @@ class AgentProfileAndSkillsTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     agentsRepositoryOverride = agentsRepo,
-                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                 )
             }
         }
@@ -282,19 +301,22 @@ class AgentProfileAndSkillsTest {
     @Test
     fun `no hardcoded skill ids remain anywhere in app src main`() {
         val cwd = File(System.getProperty("user.dir") ?: ".")
-        val mainDir = listOf(File(cwd, "app/src/main"), File(cwd, "src/main")).firstOrNull { it.isDirectory }
-            ?: error("Could not locate app/src/main from ${cwd.absolutePath}")
-        val forbidden = listOf(
-            "DuaAgentSkills",
-            "DEFAULT_DUA_SKILLS",
-            "frontend-developer",
-            "backend-architect",
-            "api-tester",
-            "devops-automator",
-            "code-reviewer"
-        )
+        val mainDir =
+            listOf(File(cwd, "app/src/main"), File(cwd, "src/main")).firstOrNull { it.isDirectory }
+                ?: error("Could not locate app/src/main from ${cwd.absolutePath}")
+        val forbidden =
+            listOf(
+                "DuaAgentSkills",
+                "DEFAULT_DUA_SKILLS",
+                "frontend-developer",
+                "backend-architect",
+                "api-tester",
+                "devops-automator",
+                "code-reviewer",
+            )
         val hits = mutableListOf<String>()
-        mainDir.walkTopDown()
+        mainDir
+            .walkTopDown()
             .filter { it.isFile && (it.extension == "kt" || it.extension == "xml") }
             .forEach { file ->
                 val text = file.readText()
@@ -308,34 +330,37 @@ class AgentProfileAndSkillsTest {
     }
 
     @Test
-    fun `in memory skills data source starts empty and allows deleting any skill`() = runBlocking {
-        val source = InMemorySkillsDataSource()
-        assertEquals(emptyList<SkillItem>(), source.fetch())
+    fun `in memory skills data source starts empty and allows deleting any skill`() =
+        runBlocking {
+            val source = InMemorySkillsDataSource()
+            assertEquals(emptyList<SkillItem>(), source.fetch())
 
-        val added = source.add(SkillItem(id = "custom-1", title = "Custom", isStarter = true))
-        assertEquals(listOf(added), source.fetch())
+            val added = source.add(SkillItem(id = "custom-1", title = "Custom", isStarter = true))
+            assertEquals(listOf(added), source.fetch())
 
-        source.delete("custom-1")
-        assertEquals(emptyList<SkillItem>(), source.fetch())
-    }
+            source.delete("custom-1")
+            assertEquals(emptyList<SkillItem>(), source.fetch())
+        }
 
     @Test
     fun `profile agent count and list match server user-made agents and ignore old made_agents`() {
-        val prefs = compose.activity.applicationContext
-            .getSharedPreferences("dua_local_ui_state", Context.MODE_PRIVATE)
+        val prefs =
+            compose.activity.applicationContext
+                .getSharedPreferences("dua_local_ui_state", Context.MODE_PRIVATE)
         prefs.edit(commit = true) {
             putString("made_agents", "Legacy Local Agent\tStar\tPink\tmade_agent_legacy")
         }
 
-        val agentsRepo = AgentsRepository(
-            InMemoryAgentsDataSource(
-                listOf(
-                    AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true),
-                    AgentItem(id = "agent_1", name = "Researcher", description = "Finds facts"),
-                    AgentItem(id = "agent_2", name = "Planner", description = "Plans steps")
-                )
+        val agentsRepo =
+            AgentsRepository(
+                InMemoryAgentsDataSource(
+                    listOf(
+                        AgentItem(id = OFFICIAL_AGENT_ID, name = DUA_AI_TITLE, isOfficial = true, editable = true),
+                        AgentItem(id = "agent_1", name = "Researcher", description = "Finds facts"),
+                        AgentItem(id = "agent_2", name = "Planner", description = "Plans steps"),
+                    ),
+                ),
             )
-        )
         lateinit var backStack: NavBackStack<NavKey>
 
         compose.setContent {
@@ -344,7 +369,7 @@ class AgentProfileAndSkillsTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     agentsRepositoryOverride = agentsRepo,
-                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                 )
             }
         }
@@ -353,7 +378,8 @@ class AgentProfileAndSkillsTest {
         // Profile stat tile shows 2 (user-made agents only, excluding Dua AI and ignoring made_agents).
         compose.runOnUiThread { backStack.add(DuaNavKey.Profile) }
         compose.waitForIdle()
-        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("Name")))
+        compose
+            .onNode(hasScrollAction() and hasAnyDescendant(hasText("Name")))
             .performScrollToNode(hasText("2") and hasText("AGENTS"))
         compose.onNode(hasText("2") and hasText("AGENTS")).assertIsDisplayed()
 
@@ -367,9 +393,11 @@ class AgentProfileAndSkillsTest {
         // (drawer_title) composed off-screen, so a whole-screen search always finds it.
         // Each ProfileListScreen row is a clickable SettingsRow, so a Dua AI row would match.
         assertTrue(
-            compose.onAllNodes(
-                hasText(DUA_AI_TITLE) and hasAnyAncestor(hasClickAction()) and !hasTestTag("drawer_title")
-            ).fetchSemanticsNodes().isEmpty()
+            compose
+                .onAllNodes(
+                    hasText(DUA_AI_TITLE) and hasAnyAncestor(hasClickAction()) and !hasTestTag("drawer_title"),
+                ).fetchSemanticsNodes()
+                .isEmpty(),
         )
     }
 
@@ -380,7 +408,7 @@ class AgentProfileAndSkillsTest {
                 DuaAgentProfileScreen(
                     agentId = OFFICIAL_AGENT_ID,
                     agentName = DUA_AI_TITLE,
-                    canDelete = false
+                    canDelete = false,
                 )
             }
         }
@@ -396,12 +424,16 @@ class AgentProfileAndSkillsTest {
         compose.onNodeWithText("Delete agent").assertIsDisplayed().assertIsNotEnabled()
 
         // Platform modal sheet exposes a labeled clickable dismiss scrim.
-        val scrimNodes = compose.onAllNodes(
-            hasAnyAncestor(isDialog()) and hasClickAction() and SemanticsMatcher("has non-blank contentDescription") {
-                it.config.getOrNull(SemanticsProperties.ContentDescription)
-                    ?.any { desc -> desc.isNotBlank() } == true
-            }
-        ).fetchSemanticsNodes()
+        val scrimNodes =
+            compose
+                .onAllNodes(
+                    hasAnyAncestor(isDialog()) and hasClickAction() and
+                        SemanticsMatcher("has non-blank contentDescription") {
+                            it.config
+                                .getOrNull(SemanticsProperties.ContentDescription)
+                                ?.any { desc -> desc.isNotBlank() } == true
+                        },
+                ).fetchSemanticsNodes()
         assertTrue("ModalBottomSheet must expose a labeled dismiss scrim", scrimNodes.isNotEmpty())
 
         // System Back on the modal sheet's dialog window dismisses the overflow sheet.
@@ -437,7 +469,7 @@ class AgentProfileAndSkillsTest {
                     agentName = "Custom Agent",
                     canDelete = true,
                     onClearHistory = { cleared++ },
-                    onDelete = { deleted++ }
+                    onDelete = { deleted++ },
                 )
             }
         }
@@ -467,14 +499,16 @@ class AgentProfileAndSkillsTest {
     @Test
     fun `failed agent delete keeps profile, preserves transcript, disables repeat taps, and shows snackbar`() {
         val agentId = "made_agent_fail"
-        val source = FakeProfileAgentsSource(
-            agents = listOf(
-                AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true)
-            )
-        ).apply {
-            deleteGate = CompletableDeferred()
-            failDelete = true
-        }
+        val source =
+            FakeProfileAgentsSource(
+                agents =
+                    listOf(
+                        AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true),
+                    ),
+            ).apply {
+                deleteGate = CompletableDeferred()
+                failDelete = true
+            }
         val agentsRepo = AgentsRepository(source)
         lateinit var backStack: NavBackStack<NavKey>
 
@@ -484,7 +518,7 @@ class AgentProfileAndSkillsTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     agentsRepositoryOverride = agentsRepo,
-                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                 )
             }
         }
@@ -529,11 +563,13 @@ class AgentProfileAndSkillsTest {
     @Test
     fun `successful agent delete clears transcript and pops to Home`() {
         val agentId = "made_agent_ok"
-        val source = FakeProfileAgentsSource(
-            agents = listOf(
-                AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true)
+        val source =
+            FakeProfileAgentsSource(
+                agents =
+                    listOf(
+                        AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true),
+                    ),
             )
-        )
         val agentsRepo = AgentsRepository(source)
         lateinit var backStack: NavBackStack<NavKey>
 
@@ -543,7 +579,7 @@ class AgentProfileAndSkillsTest {
                 DuaGenAINavHost(
                     backStack = backStack,
                     agentsRepositoryOverride = agentsRepo,
-                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                 )
             }
         }
@@ -576,17 +612,22 @@ class AgentProfileAndSkillsTest {
         val previousToken = TokenStore.token
         TokenStore.token = "test-token"
         try {
-            val agentsRepo = AgentsRepository(
-                FakeProfileAgentsSource(
-                    agents = listOf(AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true))
+            val agentsRepo =
+                AgentsRepository(
+                    FakeProfileAgentsSource(
+                        agents =
+                            listOf(
+                                AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true),
+                            ),
+                    ),
                 )
-            )
-            val convSource = FakeClearConversationsSource(
-                seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId))
-            ).apply {
-                clearGate = CompletableDeferred()
-                failClear = true
-            }
+            val convSource =
+                FakeClearConversationsSource(
+                    seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId)),
+                ).apply {
+                    clearGate = CompletableDeferred()
+                    failClear = true
+                }
             val convRepo = ConversationsRepository(convSource)
             lateinit var backStack: NavBackStack<NavKey>
 
@@ -597,7 +638,7 @@ class AgentProfileAndSkillsTest {
                         backStack = backStack,
                         agentsRepositoryOverride = agentsRepo,
                         conversationsRepositoryOverride = convRepo,
-                        skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                        skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                     )
                 }
             }
@@ -650,14 +691,19 @@ class AgentProfileAndSkillsTest {
         val previousToken = TokenStore.token
         TokenStore.token = "test-token"
         try {
-            val agentsRepo = AgentsRepository(
-                FakeProfileAgentsSource(
-                    agents = listOf(AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true))
+            val agentsRepo =
+                AgentsRepository(
+                    FakeProfileAgentsSource(
+                        agents =
+                            listOf(
+                                AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true),
+                            ),
+                    ),
                 )
-            )
-            val convSource = FakeClearConversationsSource(
-                seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId))
-            )
+            val convSource =
+                FakeClearConversationsSource(
+                    seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId)),
+                )
             val convRepo = ConversationsRepository(convSource)
             lateinit var backStack: NavBackStack<NavKey>
 
@@ -668,7 +714,7 @@ class AgentProfileAndSkillsTest {
                         backStack = backStack,
                         agentsRepositoryOverride = agentsRepo,
                         conversationsRepositoryOverride = convRepo,
-                        skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource())
+                        skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
                     )
                 }
             }
@@ -706,55 +752,58 @@ class AgentProfileAndSkillsTest {
     }
 
     @Test
-    fun `clearAgentHistory and deleteAgent rethrow CancellationException without wiping local state`() = runBlocking {
-        val agentId = "made_agent_cancel"
-        val convId = "conv_cancel_1"
-        val transcriptStore = ChatTranscriptStore()
-        transcriptStore.append(agentId, SavedMessage(who = "user", text = "Keep", time = "09:00"))
-        transcriptStore.append(convId, SavedMessage(who = "user", text = "Keep", time = "09:00"))
+    fun `clearAgentHistory and deleteAgent rethrow CancellationException without wiping local state`() =
+        runBlocking {
+            val agentId = "made_agent_cancel"
+            val convId = "conv_cancel_1"
+            val transcriptStore = ChatTranscriptStore()
+            transcriptStore.append(agentId, SavedMessage(who = "user", text = "Keep", time = "09:00"))
+            transcriptStore.append(convId, SavedMessage(who = "user", text = "Keep", time = "09:00"))
 
-        val convSource = FakeClearConversationsSource(
-            seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId))
-        ).apply { cancelClear = true }
-        val convRepo = ConversationsRepository(convSource)
+            val convSource =
+                FakeClearConversationsSource(
+                    seed = listOf(ConversationItem(id = convId, title = "Thread", agentId = agentId)),
+                ).apply { cancelClear = true }
+            val convRepo = ConversationsRepository(convSource)
 
-        var clearCancelled = false
-        try {
-            clearAgentHistory(
-                agentId = agentId,
-                resolvedAgentId = agentId,
-                conversationsRepository = convRepo,
-                transcriptStore = transcriptStore
-            )
-        } catch (_: CancellationException) {
-            clearCancelled = true
+            var clearCancelled = false
+            try {
+                clearAgentHistory(
+                    agentId = agentId,
+                    resolvedAgentId = agentId,
+                    conversationsRepository = convRepo,
+                    transcriptStore = transcriptStore,
+                )
+            } catch (_: CancellationException) {
+                clearCancelled = true
+            }
+            assertTrue("clearAgentHistory must rethrow CancellationException", clearCancelled)
+            assertEquals(1, transcriptStore.threads.value[agentId]?.size)
+            assertEquals(1, transcriptStore.threads.value[convId]?.size)
+
+            val agentsSource =
+                FakeProfileAgentsSource(
+                    agents = listOf(AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true)),
+                ).apply { cancelDelete = true }
+            val agentsRepo = AgentsRepository(agentsSource)
+            agentsRepo.load()
+
+            var deleteCancelled = false
+            var forgot = false
+            var popped = false
+            try {
+                deleteAgent(
+                    agentId = agentId,
+                    agentsRepository = agentsRepo,
+                    transcriptStore = transcriptStore,
+                    forgetAgent = { forgot = true },
+                    popToHome = { popped = true },
+                )
+            } catch (_: CancellationException) {
+                deleteCancelled = true
+            }
+            assertTrue("deleteAgent must rethrow CancellationException", deleteCancelled)
+            assertEquals(1, transcriptStore.threads.value[agentId]?.size)
+            assertTrue(!forgot && !popped)
         }
-        assertTrue("clearAgentHistory must rethrow CancellationException", clearCancelled)
-        assertEquals(1, transcriptStore.threads.value[agentId]?.size)
-        assertEquals(1, transcriptStore.threads.value[convId]?.size)
-
-        val agentsSource = FakeProfileAgentsSource(
-            agents = listOf(AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true))
-        ).apply { cancelDelete = true }
-        val agentsRepo = AgentsRepository(agentsSource)
-        agentsRepo.load()
-
-        var deleteCancelled = false
-        var forgot = false
-        var popped = false
-        try {
-            deleteAgent(
-                agentId = agentId,
-                agentsRepository = agentsRepo,
-                transcriptStore = transcriptStore,
-                forgetAgent = { forgot = true },
-                popToHome = { popped = true }
-            )
-        } catch (_: CancellationException) {
-            deleteCancelled = true
-        }
-        assertTrue("deleteAgent must rethrow CancellationException", deleteCancelled)
-        assertEquals(1, transcriptStore.threads.value[agentId]?.size)
-        assertTrue(!forgot && !popped)
-    }
 }

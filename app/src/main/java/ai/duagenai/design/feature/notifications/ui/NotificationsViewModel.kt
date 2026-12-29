@@ -44,7 +44,7 @@ data class NotificationsUiState(
     val error: String? = null,
     val filter: NotificationFilter = NotificationFilter.All,
     /** Bumped by [NotificationsViewModel.retry]; the route reloads when it changes. */
-    val reloadToken: Int = 0
+    val reloadToken: Int = 0,
 )
 
 /** One-time messages for the notifications inbox snackbar. */
@@ -53,7 +53,9 @@ sealed interface NotificationsUiEvent {
      * Marking read failed. [message] is the server's safe sentence, or null to show the generic
      * "Could not update notification. Try again."
      */
-    data class MarkReadFailed(val message: String?) : NotificationsUiEvent
+    data class MarkReadFailed(
+        val message: String?,
+    ) : NotificationsUiEvent
 }
 
 /**
@@ -62,7 +64,6 @@ sealed interface NotificationsUiEvent {
  * calls in, so this class never builds a data source itself.
  */
 class NotificationsViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(NotificationsUiState())
     val uiState: StateFlow<NotificationsUiState> = _uiState.asStateFlow()
 
@@ -75,17 +76,18 @@ class NotificationsViewModel : ViewModel() {
     fun load(load: suspend () -> List<NotificationItem>) {
         loadJob?.cancel()
         _uiState.update { it.copy(items = null, error = null) }
-        loadJob = viewModelScope.launch {
-            try {
-                val loaded = load()
-                _uiState.update { it.copy(items = loaded, error = null) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d(TAG, "Failed to load notifications", e)
-                _uiState.update { it.copy(items = null, error = e.safeUserMessage("")) }
+        loadJob =
+            viewModelScope.launch {
+                try {
+                    val loaded = load()
+                    _uiState.update { it.copy(items = loaded, error = null) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.d(TAG, "Failed to load notifications", e)
+                    _uiState.update { it.copy(items = null, error = e.safeUserMessage("")) }
+                }
             }
-        }
     }
 
     /** Try again after a failed load. */
@@ -98,8 +100,15 @@ class NotificationsViewModel : ViewModel() {
     }
 
     /** Mark-all-read: every unread row, if the list is loaded. */
-    fun markAllRead(markScope: CoroutineScope, markRead: suspend (String) -> Boolean) {
-        val ids = _uiState.value.items?.filter { it.isUnread }?.map { it.id }?.toSet() ?: return
+    fun markAllRead(
+        markScope: CoroutineScope,
+        markRead: suspend (String) -> Boolean,
+    ) {
+        val ids =
+            _uiState.value.items
+                ?.filter { it.isUnread }
+                ?.map { it.id }
+                ?.toSet() ?: return
         markReadLocally(ids, markScope, markRead)
     }
 
@@ -108,11 +117,16 @@ class NotificationsViewModel : ViewModel() {
      * mark go back to their old status and the user is told. [markScope] is the caller's, so a read
      * call still finishes when a tap leaves the inbox.
      */
-    fun markReadLocally(ids: Set<String>, markScope: CoroutineScope, markRead: suspend (String) -> Boolean) {
+    fun markReadLocally(
+        ids: Set<String>,
+        markScope: CoroutineScope,
+        markRead: suspend (String) -> Boolean,
+    ) {
         val currentItems = _uiState.value.items ?: return
-        val previousStatuses = currentItems
-            .filter { it.id in ids }
-            .associate { it.id to it.status }
+        val previousStatuses =
+            currentItems
+                .filter { it.id in ids }
+                .associate { it.id to it.status }
         if (previousStatuses.isEmpty()) return
         _uiState.update { state ->
             state.copy(items = state.items?.map { if (it.id in previousStatuses) it.copy(status = "read") else it })
@@ -122,16 +136,17 @@ class NotificationsViewModel : ViewModel() {
             var failureMessage: String? = null
             var failed = false
             for ((id, previousStatus) in previousStatuses) {
-                val succeeded = try {
-                    markRead(id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (!failed) {
-                        failureMessage = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                val succeeded =
+                    try {
+                        markRead(id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (!failed) {
+                            failureMessage = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+                        }
+                        false
                     }
-                    false
-                }
                 if (!succeeded) {
                     failedIds[id] = previousStatus
                     failed = true
@@ -140,9 +155,10 @@ class NotificationsViewModel : ViewModel() {
             if (failedIds.isNotEmpty()) {
                 _uiState.update { state ->
                     state.copy(
-                        items = state.items?.map { item ->
-                            failedIds[item.id]?.let { previousStatus -> item.copy(status = previousStatus) } ?: item
-                        }
+                        items =
+                            state.items?.map { item ->
+                                failedIds[item.id]?.let { previousStatus -> item.copy(status = previousStatus) } ?: item
+                            },
                     )
                 }
                 _events.send(NotificationsUiEvent.MarkReadFailed(failureMessage))
@@ -154,9 +170,10 @@ class NotificationsViewModel : ViewModel() {
         private const val TAG = "NotificationsInboxScreen"
 
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/notifications`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { NotificationsViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { NotificationsViewModel() }
+            }
     }
 }
 
@@ -176,7 +193,7 @@ fun NotificationsRoute(
     onBack: () -> Unit = {},
     today: String = utcToday(),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
-    markScope: CoroutineScope = rememberCoroutineScope()
+    markScope: CoroutineScope = rememberCoroutineScope(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -214,7 +231,7 @@ fun NotificationsRoute(
         modifier = modifier,
         onBack = onBack,
         today = today,
-        openAction = openAction
+        openAction = openAction,
     )
 }
 
@@ -230,7 +247,7 @@ fun NotificationsInboxScreen(
     onBack: () -> Unit = {},
     today: String = utcToday(),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
-    markScope: CoroutineScope = rememberCoroutineScope()
+    markScope: CoroutineScope = rememberCoroutineScope(),
 ) {
     val viewModel: NotificationsViewModel = viewModel(factory = NotificationsViewModel.factory())
     NotificationsRoute(
@@ -241,6 +258,6 @@ fun NotificationsInboxScreen(
         onBack = onBack,
         today = today,
         openAction = openAction,
-        markScope = markScope
+        markScope = markScope,
     )
 }

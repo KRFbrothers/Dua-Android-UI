@@ -32,7 +32,7 @@ data class AppShellUiState(
     val sessionExpiredVisible: Boolean = false,
     val newChannelOpen: Boolean = false,
     val newChannelSaving: Boolean = false,
-    val newChannelFailed: Boolean = false
+    val newChannelFailed: Boolean = false,
 )
 
 /**
@@ -43,7 +43,9 @@ sealed interface AppShellEvent {
 
     data object DismissSessionExpired : AppShellEvent
 
-    data class OpenChannel(val channel: ChatChannel) : AppShellEvent
+    data class OpenChannel(
+        val channel: ChatChannel,
+    ) : AppShellEvent
 }
 
 /**
@@ -60,9 +62,8 @@ class AppShellViewModel(
     val tasksAttention: StateFlow<Boolean> = TaskAttention.needsOwner,
     private val fetchTasks: suspend () -> List<DuaTask> = { RemoteTasksDataSource().fetchAll() },
     private val updateTaskAttention: (List<DuaTask>) -> Unit = TaskAttention::update,
-    private val clearTaskAttention: () -> Unit = TaskAttention::clear
+    private val clearTaskAttention: () -> Unit = TaskAttention::clear,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(AppShellUiState())
     val uiState: StateFlow<AppShellUiState> = _uiState.asStateFlow()
 
@@ -89,7 +90,7 @@ class AppShellViewModel(
     suspend fun clearAccountSession(
         clearToken: Boolean = true,
         clearLocalUiState: () -> Unit,
-        wipeLocalAccountData: suspend (clearToken: Boolean) -> Unit
+        wipeLocalAccountData: suspend (clearToken: Boolean) -> Unit,
     ) {
         clearLocalUiState()
         wipeLocalAccountData(clearToken)
@@ -104,14 +105,14 @@ class AppShellViewModel(
     suspend fun onSessionChanged(
         sessionKey: String?,
         clearLocalUiState: () -> Unit,
-        wipeLocalAccountData: suspend (clearToken: Boolean) -> Unit
+        wipeLocalAccountData: suspend (clearToken: Boolean) -> Unit,
     ) {
         val previous = previousSessionKey
         if (hasSeenSession && previous != null && sessionKey != previous) {
             clearAccountSession(
                 clearToken = sessionKey == null,
                 clearLocalUiState = clearLocalUiState,
-                wipeLocalAccountData = wipeLocalAccountData
+                wipeLocalAccountData = wipeLocalAccountData,
             )
         }
         hasSeenSession = true
@@ -151,7 +152,11 @@ class AppShellViewModel(
      * Triggers foreground resume catch-up when connectivity returns after an offline
      * period while signed in.
      */
-    fun onConnectivityChanged(isOnline: Boolean, sessionKey: String?, onForegroundResume: () -> Unit) {
+    fun onConnectivityChanged(
+        isOnline: Boolean,
+        sessionKey: String?,
+        onForegroundResume: () -> Unit,
+    ) {
         if (!isOnline) {
             wasOffline = true
         } else if (wasOffline) {
@@ -168,11 +173,11 @@ class AppShellViewModel(
     fun syncNotificationPreferences(
         notificationManager: DuaNotificationManager?,
         notifications: Map<NotificationSetting, Boolean>,
-        mutedAgentIds: Set<String>
+        mutedAgentIds: Set<String>,
     ) {
         notificationManager?.updatePreferences(
             notifications = notifications,
-            mutedAgentIds = mutedAgentIds
+            mutedAgentIds = mutedAgentIds,
         )
     }
 
@@ -184,24 +189,29 @@ class AppShellViewModel(
         channels: List<ChatChannel>,
         savedMainChannelId: String,
         sessionKey: String?,
-        defaultTitle: String
+        defaultTitle: String,
     ): DuaNavKey.Chat? {
         val everythingChannel = channels.firstOrNull { it.everything }
-        val mainChannelId = everythingChannel?.id
-            ?: savedMainChannelId.takeIf { it.isNotEmpty() && sessionKey != null && channels.isEmpty() }
+        val mainChannelId =
+            everythingChannel?.id
+                ?: savedMainChannelId.takeIf { it.isNotEmpty() && sessionKey != null && channels.isEmpty() }
         return mainChannelId?.let { id ->
             DuaNavKey.Chat(
                 chatId = "dua-$id",
-                title = everythingChannel?.title.orEmpty().ifBlank { defaultTitle }
+                title = everythingChannel?.title.orEmpty().ifBlank { defaultTitle },
             )
         }
     }
 
-    fun resolveMainChatLoad(sessionKey: String?, channelsLoadEnded: Boolean): MainChatLoad = when {
-        sessionKey == null -> MainChatLoad.SignedOut
-        channelsLoadEnded -> MainChatLoad.Failed
-        else -> MainChatLoad.Loading
-    }
+    fun resolveMainChatLoad(
+        sessionKey: String?,
+        channelsLoadEnded: Boolean,
+    ): MainChatLoad =
+        when {
+            sessionKey == null -> MainChatLoad.SignedOut
+            channelsLoadEnded -> MainChatLoad.Failed
+            else -> MainChatLoad.Loading
+        }
 
     fun openNewChannelDialog() {
         _uiState.update { it.copy(newChannelOpen = true, newChannelFailed = false) }
@@ -213,7 +223,10 @@ class AppShellViewModel(
         }
     }
 
-    fun createChannel(repository: ChatChannelsRepository, draft: NewChatChannel) {
+    fun createChannel(
+        repository: ChatChannelsRepository,
+        draft: NewChatChannel,
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(newChannelSaving = true, newChannelFailed = false) }
             val made = repository.create(draft)
@@ -229,8 +242,9 @@ class AppShellViewModel(
     companion object {
         fun create(): AppShellViewModel = AppShellViewModel()
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create() }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create() }
+            }
     }
 }

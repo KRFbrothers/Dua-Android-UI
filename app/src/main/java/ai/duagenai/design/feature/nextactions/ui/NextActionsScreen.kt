@@ -118,10 +118,11 @@ fun NextActionsScreen(
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = space.smd)
-                        .semantics { heading() },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = space.smd)
+                            .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onAdd,
@@ -148,13 +149,14 @@ fun NextActionsScreen(
                 ) {
                     NextActionFilter.entries.forEach { option ->
                         DuaChip(
-                            label = stringResource(
-                                when (option) {
-                                    NextActionFilter.All -> R.string.next_actions_filter_all
-                                    NextActionFilter.DueToday -> R.string.next_actions_filter_today
-                                    NextActionFilter.AgentTasks -> R.string.next_actions_filter_agent
-                                },
-                            ),
+                            label =
+                                stringResource(
+                                    when (option) {
+                                        NextActionFilter.All -> R.string.next_actions_filter_all
+                                        NextActionFilter.DueToday -> R.string.next_actions_filter_today
+                                        NextActionFilter.AgentTasks -> R.string.next_actions_filter_agent
+                                    },
+                                ),
                             selected = filter == option,
                             onClick = { filter = option },
                             role = Role.RadioButton,
@@ -181,7 +183,13 @@ fun NextActionsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
                             Text(
                                 stringResource(
-                                    if (due == NextActionDue.Today) R.string.next_actions_today else R.string.next_actions_upcoming,
+                                    if (due ==
+                                        NextActionDue.Today
+                                    ) {
+                                        R.string.next_actions_today
+                                    } else {
+                                        R.string.next_actions_upcoming
+                                    },
                                 ).uppercase(),
                                 style = DuaGenAITextStyles.eyebrow,
                                 color = scheme.onSurfaceVariant,
@@ -205,7 +213,11 @@ fun NextActionsScreen(
                                                 onDoneChange(action, checked) { error ->
                                                     // A newer tap on this row is still being saved: leave it.
                                                     if (pending[action.id] == checked) pending.remove(action.id)
-                                                    if (error != null) coroutines.launch { snackbar.showSnackbar(error) }
+                                                    if (error !=
+                                                        null
+                                                    ) {
+                                                        coroutines.launch { snackbar.showSnackbar(error) }
+                                                    }
                                                 }
                                             },
                                         )
@@ -267,7 +279,11 @@ fun NextActionsScreen(
 private val ACTION_TEXT_INSET = 48.dp
 
 @Composable
-private fun ActionRow(action: NextAction, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun ActionRow(
+    action: NextAction,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
     // A circle or tick, the title (struck through when done) and the grey line under it.

@@ -7,8 +7,16 @@ import androidx.compose.foundation.layout.size
 sealed interface Message {
     val text: String
     val time: String
-    data class Agent(override val text: String, override val time: String) : Message
-    data class User(override val text: String, override val time: String) : Message
+
+    data class Agent(
+        override val text: String,
+        override val time: String,
+    ) : Message
+
+    data class User(
+        override val text: String,
+        override val time: String,
+    ) : Message
 }
 
 /**
@@ -37,12 +45,18 @@ data class SavedMessage(
     val serverId: String? = null,
     val audioPath: String? = null,
     val pinned: Boolean = false,
-    val localId: String = java.util.UUID.randomUUID().toString(),
-    val answeredBy: AnsweredBy? = null
+    val localId: String =
+        java.util.UUID
+            .randomUUID()
+            .toString(),
+    val answeredBy: AnsweredBy? = null,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
-    override fun writeToParcel(dest: Parcel, flags: Int) {
+    override fun writeToParcel(
+        dest: Parcel,
+        flags: Int,
+    ) {
         dest.writeString(who)
         dest.writeString(text)
         dest.writeString(time)
@@ -61,17 +75,21 @@ data class SavedMessage(
         @JvmField
         val CREATOR: Parcelable.Creator<SavedMessage> =
             object : Parcelable.Creator<SavedMessage> {
-                override fun createFromParcel(source: Parcel): SavedMessage = SavedMessage(
-                    who = source.readString().orEmpty(),
-                    text = source.readString().orEmpty(),
-                    time = source.readString().orEmpty(),
-                    agentId = source.readString(),
-                    agentName = source.readString(),
-                    serverId = source.readString(),
-                    audioPath = source.readString(),
-                    pinned = source.readInt() == 1,
-                    localId = source.readString() ?: java.util.UUID.randomUUID().toString(),
-                )
+                override fun createFromParcel(source: Parcel): SavedMessage =
+                    SavedMessage(
+                        who = source.readString().orEmpty(),
+                        text = source.readString().orEmpty(),
+                        time = source.readString().orEmpty(),
+                        agentId = source.readString(),
+                        agentName = source.readString(),
+                        serverId = source.readString(),
+                        audioPath = source.readString(),
+                        pinned = source.readInt() == 1,
+                        localId =
+                            source.readString() ?: java.util.UUID
+                                .randomUUID()
+                                .toString(),
+                    )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)
             }
@@ -89,5 +107,7 @@ sealed interface AnsweredBy {
     data object Agent : AnsweredBy
 
     /** [names] of the helpers that finished; never empty. */
-    data class SubAgents(val names: List<String>) : AnsweredBy
+    data class SubAgents(
+        val names: List<String>,
+    ) : AnsweredBy
 }

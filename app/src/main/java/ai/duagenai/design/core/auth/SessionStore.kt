@@ -1,10 +1,14 @@
 package ai.duagenai.design.core.auth
 
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpStatusException
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.TokenProvider
+import ai.duagenai.design.core.network.UrlConnectionTransport
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
-import java.util.concurrent.atomic.AtomicLong
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -12,7 +16,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -32,11 +35,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import ai.duagenai.design.core.network.HttpStatusException
-import ai.duagenai.design.core.network.TokenProvider
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.UrlConnectionTransport
-import ai.duagenai.design.core.network.ApiConfig
+import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 /* ============================================================================
  *  The session — where the bearer token actually comes from
@@ -101,10 +101,11 @@ interface SessionBridge {
          * with no auth dependency — the live service answers 401 and the UI says
          * so, instead of pretending to be signed in.
          */
-        val None: SessionBridge = object : SessionBridge {
-            override val token: StateFlow<String?> =
-                MutableStateFlow<String?>(null).asStateFlow()
-        }
+        val None: SessionBridge =
+            object : SessionBridge {
+                override val token: StateFlow<String?> =
+                    MutableStateFlow<String?>(null).asStateFlow()
+            }
     }
 }
 
@@ -167,31 +168,39 @@ object EncryptedTokenStore {
      * The AES key in the AndroidKeyStore, created on first use, or null when
      * the keystore cannot be used on this device / in this environment.
      */
-    private fun secretKey(): javax.crypto.SecretKey? = try {
-        val keyStore = java.security.KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey) ?: run {
-            val generator = javax.crypto.KeyGenerator.getInstance(
-                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
-                ANDROID_KEYSTORE
-            )
-            generator.init(
-                android.security.keystore.KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
-                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT
+    private fun secretKey(): javax.crypto.SecretKey? =
+        try {
+            val keyStore =
+                java.security.KeyStore
+                    .getInstance(ANDROID_KEYSTORE)
+                    .apply { load(null) }
+            (keyStore.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey) ?: run {
+                val generator =
+                    javax.crypto.KeyGenerator.getInstance(
+                        android.security.keystore.KeyProperties.KEY_ALGORITHM_AES,
+                        ANDROID_KEYSTORE,
+                    )
+                generator.init(
+                    android.security.keystore.KeyGenParameterSpec
+                        .Builder(
+                            KEY_ALIAS,
+                            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                                android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                        ).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(256)
+                        .build(),
                 )
-                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build()
-            )
-            generator.generateKey()
+                generator.generateKey()
+            }
+        } catch (_: Exception) {
+            null
         }
-    } catch (_: Exception) {
-        null
-    }
 
-    private fun encrypt(key: javax.crypto.SecretKey, plain: String): String {
+    private fun encrypt(
+        key: javax.crypto.SecretKey,
+        plain: String,
+    ): String {
         val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
         cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
         val iv = cipher.iv
@@ -200,13 +209,16 @@ object EncryptedTokenStore {
             android.util.Base64.encodeToString(iv + sealed, android.util.Base64.NO_WRAP)
     }
 
-    private fun decrypt(key: javax.crypto.SecretKey, stored: String): String {
+    private fun decrypt(
+        key: javax.crypto.SecretKey,
+        stored: String,
+    ): String {
         val bytes = android.util.Base64.decode(stored.removePrefix(CIPHERTEXT_PREFIX), android.util.Base64.NO_WRAP)
         val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
         cipher.init(
             javax.crypto.Cipher.DECRYPT_MODE,
             key,
-            javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, bytes, 0, GCM_IV_BYTES)
+            javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, bytes, 0, GCM_IV_BYTES),
         )
         return String(cipher.doFinal(bytes, GCM_IV_BYTES, bytes.size - GCM_IV_BYTES), Charsets.UTF_8)
     }
@@ -229,7 +241,11 @@ object EncryptedTokenStore {
      * [SharedPreferences.Editor.commit] call with at most one keystore lookup.
      * When [token] is null/blank, removes both tokens.
      */
-    fun saveTokens(context: Context, token: String?, refreshToken: String?) {
+    fun saveTokens(
+        context: Context,
+        token: String?,
+        refreshToken: String?,
+    ) {
         val normalizedToken = TokenStore.normalizeToken(token)
         val normalizedRefresh = if (normalizedToken == null) null else TokenStore.normalizeToken(refreshToken)
         val editor = prefs(context).edit()
@@ -240,14 +256,14 @@ object EncryptedTokenStore {
             val key = resolveSecretKey()
             editor.putString(
                 KEY_AUTH_TOKEN,
-                if (key != null) encrypt(key, normalizedToken) else normalizedToken
+                if (key != null) encrypt(key, normalizedToken) else normalizedToken,
             )
             if (normalizedRefresh == null) {
                 editor.remove(KEY_REFRESH_TOKEN)
             } else {
                 editor.putString(
                     KEY_REFRESH_TOKEN,
-                    if (key != null) encrypt(key, normalizedRefresh) else normalizedRefresh
+                    if (key != null) encrypt(key, normalizedRefresh) else normalizedRefresh,
                 )
             }
         }
@@ -257,7 +273,10 @@ object EncryptedTokenStore {
     }
 
     /** Encrypts and stores [token], or removes it when [token] is null/blank. */
-    fun saveToken(context: Context, token: String?) {
+    fun saveToken(
+        context: Context,
+        token: String?,
+    ) {
         val normalized = TokenStore.normalizeToken(token)
         val editor = prefs(context).edit()
         if (normalized == null) {
@@ -296,7 +315,10 @@ object EncryptedTokenStore {
     }
 
     /** Encrypts and stores the refresh token, or removes it when null/blank. */
-    fun saveRefreshToken(context: Context, token: String?) {
+    fun saveRefreshToken(
+        context: Context,
+        token: String?,
+    ) {
         val normalized = TokenStore.normalizeToken(token)
         val editor = prefs(context).edit()
         if (normalized == null) {
@@ -322,7 +344,11 @@ object EncryptedTokenStore {
 
     /** Removes the stored bearer and refresh tokens, new and legacy. */
     fun clearToken(context: Context) {
-        prefs(context).edit().remove(KEY_AUTH_TOKEN).remove(KEY_REFRESH_TOKEN).commit()
+        prefs(context)
+            .edit()
+            .remove(KEY_AUTH_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .commit()
         deleteLegacyStore(context)
     }
 
@@ -343,21 +369,25 @@ object EncryptedTokenStore {
     private fun readLegacyToken(context: Context): String? {
         if (legacyRaw(context).all.isEmpty()) return null
         val appContext = context.applicationContext
-        val viaEncrypted = try {
-            val masterKey = MasterKey.Builder(appContext)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
-            val legacy = EncryptedSharedPreferences.create(
-                appContext,
-                LEGACY_PREFS_FILE_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-            TokenStore.normalizeToken(legacy.getString(KEY_AUTH_TOKEN, null))
-        } catch (_: Throwable) {
-            null
-        }
+        val viaEncrypted =
+            try {
+                val masterKey =
+                    MasterKey
+                        .Builder(appContext)
+                        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                        .build()
+                val legacy =
+                    EncryptedSharedPreferences.create(
+                        appContext,
+                        LEGACY_PREFS_FILE_NAME,
+                        masterKey,
+                        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+                    )
+                TokenStore.normalizeToken(legacy.getString(KEY_AUTH_TOKEN, null))
+            } catch (_: Throwable) {
+                null
+            }
         // The old build fell back to plain prefs under the same file name when
         // its keystore probe failed, so a plain entry is a valid legacy token too.
         return viaEncrypted ?: TokenStore.normalizeToken(legacyRaw(context).getString(KEY_AUTH_TOKEN, null))
@@ -384,14 +414,16 @@ object EncryptedTokenStore {
  * field can never produce an `Authorization: Bearer ` header.
  */
 object TokenStore {
-
     /**
      * Atomic snapshot of the live credential ([token]) paired with its stable
      * session identity ([sessionKey]). Collectors that need both (such as
      * Realtime token sync in `MainActivity`) observe [authState] so they never
      * see a rotated token paired with a stale session key.
      */
-    internal data class AuthState(val token: String?, val sessionKey: String?)
+    internal data class AuthState(
+        val token: String?,
+        val sessionKey: String?,
+    )
 
     /**
      * Guards ONLY short in-memory state transitions ([sessionGeneration],
@@ -405,11 +437,12 @@ object TokenStore {
     private val _session = MutableStateFlow<String?>(null)
     private val _sessionKey = MutableStateFlow<String?>(null)
     private val _authState = MutableStateFlow(AuthState(token = null, sessionKey = null))
-    private val _sessionExpired = MutableSharedFlow<Unit>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    private val _sessionExpired =
+        MutableSharedFlow<Unit>(
+            replay = 0,
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     /**
      * The latest Supabase refresh token. The access token expires (the
@@ -432,7 +465,10 @@ object TokenStore {
      */
     private var sessionGeneration: Long = 0L
 
-    private class InFlightRefresh(val generation: Long, val deferred: CompletableDeferred<String?>)
+    private class InFlightRefresh(
+        val generation: Long,
+        val deferred: CompletableDeferred<String?>,
+    )
 
     private var inFlightRefresh: InFlightRefresh? = null
 
@@ -545,21 +581,22 @@ object TokenStore {
     suspend fun saveEncryptedToken(
         context: Context,
         value: String?,
-        ioDispatcher: CoroutineDispatcher = this.ioDispatcher
+        ioDispatcher: CoroutineDispatcher = this.ioDispatcher,
     ): String? {
         val appCtx = context.applicationContext
         appContext = appCtx
         val normalized = normalizeToken(value)
-        val refreshToSave = synchronized(stateLock) {
-            sessionGeneration++
-            inFlightRefresh = null
-            if (normalized == null) {
-                refreshToken = null
-                null
-            } else {
-                refreshToken
+        val refreshToSave =
+            synchronized(stateLock) {
+                sessionGeneration++
+                inFlightRefresh = null
+                if (normalized == null) {
+                    refreshToken = null
+                    null
+                } else {
+                    refreshToken
+                }
             }
-        }
         withContext(ioDispatcher) {
             EncryptedTokenStore.saveTokens(appCtx, normalized, refreshToSave)
         }
@@ -603,7 +640,10 @@ object TokenStore {
      * Uses its own [HttpTransport], never [JsonHttpClient], so a refresh can
      * never trigger another refresh.
      */
-    suspend fun refreshSession(failedToken: String?, transport: HttpTransport = UrlConnectionTransport()): String? {
+    suspend fun refreshSession(
+        failedToken: String?,
+        transport: HttpTransport = UrlConnectionTransport(),
+    ): String? {
         val entryToLaunch: InFlightRefresh?
         val expectedGeneration: Long
         val initialRefreshToken: String?
@@ -641,12 +681,13 @@ object TokenStore {
         if (entryToLaunch != null) {
             refreshScope.launch {
                 try {
-                    val result = executeRefresh(
-                        expectedGeneration = expectedGeneration,
-                        initialRefreshToken = initialRefreshToken,
-                        context = context,
-                        transport = transport
-                    )
+                    val result =
+                        executeRefresh(
+                            expectedGeneration = expectedGeneration,
+                            initialRefreshToken = initialRefreshToken,
+                            context = context,
+                            transport = transport,
+                        )
                     synchronized(stateLock) {
                         if (inFlightRefresh === entryToLaunch) inFlightRefresh = null
                     }
@@ -669,56 +710,65 @@ object TokenStore {
         expectedGeneration: Long,
         initialRefreshToken: String?,
         context: Context?,
-        transport: HttpTransport
+        transport: HttpTransport,
     ): String? {
-        val refresh = initialRefreshToken
-            ?: context?.let { EncryptedTokenStore.readRefreshToken(it) }
-            ?: return null
-        val body = try {
-            transport.execute(
-                "POST",
-                ApiConfig.url("/api/account/refresh"),
-                org.json.JSONObject().put("refreshToken", refresh).toString(),
-                null
-            )
-        } catch (e: HttpStatusException) {
-            if (e.code == 401 || e.code == 403) {
-                val shouldClearDisk = synchronized(stateLock) {
-                    if (sessionGeneration == expectedGeneration) {
-                        sessionGeneration++
-                        refreshToken = null
-                        persistedByDirectApi = null
-                        updateSessionState(null, preserveOpaqueKey = false)
-                        true
-                    } else {
-                        false
+        val refresh =
+            initialRefreshToken
+                ?: context?.let { EncryptedTokenStore.readRefreshToken(it) }
+                ?: return null
+        val body =
+            try {
+                transport.execute(
+                    "POST",
+                    ApiConfig.url("/api/account/refresh"),
+                    org.json
+                        .JSONObject()
+                        .put("refreshToken", refresh)
+                        .toString(),
+                    null,
+                )
+            } catch (e: HttpStatusException) {
+                if (e.code == 401 || e.code == 403) {
+                    val shouldClearDisk =
+                        synchronized(stateLock) {
+                            if (sessionGeneration == expectedGeneration) {
+                                sessionGeneration++
+                                refreshToken = null
+                                persistedByDirectApi = null
+                                updateSessionState(null, preserveOpaqueKey = false)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    if (shouldClearDisk) {
+                        context?.let { EncryptedTokenStore.clearToken(it) }
+                        _sessionExpired.tryEmit(Unit)
                     }
                 }
-                if (shouldClearDisk) {
-                    context?.let { EncryptedTokenStore.clearToken(it) }
-                    _sessionExpired.tryEmit(Unit)
-                }
+                return null
+            } catch (e: java.io.IOException) {
+                return null
             }
-            return null
-        } catch (e: java.io.IOException) {
-            return null
-        }
-        val session = runCatching { org.json.JSONObject(body).optJSONObject("session") }.getOrNull()
-            ?: return null
-        val access = normalizeToken(session.optString("accessToken"))
-            ?: return null
+        val session =
+            runCatching { org.json.JSONObject(body).optJSONObject("session") }.getOrNull()
+                ?: return null
+        val access =
+            normalizeToken(session.optString("accessToken"))
+                ?: return null
         val newRefresh = normalizeToken(session.optString("refreshToken")) ?: refresh
-        val committedGeneration = synchronized(stateLock) {
-            if (sessionGeneration != expectedGeneration) {
-                null
-            } else {
-                sessionGeneration++
-                refreshToken = newRefresh
-                persistedByDirectApi = access
-                updateSessionState(access, preserveOpaqueKey = true)
-                sessionGeneration
-            }
-        } ?: return null
+        val committedGeneration =
+            synchronized(stateLock) {
+                if (sessionGeneration != expectedGeneration) {
+                    null
+                } else {
+                    sessionGeneration++
+                    refreshToken = newRefresh
+                    persistedByDirectApi = access
+                    updateSessionState(access, preserveOpaqueKey = true)
+                    sessionGeneration
+                }
+            } ?: return null
         context?.let { ctx ->
             if (isGeneration(committedGeneration)) {
                 EncryptedTokenStore.saveTokens(ctx, access, newRefresh)
@@ -731,7 +781,10 @@ object TokenStore {
     }
 
     /** Clears the token from both [EncryptedTokenStore] on [ioDispatcher] and in-memory state. */
-    suspend fun clearEncryptedToken(context: Context, ioDispatcher: CoroutineDispatcher = this.ioDispatcher) {
+    suspend fun clearEncryptedToken(
+        context: Context,
+        ioDispatcher: CoroutineDispatcher = this.ioDispatcher,
+    ) {
         val appCtx = context.applicationContext
         appContext = appCtx
         synchronized(stateLock) {
@@ -757,32 +810,39 @@ object TokenStore {
         }
     }
 
-    private fun restoreSessionIfEmpty(saved: String): Boolean = synchronized(stateLock) {
-        if (_session.value != null) return false
-        sessionGeneration++
-        inFlightRefresh = null
-        persistedByDirectApi = saved
-        updateSessionState(saved, preserveOpaqueKey = false)
-        true
-    }
+    private fun restoreSessionIfEmpty(saved: String): Boolean =
+        synchronized(stateLock) {
+            if (_session.value != null) return false
+            sessionGeneration++
+            inFlightRefresh = null
+            persistedByDirectApi = saved
+            updateSessionState(saved, preserveOpaqueKey = false)
+            true
+        }
 
-    private fun updateSessionState(normalized: String?, preserveOpaqueKey: Boolean) {
+    private fun updateSessionState(
+        normalized: String?,
+        preserveOpaqueKey: Boolean,
+    ) {
         synchronized(stateLock) {
             val previousToken = _session.value
             val previousKey = _sessionKey.value
-            val nextKey = when {
-                normalized == null -> null
+            val nextKey =
+                when {
+                    normalized == null -> {
+                        null
+                    }
 
-                else -> {
-                    val sub = extractJwtSubject(normalized)
-                    when {
-                        sub != null -> "sub:$sub"
-                        preserveOpaqueKey && previousKey != null -> previousKey
-                        normalized == previousToken && previousKey != null -> previousKey
-                        else -> "opaque:${opaqueSessionCounter.incrementAndGet()}"
+                    else -> {
+                        val sub = extractJwtSubject(normalized)
+                        when {
+                            sub != null -> "sub:$sub"
+                            preserveOpaqueKey && previousKey != null -> previousKey
+                            normalized == previousToken && previousKey != null -> previousKey
+                            else -> "opaque:${opaqueSessionCounter.incrementAndGet()}"
+                        }
                     }
                 }
-            }
             // Write credential before sessionKey so sessionKey collectors immediately
             // send the new bearer token, then publish the atomic pair for Realtime sync.
             _session.value = normalized
@@ -813,7 +873,10 @@ object TokenStore {
      * From then on a sign-in, a sign-out or a refreshed token in the host app
      * reaches the UI and the HTTP client without any further wiring.
      */
-    fun install(bridge: SessionBridge, scope: CoroutineScope) {
+    fun install(
+        bridge: SessionBridge,
+        scope: CoroutineScope,
+    ) {
         scope.launch {
             bridge.token.collect { setToken(it) }
         }
@@ -832,39 +895,43 @@ object TokenStore {
      * saved value only fills an empty session.
      */
     @Synchronized
-    fun persistTo(context: Context, scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher)) {
+    fun persistTo(
+        context: Context,
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
+    ) {
         if (persistJob?.isActive == true) return
         val appCtx = context.applicationContext
         appContext = appCtx
-        persistJob = scope.launch {
-            val persistence = SessionPersistence.get(appCtx)
-            val saved = persistence.read()
-            if (saved != null) {
-                if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(appCtx)
-                restoreSessionIfEmpty(saved)
-            }
-            var lastSynced: Any? = saved
-            _session.collectLatest { value ->
-                val normalized = normalizeToken(value)
-                if (normalized != _session.value) return@collectLatest
-                val direct = persistedByDirectApi
-                if (direct !== UNSET_PERSISTED && direct == normalized) {
-                    if (lastSynced != normalized) {
-                        if (!EncryptedTokenStore.isEncrypted()) {
-                            persistence.syncFallbackOnly(normalized)
+        persistJob =
+            scope.launch {
+                val persistence = SessionPersistence.get(appCtx)
+                val saved = persistence.read()
+                if (saved != null) {
+                    if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(appCtx)
+                    restoreSessionIfEmpty(saved)
+                }
+                var lastSynced: Any? = saved
+                _session.collectLatest { value ->
+                    val normalized = normalizeToken(value)
+                    if (normalized != _session.value) return@collectLatest
+                    val direct = persistedByDirectApi
+                    if (direct !== UNSET_PERSISTED && direct == normalized) {
+                        if (lastSynced != normalized) {
+                            if (!EncryptedTokenStore.isEncrypted()) {
+                                persistence.syncFallbackOnly(normalized)
+                            }
+                            lastSynced = normalized
                         }
-                        lastSynced = normalized
+                        return@collectLatest
                     }
-                    return@collectLatest
+                    if (lastSynced == normalized && direct === UNSET_PERSISTED) {
+                        // External writer set the same value already on disk, or cold start stayed signed out.
+                        return@collectLatest
+                    }
+                    persistence.write(normalized)
+                    lastSynced = normalized
                 }
-                if (lastSynced == normalized && direct === UNSET_PERSISTED) {
-                    // External writer set the same value already on disk, or cold start stayed signed out.
-                    return@collectLatest
-                }
-                persistence.write(normalized)
-                lastSynced = normalized
             }
-        }
     }
 
     /**
@@ -874,11 +941,12 @@ object TokenStore {
      */
     internal fun normalizeToken(value: String?): String? {
         val trimmed = value?.trim() ?: return null
-        val stripped = if (trimmed.startsWith("Bearer ", ignoreCase = true)) {
-            trimmed.substring(7).trim()
-        } else {
-            trimmed
-        }
+        val stripped =
+            if (trimmed.startsWith("Bearer ", ignoreCase = true)) {
+                trimmed.substring(7).trim()
+            } else {
+                trimmed
+            }
         if (stripped.isEmpty()) return null
         if (stripped.any { it == '\r' || it == '\n' }) return null
         return stripped
@@ -898,7 +966,7 @@ object TokenStore {
 internal class SessionPersistence private constructor(
     private val appContext: Context,
     /** Where the token lives: `noBackupFilesDir/dua_session.preferences_pb`. */
-    val file: File
+    val file: File,
 ) {
     private val store: DataStore<Preferences> =
         PreferenceDataStoreFactory.create(produceFile = { file })
@@ -913,18 +981,19 @@ internal class SessionPersistence private constructor(
      * always mirrored it in plain text) is moved into the encrypted store, and
      * the plain-text copy is deleted once encryption is confirmed to work.
      */
-    suspend fun read(): String? = ioMutex.withLock {
-        val encrypted = EncryptedTokenStore.readToken(appContext)
-        val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
-        val token = encrypted ?: fallback
-        if (encrypted == null && fallback != null) {
-            EncryptedTokenStore.saveToken(appContext, fallback)
+    suspend fun read(): String? =
+        ioMutex.withLock {
+            val encrypted = EncryptedTokenStore.readToken(appContext)
+            val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
+            val token = encrypted ?: fallback
+            if (encrypted == null && fallback != null) {
+                EncryptedTokenStore.saveToken(appContext, fallback)
+            }
+            if (fallback != null && EncryptedTokenStore.isEncrypted()) {
+                store.edit { prefs -> prefs.remove(tokenKey) }
+            }
+            token
         }
-        if (fallback != null && EncryptedTokenStore.isEncrypted()) {
-            store.edit { prefs -> prefs.remove(tokenKey) }
-        }
-        token
-    }
 
     /**
      * Saves [token] in [EncryptedSharedPreferences]; null removes it.
@@ -934,29 +1003,31 @@ internal class SessionPersistence private constructor(
      * plain-text copy is removed instead — keeping it would make the
      * encryption pointless.
      */
-    suspend fun write(token: String?) = ioMutex.withLock {
-        val normalized = TokenStore.normalizeToken(token)
-        EncryptedTokenStore.saveToken(appContext, normalized)
-        if (normalized == null || EncryptedTokenStore.isEncrypted()) {
-            store.edit { prefs -> prefs.remove(tokenKey) }
-        } else {
-            store.edit { prefs -> prefs[tokenKey] = normalized }
+    suspend fun write(token: String?) =
+        ioMutex.withLock {
+            val normalized = TokenStore.normalizeToken(token)
+            EncryptedTokenStore.saveToken(appContext, normalized)
+            if (normalized == null || EncryptedTokenStore.isEncrypted()) {
+                store.edit { prefs -> prefs.remove(tokenKey) }
+            } else {
+                store.edit { prefs -> prefs[tokenKey] = normalized }
+            }
         }
-    }
 
     /**
      * Updates only the plain-text DataStore fallback when [EncryptedTokenStore]
      * was already committed by [TokenStore.saveEncryptedToken] or
      * [TokenStore.clearEncryptedToken], avoiding a duplicate keystore/prefs commit.
      */
-    suspend fun syncFallbackOnly(token: String?) = ioMutex.withLock {
-        val normalized = TokenStore.normalizeToken(token)
-        if (normalized == null || EncryptedTokenStore.isEncrypted()) {
-            store.edit { prefs -> prefs.remove(tokenKey) }
-        } else {
-            store.edit { prefs -> prefs[tokenKey] = normalized }
+    suspend fun syncFallbackOnly(token: String?) =
+        ioMutex.withLock {
+            val normalized = TokenStore.normalizeToken(token)
+            if (normalized == null || EncryptedTokenStore.isEncrypted()) {
+                store.edit { prefs -> prefs.remove(tokenKey) }
+            } else {
+                store.edit { prefs -> prefs[tokenKey] = normalized }
+            }
         }
-    }
 
     companion object {
         /** File name inside `noBackupFilesDir`. */
@@ -964,13 +1035,14 @@ internal class SessionPersistence private constructor(
 
         @Volatile private var instance: SessionPersistence? = null
 
-        fun get(context: Context): SessionPersistence = instance ?: synchronized(this) {
-            val appCtx = context.applicationContext
-            instance ?: SessionPersistence(
-                appContext = appCtx,
-                file = File(appCtx.noBackupFilesDir, FILE_NAME)
-            ).also { instance = it }
-        }
+        fun get(context: Context): SessionPersistence =
+            instance ?: synchronized(this) {
+                val appCtx = context.applicationContext
+                instance ?: SessionPersistence(
+                    appContext = appCtx,
+                    file = File(appCtx.noBackupFilesDir, FILE_NAME),
+                ).also { instance = it }
+            }
 
         @Synchronized
         internal fun swapForTests(replacement: SessionPersistence?): SessionPersistence? {

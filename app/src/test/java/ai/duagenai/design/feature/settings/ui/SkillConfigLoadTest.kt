@@ -1,8 +1,8 @@
 package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.model.SkillItem
+import ai.duagenai.design.core.ui.ListLoad
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,13 +21,15 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SkillConfigLoadTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var retries = 0
 
-    private fun screen(load: ListLoad, skills: List<SkillItem> = emptyList()) {
+    private fun screen(
+        load: ListLoad,
+        skills: List<SkillItem> = emptyList(),
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SkillConfigScreen(

@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +31,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 
 internal enum class SegmentedItemPosition {
     Single,
@@ -39,12 +39,13 @@ internal enum class SegmentedItemPosition {
     Last,
 }
 
-internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape = when (position) {
-    SegmentedItemPosition.Single -> TeamilyShapes.segmentSingle
-    SegmentedItemPosition.First -> TeamilyShapes.segmentFirst
-    SegmentedItemPosition.Middle -> TeamilyShapes.segmentMiddle
-    SegmentedItemPosition.Last -> TeamilyShapes.segmentLast
-}
+internal fun segmentedShape(position: SegmentedItemPosition): RoundedCornerShape =
+    when (position) {
+        SegmentedItemPosition.Single -> TeamilyShapes.segmentSingle
+        SegmentedItemPosition.First -> TeamilyShapes.segmentFirst
+        SegmentedItemPosition.Middle -> TeamilyShapes.segmentMiddle
+        SegmentedItemPosition.Last -> TeamilyShapes.segmentLast
+    }
 
 @Composable
 internal fun SettingsRow(
@@ -75,38 +76,40 @@ internal fun SettingsRow(
     // the Settings screen rows: a surface card with a 1dp outline when the row
     // stands alone in a segmented group; transparent inside a grouped card.
     val containerColor = if (position != null) MaterialTheme.colorScheme.surface else Color.Transparent
-    val borderStroke = if (position != null) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    } else {
-        null
-    }
+    val borderStroke =
+        if (position != null) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        } else {
+            null
+        }
 
     Surface(
         shape = shape,
         color = containerColor,
         border = borderStroke,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null && enabled) {
-                    Modifier.clickable(role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (enabled) {
-                    Modifier
-                } else {
-                    Modifier.semantics(mergeDescendants = true) { disabled() }
-                },
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null && enabled) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (enabled) {
+                        Modifier
+                    } else {
+                        Modifier.semantics(mergeDescendants = true) { disabled() }
+                    },
+                ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
@@ -124,25 +127,28 @@ internal fun SettingsRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = when {
-                        titleColor != Color.Unspecified -> titleColor
-                        enabled -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    style =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    color =
+                        when {
+                            titleColor != Color.Unspecified -> titleColor
+                            enabled -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
                 if (subtitle.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (subtitleColor != Color.Unspecified) {
-                            subtitleColor
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        color =
+                            if (subtitleColor != Color.Unspecified) {
+                                subtitleColor
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     )
                 }
             }

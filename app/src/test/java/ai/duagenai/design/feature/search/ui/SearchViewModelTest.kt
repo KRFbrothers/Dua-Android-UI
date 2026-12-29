@@ -32,7 +32,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SearchViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
 
@@ -71,121 +70,129 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aQueryIsKeptAndTheServerSearchRunsAfterThePause() = runTest(dispatcher) {
-        val asked = mutableListOf<String>()
-        val vm = viewModel()
-        vm.onQueryChange(" plan ", serverSearch = true) {
-            asked += it
-            listOf(chat("c1"))
+    fun aQueryIsKeptAndTheServerSearchRunsAfterThePause() =
+        runTest(dispatcher) {
+            val asked = mutableListOf<String>()
+            val vm = viewModel()
+            vm.onQueryChange(" plan ", serverSearch = true) {
+                asked += it
+                listOf(chat("c1"))
+            }
+            assertEquals(" plan ", vm.uiState.value.query)
+            assertEquals(ListLoad.Loading, vm.uiState.value.remoteLoad)
+            advanceTimeBy(200)
+            runCurrent()
+            assertEquals(emptyList<String>(), asked)
+            advanceUntilIdle()
+            assertEquals(listOf("plan"), asked)
+            assertEquals(listOf("c1"), vm.remoteIds())
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
         }
-        assertEquals(" plan ", vm.uiState.value.query)
-        assertEquals(ListLoad.Loading, vm.uiState.value.remoteLoad)
-        advanceTimeBy(200)
-        runCurrent()
-        assertEquals(emptyList<String>(), asked)
-        advanceUntilIdle()
-        assertEquals(listOf("plan"), asked)
-        assertEquals(listOf("c1"), vm.remoteIds())
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-    }
 
     @Test
-    fun aFailureIsReportedAndRetryRunsTheSameSearch() = runTest(dispatcher) {
-        val asked = mutableListOf<String>()
-        var fail = true
-        val fetch: suspend (String) -> List<ConversationItem> = { q ->
-            asked += q
-            if (fail) throw ApiError(status = 503, retryable = true, userMessage = "down")
-            listOf(chat("c1"))
-        }
-        val vm = searched(fetch)
-        assertEquals(ListLoad.Failed("down", retryable = true), vm.uiState.value.remoteLoad)
+    fun aFailureIsReportedAndRetryRunsTheSameSearch() =
+        runTest(dispatcher) {
+            val asked = mutableListOf<String>()
+            var fail = true
+            val fetch: suspend (String) -> List<ConversationItem> = { q ->
+                asked += q
+                if (fail) throw ApiError(status = 503, retryable = true, userMessage = "down")
+                listOf(chat("c1"))
+            }
+            val vm = searched(fetch)
+            assertEquals(ListLoad.Failed("down", retryable = true), vm.uiState.value.remoteLoad)
 
-        fail = false
-        vm.retry(fetch)
-        advanceUntilIdle()
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-        assertEquals(listOf("c1"), vm.remoteIds())
-        assertEquals(listOf("plan", "plan"), asked)
-    }
+            fail = false
+            vm.retry(fetch)
+            advanceUntilIdle()
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
+            assertEquals(listOf("c1"), vm.remoteIds())
+            assertEquals(listOf("plan", "plan"), asked)
+        }
 
     @Test
-    fun aFailureWithoutASafeMessageIsStillAFailure() = runTest(dispatcher) {
-        val vm = searched { throw IllegalStateException("offline") }
-        assertEquals(ListLoad.Failed("", retryable = true), vm.uiState.value.remoteLoad)
-    }
+    fun aFailureWithoutASafeMessageIsStillAFailure() =
+        runTest(dispatcher) {
+            val vm = searched { throw IllegalStateException("offline") }
+            assertEquals(ListLoad.Failed("", retryable = true), vm.uiState.value.remoteLoad)
+        }
 
     @Test
-    fun aNewerQueryReplacesTheOlderSearch() = runTest(dispatcher) {
-        val never = CompletableDeferred<List<ConversationItem>>()
-        val vm = viewModel()
-        val fetch: suspend (String) -> List<ConversationItem> = { q ->
-            if (q == "old") never.await() else listOf(chat("new"))
+    fun aNewerQueryReplacesTheOlderSearch() =
+        runTest(dispatcher) {
+            val never = CompletableDeferred<List<ConversationItem>>()
+            val vm = viewModel()
+            val fetch: suspend (String) -> List<ConversationItem> = { q ->
+                if (q == "old") never.await() else listOf(chat("new"))
+            }
+            vm.onQueryChange("old", serverSearch = true, fetch = fetch)
+            advanceUntilIdle()
+            vm.onQueryChange("new", serverSearch = true, fetch = fetch)
+            advanceUntilIdle()
+            assertEquals("new", vm.uiState.value.query)
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
+            assertEquals(listOf("new"), vm.remoteIds())
         }
-        vm.onQueryChange("old", serverSearch = true, fetch = fetch)
-        advanceUntilIdle()
-        vm.onQueryChange("new", serverSearch = true, fetch = fetch)
-        advanceUntilIdle()
-        assertEquals("new", vm.uiState.value.query)
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-        assertEquals(listOf("new"), vm.remoteIds())
-    }
 
     /** A request on the network cannot be called back: it may fail after the newer one has answered. */
     @Test
-    fun aDroppedSearchThatFailsLateDoesNotHideTheNewerOne() = runTest(dispatcher) {
-        val old = CompletableDeferred<List<ConversationItem>>()
-        val vm = viewModel()
-        val fetch: suspend (String) -> List<ConversationItem> = { q ->
-            if (q == "old") withContext(NonCancellable) { old.await() } else listOf(chat("new"))
+    fun aDroppedSearchThatFailsLateDoesNotHideTheNewerOne() =
+        runTest(dispatcher) {
+            val old = CompletableDeferred<List<ConversationItem>>()
+            val vm = viewModel()
+            val fetch: suspend (String) -> List<ConversationItem> = { q ->
+                if (q == "old") withContext(NonCancellable) { old.await() } else listOf(chat("new"))
+            }
+            vm.onQueryChange("old", serverSearch = true, fetch = fetch)
+            advanceUntilIdle()
+            vm.onQueryChange("new", serverSearch = true, fetch = fetch)
+            advanceUntilIdle()
+            old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
+            advanceUntilIdle()
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
+            assertEquals(listOf("new"), vm.remoteIds())
         }
-        vm.onQueryChange("old", serverSearch = true, fetch = fetch)
-        advanceUntilIdle()
-        vm.onQueryChange("new", serverSearch = true, fetch = fetch)
-        advanceUntilIdle()
-        old.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Too late."))
-        advanceUntilIdle()
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-        assertEquals(listOf("new"), vm.remoteIds())
-    }
 
     @Test
-    fun aClearedFieldStopsTheSearch() = runTest(dispatcher) {
-        var calls = 0
-        val vm = viewModel()
-        val fetch: suspend (String) -> List<ConversationItem> = {
-            calls++
-            emptyList()
+    fun aClearedFieldStopsTheSearch() =
+        runTest(dispatcher) {
+            var calls = 0
+            val vm = viewModel()
+            val fetch: suspend (String) -> List<ConversationItem> = {
+                calls++
+                emptyList()
+            }
+            vm.onQueryChange("plan", serverSearch = true, fetch = fetch)
+            vm.onQueryChange("", serverSearch = true, fetch = fetch)
+            advanceUntilIdle()
+            assertEquals("", vm.uiState.value.query)
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
+            assertEquals(0, calls)
         }
-        vm.onQueryChange("plan", serverSearch = true, fetch = fetch)
-        vm.onQueryChange("", serverSearch = true, fetch = fetch)
-        advanceUntilIdle()
-        assertEquals("", vm.uiState.value.query)
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-        assertEquals(0, calls)
-    }
 
     @Test
-    fun signedOutKeepsTheQueryButNeverAsksTheServer() = runTest(dispatcher) {
-        var calls = 0
-        val vm = viewModel()
-        vm.onQueryChange("plan", serverSearch = false) {
-            calls++
-            listOf(chat("c1"))
+    fun signedOutKeepsTheQueryButNeverAsksTheServer() =
+        runTest(dispatcher) {
+            var calls = 0
+            val vm = viewModel()
+            vm.onQueryChange("plan", serverSearch = false) {
+                calls++
+                listOf(chat("c1"))
+            }
+            advanceUntilIdle()
+            assertEquals("plan", vm.uiState.value.query)
+            assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
+            assertEquals(emptyList<String>(), vm.remoteIds())
+            assertEquals(0, calls)
         }
-        advanceUntilIdle()
-        assertEquals("plan", vm.uiState.value.query)
-        assertEquals(ListLoad.Loaded, vm.uiState.value.remoteLoad)
-        assertEquals(emptyList<String>(), vm.remoteIds())
-        assertEquals(0, calls)
-    }
 
     @Test
-    fun aLaterSearchUsesTheLatestServerCall() = runTest(dispatcher) {
-        val vm = searched { listOf(chat("first")) }
-        assertEquals(listOf("first"), vm.remoteIds())
-        vm.onQueryChange("trip", serverSearch = true) { listOf(chat("second")) }
-        advanceUntilIdle()
-        assertEquals(listOf("second"), vm.remoteIds())
-    }
+    fun aLaterSearchUsesTheLatestServerCall() =
+        runTest(dispatcher) {
+            val vm = searched { listOf(chat("first")) }
+            assertEquals(listOf("first"), vm.remoteIds())
+            vm.onQueryChange("trip", serverSearch = true) { listOf(chat("second")) }
+            advanceUntilIdle()
+            assertEquals(listOf("second"), vm.remoteIds())
+        }
 }

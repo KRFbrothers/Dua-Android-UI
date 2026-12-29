@@ -21,20 +21,28 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskRowsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun task(id: String, state: DuaTaskState, at: Long, title: String = "Task $id") =
-        DuaTask(id = id, title = title, state = state, createdAtMs = at)
+    private fun task(
+        id: String,
+        state: DuaTaskState,
+        at: Long,
+        title: String = "Task $id",
+    ) = DuaTask(id = id, title = title, state = state, createdAtMs = at)
 
     @Test
     fun eachStateIsOneGroup() {
-        val sorted = filterTasks(
-            listOf(task("q1", DuaTaskState.Queued, 5), task("f", DuaTaskState.Failed, 1), task("q2", DuaTaskState.Queued, 9)),
-            "",
-            TasksView.Active,
-        )
+        val sorted =
+            filterTasks(
+                listOf(
+                    task("q1", DuaTaskState.Queued, 5),
+                    task("f", DuaTaskState.Failed, 1),
+                    task("q2", DuaTaskState.Queued, 9),
+                ),
+                "",
+                TasksView.Active,
+            )
         val sections = buildTaskSections(sorted)
         assertEquals(listOf("failed", "queued"), sections.map { it.key })
         assertEquals(listOf("q2", "q1"), sections[1].tasks.map { it.id })

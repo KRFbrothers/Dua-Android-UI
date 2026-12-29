@@ -37,4 +37,3 @@ data class CatalogPage(
     val offset: Int = 0,
     val categories: List<String> = emptyList(),
 )
-

@@ -23,7 +23,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchSheetHeaderTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -33,11 +32,12 @@ class SearchSheetHeaderTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SearchScreen(
-                    results = listOf(
-                        SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
-                        SearchResult("c2", SearchKind.Chat, "Road trip", "Chat"),
-                        SearchResult("a1", SearchKind.Agent, "Research helper", "Agent"),
-                    ),
+                    results =
+                        listOf(
+                            SearchResult("c1", SearchKind.Chat, "Roadmap planning", "Chat"),
+                            SearchResult("c2", SearchKind.Chat, "Road trip", "Chat"),
+                            SearchResult("a1", SearchKind.Agent, "Research helper", "Agent"),
+                        ),
                     onBack = { closed++ },
                 )
             }
@@ -54,7 +54,8 @@ class SearchSheetHeaderTest {
         compose.onNodeWithTag("search_field").performTextInput("road")
         compose.waitForIdle()
         compose.onNodeWithTag("global_search_subtitle").assertTextEquals("2 matches across Dua")
-        compose.onNode(hasText("2") and hasAnyAncestor(hasTestTag("global_search_scope_chats")), useUnmergedTree = true)
+        compose
+            .onNode(hasText("2") and hasAnyAncestor(hasTestTag("global_search_scope_chats")), useUnmergedTree = true)
             .assertExists()
     }
 

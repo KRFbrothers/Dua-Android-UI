@@ -2,9 +2,8 @@ package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.MemoryRepository
+import ai.duagenai.design.core.model.MemoryItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -19,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /**
  * Memory destination: collects [MemoryViewModel] state and events, and
@@ -65,28 +65,33 @@ fun MemoryRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is MemoryUiEvent.Deleted -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = event.undoLabel.asString(context),
-                        duration = SnackbarDuration.Short,
-                    )
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = event.undoLabel.asString(context),
+                            duration = SnackbarDuration.Short,
+                        )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete()
                 }
-                is MemoryUiEvent.ShowSnackbar -> scope.launch {
-                    snackbarHostState.showSnackbar(
-                        message = event.message,
-                        duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
-                    )
+
+                is MemoryUiEvent.ShowSnackbar -> {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short,
+                        )
+                    }
                 }
             }
         }
     }
     MemoryScreen(
-        uiState = if (aiAccess == false) {
-            uiState.copy(loadState = MemoryLoadState.Error(message = "", retryable = false, ownerOnly = true))
-        } else {
-            uiState
-        },
+        uiState =
+            if (aiAccess == false) {
+                uiState.copy(loadState = MemoryLoadState.Error(message = "", retryable = false, ownerOnly = true))
+            } else {
+                uiState
+            },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
         onQueryChange = viewModel::setQuery,
@@ -122,11 +127,12 @@ fun MemoryRoute(
         onRetryLoadMore = viewModel::retryLoadMore,
         onMarkRead = { viewModel.markRead(it.id, markReadFailed) },
         onMarkAllRead = viewModel::markAllRead,
-        onOpenSourceChat = onOpenChat?.let { open ->
-            { memory: MemoryItem ->
-                val chatId = memory.sourceConversationId
-                if (chatId != null) open(chatId, memory.title)
-            }
-        },
+        onOpenSourceChat =
+            onOpenChat?.let { open ->
+                { memory: MemoryItem ->
+                    val chatId = memory.sourceConversationId
+                    if (chatId != null) open(chatId, memory.title)
+                }
+            },
     )
 }

@@ -38,7 +38,7 @@ fun HomeRoute(
     userPhotoPath: String? = null,
     onSignIn: () -> Unit = {},
     /** The server deleted this conversation; a reply still running in it must stop. */
-    onConversationDeleted: (String) -> Unit = {}
+    onConversationDeleted: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

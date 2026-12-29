@@ -1,25 +1,37 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
-import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
-import androidx.activity.compose.BackHandler
+import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.MinTouchTarget
-import ai.duagenai.design.core.ui.DuaSwitchRow
-import ai.duagenai.design.core.ui.DuaProfileCard
-import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
+import ai.duagenai.design.core.ui.AGENT_CATALOG_CATEGORIES
+import ai.duagenai.design.core.ui.AgentCatalogErrorRow
+import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
 import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaProfileCard
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaSwitchRow
+import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.SharedAgents
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,14 +57,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.Surface
-import androidx.compose.ui.res.pluralStringResource
-import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,22 +65,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -88,15 +97,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.AGENT_CATALOG_CATEGORIES
-import ai.duagenai.design.core.ui.AgentCatalogErrorRow
-import ai.duagenai.design.core.ui.AgentCatalogLoadingRow
-import ai.duagenai.design.core.common.CreateAgentNameMaxChars
-import ai.duagenai.design.core.ui.DuaIcons
 
 /* ============================================================================
  *  Agent Teams templates and Create Agent. The ready-made agent catalog
@@ -109,7 +109,10 @@ import ai.duagenai.design.core.ui.DuaIcons
  * [TEAM_TITLE_MAX] characters (spaces collapsed) and a template whose agents are all still in the
  * catalog. The template's agents are sent as chosen by the template.
  */
-internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreateRequest? {
+internal fun teamCreateRequest(
+    template: TeamTemplate,
+    title: String,
+): TeamCreateRequest? {
     val name = title.trim().replace(Regex("\\s+"), " ")
     if (name.isEmpty() || name.length > TEAM_TITLE_MAX) return null
     if (!template.creatable) return null
@@ -117,20 +120,21 @@ internal fun teamCreateRequest(template: TeamTemplate, title: String): TeamCreat
 }
 
 /** The label of a catalog category key, used by the team template cards. */
-private fun agentCategoryLabelRes(category: String): Int = when (category) {
-    "productivity" -> R.string.agent_category_productivity
-    "engineering" -> R.string.agent_category_engineering
-    "design" -> R.string.agent_category_design
-    "content" -> R.string.agent_category_content
-    "marketing" -> R.string.agent_category_marketing
-    "sales" -> R.string.agent_category_sales
-    "finance" -> R.string.agent_category_finance
-    "research" -> R.string.agent_category_research
-    "education" -> R.string.agent_category_education
-    "support" -> R.string.agent_category_support
-    "life" -> R.string.agent_category_life
-    else -> R.string.agent_category_all
-}
+private fun agentCategoryLabelRes(category: String): Int =
+    when (category) {
+        "productivity" -> R.string.agent_category_productivity
+        "engineering" -> R.string.agent_category_engineering
+        "design" -> R.string.agent_category_design
+        "content" -> R.string.agent_category_content
+        "marketing" -> R.string.agent_category_marketing
+        "sales" -> R.string.agent_category_sales
+        "finance" -> R.string.agent_category_finance
+        "research" -> R.string.agent_category_research
+        "education" -> R.string.agent_category_education
+        "support" -> R.string.agent_category_support
+        "life" -> R.string.agent_category_life
+        else -> R.string.agent_category_all
+    }
 
 /**
  * A team template's category as the card shows it (before small capitals): the catalog's own
@@ -150,7 +154,10 @@ private fun teamCategoryLabel(category: String): String {
 private const val TEAM_STACK_MAX = 4
 
 /** True when [template] matches the search [query] by name, description, category or tag. */
-internal fun teamTemplateMatches(template: TeamTemplate, query: String): Boolean {
+internal fun teamTemplateMatches(
+    template: TeamTemplate,
+    query: String,
+): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
     return template.name.contains(needle, ignoreCase = true) ||
@@ -178,16 +185,24 @@ internal fun TeamTemplatesList(
     val error = state.error?.asString()
     // Dua-Duet `DepartmentFilterStrip`: "All teams" and one pill per category.
     var category by rememberSaveable { mutableStateOf<String?>(null) }
-    val categories = templates.orEmpty().map { it.category }.filter { it.isNotBlank() }.distinct()
-    val shown = templates
-        ?.filter { teamTemplateMatches(it, query) }
-        ?.filter { category == null || it.category == category }
+    val categories =
+        templates
+            .orEmpty()
+            .map { it.category }
+            .filter { it.isNotBlank() }
+            .distinct()
+    val shown =
+        templates
+            ?.filter { teamTemplateMatches(it, query) }
+            ?.filter { category == null || it.category == category }
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("team_templates_list"),
-        contentPadding = contentPadding
-            ?: PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .testTag("team_templates_list"),
+        contentPadding =
+            contentPadding
+                ?: PaddingValues(start = spacing.gutter, end = spacing.gutter, top = spacing.sm, bottom = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.s14),
     ) {
         if (error == null && categories.isNotEmpty()) {
@@ -200,15 +215,23 @@ internal fun TeamTemplatesList(
             }
         }
         when {
-            error != null -> item { AgentCatalogErrorRow(error, onRetry = onRetry) }
-            shown == null -> item { AgentCatalogLoadingRow() }
-            shown.isEmpty() -> item {
-                Text(
-                    text = stringResource(R.string.team_templates_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(spacing.lg),
-                )
+            error != null -> {
+                item { AgentCatalogErrorRow(error, onRetry = onRetry) }
+            }
+
+            shown == null -> {
+                item { AgentCatalogLoadingRow() }
+            }
+
+            shown.isEmpty() -> {
+                item {
+                    Text(
+                        text = stringResource(R.string.team_templates_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(spacing.lg),
+                    )
+                }
             }
         }
         items(shown.orEmpty(), key = { it.slug }) { template ->
@@ -222,16 +245,21 @@ internal fun TeamTemplatesList(
  * picked one in the Clay soft fill with a Clay ring. [selected] null means all.
  */
 @Composable
-private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun TeamCategoryStrip(
+    categories: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .testTag("team_category_strip"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .testTag("team_category_strip"),
         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
     ) {
         (listOf<String?>(null) + categories).forEach { option ->
@@ -241,22 +269,31 @@ private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSel
                 shape = CircleShape,
                 color = if (picked) palette.accentSoft else scheme.surface,
                 border = BorderStroke(sizes.strokeThin, if (picked) scheme.primary else scheme.outline),
-                modifier = Modifier
-                    .heightIn(min = sizes.touchTarget)
-                    .testTag("team_dept_chip_${option ?: "all"}")
-                    .semantics {
-                        role = Role.RadioButton
-                        this.selected = picked
-                    },
+                modifier =
+                    Modifier
+                        .heightIn(min = sizes.touchTarget)
+                        .testTag("team_dept_chip_${option ?: "all"}")
+                        .semantics {
+                            role = Role.RadioButton
+                            this.selected = picked
+                        },
             ) {
                 Box(
-                    modifier = Modifier
-                        .heightIn(min = sizes.touchTarget)
-                        .padding(horizontal = spacing.s14),
+                    modifier =
+                        Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .padding(horizontal = spacing.s14),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (option == null) stringResource(R.string.team_category_all) else teamCategoryLabel(option),
+                        text =
+                            if (option ==
+                                null
+                            ) {
+                                stringResource(R.string.team_category_all)
+                            } else {
+                                teamCategoryLabel(option)
+                            },
                         style = DuaGenAITextStyles.filterChip,
                         color = if (picked) palette.accentText else scheme.onSurfaceVariant,
                         maxLines = 1,
@@ -275,7 +312,10 @@ private fun TeamCategoryStrip(categories: List<String>, selected: String?, onSel
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
+private fun TeamTemplateCard(
+    template: TeamTemplate,
+    onCreate: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -286,9 +326,10 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.surfaceVariant,
         border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("team_template_card_${template.slug}"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("team_template_card_${template.slug}"),
     ) {
         Column(
             modifier = Modifier.padding(spacing.lg),
@@ -324,15 +365,17 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                     shape = CircleShape,
                     color = scheme.surface,
                     border = BorderStroke(sizes.strokeThin, scheme.outline),
-                    modifier = Modifier
-                        .heightIn(min = sizes.touchTarget)
-                        .testTag("team_create_${template.slug}")
-                        .semantics { contentDescription = createCd },
+                    modifier =
+                        Modifier
+                            .heightIn(min = sizes.touchTarget)
+                            .testTag("team_create_${template.slug}")
+                            .semantics { contentDescription = createCd },
                 ) {
                     Row(
-                        modifier = Modifier
-                            .heightIn(min = sizes.touchTarget)
-                            .padding(horizontal = spacing.lg),
+                        modifier =
+                            Modifier
+                                .heightIn(min = sizes.touchTarget)
+                                .padding(horizontal = spacing.lg),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
@@ -358,27 +401,39 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
             if (template.agents.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { TeamAgentStack(template) }
-                    val rosterCd = stringResource(if (rosterOpen) R.string.team_roster_hide_cd else R.string.team_roster_show_cd)
+                    val rosterCd =
+                        stringResource(if (rosterOpen) R.string.team_roster_hide_cd else R.string.team_roster_show_cd)
                     Surface(
                         onClick = { rosterOpen = !rosterOpen },
                         shape = CircleShape,
                         color = scheme.surface,
                         border = BorderStroke(sizes.strokeThin, palette.border),
-                        modifier = Modifier
-                            .heightIn(min = sizes.touchTarget)
-                            .testTag("team_roster_toggle_${template.slug}")
-                            .semantics { contentDescription = rosterCd },
+                        modifier =
+                            Modifier
+                                .heightIn(min = sizes.touchTarget)
+                                .testTag("team_roster_toggle_${template.slug}")
+                                .semantics { contentDescription = rosterCd },
                     ) {
                         Row(
-                            modifier = Modifier
-                                .heightIn(min = sizes.touchTarget)
-                                .padding(horizontal = spacing.s12),
+                            modifier =
+                                Modifier
+                                    .heightIn(min = sizes.touchTarget)
+                                    .padding(horizontal = spacing.s12),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         ) {
-                            Icon(DuaIcons.Users, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(sizes.iconBase))
+                            Icon(
+                                DuaIcons.Users,
+                                contentDescription = null,
+                                tint = scheme.onSurfaceVariant,
+                                modifier = Modifier.size(sizes.iconBase),
+                            )
                             Text(
-                                pluralStringResource(R.plurals.team_roster_count, template.agents.size, template.agents.size),
+                                pluralStringResource(
+                                    R.plurals.team_roster_count,
+                                    template.agents.size,
+                                    template.agents.size,
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -402,11 +457,12 @@ private fun TeamTemplateCard(template: TeamTemplate, onCreate: () -> Unit) {
                             text = tag,
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(scheme.surface)
-                                .border(sizes.strokeThin, palette.border, CircleShape)
-                                .padding(horizontal = spacing.md, vertical = spacing.xs),
+                            modifier =
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(scheme.surface)
+                                    .border(sizes.strokeThin, palette.border, CircleShape)
+                                    .padding(horizontal = spacing.md, vertical = spacing.xs),
                         )
                     }
                 }
@@ -469,8 +525,9 @@ private fun TeamAgentStack(template: TeamTemplate) {
     val more = agents.size - shown.size
     val stackCd = stringResource(R.string.team_agents_cd, agents.size, agents.joinToString { it.name })
     Row(
-        modifier = Modifier
-            .semantics(mergeDescendants = true) { contentDescription = stackCd },
+        modifier =
+            Modifier
+                .semantics(mergeDescendants = true) { contentDescription = stackCd },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Each circle starts one avatar minus `smd` after the previous one, so
@@ -488,12 +545,13 @@ private fun TeamAgentStack(template: TeamTemplate) {
             }
             if (more > 0) {
                 Box(
-                    modifier = Modifier
-                        .padding(start = step * shown.size)
-                        .size(sizes.iconXl)
-                        .clip(CircleShape)
-                        .background(palette.stackMore)
-                        .border(sizes.strokeThin, palette.listCard, CircleShape),
+                    modifier =
+                        Modifier
+                            .padding(start = step * shown.size)
+                            .size(sizes.iconXl)
+                            .clip(CircleShape)
+                            .background(palette.stackMore)
+                            .border(sizes.strokeThin, palette.listCard, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -596,9 +654,10 @@ internal fun TeamCreatePane(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = spacing.sm, end = spacing.gutter),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.sm, end = spacing.gutter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -611,16 +670,18 @@ internal fun TeamCreatePane(
                     text = stringResource(R.string.team_create_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                 )
                 DuaButton(
                     onClick = { request?.let(onCreate) },
                     enabled = request != null && !creating,
-                    modifier = Modifier
-                        .heightIn(min = MinTouchTarget)
-                        .testTag("team_create_submit"),
+                    modifier =
+                        Modifier
+                            .heightIn(min = MinTouchTarget)
+                            .testTag("team_create_submit"),
                 ) {
                     if (creating) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -632,12 +693,13 @@ internal fun TeamCreatePane(
         },
     ) { inner ->
         Column(
-            modifier = Modifier
-                .padding(inner)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = spacing.gutter, vertical = spacing.sm),
+            modifier =
+                Modifier
+                    .padding(inner)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             DuaTextField(
@@ -645,9 +707,10 @@ internal fun TeamCreatePane(
                 onValueChange = { title = it.take(TEAM_TITLE_MAX) },
                 singleLine = true,
                 label = { Text(stringResource(R.string.team_create_name_label)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("team_create_name"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("team_create_name"),
             )
             Text(
                 text = stringResource(R.string.team_create_agents_heading),
@@ -659,7 +722,11 @@ internal fun TeamCreatePane(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     DuaAvatar(seed = agent.name, size = 40.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(agent.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        agent.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             Text(
@@ -696,7 +763,7 @@ internal fun CreateAgentContent(
     generatedCount: Int = 0,
     generatedPrompt: String? = null,
     onGenerate: (description: String, name: String) -> Unit = { _, _ -> },
-    onGenerateFailureShown: () -> Unit = {}
+    onGenerateFailureShown: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var name by rememberSaveable { mutableStateOf("") }
@@ -726,17 +793,19 @@ internal fun CreateAgentContent(
         },
         bottomBar = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .navigationBarsPadding()
-                    .imePadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding()
+                        .imePadding(),
             ) {
                 DuaDivider()
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.gutter, vertical = spacing.md),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.gutter, vertical = spacing.md),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -756,9 +825,10 @@ internal fun CreateAgentContent(
                             create(name.trim(), null, description.trim(), prompt.trim())
                         },
                         enabled = canCreate,
-                        modifier = Modifier
-                            .widthIn(min = 140.dp, max = 240.dp)
-                            .sizeIn(minHeight = MinTouchTarget),
+                        modifier =
+                            Modifier
+                                .widthIn(min = 140.dp, max = 240.dp)
+                                .sizeIn(minHeight = MinTouchTarget),
                     ) {
                         Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(spacing.xs))
@@ -769,11 +839,12 @@ internal fun CreateAgentContent(
         },
     ) { inner ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.gutter, vertical = spacing.md),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.gutter, vertical = spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             DuaAvatar(
@@ -781,9 +852,10 @@ internal fun CreateAgentContent(
                 seed = name.trim().ifEmpty { "new-agent" },
                 avatar = null,
                 contentDescription = stringResource(R.string.create_agent_avatar_cd),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .testTag("create_agent_avatar"),
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .testTag("create_agent_avatar"),
             )
             Spacer(Modifier.height(spacing.md))
 
@@ -795,10 +867,11 @@ internal fun CreateAgentContent(
                     singleLine = true,
                     isRequired = true,
                     label = { Text(stringResource(R.string.create_agent_name_hint)) },
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done,
+                        ),
                 )
 
                 if (onGeneratePrompt != null) {
@@ -825,7 +898,9 @@ internal fun CreateAgentContent(
                         modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
                     ) {
                         Text(
-                            stringResource(if (generating) R.string.create_agent_generating else R.string.create_agent_generate),
+                            stringResource(
+                                if (generating) R.string.create_agent_generating else R.string.create_agent_generate,
+                            ),
                             style = DuaGenAITextStyles.button,
                         )
                     }
@@ -883,7 +958,7 @@ fun CreateAgentScreen(
      * Non-null shows the "Team agent" switch (only the Dua AI owner may make
      * one). With the switch on, Create calls this instead of [onCreate].
      */
-    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null
+    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
 ) {
     val viewModel: CreateAgentViewModel = viewModel(factory = CreateAgentViewModel.factory())
     CreateAgentRoute(
@@ -892,6 +967,6 @@ fun CreateAgentScreen(
         onCreate = onCreate,
         onCancel = onCancel,
         onGeneratePrompt = onGeneratePrompt,
-        onCreateTeam = onCreateTeam
+        onCreateTeam = onCreateTeam,
     )
 }

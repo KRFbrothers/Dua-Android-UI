@@ -1,10 +1,6 @@
 package ai.duagenai.design.core.data
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.SkillItem
@@ -12,21 +8,33 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.encodePathSegment
 import ai.duagenai.design.core.network.optNonBlankOrEmpty
 import ai.duagenai.design.core.network.optNonBlankString
 import ai.duagenai.design.core.network.optStringList
 import ai.duagenai.design.core.network.unwrapList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 sealed interface SkillsUiState {
     object Loading : SkillsUiState
-    data class Loaded(val skills: List<SkillItem>) : SkillsUiState
-    data class Error(val message: String, val retryable: Boolean = true) : SkillsUiState
+
+    data class Loaded(
+        val skills: List<SkillItem>,
+    ) : SkillsUiState
+
+    data class Error(
+        val message: String,
+        val retryable: Boolean = true,
+    ) : SkillsUiState
 }
 
 interface SkillsDataSource : RemoteDataSource<SkillItem> {
     suspend fun fetch(agentId: String? = null): List<SkillItem>
+
     suspend fun update(item: SkillItem): SkillItem
 
     /**
@@ -55,19 +63,29 @@ const val CATALOG_PAGE_SIZE = 25
  * paging even if [total] says more exist, so a catalog that shrank between two
  * requests can never make the list ask forever.
  */
-fun nextCatalogOffset(loaded: Int, total: Int, lastPageSize: Int = CATALOG_PAGE_SIZE, limit: Int = CATALOG_PAGE_SIZE): Int? =
-    if (loaded >= total || lastPageSize < limit || lastPageSize == 0) null else loaded
+fun nextCatalogOffset(
+    loaded: Int,
+    total: Int,
+    lastPageSize: Int = CATALOG_PAGE_SIZE,
+    limit: Int = CATALOG_PAGE_SIZE,
+): Int? = if (loaded >= total || lastPageSize < limit || lastPageSize == 0) null else loaded
 
 /** Builds `/api/skills/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
-fun catalogPath(query: String, category: String?, limit: Int, offset: Int): String {
-    val params = buildList {
-        val q = query.trim()
-        if (q.isNotEmpty()) add("q=" + encodePathSegment(q))
-        val cat = category?.trim()?.lowercase().orEmpty()
-        if (cat.isNotEmpty() && cat != "all") add("category=" + encodePathSegment(cat))
-        add("limit=$limit")
-        add("offset=${offset.coerceAtLeast(0)}")
-    }
+fun catalogPath(
+    query: String,
+    category: String?,
+    limit: Int,
+    offset: Int,
+): String {
+    val params =
+        buildList {
+            val q = query.trim()
+            if (q.isNotEmpty()) add("q=" + encodePathSegment(q))
+            val cat = category?.trim()?.lowercase().orEmpty()
+            if (cat.isNotEmpty() && cat != "all") add("category=" + encodePathSegment(cat))
+            add("limit=$limit")
+            add("offset=${offset.coerceAtLeast(0)}")
+        }
     return "/api/skills/catalog?" + params.joinToString("&")
 }
 
@@ -86,11 +104,12 @@ internal fun <T> parseCatalogEnvelope(
     defaultLimit: Int = CATALOG_PAGE_SIZE,
     parseItem: (JSONObject) -> T?,
 ): ParsedCatalogEnvelope<T> {
-    val root = try {
-        JSONObject(body.trim())
-    } catch (e: Exception) {
-        throw ApiError.forMalformedResponse(label)
-    }
+    val root =
+        try {
+            JSONObject(body.trim())
+        } catch (e: Exception) {
+            throw ApiError.forMalformedResponse(label)
+        }
     val arr = root.optJSONArray(itemsKey)
     val items = ArrayList<T>(arr?.length() ?: 0)
     if (arr != null) {
@@ -138,6 +157,7 @@ class InMemorySkillsDataSource(
     private val items = seed.toMutableList()
 
     override suspend fun fetch(): List<SkillItem> = items.toList()
+
     override suspend fun fetch(agentId: String?): List<SkillItem> =
         if (agentId.isNullOrBlank()) items.toList() else items.filter { it.agentId == agentId }
 
@@ -163,57 +183,81 @@ class RemoteSkillsDataSource(
 ) : SkillsDataSource {
     override suspend fun fetch(): List<SkillItem> = fetch(null)
 
-    override suspend fun fetch(agentId: String?): List<SkillItem> = withContext(Dispatchers.IO) {
-        val path = if (!agentId.isNullOrBlank()) "/api/skills?agent_id=${encodePathSegment(agentId)}" else "/api/skills"
-        val body = client.requestOrThrow("GET", ApiConfig.url(path), label = "Skills request")
-        parseSkills(body)
-    }
-
-    override suspend fun add(item: SkillItem): SkillItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            if (item.id.isNotBlank()) put("id", item.id)
-            put("agentId", item.agentId)
-            put("title", item.title)
-            put("summary", item.summary)
-            put("body", item.body)
-            put("enabled", item.enabled)
-        }.toString()
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills"), payload, label = "Create skill")
-        parseSingleSkill(body) ?: item
-    }
-
-    override suspend fun update(item: SkillItem): SkillItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            put("title", item.title)
-            put("summary", item.summary)
-            put("body", item.body)
-            put("enabled", item.enabled)
-            put("agentId", item.agentId)
-        }.toString()
-        val body = client.requestOrThrow("PUT", ApiConfig.url("/api/skills/${encodePathSegment(item.id)}"), payload, label = "Update skill")
-        parseSingleSkill(body) ?: item
-    }
-
-    override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
-        client.requestOrThrow("DELETE", ApiConfig.url("/api/skills/${encodePathSegment(id)}"), label = "Delete skill")
-        Unit
-    }
-
-    override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage =
+    override suspend fun fetch(agentId: String?): List<SkillItem> =
         withContext(Dispatchers.IO) {
-            val body = client.requestOrThrow(
-                "GET",
-                ApiConfig.url(catalogPath(query, category, limit, offset)),
-                label = "Skill catalog",
-            )
+            val path = if (!agentId.isNullOrBlank()) "/api/skills?agent_id=${encodePathSegment(agentId)}" else "/api/skills"
+            val body = client.requestOrThrow("GET", ApiConfig.url(path), label = "Skills request")
+            parseSkills(body)
+        }
+
+    override suspend fun add(item: SkillItem): SkillItem =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        if (item.id.isNotBlank()) put("id", item.id)
+                        put("agentId", item.agentId)
+                        put("title", item.title)
+                        put("summary", item.summary)
+                        put("body", item.body)
+                        put("enabled", item.enabled)
+                    }.toString()
+            val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills"), payload, label = "Create skill")
+            parseSingleSkill(body) ?: item
+        }
+
+    override suspend fun update(item: SkillItem): SkillItem =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        put("title", item.title)
+                        put("summary", item.summary)
+                        put("body", item.body)
+                        put("enabled", item.enabled)
+                        put("agentId", item.agentId)
+                    }.toString()
+            val body =
+                client
+                    .requestOrThrow(
+                        "PUT",
+                        ApiConfig.url("/api/skills/${encodePathSegment(item.id)}"),
+                        payload,
+                        label = "Update skill",
+                    )
+            parseSingleSkill(body) ?: item
+        }
+
+    override suspend fun delete(id: String) =
+        withContext(Dispatchers.IO) {
+            client
+                .requestOrThrow("DELETE", ApiConfig.url("/api/skills/${encodePathSegment(id)}"), label = "Delete skill")
+            Unit
+        }
+
+    override suspend fun fetchCatalog(
+        query: String,
+        category: String?,
+        limit: Int,
+        offset: Int,
+    ): CatalogPage =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "GET",
+                    ApiConfig.url(catalogPath(query, category, limit, offset)),
+                    label = "Skill catalog",
+                )
             parseCatalogPage(body)
         }
 
-    override suspend fun installSkill(slug: String): SkillItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("slug", slug).toString()
-        val body = client.requestOrThrow("POST", ApiConfig.url("/api/skills/install"), payload, label = "Install skill")
-        parseSingleSkill(body)?.takeIf { it.id.isNotBlank() } ?: SkillItem(id = slug, title = slug)
-    }
+    override suspend fun installSkill(slug: String): SkillItem =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("slug", slug).toString()
+            val body =
+                client.requestOrThrow("POST", ApiConfig.url("/api/skills/install"), payload, label = "Install skill")
+            parseSingleSkill(body)?.takeIf { it.id.isNotBlank() } ?: SkillItem(id = slug, title = slug)
+        }
 }
 
 fun parseSkills(body: String): List<SkillItem> {
@@ -225,70 +269,92 @@ fun parseSkills(body: String): List<SkillItem> {
     return list
 }
 
-fun parseSingleSkill(body: String): SkillItem? = runCatching {
-    val root = JSONObject(body)
-    skillFromJson(root.optJSONObject("skill") ?: root)
-}.getOrNull()
+fun parseSingleSkill(body: String): SkillItem? =
+    runCatching {
+        val root = JSONObject(body)
+        skillFromJson(root.optJSONObject("skill") ?: root)
+    }.getOrNull()
 
-private fun skillFromJson(obj: JSONObject) = SkillItem(
-    id = obj.optString("id"),
-    agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
-    title = obj.optString("title"),
-    summary = obj.optString("summary", ""),
-    body = obj.optString("body", ""),
-    enabled = obj.optBoolean("enabled", true),
-    isStarter = obj.optBoolean("isStarter", false),
-    createdAt = obj.optNonBlankString("createdAt"),
-    updatedAt = obj.optNonBlankString("updatedAt"),
-)
+private fun skillFromJson(obj: JSONObject) =
+    SkillItem(
+        id = obj.optString("id"),
+        agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
+        title = obj.optString("title"),
+        summary = obj.optString("summary", ""),
+        body = obj.optString("body", ""),
+        enabled = obj.optBoolean("enabled", true),
+        isStarter = obj.optBoolean("isStarter", false),
+        createdAt = obj.optNonBlankString("createdAt"),
+        updatedAt = obj.optNonBlankString("updatedAt"),
+    )
 
 class SkillsRepository(
     dataSource: SkillsDataSource? = null,
 ) : BaseRemoteRepository<SkillItem, SkillsUiState>(
-    source = dataSource ?: (if (TokenStore.token != null) RemoteSkillsDataSource() else InMemorySkillsDataSource()),
-) {
+        source = dataSource ?: (if (TokenStore.token != null) RemoteSkillsDataSource() else InMemorySkillsDataSource()),
+    ) {
     override fun loadingState(): SkillsUiState = SkillsUiState.Loading
+
     override fun loadedState(items: List<SkillItem>): SkillsUiState = SkillsUiState.Loaded(items)
-    override fun errorState(message: String, retryable: Boolean): SkillsUiState = SkillsUiState.Error(message, retryable)
+
+    override fun errorState(
+        message: String,
+        retryable: Boolean,
+    ): SkillsUiState = SkillsUiState.Error(message, retryable)
+
     override fun itemsOf(state: SkillsUiState): List<SkillItem>? = (state as? SkillsUiState.Loaded)?.skills
-    override fun withId(item: SkillItem, id: String): SkillItem = item.copy(id = id)
+
+    override fun withId(
+        item: SkillItem,
+        id: String,
+    ): SkillItem = item.copy(id = id)
+
     override val errorFallback: String = "Could not load skills."
 
     val skillsSource: SkillsDataSource get() = source as SkillsDataSource
 
-    suspend fun update(item: SkillItem): WriteResult = try {
-        val updated = skillsSource.update(item)
-        val current = (state.value as? SkillsUiState.Loaded)?.skills.orEmpty()
-        val next = current.map { if (it.id == item.id) updated else it }
-        _state.value = SkillsUiState.Loaded(next)
-        WriteResult.Success
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Failed to update skill.")
-    }
+    suspend fun update(item: SkillItem): WriteResult =
+        try {
+            val updated = skillsSource.update(item)
+            val current = (state.value as? SkillsUiState.Loaded)?.skills.orEmpty()
+            val next = current.map { if (it.id == item.id) updated else it }
+            _state.value = SkillsUiState.Loaded(next)
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure((e as? ApiError)?.userMessage ?: "Failed to update skill.")
+        }
 
     /** One catalog page. Throws [ApiError] on failure; the Quick Skills sheet shows it with Retry. */
-    suspend fun fetchCatalog(query: String, category: String?, offset: Int, limit: Int = CATALOG_PAGE_SIZE): CatalogPage =
-        skillsSource.fetchCatalog(query, category, limit, offset)
+    suspend fun fetchCatalog(
+        query: String,
+        category: String?,
+        offset: Int,
+        limit: Int = CATALOG_PAGE_SIZE,
+    ): CatalogPage = skillsSource.fetchCatalog(query, category, limit, offset)
 
     /**
      * Installs [slug] from the catalog and puts the returned row into the
      * Loaded list (replacing an older row with the same id), so the composer
      * sees it without a reload.
      */
-    suspend fun install(slug: String): WriteResult = try {
-        val skill = skillsSource.installSkill(slug)
-        upsertLoaded(skill)
-        WriteResult.Success
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        WriteResult.Failure((e as? ApiError)?.userMessage ?: "Could not add the skill.")
-    }
+    suspend fun install(slug: String): WriteResult =
+        try {
+            val skill = skillsSource.installSkill(slug)
+            upsertLoaded(skill)
+            WriteResult.Success
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            WriteResult.Failure((e as? ApiError)?.userMessage ?: "Could not add the skill.")
+        }
 
     /** `PUT /api/skills/:id` with only `enabled` changed (the `✓ Added` toggle). */
-    suspend fun setEnabled(skill: SkillItem, enabled: Boolean): WriteResult = update(skill.copy(enabled = enabled))
+    suspend fun setEnabled(
+        skill: SkillItem,
+        enabled: Boolean,
+    ): WriteResult = update(skill.copy(enabled = enabled))
 
     private fun upsertLoaded(skill: SkillItem) {
         val current = (state.value as? SkillsUiState.Loaded)?.skills

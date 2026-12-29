@@ -78,35 +78,40 @@ fun DuaTitlePill(
 ) {
     val palette = teamilyPalette()
     Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .then(if (floating) Modifier.frostedChromeShadow(CircleShape) else Modifier)
-            .clip(CircleShape)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
-                } else if (isHeading) {
-                    Modifier.semantics(mergeDescendants = true) { heading() }
-                } else Modifier,
-            ),
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .then(if (floating) Modifier.frostedChromeShadow(CircleShape) else Modifier)
+                .clip(CircleShape)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                    } else if (isHeading) {
+                        Modifier.semantics(mergeDescendants = true) { heading() }
+                    } else {
+                        Modifier
+                    },
+                ),
         contentAlignment = Alignment.CenterStart,
     ) {
         Surface(
-            modifier = Modifier
-                .heightIn(min = if (floating) 48.dp else 46.dp)
-                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-                .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
+            modifier =
+                Modifier
+                    .heightIn(min = if (floating) 48.dp else 46.dp)
+                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                    .then(if (floating) Modifier.frostedGlass(CircleShape) else Modifier),
             shape = CircleShape,
             color = if (floating) Color.Transparent else palette.bgSurface,
-            border = if (floating) null else BorderStroke(1.dp, palette.border)
+            border = if (floating) null else BorderStroke(1.dp, palette.border),
         ) {
             Row(
-                modifier = Modifier.padding(
-                    start = if (fillWidth) 16.dp else 8.dp,
-                    end = 16.dp,
-                    top = 6.dp,
-                    bottom = 6.dp,
-                ),
+                modifier =
+                    Modifier.padding(
+                        start = if (fillWidth) 16.dp else 8.dp,
+                        end = 16.dp,
+                        top = 6.dp,
+                        bottom = 6.dp,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
             )
@@ -134,18 +139,20 @@ fun DuaSubScreenTopBar(
     val spacing = LocalDuaGenAISpacing.current
     val titleInset = LocalDuaGenAISizes.current.touchTarget + spacing.s12
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = spacing.lg, vertical = spacing.smd),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = spacing.lg, vertical = spacing.smd),
         contentAlignment = Alignment.CenterStart,
     ) {
         DuaIconButton(
             onClick = onBack,
             contentDescription = backContentDescription,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .then(if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier),
+            modifier =
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .then(if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier),
         ) {
             Icon(backIcon, contentDescription = null, modifier = Modifier.size(24.dp))
         }
@@ -155,10 +162,11 @@ fun DuaSubScreenTopBar(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(start = titleInset, end = if (action != null) titleInset else spacing.xxxs)
-                .semantics { heading() }
-                .then(if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier),
+            modifier =
+                Modifier
+                    .padding(start = titleInset, end = if (action != null) titleInset else spacing.xxxs)
+                    .semantics { heading() }
+                    .then(if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier),
         )
         action?.invoke(this)
     }
@@ -179,7 +187,10 @@ fun DuaAttentionDot(modifier: Modifier = Modifier) {
 
 private val AttentionDotSize = 13.dp
 
-private fun DrawScope.attentionDot(palette: TeamilyPalette, center: Offset) {
+private fun DrawScope.attentionDot(
+    palette: TeamilyPalette,
+    center: Offset,
+) {
     val radius = AttentionDotSize.toPx() / 2
     drawCircle(palette.notificationOutline, radius, center)
     drawCircle(palette.notificationDot, radius - 2.dp.toPx(), center)
@@ -191,7 +202,11 @@ private fun DrawScope.attentionDot(palette: TeamilyPalette, center: Offset) {
  * ([twoLines]). While a task waits for the owner it has a dot on its edge.
  */
 @Composable
-fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: Boolean = false) {
+fun DuaMenuCircle(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    twoLines: Boolean = false,
+) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
     val needsOwner = LocalTasksAttention.current
@@ -202,37 +217,45 @@ fun DuaMenuCircle(onClick: () -> Unit, modifier: Modifier = Modifier, twoLines: 
         shape = CircleShape,
         color = Color.Transparent,
         shadowElevation = 0.dp,
-        modifier = modifier
-            .drawWithContent {
-                drawContent()
-                if (needsOwner) {
-                    val inset = AttentionDotSize.toPx() / 2
-                    attentionDot(palette, Offset(size.width - inset, inset))
-                }
-            }
-            .frostedChromeShadow(CircleShape)
-            .frostedGlass(CircleShape)
-            .size(sizes.touchTarget)
-            .semantics { contentDescription = menuCd },
+        modifier =
+            modifier
+                .drawWithContent {
+                    drawContent()
+                    if (needsOwner) {
+                        val inset = AttentionDotSize.toPx() / 2
+                        attentionDot(palette, Offset(size.width - inset, inset))
+                    }
+                }.frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
+                .size(sizes.touchTarget)
+                .semantics { contentDescription = menuCd },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            DuaSidebarMenuGlyph(tint = palette.textPrimary, twoLines = twoLines, modifier = Modifier.size(sizes.iconBase))
+            DuaSidebarMenuGlyph(
+                tint = palette.textPrimary,
+                twoLines = twoLines,
+                modifier = Modifier.size(sizes.iconBase),
+            )
         }
     }
 }
 
 /** The glass capsule at the end of a dock tab's top bar; holds [DuaTopBarCapsuleButton]s. */
 @Composable
-fun DuaTopBarCapsule(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun DuaTopBarCapsule(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
     val sizes = LocalDuaGenAISizes.current
     Surface(
         shape = CircleShape,
         color = Color.Transparent,
         shadowElevation = 0.dp,
-        modifier = modifier
-            .frostedChromeShadow(CircleShape)
-            .frostedGlass(CircleShape)
-            .heightIn(min = sizes.touchTarget),
+        modifier =
+            modifier
+                .frostedChromeShadow(CircleShape)
+                .frostedGlass(CircleShape)
+                .heightIn(min = sizes.touchTarget),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = LocalDuaGenAISpacing.current.xxs),
@@ -251,11 +274,12 @@ fun DuaTopBarCapsuleButton(
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier = modifier
-            .size(LocalDuaGenAISizes.current.touchTarget)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
+        modifier =
+            modifier
+                .size(LocalDuaGenAISizes.current.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -264,21 +288,28 @@ fun DuaTopBarCapsuleButton(
 
 /** The owner's initial on `accentSoft` inside the top bar capsule (matches `.monogram` in prototype). */
 @Composable
-fun DuaProfileMonogram(userName: String, modifier: Modifier = Modifier) {
+fun DuaProfileMonogram(
+    userName: String,
+    modifier: Modifier = Modifier,
+) {
     val palette = teamilyPalette()
     Box(
-        modifier = modifier
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(palette.accentSoft),
+        modifier =
+            modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(palette.accentSoft),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
-            ),
+            style =
+                MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize =
+                        androidx.compose.ui.unit
+                            .TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
+                ),
             color = palette.textPrimary,
         )
     }
@@ -286,7 +317,11 @@ fun DuaProfileMonogram(userName: String, modifier: Modifier = Modifier) {
 
 /** Sidebar menu glyph: `M4 7h16 M4 12h16 M4 17h10`, or `M4 8h16 M4 15h10` with [twoLines]. */
 @Composable
-private fun DuaSidebarMenuGlyph(tint: Color, twoLines: Boolean, modifier: Modifier = Modifier) {
+private fun DuaSidebarMenuGlyph(
+    tint: Color,
+    twoLines: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier) {
         val strokeWidth = TeamilyStroke.icon.toPx()
         val left = size.width * (4f / 24f)

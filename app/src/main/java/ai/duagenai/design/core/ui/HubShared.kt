@@ -79,7 +79,8 @@ private const val HUB_RESOLVED_LIMIT = 3
 
 /** A hub's open tasks: not Completed or Stopped, Failed or Timed out first, then Running, then the rest; newest first. */
 internal fun hubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
-    tasks.filter { it.state != DuaTaskState.Completed && it.state != DuaTaskState.Stopped }
+    tasks
+        .filter { it.state != DuaTaskState.Completed && it.state != DuaTaskState.Stopped }
         .sortedWith(
             compareBy<DuaTask> {
                 when (it.state) {
@@ -92,31 +93,46 @@ internal fun hubOpenTasks(tasks: List<DuaTask>): List<DuaTask> =
 
 /** A hub's resolved tasks: Completed only, newest first. */
 internal fun hubResolvedTasks(tasks: List<DuaTask>): List<DuaTask> =
-    tasks.filter { it.state == DuaTaskState.Completed }
+    tasks
+        .filter { it.state == DuaTaskState.Completed }
         .sortedByDescending { it.createdAtMs }
 
 /** The icon and pill colours of one task state in both hubs. */
-internal data class HubTaskStatus(val icon: ImageVector, val ink: Color, val fill: Color)
+internal data class HubTaskStatus(
+    val icon: ImageVector,
+    val ink: Color,
+    val fill: Color,
+)
 
 /** Green only for a task that runs or is done; red for Failed, amber for Timed out, neutral for the rest. */
-internal fun hubTaskStatus(state: DuaTaskState, palette: TeamilyPalette): HubTaskStatus = when (state) {
-    DuaTaskState.Running -> HubTaskStatus(DuaIcons.RefreshCw, palette.accentText, palette.accentSoft)
-    DuaTaskState.Completed -> HubTaskStatus(DuaIcons.CheckCircle2, palette.accentText, palette.accentSoft)
-    DuaTaskState.Failed -> HubTaskStatus(DuaIcons.AlertCircle, palette.dangerInk, palette.dangerSoft)
-    DuaTaskState.TimedOut -> HubTaskStatus(DuaIcons.Clock, palette.warning, palette.warningSoft)
-    DuaTaskState.Queued -> HubTaskStatus(DuaIcons.Circle, palette.textSecondary, palette.surfaceRecessed)
-    DuaTaskState.Stopped -> HubTaskStatus(DuaIcons.Ban, palette.textSecondary, palette.surfaceRecessed)
-}
+internal fun hubTaskStatus(
+    state: DuaTaskState,
+    palette: TeamilyPalette,
+): HubTaskStatus =
+    when (state) {
+        DuaTaskState.Running -> HubTaskStatus(DuaIcons.RefreshCw, palette.accentText, palette.accentSoft)
+        DuaTaskState.Completed -> HubTaskStatus(DuaIcons.CheckCircle2, palette.accentText, palette.accentSoft)
+        DuaTaskState.Failed -> HubTaskStatus(DuaIcons.AlertCircle, palette.dangerInk, palette.dangerSoft)
+        DuaTaskState.TimedOut -> HubTaskStatus(DuaIcons.Clock, palette.warning, palette.warningSoft)
+        DuaTaskState.Queued -> HubTaskStatus(DuaIcons.Circle, palette.textSecondary, palette.surfaceRecessed)
+        DuaTaskState.Stopped -> HubTaskStatus(DuaIcons.Ban, palette.textSecondary, palette.surfaceRecessed)
+    }
 
 /** The 20dp state icon that leads a hub's task row; the pill beside it says the state in words. */
 @Composable
-internal fun HubTaskStateIcon(state: DuaTaskState, modifier: Modifier = Modifier) {
+internal fun HubTaskStateIcon(
+    state: DuaTaskState,
+    modifier: Modifier = Modifier,
+) {
     val status = hubTaskStatus(state, teamilyPalette())
     Icon(
         imageVector = status.icon,
         contentDescription = null,
         tint = status.ink,
-        modifier = modifier.size(LocalDuaGenAISizes.current.iconBase).testTag("hub_task_state_${state.name.lowercase()}"),
+        modifier =
+            modifier
+                .size(LocalDuaGenAISizes.current.iconBase)
+                .testTag("hub_task_state_${state.name.lowercase()}"),
     )
 }
 
@@ -138,30 +154,33 @@ internal fun HubResolvedSection(
     val sizes = LocalDuaGenAISizes.current
     val reduceMotion = rememberReduceMotion()
     var expanded by remember { mutableStateOf(true) }
-    val toggleLabel = stringResource(
-        if (expanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
-    )
+    val toggleLabel =
+        stringResource(
+            if (expanded) R.string.channel_hub_collapse_resolved_cd else R.string.channel_hub_expand_resolved_cd,
+        )
     Column {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = sizes.touchTarget)
-                .clickable(role = Role.Button, onClickLabel = toggleLabel) { expanded = !expanded }
-                .semantics { heading() }
-                .testTag(headerTag),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = sizes.touchTarget)
+                    .clickable(role = Role.Button, onClickLabel = toggleLabel) { expanded = !expanded }
+                    .semantics { heading() }
+                    .testTag(headerTag),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
         ) {
             Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
-                        append(stringResource(R.string.channel_hub_resolved))
-                    }
-                    withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
-                        append(stringResource(R.string.meta_separator))
-                        append(tasks.size.toString())
-                    }
-                },
+                text =
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                            append(stringResource(R.string.channel_hub_resolved))
+                        }
+                        withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                            append(stringResource(R.string.meta_separator))
+                            append(tasks.size.toString())
+                        }
+                    },
                 style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
             )
             Icon(
@@ -199,11 +218,12 @@ private fun HubResolvedTaskRow(
     val palette = teamilyPalette()
     val meta = task.thoughtsSummary.takeIf { it.isNotBlank() } ?: task.prompt
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.s12),
         verticalAlignment = Alignment.Top,
     ) {
@@ -402,7 +422,11 @@ internal fun HubMorphHeader(
     pillTestTag: String? = null,
     scrimTestTag: String? = null,
     orbContainerTestTag: String? = null,
-    orbContent: @Composable (orbSize: Dp, showAmbientHalo: Boolean, isCompact: Boolean) -> Unit = { orbSize, showAmbientHalo, isCompact ->
+    orbContent: @Composable (
+        orbSize: Dp,
+        showAmbientHalo: Boolean,
+        isCompact: Boolean,
+    ) -> Unit = { orbSize, showAmbientHalo, isCompact ->
         DuaWaveFoldOrb(
             orbSize = orbSize,
             state = DuaSmartOrbState.IDLE,
@@ -413,54 +437,59 @@ internal fun HubMorphHeader(
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
-    val chromeBorder = if (spec.useFrostedGlassChrome) {
-        null
-    } else {
-        BorderStroke(1.dp, palette.border)
-    }
-    val topScrim = remember(palette.bgCanvas, spec.scrimMidStop1, spec.scrimMidStop2) {
-        Brush.verticalGradient(
-            0.0f to palette.bgCanvas.copy(alpha = 0.90f),
-            spec.scrimMidStop1 to palette.bgCanvas.copy(alpha = 0.56f),
-            spec.scrimMidStop2 to palette.bgCanvas.copy(alpha = 0.14f),
-            1.0f to Color.Transparent,
-        )
-    }
-    val collapsedScrimRatio = remember(spec.expandedScrimHeight, spec.collapsedScrimHeight) {
-        if (spec.expandedScrimHeight.value > 0f) {
-            (spec.collapsedScrimHeight.value / spec.expandedScrimHeight.value).coerceIn(0f, 1f)
+    val chromeBorder =
+        if (spec.useFrostedGlassChrome) {
+            null
         } else {
-            1f
+            BorderStroke(1.dp, palette.border)
         }
-    }
+    val topScrim =
+        remember(palette.bgCanvas, spec.scrimMidStop1, spec.scrimMidStop2) {
+            Brush.verticalGradient(
+                0.0f to palette.bgCanvas.copy(alpha = 0.90f),
+                spec.scrimMidStop1 to palette.bgCanvas.copy(alpha = 0.56f),
+                spec.scrimMidStop2 to palette.bgCanvas.copy(alpha = 0.14f),
+                1.0f to Color.Transparent,
+            )
+        }
+    val collapsedScrimRatio =
+        remember(spec.expandedScrimHeight, spec.collapsedScrimHeight) {
+            if (spec.expandedScrimHeight.value > 0f) {
+                (spec.collapsedScrimHeight.value / spec.expandedScrimHeight.value).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+        }
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(spec.expandedScrimHeight)
-            .then(if (heroTestTag != null) Modifier.testTag(heroTestTag) else Modifier),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(spec.expandedScrimHeight)
+                .then(if (heroTestTag != null) Modifier.testTag(heroTestTag) else Modifier),
     ) {
         // Cached top scrim scaled in the draw phase around top-center (zero relayouts, zero brush reallocations).
         Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(spec.expandedScrimHeight)
-                .then(if (scrimTestTag != null) Modifier.testTag(scrimTestTag) else Modifier)
-                .graphicsLayer {
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                    val p = progressProvider().coerceIn(0f, 1f)
-                    scaleY = lerp(1f, collapsedScrimRatio, p)
-                }
-                .background(topScrim),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(spec.expandedScrimHeight)
+                    .then(if (scrimTestTag != null) Modifier.testTag(scrimTestTag) else Modifier)
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 0f)
+                        val p = progressProvider().coerceIn(0f, 1f)
+                        scaleY = lerp(1f, collapsedScrimRatio, p)
+                    }.background(topScrim),
         )
 
         // Back and Search frosted circles pinned on top corners.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (spec.topBarHeight != null) Modifier.height(spec.topBarHeight) else Modifier)
-                .padding(horizontal = spec.topBarHorizontalPadding, vertical = spec.topBarVerticalPadding),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (spec.topBarHeight != null) Modifier.height(spec.topBarHeight) else Modifier)
+                    .padding(horizontal = spec.topBarHorizontalPadding, vertical = spec.topBarVerticalPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -490,9 +519,10 @@ internal fun HubMorphHeader(
             border = chromeBorder,
             onClick = onCollapsedPillClick,
             testTag = pillTestTag,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = spec.collapsedPillTopPadding),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = spec.collapsedPillTopPadding),
         )
 
         // Single shared-element Dua Orb: fixed 78dp layout size scaled & translated inside graphicsLayer.
@@ -500,10 +530,11 @@ internal fun HubMorphHeader(
             progressProvider = progressProvider,
             spec = spec,
             orbContent = orbContent,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = spec.orbInitialTopPadding)
-                .then(if (orbContainerTestTag != null) Modifier.testTag(orbContainerTestTag) else Modifier),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = spec.orbInitialTopPadding)
+                    .then(if (orbContainerTestTag != null) Modifier.testTag(orbContainerTestTag) else Modifier),
         )
 
         // Expanded title: fixed text style animated entirely inside graphicsLayer.
@@ -514,21 +545,21 @@ internal fun HubMorphHeader(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = spec.expandedTitleTopPadding)
-                .semantics { heading() }
-                .graphicsLayer {
-                    val p = progressProvider().coerceIn(0f, 1f)
-                    transformOrigin = spec.expandedTitleTransformOrigin
-                    translationX = (spec.titleCollapsedTxDp * p).dp.toPx()
-                    translationY = (spec.titleCollapsedTyDp * p).dp.toPx()
-                    val scale = lerp(1f, spec.titleCollapsedScale, p)
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = spec.expandedTitleAlpha(p)
-                }
-                .then(if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = spec.expandedTitleTopPadding)
+                    .semantics { heading() }
+                    .graphicsLayer {
+                        val p = progressProvider().coerceIn(0f, 1f)
+                        transformOrigin = spec.expandedTitleTransformOrigin
+                        translationX = (spec.titleCollapsedTxDp * p).dp.toPx()
+                        translationY = (spec.titleCollapsedTyDp * p).dp.toPx()
+                        val scale = lerp(1f, spec.titleCollapsedScale, p)
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = spec.expandedTitleAlpha(p)
+                    }.then(if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier),
         )
     }
 }
@@ -552,11 +583,12 @@ private fun HubChromeIconButton(
             color = Color.Transparent,
             border = border,
             shadowElevation = 0.dp,
-            modifier = Modifier
-                .frostedChromeShadow(CircleShape)
-                .frostedGlass(CircleShape)
-                .size(sizes.touchTarget)
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            modifier =
+                Modifier
+                    .frostedChromeShadow(CircleShape)
+                    .frostedGlass(CircleShape)
+                    .size(sizes.touchTarget)
+                    .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -577,9 +609,10 @@ private fun HubChromeIconButton(
             IconButton(
                 onClick = { onClick?.invoke() },
                 enabled = onClick != null,
-                modifier = Modifier
-                    .size(sizes.touchTarget)
-                    .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+                modifier =
+                    Modifier
+                        .size(sizes.touchTarget)
+                        .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
             ) {
                 Icon(
                     imageVector = icon,
@@ -603,25 +636,26 @@ private fun HubCollapsedPill(
 ) {
     val palette = teamilyPalette()
     val fill = if (spec.useFrostedGlassChrome) Color.Transparent else palette.bgGlass
-    val baseModifier = modifier
-        .width(spec.collapsedPillWidth)
-        .height(spec.collapsedPillHeight)
-        .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-        .graphicsLayer {
-            val a = spec.pillAlpha(progressProvider())
-            val s = spec.pillScale(a)
-            alpha = a
-            scaleX = s
-            scaleY = s
-        }
-        // Inside the layer, so the shadow and its base fade with the pill.
-        .then(
-            if (spec.useFrostedGlassChrome) {
-                Modifier.frostedChromeShadow(CircleShape).frostedGlass(CircleShape)
-            } else {
-                Modifier
+    val baseModifier =
+        modifier
+            .width(spec.collapsedPillWidth)
+            .height(spec.collapsedPillHeight)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .graphicsLayer {
+                val a = spec.pillAlpha(progressProvider())
+                val s = spec.pillScale(a)
+                alpha = a
+                scaleX = s
+                scaleY = s
             }
-        )
+            // Inside the layer, so the shadow and its base fade with the pill.
+            .then(
+                if (spec.useFrostedGlassChrome) {
+                    Modifier.frostedChromeShadow(CircleShape).frostedGlass(CircleShape)
+                } else {
+                    Modifier
+                },
+            )
 
     if (onClick != null) {
         // Gate clickable pill on discrete threshold crossing so hidden pill never intercepts pointer events.
@@ -654,7 +688,10 @@ private fun HubCollapsedPill(
 }
 
 @Composable
-private fun HubCollapsedPillContent(title: String, showTitle: Boolean) {
+private fun HubCollapsedPillContent(
+    title: String,
+    showTitle: Boolean,
+) {
     if (!showTitle) return
     val palette = teamilyPalette()
     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 34.dp, end = 12.dp)) {
@@ -683,16 +720,17 @@ private fun HubMorphOrb(
         derivedStateOf { spec.isOrbCompact(progressProvider()) }
     }
     Box(
-        modifier = modifier
-            .size(HubMorphOrbSize)
-            .graphicsLayer {
-                val p = spec.orbProgress(progressProvider())
-                val scale = lerp(1f, HubMorphOrbCollapsedScale, p)
-                scaleX = scale
-                scaleY = scale
-                translationX = (spec.orbCollapsedTxDp * p).dp.toPx()
-                translationY = (spec.orbCollapsedTyDp * p).dp.toPx()
-            },
+        modifier =
+            modifier
+                .size(HubMorphOrbSize)
+                .graphicsLayer {
+                    val p = spec.orbProgress(progressProvider())
+                    val scale = lerp(1f, HubMorphOrbCollapsedScale, p)
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = (spec.orbCollapsedTxDp * p).dp.toPx()
+                    translationY = (spec.orbCollapsedTyDp * p).dp.toPx()
+                },
         contentAlignment = Alignment.Center,
     ) {
         orbContent(HubMorphOrbSize, showAmbientHalo, isCompact)

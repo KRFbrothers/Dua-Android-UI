@@ -36,13 +36,17 @@ data class ScheduleUiState(
     /** The schedules loaded by [ScheduleViewModel.load] (only used when the route has its own [load]). */
     val load: ScheduleLoad = ScheduleLoad.Demo,
     /** Bumped by [ScheduleViewModel.retry]; the route reloads when it changes. */
-    val reloadToken: Int = 0
+    val reloadToken: Int = 0,
 ) {
     /**
      * What the list shows. With the shared list (the one Home and Automations read) it shows that list,
      * its error, or the spinner. Otherwise it shows the route's own [load].
      */
-    fun shown(sharedTriggers: List<AgentTriggerItem>?, sharedLoading: Boolean, sharedError: String?): ScheduleLoad {
+    fun shown(
+        sharedTriggers: List<AgentTriggerItem>?,
+        sharedLoading: Boolean,
+        sharedError: String?,
+    ): ScheduleLoad {
         val sharedMode = sharedTriggers != null || sharedLoading || !sharedError.isNullOrBlank()
         return when {
             !sharedMode -> load
@@ -59,7 +63,9 @@ sealed interface ScheduleUiEvent {
     data object DemoNotice : ScheduleUiEvent
 
     /** [message] is the server's safe sentence, or null to show the generic "Could not change this schedule". */
-    data class ToggleFailed(val message: String?) : ScheduleUiEvent
+    data class ToggleFailed(
+        val message: String?,
+    ) : ScheduleUiEvent
 }
 
 /**
@@ -68,7 +74,6 @@ sealed interface ScheduleUiEvent {
  * builds a data source itself. The shared list stays with the caller's ViewModel.
  */
 class ScheduleViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(ScheduleUiState())
     val uiState: StateFlow<ScheduleUiState> = _uiState.asStateFlow()
 
@@ -90,22 +95,28 @@ class ScheduleViewModel : ViewModel() {
      * [ScheduleUiState.reloadToken] changes. Loads only when the route has its own [load] and
      * is not showing the shared list.
      */
-    fun load(loadEnabled: Boolean, sharedMode: Boolean, load: suspend () -> List<AgentTriggerItem>) {
+    fun load(
+        loadEnabled: Boolean,
+        sharedMode: Boolean,
+        load: suspend () -> List<AgentTriggerItem>,
+    ) {
         prepared = true
         loadJob?.cancel()
         if (!loadEnabled || sharedMode) return
         _uiState.update { it.copy(load = ScheduleLoad.Loading) }
-        loadJob = viewModelScope.launch {
-            val result = try {
-                ScheduleLoad.Loaded(load())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d(TAG, "Failed to load schedules", e)
-                ScheduleLoad.Failed(e.safeUserMessage(""))
+        loadJob =
+            viewModelScope.launch {
+                val result =
+                    try {
+                        ScheduleLoad.Loaded(load())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.d(TAG, "Failed to load schedules", e)
+                        ScheduleLoad.Failed(e.safeUserMessage(""))
+                    }
+                _uiState.update { it.copy(load = result) }
             }
-            _uiState.update { it.copy(load = result) }
-        }
     }
 
     /** Try again after a failed load of the route's own list. */
@@ -125,7 +136,7 @@ class ScheduleViewModel : ViewModel() {
     fun setEnabled(
         trigger: AgentTriggerItem,
         on: Boolean,
-        setEnabled: suspend (AgentTriggerItem, Boolean) -> AgentTriggerItem
+        setEnabled: suspend (AgentTriggerItem, Boolean) -> AgentTriggerItem,
     ) {
         replace(trigger.copy(enabled = on))
         viewModelScope.launch {
@@ -152,9 +163,10 @@ class ScheduleViewModel : ViewModel() {
         private const val TAG = "DuaScheduleScreen"
 
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/schedule`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ScheduleViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { ScheduleViewModel() }
+            }
     }
 }
 
@@ -186,7 +198,7 @@ fun ScheduleRoute(
     draftPrompt: String? = null,
     onDraftConsumed: () -> Unit = {},
     onRetryShared: () -> Unit = {},
-    banner: String? = null
+    banner: String? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -202,10 +214,11 @@ fun ScheduleRoute(
     val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val message = when (event) {
-                ScheduleUiEvent.DemoNotice -> notice
-                is ScheduleUiEvent.ToggleFailed -> event.message ?: toggleError
-            }
+            val message =
+                when (event) {
+                    ScheduleUiEvent.DemoNotice -> notice
+                    is ScheduleUiEvent.ToggleFailed -> event.message ?: toggleError
+                }
             // Each message replaces the one on screen, as the old route did.
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
@@ -213,12 +226,16 @@ fun ScheduleRoute(
             }
         }
     }
-    val shown = when (val current = state.shown(sharedTriggers, sharedLoading, sharedError)) {
-        is ScheduleLoad.Failed ->
-            if (!sharedMode && current.message.isBlank()) ScheduleLoad.Failed(loadError) else current
+    val shown =
+        when (val current = state.shown(sharedTriggers, sharedLoading, sharedError)) {
+            is ScheduleLoad.Failed -> {
+                if (!sharedMode && current.message.isBlank()) ScheduleLoad.Failed(loadError) else current
+            }
 
-        else -> current
-    }
+            else -> {
+                current
+            }
+        }
     DuaScheduleScreen(
         onBack = onBack,
         onNewSchedule = { onNewSchedule?.invoke() ?: viewModel.showDemoNotice() },
@@ -239,7 +256,7 @@ fun ScheduleRoute(
         busy = busy,
         draftPrompt = draftPrompt,
         onDraftConsumed = onDraftConsumed,
-        message = banner
+        message = banner,
     )
 }
 
@@ -265,7 +282,7 @@ fun DuaScheduleRoute(
     draftPrompt: String? = null,
     onDraftConsumed: () -> Unit = {},
     onRetryShared: () -> Unit = {},
-    banner: String? = null
+    banner: String? = null,
 ) {
     val viewModel: ScheduleViewModel = viewModel(factory = ScheduleViewModel.factory())
     remember(viewModel) {
@@ -290,6 +307,6 @@ fun DuaScheduleRoute(
         draftPrompt = draftPrompt,
         onDraftConsumed = onDraftConsumed,
         onRetryShared = onRetryShared,
-        banner = banner
+        banner = banner,
     )
 }

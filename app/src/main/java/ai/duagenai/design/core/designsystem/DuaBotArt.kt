@@ -19,12 +19,13 @@ object DuaBotArt {
     val shades = DuagenAIInk
 
     /** Background tint per `AgentLook.BACKGROUNDS` key. */
-    fun background(key: String): Color = when (key) {
-        "pink" -> Color(0xFFFCE4EC)
-        "cyan" -> Color(0xFFD6F5F7)
-        "cream" -> Color(0xFFFFF1D6)
-        "lilac" -> Color(0xFFE9E3FA)
-        "sky" -> Color(0xFFD9ECFB)
-        else -> DuagenAIGreenSoft
-    }
+    fun background(key: String): Color =
+        when (key) {
+            "pink" -> Color(0xFFFCE4EC)
+            "cyan" -> Color(0xFFD6F5F7)
+            "cream" -> Color(0xFFFFF1D6)
+            "lilac" -> Color(0xFFE9E3FA)
+            "sky" -> Color(0xFFD9ECFB)
+            else -> DuagenAIGreenSoft
+        }
 }

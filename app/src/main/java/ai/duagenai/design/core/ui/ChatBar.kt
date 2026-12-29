@@ -138,7 +138,7 @@ fun ChatBar(
     onEnhanceClick: (() -> Unit)? = null,
     enhancingPrompt: Boolean = false,
     /** The agent-mode chip's text (Auto, Instant, Agentic); null shows "Auto". */
-    agentModeLabel: String? = null
+    agentModeLabel: String? = null,
 ) {
     val palette = teamilyPalette()
     val reduceMotion = rememberReduceMotion()
@@ -175,12 +175,13 @@ fun ChatBar(
     var isFocused by remember { mutableStateOf(false) }
 
     val inputCd = placeholder.ifBlank { stringResource(R.string.chat_input_cd) }
-    val resolvedPlaceholder = when {
-        placeholder.isNotBlank() -> placeholder
-        !hasMessages && !sending && isFocused -> stringResource(R.string.chat_placeholder_empty_focused)
-        !hasMessages && !sending -> stringResource(R.string.chat_placeholder_empty)
-        else -> stringResource(R.string.chat_placeholder_active)
-    }
+    val resolvedPlaceholder =
+        when {
+            placeholder.isNotBlank() -> placeholder
+            !hasMessages && !sending && isFocused -> stringResource(R.string.chat_placeholder_empty_focused)
+            !hasMessages && !sending -> stringResource(R.string.chat_placeholder_empty)
+            else -> stringResource(R.string.chat_placeholder_active)
+        }
 
     fun handleSend() {
         if (!canSend) return
@@ -195,28 +196,33 @@ fun ChatBar(
     val fieldContent: @Composable (Modifier) -> Unit = { fieldModifier ->
         BasicTextField(
             state = state,
-            modifier = fieldModifier
-                .semantics { contentDescription = inputCd }
-                .onFocusChanged { isFocused = it.isFocused },
+            modifier =
+                fieldModifier
+                    .semantics { contentDescription = inputCd }
+                    .onFocusChanged { isFocused = it.isFocused },
             enabled = enabled,
             scrollState = scrollState,
-            textStyle = bodyStyle.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.None,
-                    mode = LineHeightStyle.Mode.PerLine
-                )
-            ),
-            lineLimits = TextFieldLineLimits.MultiLine(
-                minHeightInLines = 1,
-                maxHeightInLines = 7
-            ),
+            textStyle =
+                bodyStyle.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeightStyle =
+                        LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Center,
+                            trim = LineHeightStyle.Trim.None,
+                            mode = LineHeightStyle.Mode.PerLine,
+                        ),
+                ),
+            lineLimits =
+                TextFieldLineLimits.MultiLine(
+                    minHeightInLines = 1,
+                    maxHeightInLines = 7,
+                ),
             // The accent ink, not primary: primary is 2.6:1 on the dark glass.
             cursorBrush = SolidColor(palette.accentText),
-            keyboardOptions = KeyboardOptions(
-                imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = if (isMultiLine) ImeAction.Default else ImeAction.Send,
+                ),
             onKeyboardAction = { handleSend() },
             onTextLayout = { getResult ->
                 getResult()?.let { lineCount = it.lineCount }
@@ -225,10 +231,11 @@ fun ChatBar(
                 // A 48dp-tall box, so a tap anywhere on the first row
                 // lands in the field and places the cursor.
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    contentAlignment = Alignment.CenterStart
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     if (state.text.isEmpty()) {
                         Text(
@@ -237,22 +244,23 @@ fun ChatBar(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             softWrap = false,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     innerTextField()
                 }
-            }
+            },
         )
     }
 
     val trailingControl: @Composable () -> Unit = {
         val actionSource = remember { MutableInteractionSource() }
-        val trailing = when {
-            showStop -> TrailingAction.Stop
-            hasSendableContent -> TrailingAction.Send
-            else -> TrailingAction.Voice
-        }
+        val trailing =
+            when {
+                showStop -> TrailingAction.Stop
+                hasSendableContent -> TrailingAction.Send
+                else -> TrailingAction.Voice
+            }
         AnimatedContent(
             targetState = trailing,
             transitionSpec = {
@@ -262,76 +270,91 @@ fun ChatBar(
                     fadeIn(tween(150)) togetherWith fadeOut(tween(150))
                 }
             },
-            label = "PrimaryActionTransition"
+            label = "PrimaryActionTransition",
         ) { target ->
-            val (cd, clickEnabled, onClick) = when (target) {
-                TrailingAction.Stop -> Triple(
-                    stopCd,
-                    true,
-                    {
-                        haptics.reject()
-                        onStop?.invoke()
-                        Unit
+            val (cd, clickEnabled, onClick) =
+                when (target) {
+                    TrailingAction.Stop -> {
+                        Triple(
+                            stopCd,
+                            true,
+                            {
+                                haptics.reject()
+                                onStop?.invoke()
+                                Unit
+                            },
+                        )
                     }
-                )
 
-                TrailingAction.Send -> Triple(sendCd, canSend, { handleSend() })
-
-                TrailingAction.Voice -> Triple(
-                    voiceCd,
-                    enabled,
-                    {
-                        haptics.virtualKey()
-                        onVoiceMessageClick()
+                    TrailingAction.Send -> {
+                        Triple(sendCd, canSend, { handleSend() })
                     }
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = clickEnabled,
-                        interactionSource = actionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onClick
-                    )
-                    .semantics { contentDescription = cd },
-                contentAlignment = Alignment.Center
-            ) {
-                val (fill, ink, glyph) = when (target) {
-                    TrailingAction.Stop -> Triple(
-                        palette.actionBlack,
-                        palette.onAction,
-                        DuaIcons.Square
-                    )
 
-                    TrailingAction.Send -> Triple(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.onPrimary,
-                        DuaIcons.ArrowUp
-                    )
-
-                    TrailingAction.Voice -> Triple(
-                        palette.actionBlack,
-                        palette.onAction,
-                        DuaIcons.AudioLines
-                    )
+                    TrailingAction.Voice -> {
+                        Triple(
+                            voiceCd,
+                            enabled,
+                            {
+                                haptics.virtualKey()
+                                onVoiceMessageClick()
+                            },
+                        )
+                    }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
+            Box(
+                modifier =
+                    Modifier
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(fill)
-                        .indication(actionSource, LocalIndication.current),
-                    contentAlignment = Alignment.Center
+                        .clickable(
+                            enabled = clickEnabled,
+                            interactionSource = actionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick,
+                        ).semantics { contentDescription = cd },
+                contentAlignment = Alignment.Center,
+            ) {
+                val (fill, ink, glyph) =
+                    when (target) {
+                        TrailingAction.Stop -> {
+                            Triple(
+                                palette.actionBlack,
+                                palette.onAction,
+                                DuaIcons.Square,
+                            )
+                        }
+
+                        TrailingAction.Send -> {
+                            Triple(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.onPrimary,
+                                DuaIcons.ArrowUp,
+                            )
+                        }
+
+                        TrailingAction.Voice -> {
+                            Triple(
+                                palette.actionBlack,
+                                palette.onAction,
+                                DuaIcons.AudioLines,
+                            )
+                        }
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(fill)
+                            .indication(actionSource, LocalIndication.current),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = glyph,
                         contentDescription = null,
                         tint = ink,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -347,7 +370,7 @@ fun ChatBar(
                 onClick = {
                     haptics.virtualKey()
                     onEnhanceClick()
-                }
+                },
             )
         }
     }
@@ -356,11 +379,11 @@ fun ChatBar(
         AnimatedVisibility(
             visible = hasText && (onAgentModeClick != null || onSkillsClick != null),
             enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
-            exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically()
+            exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
         ) {
             Row(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (onAgentModeClick != null) {
                     ComposerChip(
@@ -368,7 +391,7 @@ fun ChatBar(
                         contentDescription = agentModeCd,
                         enabled = enabled,
                         onClick = onAgentModeClick,
-                        trailingIcon = DuaIcons.ChevronDown
+                        trailingIcon = DuaIcons.ChevronDown,
                     )
                 }
                 if (onSkillsClick != null) {
@@ -378,7 +401,7 @@ fun ChatBar(
                         enabled = enabled,
                         onClick = onSkillsClick,
                         leadingIcon = DuaIcons.Sparkles,
-                        accent = true
+                        accent = true,
                     )
                 }
             }
@@ -387,56 +410,61 @@ fun ChatBar(
         val cornerRadius by animateDpAsState(
             targetValue = if (expandCorners) 22.dp else 29.dp,
             animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
-            label = "ComposerCornerRadius"
+            label = "ComposerCornerRadius",
         )
         val composerShape = RoundedCornerShape(cornerRadius)
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = LocalDuaGenAISpacing.current.gutter)
-                .testTag("chat_bar_capsule")
-                .frostedChromeShadow(composerShape)
-                .frostedGlass(composerShape),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = LocalDuaGenAISpacing.current.gutter)
+                    .testTag("chat_bar_capsule")
+                    .frostedChromeShadow(composerShape)
+                    .frostedGlass(composerShape),
             shape = composerShape,
             color = Color.Transparent,
-            shadowElevation = 0.dp
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(
-                        if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow)
-                    )
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(
+                            if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
             ) {
                 AnimatedVisibility(
                     visible = sending,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut()
+                    exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
                     // A third of the width, centred, so it stays clear of the rounded corners.
                     Box(
-                        modifier = Modifier
-                            .padding(top = LocalDuaGenAISpacing.current.xs)
-                            .fillMaxWidth(1f / 3f)
-                            .testTag("chat_bar_streaming_line")
+                        modifier =
+                            Modifier
+                                .padding(top = LocalDuaGenAISpacing.current.xs)
+                                .fillMaxWidth(1f / 3f)
+                                .testTag("chat_bar_streaming_line"),
                     ) {
                         if (reduceMotion) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.accentText)
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.accentText),
                             )
                         } else {
                             LinearWavyProgressIndicator(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(CircleShape),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape),
                                 color = palette.accentText,
-                                trackColor = Color.Transparent
+                                trackColor = Color.Transparent,
                             )
                         }
                     }
@@ -445,15 +473,16 @@ fun ChatBar(
                 CapturedAnimatedVisibility(
                     visible = contextChips.isNotEmpty(),
                     enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
-                    exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut()
+                    exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         contextChips.forEach { chipText ->
                             val removeCd = stringResource(R.string.chat_remove_chip_cd, chipText)
@@ -461,51 +490,52 @@ fun ChatBar(
                             if (thumbnail != null) {
                                 val removeInteraction = remember { MutableInteractionSource() }
                                 Box(
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .testTag("chat_attachment_thumbnail")
+                                    modifier =
+                                        Modifier
+                                            .size(64.dp)
+                                            .testTag("chat_attachment_thumbnail"),
                                 ) {
                                     Surface(
                                         shape = TeamilyShapes.md,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         border = BorderStroke(1.dp, palette.borderStrong),
-                                        modifier = Modifier.fillMaxSize()
+                                        modifier = Modifier.fillMaxSize(),
                                     ) {
                                         Image(
                                             bitmap = thumbnail,
                                             contentDescription = chipText,
                                             contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(TeamilyShapes.md)
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .clip(TeamilyShapes.md),
                                         )
                                     }
                                     Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(4.dp)
-                                            .touchTarget48(
-                                                Modifier
-                                                    .clickable(
-                                                        enabled = enabled,
-                                                        interactionSource = removeInteraction,
-                                                        indication = null,
-                                                        role = Role.Button,
-                                                        onClick = { onDismissChip(chipText) }
-                                                    )
-                                                    .semantics { contentDescription = removeCd }
-                                            )
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.actionBlack)
-                                            .indication(removeInteraction, LocalIndication.current),
-                                        contentAlignment = Alignment.Center
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(4.dp)
+                                                .touchTarget48(
+                                                    Modifier
+                                                        .clickable(
+                                                            enabled = enabled,
+                                                            interactionSource = removeInteraction,
+                                                            indication = null,
+                                                            role = Role.Button,
+                                                            onClick = { onDismissChip(chipText) },
+                                                        ).semantics { contentDescription = removeCd },
+                                                ).size(22.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.actionBlack)
+                                                .indication(removeInteraction, LocalIndication.current),
+                                        contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
                                             imageVector = DuaIcons.X,
                                             contentDescription = null,
                                             tint = palette.onAction,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(14.dp),
                                         )
                                     }
                                 }
@@ -516,31 +546,31 @@ fun ChatBar(
                                     shape = TeamilyShapes.md,
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     border = BorderStroke(1.dp, palette.borderStrong),
-                                    modifier = Modifier.semantics { contentDescription = removeCd }
+                                    modifier = Modifier.semantics { contentDescription = removeCd },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Icon(
                                             imageVector = DuaIcons.Paperclip,
                                             contentDescription = null,
                                             tint = palette.accentText,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(16.dp),
                                         )
                                         Text(
                                             text = chipText,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                         Icon(
                                             imageVector = DuaIcons.X,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp)
+                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 }
@@ -550,11 +580,12 @@ fun ChatBar(
                 }
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp)
-                        .heightIn(min = 50.dp),
-                    verticalAlignment = Alignment.Bottom
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp)
+                            .heightIn(min = 50.dp),
+                    verticalAlignment = Alignment.Bottom,
                 ) {
                     ComposerIconButton(
                         icon = DuaIcons.Plus,
@@ -564,13 +595,13 @@ fun ChatBar(
                             haptics.virtualKey()
                             onAttachClick()
                         },
-                        iconSize = 21.dp
+                        iconSize = 21.dp,
                     )
                     fieldContent(
                         Modifier
                             .weight(1f)
                             .heightIn(max = 188.dp)
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = 4.dp),
                     )
                     enhanceButton()
                     if (!sending) {
@@ -582,7 +613,7 @@ fun ChatBar(
                                 haptics.virtualKey()
                                 onDictateClick()
                             },
-                            iconSize = 20.dp
+                            iconSize = 20.dp,
                         )
                     }
                     trailingControl()
@@ -601,26 +632,28 @@ private fun ComposerChip(
     onClick: () -> Unit,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
-    accent: Boolean = false
+    accent: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ink = if (accent) teamilyPalette().accentText else scheme.onSurface
     Box(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = 40.dp)
-                .background(scheme.surface, CircleShape)
-                .border(1.dp, scheme.outline, CircleShape)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier =
+                Modifier
+                    .heightIn(min = 40.dp)
+                    .background(scheme.surface, CircleShape)
+                    .border(1.dp, scheme.outline, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
@@ -640,21 +673,22 @@ private fun ComposerIconButton(
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 22.dp,
 ) {
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(iconSize)
+            modifier = Modifier.size(iconSize),
         )
     }
 }
@@ -681,7 +715,7 @@ fun ChatBar(
     attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
     onDismissChip: (String) -> Unit = {},
     onSkillsClick: (() -> Unit)? = null,
-    onAgentModeClick: (() -> Unit)? = null
+    onAgentModeClick: (() -> Unit)? = null,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -720,7 +754,7 @@ fun ChatBar(
         attachmentThumbnails = attachmentThumbnails,
         onDismissChip = onDismissChip,
         onSkillsClick = onSkillsClick,
-        onAgentModeClick = onAgentModeClick
+        onAgentModeClick = onAgentModeClick,
     )
 }
 
@@ -731,24 +765,29 @@ fun ChatBar(
  * has no recognizer.
  */
 @Composable
-fun rememberDictation(onSpoken: (String) -> Unit, onUnavailable: () -> Unit): () -> Unit {
+fun rememberDictation(
+    onSpoken: (String) -> Unit,
+    onUnavailable: () -> Unit,
+): () -> Unit {
     val prompt = stringResource(R.string.voice_dictate_prompt)
     val currentOnSpoken by rememberUpdatedState(onSpoken)
     val currentOnUnavailable by rememberUpdatedState(onUnavailable)
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spoken.isNullOrBlank()) currentOnSpoken(spoken)
+    val launcher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+                if (!spoken.isNullOrBlank()) currentOnSpoken(spoken)
+            }
         }
-    }
     return remember(launcher, prompt) {
         {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-            }
+            val intent =
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+                }
             try {
                 launcher.launch(intent)
             } catch (_: ActivityNotFoundException) {
@@ -765,56 +804,63 @@ private enum class TrailingAction { Voice, Send, Stop }
 
 @Preview(name = "Light Idle (Empty)", showBackground = true)
 @Composable
-private fun ChatBarLightIdleEmptyPreview() = DuaGenAITheme(darkTheme = false) {
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "", hasMessages = false)
+private fun ChatBarLightIdleEmptyPreview() =
+    DuaGenAITheme(darkTheme = false) {
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = "", hasMessages = false)
+        }
     }
-}
 
 @Preview(name = "Light Streaming", showBackground = true)
 @Composable
-private fun ChatBarLightStreamingPreview() = DuaGenAITheme(darkTheme = false) {
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "", hasMessages = true, sending = true)
+private fun ChatBarLightStreamingPreview() =
+    DuaGenAITheme(darkTheme = false) {
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = "", hasMessages = true, sending = true)
+        }
     }
-}
 
 @Preview(name = "Dark Streaming", showBackground = true)
 @Composable
-private fun ChatBarDarkStreamingPreview() = DuaGenAITheme(darkTheme = true) {
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "", hasMessages = true, sending = true)
+private fun ChatBarDarkStreamingPreview() =
+    DuaGenAITheme(darkTheme = true) {
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = "", hasMessages = true, sending = true)
+        }
     }
-}
 
 @Preview(name = "Light Typing (Single-line)", showBackground = true)
 @Composable
-private fun ChatBarLightTypingSingleLinePreview() = DuaGenAITheme(darkTheme = false) {
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "Fix P1, P2 and P3 in one PR", hasMessages = true)
+private fun ChatBarLightTypingSingleLinePreview() =
+    DuaGenAITheme(darkTheme = false) {
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = "Fix P1, P2 and P3 in one PR", hasMessages = true)
+        }
     }
-}
 
 @Preview(name = "Light Multi-Line Expanded (6+ lines)", showBackground = true)
 @Composable
-private fun ChatBarLightMultiLineExpandedPreview() = DuaGenAITheme(darkTheme = false) {
-    val sampleText = """
-        governance_proposal.md
-        docs/pipeline/AI_backgrounds.md
-        (already drafted earlier)
-        /docs/proposals/
-        PROPOSAL_SAMPLE.md
-        Tell me which of these to prepare and whether you'll create the repo (then I'll push) or want the raw files to upload yourself.
-    """.trimIndent()
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = sampleText, hasMessages = true)
+private fun ChatBarLightMultiLineExpandedPreview() =
+    DuaGenAITheme(darkTheme = false) {
+        val sampleText =
+            """
+            governance_proposal.md
+            docs/pipeline/AI_backgrounds.md
+            (already drafted earlier)
+            /docs/proposals/
+            PROPOSAL_SAMPLE.md
+            Tell me which of these to prepare and whether you'll create the repo (then I'll push) or want the raw files to upload yourself.
+            """.trimIndent()
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = sampleText, hasMessages = true)
+        }
     }
-}
 
 @Preview(name = "Dark Idle (Empty)", showBackground = true)
 @Composable
-private fun ChatBarDarkIdleEmptyPreview() = DuaGenAITheme(darkTheme = true) {
-    Box(Modifier.padding(vertical = 16.dp)) {
-        ChatBar(value = "", hasMessages = false)
+private fun ChatBarDarkIdleEmptyPreview() =
+    DuaGenAITheme(darkTheme = true) {
+        Box(Modifier.padding(vertical = 16.dp)) {
+            ChatBar(value = "", hasMessages = false)
+        }
     }
-}

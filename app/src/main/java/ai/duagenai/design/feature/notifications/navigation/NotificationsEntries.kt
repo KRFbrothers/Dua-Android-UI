@@ -1,22 +1,22 @@
 package ai.duagenai.design.feature.notifications.navigation
 
-import kotlinx.coroutines.CoroutineScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.ui.SharedConversations
-import ai.duagenai.design.nav.DUA_THREAD_TITLE
-import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.notifications.ui.NotificationsRoute
 import ai.duagenai.design.feature.notifications.ui.NotificationsViewModel
+import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CoroutineScope
 
 /** Registers the NotificationInbox entry (moved unchanged from `nav/SettingsEntries.kt`). */
 internal fun EntryProviderScope<NavKey>.notificationsEntries(
@@ -48,7 +48,10 @@ internal fun EntryProviderScope<NavKey>.notificationsEntries(
  * `dua-<id>` thread, as in [ai.duagenai.design.core.notifications.notificationNavTarget]; another
  * agent's opens by its own id, as in the Agents chats list.
  */
-internal fun notificationChat(item: NotificationItem, conversations: List<ConversationItem>): DuaNavKey.Chat? {
+internal fun notificationChat(
+    item: NotificationItem,
+    conversations: List<ConversationItem>,
+): DuaNavKey.Chat? {
     val id = item.conversationId?.takeIf { serverConversationId(it) == it } ?: return null
     val title = conversations.firstOrNull { it.id == id }?.title.orEmpty()
     return if (isOfficialAgentId(item.agentId)) {

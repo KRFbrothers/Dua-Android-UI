@@ -45,7 +45,7 @@ data class LoginUiState(
     val tokenBusy: Boolean = false,
     val tokenError: UiText? = null,
     /** The stored token has just been cleared, until the screen has said so. */
-    val tokenCleared: Boolean = false
+    val tokenCleared: Boolean = false,
 )
 
 /**
@@ -56,7 +56,7 @@ class LoginViewModel(
     private val app: Application,
     private val account: RemoteAccountDataSource,
     /** Test seam; production uses the [ai.duagenai.design.core.di.AppContainer] store. */
-    private val settingsStore: SettingsStore? = null
+    private val settingsStore: SettingsStore? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -82,34 +82,39 @@ class LoginViewModel(
     /** Google's sheet closed without an account; [cause] is null when the screen went away. */
     fun googleStopped(cause: Exception?) {
         if (_uiState.value.work != SignInWork.Google) return
-        val error = when (cause) {
-            null, is GoogleSignInException.Cancelled -> null
-            is GoogleSignInException.NoAccount -> R.string.sign_in_google_no_account
-            is GoogleSignInException.NotConfigured -> R.string.sign_in_google_not_configured
-            is GoogleSignInException -> R.string.sign_in_google_failed
-            else -> R.string.sign_in_no_connection
-        }
+        val error =
+            when (cause) {
+                null, is GoogleSignInException.Cancelled -> null
+                is GoogleSignInException.NoAccount -> R.string.sign_in_google_no_account
+                is GoogleSignInException.NotConfigured -> R.string.sign_in_google_not_configured
+                is GoogleSignInException -> R.string.sign_in_google_failed
+                else -> R.string.sign_in_no_connection
+            }
         _uiState.update { it.copy(work = null, error = error?.let { id -> UiText.StringResource(id) }) }
     }
 
     /** Google's sheet gave [google]: exchanges it for a session. Follows [startGoogle]. */
-    fun signInWithGoogle(google: GoogleIdTokenResult) = finish(R.string.sign_in_no_connection) {
-        val token = account.googleSignIn(google.idToken, google.rawNonce)
-        TokenStore.saveEncryptedToken(app, token)
-        // Google sign-in: the Google picture becomes the profile photo and keeps
-        // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
-        val photoUrl = google.photoUrl
-        if (photoUrl != null) {
-            val store = settingsStore ?: app.appSettingsStore()
-            GoogleSignIn.downloadPhoto(photoUrl)?.let {
-                store.saveProfilePhoto(it)
-                store.setGooglePhotoUrl(photoUrl)
+    fun signInWithGoogle(google: GoogleIdTokenResult) =
+        finish(R.string.sign_in_no_connection) {
+            val token = account.googleSignIn(google.idToken, google.rawNonce)
+            TokenStore.saveEncryptedToken(app, token)
+            // Google sign-in: the Google picture becomes the profile photo and keeps
+            // syncing (see SettingsViewModel.refreshGooglePhoto) until a photo or look is chosen.
+            val photoUrl = google.photoUrl
+            if (photoUrl != null) {
+                val store = settingsStore ?: app.appSettingsStore()
+                GoogleSignIn.downloadPhoto(photoUrl)?.let {
+                    store.saveProfilePhoto(it)
+                    store.setGooglePhotoUrl(photoUrl)
+                }
             }
+            _uiState.update { it.copy(done = true) }
         }
-        _uiState.update { it.copy(done = true) }
-    }
 
-    fun signInWithEmail(email: String, password: String) {
+    fun signInWithEmail(
+        email: String,
+        password: String,
+    ) {
         if (!start(SignInWork.Email)) return
         finish(R.string.sign_in_no_connection) {
             val token = account.emailLogin(email, password)
@@ -139,30 +144,34 @@ class LoginViewModel(
             return
         }
         _uiState.update { it.copy(tokenBusy = true) }
-        tokenJob = viewModelScope.launch {
-            try {
-                if (TokenStore.saveEncryptedToken(app, trimmed) == null) {
-                    _uiState.update { it.copy(tokenError = UiText.StringResource(R.string.login_token_error_empty)) }
-                } else {
-                    _uiState.update { it.copy(tokenError = null, done = true) }
+        tokenJob =
+            viewModelScope.launch {
+                try {
+                    if (TokenStore.saveEncryptedToken(app, trimmed) == null) {
+                        _uiState.update {
+                            it.copy(tokenError = UiText.StringResource(R.string.login_token_error_empty))
+                        }
+                    } else {
+                        _uiState.update { it.copy(tokenError = null, done = true) }
+                    }
+                } finally {
+                    _uiState.update { it.copy(tokenBusy = false) }
                 }
-            } finally {
-                _uiState.update { it.copy(tokenBusy = false) }
             }
-        }
     }
 
     fun clearToken() {
         if (_uiState.value.tokenBusy) return
         _uiState.update { it.copy(tokenBusy = true) }
-        tokenJob = viewModelScope.launch {
-            try {
-                TokenStore.clearEncryptedToken(app)
-                _uiState.update { it.copy(tokenCleared = true) }
-            } finally {
-                _uiState.update { it.copy(tokenBusy = false) }
+        tokenJob =
+            viewModelScope.launch {
+                try {
+                    TokenStore.clearEncryptedToken(app)
+                    _uiState.update { it.copy(tokenCleared = true) }
+                } finally {
+                    _uiState.update { it.copy(tokenBusy = false) }
+                }
             }
-        }
     }
 
     fun tokenEdited() = _uiState.update { it.copy(tokenError = null) }
@@ -188,19 +197,29 @@ class LoginViewModel(
     }
 
     /** Runs [block]; a failure shows the server's sentence, or [fallback] when there is none. */
-    private fun finish(@StringRes fallback: Int, block: suspend () -> Unit) {
-        signInJob = viewModelScope.launch {
-            try {
-                block()
-                _uiState.update { it.copy(work = null) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A call that fails after [leave] still throws its own error here, not a cancellation.
-                ensureActive()
-                val error = if (e is ApiError) UiText.DynamicString(e.userMessage) else UiText.StringResource(fallback)
-                _uiState.update { it.copy(work = null, error = error) }
+    private fun finish(
+        @StringRes fallback: Int,
+        block: suspend () -> Unit,
+    ) {
+        signInJob =
+            viewModelScope.launch {
+                try {
+                    block()
+                    _uiState.update { it.copy(work = null) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A call that fails after [leave] still throws its own error here, not a cancellation.
+                    ensureActive()
+                    val error =
+                        if (e is ApiError) {
+                            UiText.DynamicString(e.userMessage)
+                        } else {
+                            UiText
+                                .StringResource(fallback)
+                        }
+                    _uiState.update { it.copy(work = null, error = error) }
+                }
             }
-        }
     }
 }

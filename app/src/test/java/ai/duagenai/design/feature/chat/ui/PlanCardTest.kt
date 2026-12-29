@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class PlanCardTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -29,13 +28,14 @@ class PlanCardTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 PlanCard(
-                    card = PlanCardUi(
-                        key = "k",
-                        taskId = "t",
-                        title = "Trip",
-                        steps = listOf("Look up trains", "Write the note"),
-                        phase = PlanCardPhase.Ready,
-                    ),
+                    card =
+                        PlanCardUi(
+                            key = "k",
+                            taskId = "t",
+                            title = "Trip",
+                            steps = listOf("Look up trains", "Write the note"),
+                            phase = PlanCardPhase.Ready,
+                        ),
                     onStart = {},
                     onCancel = {},
                 )
@@ -54,13 +54,14 @@ class PlanCardTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 PlanCard(
-                    card = PlanCardUi(
-                        key = "k",
-                        taskId = "t",
-                        title = "Trip",
-                        steps = emptyList(),
-                        phase = PlanCardPhase.Ready,
-                    ),
+                    card =
+                        PlanCardUi(
+                            key = "k",
+                            taskId = "t",
+                            title = "Trip",
+                            steps = emptyList(),
+                            phase = PlanCardPhase.Ready,
+                        ),
                     onStart = { starts += 1 },
                     onCancel = {},
                 )
@@ -79,13 +80,14 @@ class PlanCardTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 PlanCard(
-                    card = PlanCardUi(
-                        key = "k",
-                        taskId = "t",
-                        title = "Long",
-                        steps = steps,
-                        phase = PlanCardPhase.Ready,
-                    ),
+                    card =
+                        PlanCardUi(
+                            key = "k",
+                            taskId = "t",
+                            title = "Long",
+                            steps = steps,
+                            phase = PlanCardPhase.Ready,
+                        ),
                     onStart = {},
                     onCancel = {},
                 )

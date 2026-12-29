@@ -1,14 +1,14 @@
 package ai.duagenai.design.core.notifications
 
 import ai.duagenai.design.DuaGenAIApplication
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.model.NotificationItem
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.di.appSettingsStore
-import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.network.ApiError
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -29,20 +29,21 @@ class NotificationSyncWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-
     override suspend fun doWork(): Result {
         if (!TokenStore.isSignedIn) return Result.success()
         val container = (applicationContext as? DuaGenAIApplication)?.containerOrNull
         val settingsStore = container?.settingsStore ?: applicationContext.appSettingsStore()
-        val notificationManager = container?.notificationManager
-            ?: DuaNotificationManager(applicationContext)
+        val notificationManager =
+            container?.notificationManager
+                ?: DuaNotificationManager(applicationContext)
         val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
 
-        val ok = syncUnreadNotifications(
-            settingsRepository = settingsStore,
-            notificationManager = notificationManager,
-            fetchNotifications = accountDataSource::fetchNotifications,
-        )
+        val ok =
+            syncUnreadNotifications(
+                settingsRepository = settingsStore,
+                notificationManager = notificationManager,
+                fetchNotifications = accountDataSource::fetchNotifications,
+            )
         return if (ok) Result.success() else Result.retry()
     }
 
@@ -50,15 +51,17 @@ class NotificationSyncWorker(
         const val WORK_NAME = "dua_notification_sync"
 
         fun schedule(context: Context) {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build()
-            val request = PeriodicWorkRequestBuilder<NotificationSyncWorker>(
-                15,
-                TimeUnit.MINUTES,
-            )
-                .setConstraints(constraints)
-                .build()
+            val constraints =
+                Constraints
+                    .Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            val request =
+                PeriodicWorkRequestBuilder<NotificationSyncWorker>(
+                    15,
+                    TimeUnit.MINUTES,
+                ).setConstraints(constraints)
+                    .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
@@ -83,33 +86,36 @@ class NotificationSyncWorker(
 
             if (notifications[NotificationSetting.Push] != true) return true
 
-            val items = try {
-                fetchNotifications()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiError) {
-                return !e.retryable
-            } catch (_: Exception) {
-                return false
-            }
+            val items =
+                try {
+                    fetchNotifications()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ApiError) {
+                    return !e.retryable
+                } catch (_: Exception) {
+                    return false
+                }
 
             val postedIds = settingsRepository.postedNotificationIds.first()
-            val unseenUnread = items.filter { item ->
-                item.status.equals("unread", ignoreCase = true) && item.id !in postedIds
-            }
+            val unseenUnread =
+                items.filter { item ->
+                    item.status.equals("unread", ignoreCase = true) && item.id !in postedIds
+                }
             if (unseenUnread.isEmpty()) return true
 
             val newlyPosted = mutableListOf<String>()
             for (item in unseenUnread) {
                 val body = item.body.ifBlank { item.title }
-                val posted = notificationManager.postGeneralNotification(
-                    notificationId = item.id,
-                    title = item.title,
-                    body = body,
-                    navTarget = notificationNavTarget(item),
-                    notifications = notifications,
-                    mutedAgentIds = mutedAgents,
-                )
+                val posted =
+                    notificationManager.postGeneralNotification(
+                        notificationId = item.id,
+                        title = item.title,
+                        body = body,
+                        navTarget = notificationNavTarget(item),
+                        notifications = notifications,
+                        mutedAgentIds = mutedAgents,
+                    )
                 if (posted) {
                     newlyPosted += item.id
                 }

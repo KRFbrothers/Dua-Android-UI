@@ -9,11 +9,25 @@ import androidx.compose.ui.res.stringResource
 
 /** A cron line read back as plain words. The server reads cron in India time (IST). */
 sealed interface CronSummary {
-    data class Daily(val hour: Int, val minute: Int) : CronSummary
+    data class Daily(
+        val hour: Int,
+        val minute: Int,
+    ) : CronSummary
+
     /** [day] is 0 for Sunday through 6 for Saturday. */
-    data class Weekly(val day: Int, val hour: Int, val minute: Int) : CronSummary
-    data class Hourly(val minute: Int) : CronSummary
-    data class Custom(val expr: String) : CronSummary
+    data class Weekly(
+        val day: Int,
+        val hour: Int,
+        val minute: Int,
+    ) : CronSummary
+
+    data class Hourly(
+        val minute: Int,
+    ) : CronSummary
+
+    data class Custom(
+        val expr: String,
+    ) : CronSummary
 }
 
 /**
@@ -38,7 +52,10 @@ fun describeCron(expr: String?): CronSummary? {
 }
 
 /** "11:00 AM" style clock text, the same shape as the canvas copy. */
-fun formatClock12(hour: Int, minute: Int): String {
+fun formatClock12(
+    hour: Int,
+    minute: Int,
+): String {
     val suffix = if (hour < 12) "AM" else "PM"
     val h12 = if (hour % 12 == 0) 12 else hour % 12
     return "%d:%02d %s".format(java.util.Locale.US, h12, minute, suffix)
@@ -53,18 +70,35 @@ internal fun briefWhenText(trigger: AgentTriggerItem): String =
     }
 
 @Composable
-internal fun cronSummaryText(expr: String?): String = when (val summary = describeCron(expr)) {
-    null -> stringResource(R.string.schedule_when_none)
-    is CronSummary.Daily -> stringResource(R.string.schedule_when_daily, formatClock12(summary.hour, summary.minute))
-    is CronSummary.Weekly -> stringResource(
-        R.string.schedule_when_weekly,
-        stringArrayResourceSafe(R.array.schedule_weekdays, summary.day),
-        formatClock12(summary.hour, summary.minute),
-    )
-    is CronSummary.Hourly -> stringResource(R.string.schedule_when_hourly, "%02d".format(java.util.Locale.US, summary.minute))
-    is CronSummary.Custom -> stringResource(R.string.schedule_when_custom, summary.expr)
-}
+internal fun cronSummaryText(expr: String?): String =
+    when (val summary = describeCron(expr)) {
+        null -> {
+            stringResource(R.string.schedule_when_none)
+        }
+
+        is CronSummary.Daily -> {
+            stringResource(R.string.schedule_when_daily, formatClock12(summary.hour, summary.minute))
+        }
+
+        is CronSummary.Weekly -> {
+            stringResource(
+                R.string.schedule_when_weekly,
+                stringArrayResourceSafe(R.array.schedule_weekdays, summary.day),
+                formatClock12(summary.hour, summary.minute),
+            )
+        }
+
+        is CronSummary.Hourly -> {
+            stringResource(R.string.schedule_when_hourly, "%02d".format(java.util.Locale.US, summary.minute))
+        }
+
+        is CronSummary.Custom -> {
+            stringResource(R.string.schedule_when_custom, summary.expr)
+        }
+    }
 
 @Composable
-private fun stringArrayResourceSafe(id: Int, index: Int): String =
-    stringArrayResource(id).getOrElse(index) { "" }
+private fun stringArrayResourceSafe(
+    id: Int,
+    index: Int,
+): String = stringArrayResource(id).getOrElse(index) { "" }

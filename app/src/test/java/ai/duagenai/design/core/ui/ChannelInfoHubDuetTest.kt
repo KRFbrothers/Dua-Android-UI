@@ -1,19 +1,19 @@
 package ai.duagenai.design.core.ui
 
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import ai.duagenai.design.core.model.DuaTaskState
-import ai.duagenai.design.core.model.DuaTask
-import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +23,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class ChannelInfoHubDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -33,9 +32,10 @@ class ChannelInfoHubDuetTest {
             DuaGenAITheme(darkTheme = false) {
                 ChannelInfoContent(
                     channel = ChatChannel(id = "c1", title = "Email checker", icon = "mail", color = "blue"),
-                    rules = ChannelRulesState.Loaded(
-                        listOf(ChannelRule("r1", "Only important mails"), ChannelRule("r2", "Update me at 8")),
-                    ),
+                    rules =
+                        ChannelRulesState.Loaded(
+                            listOf(ChannelRule("r1", "Only important mails"), ChannelRule("r2", "Update me at 8")),
+                        ),
                     deleteFailed = false,
                     onDeleteRule = {},
                     onRetry = {},
@@ -48,8 +48,10 @@ class ChannelInfoHubDuetTest {
         compose.onNodeWithTag("channel_rule_r2").assertExists()
     }
 
-    private fun canvas(id: String, chat: String?) =
-        ArtifactItem(id = id, title = id, type = "document", timestamp = "", sizeBytes = 0, conversationId = chat)
+    private fun canvas(
+        id: String,
+        chat: String?,
+    ) = ArtifactItem(id = id, title = id, type = "document", timestamp = "", sizeBytes = 0, conversationId = chat)
 
     @Test
     fun aChannelShowsOnlyItsOwnCanvasesAndEverythingShowsAll() {
@@ -79,7 +81,10 @@ class ChannelInfoHubDuetTest {
         assertEquals(listOf("t1"), opened)
     }
 
-    private fun hub(tasks: List<DuaTask>?, onOpenTask: (DuaTask) -> Unit = {}) {
+    private fun hub(
+        tasks: List<DuaTask>?,
+        onOpenTask: (DuaTask) -> Unit = {},
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChannelInfoContent(

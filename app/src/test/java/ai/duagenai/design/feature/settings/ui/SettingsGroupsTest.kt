@@ -2,8 +2,8 @@ package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SettingsGroupsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -48,7 +47,11 @@ class SettingsGroupsTest {
             DuaGenAITheme(darkTheme = false) { SettingsScreen(onToggleAutoAgent = { asked += it }) }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Choose agents automatically").performScrollTo().assertIsOn().performClick()
+        compose
+            .onNodeWithText("Choose agents automatically")
+            .performScrollTo()
+            .assertIsOn()
+            .performClick()
         compose.waitForIdle()
         assertEquals(listOf(false), asked)
     }

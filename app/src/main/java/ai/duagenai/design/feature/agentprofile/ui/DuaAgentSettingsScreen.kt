@@ -1,5 +1,13 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.model.AgentLook
+import ai.duagenai.design.core.ui.AgentAvatar
+import ai.duagenai.design.core.ui.AgentIcon
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaTextField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,38 +24,30 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.core.ui.AgentAvatar
-import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.core.ui.DuaIconButton
-import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.ui.DuaButton
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import ai.duagenai.design.core.common.CreateAgentNameMaxChars
-import ai.duagenai.design.core.ui.AgentIcon
-import ai.duagenai.design.core.common.isOfficialAgentThread
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 
 /**
  * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
@@ -71,8 +71,8 @@ internal fun AgentSettingsContent(
         description: String,
         avatar: String?,
         save: suspend (name: String, description: String, avatar: String?) -> Boolean,
-        onSaved: (Boolean) -> Unit
-    ) -> Unit = { _, _, _, _, _ -> }
+        onSaved: (Boolean) -> Unit,
+    ) -> Unit = { _, _, _, _, _ -> },
 ) {
     val scheme = MaterialTheme.colorScheme
     var name by rememberSaveable { mutableStateOf(agentName) }
@@ -87,7 +87,10 @@ internal fun AgentSettingsContent(
     val canSave = changed && name.trim().isNotEmpty() && !saving
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
@@ -106,7 +109,11 @@ internal fun AgentSettingsContent(
                         }
                     },
                     enabled = canSave,
-                    modifier = Modifier.align(Alignment.CenterEnd).sizeIn(minHeight = 48.dp).testTag("agent_settings_save"),
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("agent_settings_save"),
                 ) { Text(stringResource(R.string.agent_settings_save)) }
             }
             // Above the scroll, so every pick shows on it at once.
@@ -118,7 +125,11 @@ internal fun AgentSettingsContent(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -150,7 +161,11 @@ internal fun AgentSettingsContent(
                     singleLine = true,
                     isRequired = true,
                     label = { Text(stringResource(R.string.agent_settings_nickname)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next,
+                        ),
                 )
                 DuaTextField(
                     value = about,
@@ -178,7 +193,7 @@ fun DuaAgentSettingsScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     /** [avatar] is null when it was not changed. */
-    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true }
+    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
 ) {
     val viewModel: AgentSettingsViewModel = viewModel(factory = AgentSettingsViewModel.factory())
     AgentSettingsRoute(
@@ -189,6 +204,6 @@ fun DuaAgentSettingsScreen(
         avatar = avatar,
         modifier = modifier,
         onBack = onBack,
-        onSave = onSave
+        onSave = onSave,
     )
 }

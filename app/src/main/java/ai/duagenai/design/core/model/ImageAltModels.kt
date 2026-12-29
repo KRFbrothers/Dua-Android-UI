@@ -7,4 +7,7 @@ enum class AltSource {
     NONE,
 }
 
-data class ImageAlt(val source: AltSource, val detail: String)
+data class ImageAlt(
+    val source: AltSource,
+    val detail: String,
+)

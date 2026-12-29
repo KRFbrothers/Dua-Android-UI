@@ -18,34 +18,38 @@ import androidx.compose.ui.graphics.Color
 // ---------------------------------------------------------------------------
 
 // Primary: Deep Forest Green (#14452F) with a cream on-primary (9.5:1); the soft fill is Earthy Sage.
-val DuagenAIGreen          = Color(0xFF14452F)
-val DuagenAIGreenOn        = Color(0xFFF2EFE9)
-val DuagenAIGreenSoft      = Color(0xFFE1EAE3)
-val DuagenAIGreenInk       = Color(0xFF14452F)
+val DuagenAIGreen = Color(0xFF14452F)
+val DuagenAIGreenOn = Color(0xFFF2EFE9)
+val DuagenAIGreenSoft = Color(0xFFE1EAE3)
+val DuagenAIGreenInk = Color(0xFF14452F)
 
 // Hero card / muted surface tint (#EFEBE1), kept separate from DuagenAIGreenSoft (#E1EAE3)
 // so nav bar pill and hero card diverge.
-val DuagenAIHeroCard       = Color(0xFFEFEBE1)
+val DuagenAIHeroCard = Color(0xFFEFEBE1)
 
 // Hero card fill in the DARK theme (Smoked Graphite #181A1C).
 val DuagenAIHeroFill = Color(0xFF181A1C)
 
 // Hover / highlight step of the forest green (#2D6A4F)
-val DuagenAIMint           = Color(0xFF2D6A4F)
+val DuagenAIMint = Color(0xFF2D6A4F)
 
 // Canvas / surfaces (Oat Beige #F3EFE6 + Creamy Travertine #FAF8F3 cards and floating chrome)
-val DuagenAICanvas         = Color(0xFFF3EFE6)
-val DuagenAISurface        = Color(0xFFFAF8F3)
-val DuagenAISurfaceLow     = Color(0xFFEFEBE1)
-val DuagenAILayerBase      = Color(0xFFEFEBE1)
+val DuagenAICanvas = Color(0xFFF3EFE6)
+val DuagenAISurface = Color(0xFFFAF8F3)
+val DuagenAISurfaceLow = Color(0xFFEFEBE1)
+val DuagenAILayerBase = Color(0xFFEFEBE1)
+
 /** Frosted floating composer/dock: Creamy Travertine (#FAF8F3) at 72%. */
-val DuagenAIGlass          = Color(0xB8FAF8F3)
+val DuagenAIGlass = Color(0xB8FAF8F3)
+
 /** Reduced-blur fallback glass: #FAF8F3 at 88% (keeps >= 4.5:1 AA contrast over worst-case ink). */
-val DuagenAIGlassSafe      = Color(0xE0FAF8F3)
+val DuagenAIGlassSafe = Color(0xE0FAF8F3)
+
 /** High-contrast / reduced-transparency glass: #FAF8F3 at 96%. */
-val DuagenAIGlassA11y      = Color(0xF5FAF8F3)
+val DuagenAIGlassA11y = Color(0xF5FAF8F3)
+
 /** Selected chrome pill overlay on light glass (Earthy Sage at 72%). */
-val DuagenAIChromeActive   = Color(0xB8E1EAE3)
+val DuagenAIChromeActive = Color(0xB8E1EAE3)
 
 /** Soft diffused floating chrome shadow (light): rgba(31,36,31,0.30). */
 val DuagenAIChromeShadowLight = Color(0x4D1F241F)
@@ -55,52 +59,53 @@ val DuagenAIGlassRimLight = Color(0xB8FFFFFF)
 val DuagenAIGlassRimDark = Color(0x33FFFFFF)
 
 // Light orb tokens (Botanical Glass forest green)
-val DuagenAIOrbBright      = Color(0xFF52C488)
-val DuagenAIOrbMid         = Color(0xFF14452F)
-val DuagenAIOrbDeep        = Color(0xFF0C2B1D)
-val DuagenAIOrbDotSoft     = Color(0xFFC5DFCE)
-val DuagenAIOrbDotLight    = Color(0xFFFAF8F3)
+val DuagenAIOrbBright = Color(0xFF52C488)
+val DuagenAIOrbMid = Color(0xFF14452F)
+val DuagenAIOrbDeep = Color(0xFF0C2B1D)
+val DuagenAIOrbDotSoft = Color(0xFFC5DFCE)
+val DuagenAIOrbDotLight = Color(0xFFFAF8F3)
 
 // Ink & actions
+
 /** Primary action fill: CTA, voice and send circles. Forest green in light, Warm Chalk in dark. */
-val DuagenAIActionBlack     = Color(0xFF14452F)
+val DuagenAIActionBlack = Color(0xFF14452F)
 val DuagenAIActionBlackDark = Color(0xFFF4F2EE)
-val DuagenAIOnActionLight   = Color(0xFFF2EFE9)
+val DuagenAIOnActionLight = Color(0xFFF2EFE9)
 
 /** Ink on the Warm Chalk action fill in the dark theme. */
 val DuagenAIOnActionDark = Color(0xFF111314)
-val DuagenAIInk            = Color(0xFF1F241F)
-val DuagenAIInk2           = Color(0xFF5C645C)
+val DuagenAIInk = Color(0xFF1F241F)
+val DuagenAIInk2 = Color(0xFF5C645C)
 
 // Lines (oat hairline #E2DDD2 + borderStrong #717973 meeting WCAG 1.4.11 3:1)
-val DuagenAILine           = Color(0xFFE2DDD2)
-val DuagenAILineStrong     = Color(0xFF717973)
+val DuagenAILine = Color(0xFFE2DDD2)
+val DuagenAILineStrong = Color(0xFF717973)
 
 // Warning (semantic status preserved)
-val DuagenAIWarning        = Color(0xFF8A5F00)
-val DuagenAIWarningSoft    = Color(0xFFFBF3DE)
+val DuagenAIWarning = Color(0xFF8A5F00)
+val DuagenAIWarningSoft = Color(0xFFFBF3DE)
 
 // The violet the design uses for image artifacts and code numbers (`--code-number`).
-val DuagenAIViolet         = Color(0xFF7A4A87)
-val DuagenAIVioletDark     = Color(0xFFC9A0D6)
+val DuagenAIViolet = Color(0xFF7A4A87)
+val DuagenAIVioletDark = Color(0xFFC9A0D6)
 
 // Success and info status (semantic status preserved)
-val DuagenAISuccess        = Color(0xFF066A3B)
-val DuagenAIInfo           = Color(0xFF0A6B6B)
-val DuagenAIInfoSoft       = Color(0xFFD3EDEC)
+val DuagenAISuccess = Color(0xFF066A3B)
+val DuagenAIInfo = Color(0xFF0A6B6B)
+val DuagenAIInfoSoft = Color(0xFFD3EDEC)
 
 // "Needs you" on the floating chat card: the owner's fixed bronze, apart from the green "Answer ready".
 val DuagenAINeedsYou = Color(0xFF9C6B3B)
 val DuagenAINeedsYouOn = Color(0xFFFFFFFF)
 
 // Error (semantic status preserved)
-val DuagenAIError          = Color(0xFFB3261E)
-val DuagenAIErrorOn        = Color(0xFFFFFFFF)
-val DuagenAIErrorSoft      = Color(0xFFF9DEDC)
-val DuagenAIErrorInk       = Color(0xFFB3261E)
+val DuagenAIError = Color(0xFFB3261E)
+val DuagenAIErrorOn = Color(0xFFFFFFFF)
+val DuagenAIErrorSoft = Color(0xFFF9DEDC)
+val DuagenAIErrorInk = Color(0xFFB3261E)
 
 // Profile initial fill in the home top bar (Earthy Sage).
-val DuagenAITileMint       = Color(0xFFE1EAE3)
+val DuagenAITileMint = Color(0xFFE1EAE3)
 
 // ---------------------------------------------------------------------------
 //  Dark palette: raw tokens (Smoked Obsidian Glass, neutral surfaces with a 5% green micro-accent)
@@ -135,7 +140,7 @@ val DuagenAIChromeActiveDark = Color(0xFF232629)
 val DuagenAIChromeActiveDarkGlass = Color(0xCC232629)
 
 /** Soft floating chrome shadow (dark): rgba(0,0,0,0.50). */
-val DuagenAIChromeShadowDark  = Color(0x80000000)
+val DuagenAIChromeShadowDark = Color(0x80000000)
 val DuagenAILineStrongDark = Color(0xFF7E8287)
 
 val DuagenAIInkDark = Color(0xFFF4F2EE)
@@ -144,21 +149,22 @@ val DuagenAIInk2Dark = Color(0xFF9A9DA1)
 // Dark orb tokens (Smoked Obsidian Glass)
 val DuagenAIOrbBrightDark = Color(0xFF7DE0AA)
 val DuagenAIOrbMidDark = Color(0xFF52C488)
-val DuagenAIOrbDeepDark    = Color(0xFF14452F)
+val DuagenAIOrbDeepDark = Color(0xFF14452F)
 val DuagenAIOrbDotSoftDark = Color(0xFFC5DFCE)
 val DuagenAIOrbDotLightDark = Color(0xFFF4F2EE)
 
 // Dark status (semantic status preserved)
-val DuagenAIInfoDark       = Color(0xFF7FD3D8)
-val DuagenAIInfoDarkSoft   = Color(0xFF12302F)
-val DuagenAIWarningDark    = Color(0xFFFFD100)
+val DuagenAIInfoDark = Color(0xFF7FD3D8)
+val DuagenAIInfoDarkSoft = Color(0xFF12302F)
+val DuagenAIWarningDark = Color(0xFFFFD100)
 val DuagenAIWarningDarkSoft = Color(0xFF332C10)
 
-val DuagenAIErrorDark      = Color(0xFFFFB4AB)
-val DuagenAIErrorDarkSoft  = Color(0xFF3B2220)
-val DuagenAIErrorDarkInk   = Color(0xFFFFB4AB)
+val DuagenAIErrorDark = Color(0xFFFFB4AB)
+val DuagenAIErrorDarkSoft = Color(0xFF3B2220)
+val DuagenAIErrorDarkInk = Color(0xFFFFB4AB)
+
 /** Text on the dark error fill (`--on-error`). */
-val DuagenAIErrorDarkOn    = Color(0xFF690005)
+val DuagenAIErrorDarkOn = Color(0xFF690005)
 
 /** Fill of the selected dock tab: Earthy Sage (light) and Elevated Charcoal (dark). */
 val DuagenAIDockActive = Color(0xFFE1EAE3)

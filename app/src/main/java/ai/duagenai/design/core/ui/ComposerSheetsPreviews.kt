@@ -1,11 +1,11 @@
 package ai.duagenai.design.core.ui
 
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 
 @Preview(name = "QuickActionSheet - Light", showBackground = true)
 @Preview(

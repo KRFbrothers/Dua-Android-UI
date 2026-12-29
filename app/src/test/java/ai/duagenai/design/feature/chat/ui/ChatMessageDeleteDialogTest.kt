@@ -22,29 +22,30 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatMessageDeleteDialogTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun deleteActionDismissesSheetAndConfirmsBeforeDeleting() {
-        val message = SavedMessage(
-            who = SavedMessage.USER,
-            text = "Draft the Q3 roadmap summary",
-            time = "10:00",
-            serverId = "msg-1"
-        )
+        val message =
+            SavedMessage(
+                who = SavedMessage.USER,
+                text = "Draft the Q3 roadmap summary",
+                time = "10:00",
+                serverId = "msg-1",
+            )
         var activeActionMessage by mutableStateOf<SavedMessage?>(message)
         val deleted = mutableListOf<SavedMessage>()
 
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatThreadSheetsHost(
-                    uiState = ChatUiState(
-                        chatId = "c1",
-                        chatTitle = "Dua AI",
-                        messages = listOf(message)
-                    ),
+                    uiState =
+                        ChatUiState(
+                            chatId = "c1",
+                            chatTitle = "Dua AI",
+                            messages = listOf(message),
+                        ),
                     taskHistoryOpen = false,
                     onDismissTaskHistory = {},
                     actionMessage = activeActionMessage,
@@ -68,7 +69,7 @@ class ChatMessageDeleteDialogTest {
                     onJumpToMessageIndex = {},
                     onForwardMessages = { _, _, _, _, _ -> },
                     onAttachMemory = {},
-                    onDetachMemory = {}
+                    onDetachMemory = {},
                 )
             }
         }
@@ -100,22 +101,24 @@ class ChatMessageDeleteDialogTest {
 
     @Test
     fun blankMessageUsesFallbackDeleteBody() {
-        val blankMessage = SavedMessage(
-            who = SavedMessage.USER,
-            text = "   ",
-            time = "10:02",
-            serverId = "msg-2"
-        )
+        val blankMessage =
+            SavedMessage(
+                who = SavedMessage.USER,
+                text = "   ",
+                time = "10:02",
+                serverId = "msg-2",
+            )
         var activeActionMessage by mutableStateOf<SavedMessage?>(blankMessage)
 
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
                 ChatThreadSheetsHost(
-                    uiState = ChatUiState(
-                        chatId = "c1",
-                        chatTitle = "Dua AI",
-                        messages = listOf(blankMessage)
-                    ),
+                    uiState =
+                        ChatUiState(
+                            chatId = "c1",
+                            chatTitle = "Dua AI",
+                            messages = listOf(blankMessage),
+                        ),
                     taskHistoryOpen = false,
                     onDismissTaskHistory = {},
                     actionMessage = activeActionMessage,
@@ -139,7 +142,7 @@ class ChatMessageDeleteDialogTest {
                     onJumpToMessageIndex = {},
                     onForwardMessages = { _, _, _, _, _ -> },
                     onAttachMemory = {},
-                    onDetachMemory = {}
+                    onDetachMemory = {},
                 )
             }
         }

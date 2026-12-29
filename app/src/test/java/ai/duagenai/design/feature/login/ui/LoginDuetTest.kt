@@ -50,7 +50,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class LoginDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -60,7 +59,7 @@ class LoginDuetTest {
         onDismiss: () -> Unit = {},
         onSubmit: (email: String, password: String, onResult: (String?) -> Unit) -> Unit = { _, _, _ -> },
         onResetPassword: ((email: String, onSuccess: (String) -> Unit, onFailure: (String) -> Unit) -> Unit)? = null,
-        onGoogle: (((String?) -> Unit) -> Unit)? = null
+        onGoogle: (((String?) -> Unit) -> Unit)? = null,
     ) {
         // Stands in for the view model: a call is busy until the test reports its result.
         var work by remember { mutableStateOf<SignInWork?>(null) }
@@ -90,25 +89,27 @@ class LoginDuetTest {
                     error = null
                     info = null
                 },
-                onResetPassword = onResetPassword?.let { reset ->
-                    { email ->
-                        started(SignInWork.PasswordReset)
-                        reset(
-                            email,
-                            { message ->
-                                work = null
-                                info = message
-                            },
-                            finished
-                        )
-                    }
-                },
-                onGoogle = onGoogle?.let { google ->
-                    {
-                        started(SignInWork.Google)
-                        google(finished)
-                    }
-                }
+                onResetPassword =
+                    onResetPassword?.let { reset ->
+                        { email ->
+                            started(SignInWork.PasswordReset)
+                            reset(
+                                email,
+                                { message ->
+                                    work = null
+                                    info = message
+                                },
+                                finished,
+                            )
+                        }
+                    },
+                onGoogle =
+                    onGoogle?.let { google ->
+                        {
+                            started(SignInWork.Google)
+                            google(finished)
+                        }
+                    },
             ) { _, title, text, confirmButton, dismissButton ->
                 Column {
                     title()
@@ -136,7 +137,8 @@ class LoginDuetTest {
 
         // The pill is a real button. Opening the email dialog is not asserted here: the Dua
         // mark blinks forever, so the dialog window never settles under Robolectric.
-        compose.onNodeWithTag("login_email_button")
+        compose
+            .onNodeWithTag("login_email_button")
             .assertIsDisplayed()
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
             .assertTextEquals("Continue with Email")
@@ -153,7 +155,7 @@ class LoginDuetTest {
                     } else {
                         onSuccess("Password reset email sent.")
                     }
-                }
+                },
             )
         }
         compose.waitForIdle()
@@ -162,7 +164,8 @@ class LoginDuetTest {
         compose.onNodeWithTag("sign_in_forgot_password").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("sign_in_error", useUnmergedTree = true)
+        compose
+            .onNodeWithTag("sign_in_error", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertTextEquals("Password reset failed.")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive))
@@ -178,7 +181,8 @@ class LoginDuetTest {
         compose.onNodeWithTag("sign_in_forgot_password").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("sign_in_info_message")
+        compose
+            .onNodeWithTag("sign_in_info_message")
             .assertIsDisplayed()
             .assertTextEquals("Password reset email sent.")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
@@ -203,7 +207,7 @@ class LoginDuetTest {
             .assertHeightIsAtLeast(48.dp)
             .assertContentDescriptionEquals("Show password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••"))
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••")),
         )
 
         toggle.performClick()
@@ -211,7 +215,7 @@ class LoginDuetTest {
 
         toggle.assertContentDescriptionEquals("Hide password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("secret123"))
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("secret123")),
         )
 
         toggle.performClick()
@@ -219,7 +223,7 @@ class LoginDuetTest {
 
         toggle.assertContentDescriptionEquals("Show password")
         passwordField.assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••"))
+            SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("•••••••••")),
         )
     }
 
@@ -232,7 +236,7 @@ class LoginDuetTest {
                 onSubmit = { email, password, onResult ->
                     submissions += email to password
                     pendingResult = onResult
-                }
+                },
             )
         }
         compose.waitForIdle()
@@ -273,7 +277,7 @@ class LoginDuetTest {
         compose.setContent {
             TestSignInDialogHost(
                 onSubmit = { _, _, _ -> submitCalls++ },
-                onResetPassword = { _, _, _ -> resetCalls++ }
+                onResetPassword = { _, _, _ -> resetCalls++ },
             )
         }
         compose.waitForIdle()
@@ -287,7 +291,8 @@ class LoginDuetTest {
         compose.waitForIdle()
 
         assertEquals(0, submitCalls)
-        compose.onNodeWithTag("sign_in_email_error", useUnmergedTree = true)
+        compose
+            .onNodeWithTag("sign_in_email_error", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertTextEquals("Enter a valid email address.")
         emailField.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
@@ -316,10 +321,12 @@ class LoginDuetTest {
         compose.onNodeWithTag("login_google_button").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("login_google_button")
+        compose
+            .onNodeWithTag("login_google_button")
             .assertIsNotEnabled()
             .assertTextContains("Signing in…")
-        compose.onNodeWithTag("login_google_loading", useUnmergedTree = true)
+        compose
+            .onNodeWithTag("login_google_loading", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertContentDescriptionEquals("Signing in…")
 
@@ -327,7 +334,8 @@ class LoginDuetTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("login_google_loading", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("login_google_button")
+        compose
+            .onNodeWithTag("login_google_button")
             .assertIsEnabled()
             .assertTextContains("Continue with Google")
     }
@@ -338,7 +346,7 @@ class LoginDuetTest {
         compose.setContent {
             TestSignInDialogHost(
                 darkTheme = true,
-                onGoogle = { onResult -> finishGoogle = onResult }
+                onGoogle = { onResult -> finishGoogle = onResult },
             )
         }
         compose.waitForIdle()
@@ -346,10 +354,12 @@ class LoginDuetTest {
         compose.onNodeWithTag("sign_in_google").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("sign_in_google")
+        compose
+            .onNodeWithTag("sign_in_google")
             .assertIsNotEnabled()
             .assertTextContains("Signing in…")
-        compose.onNodeWithTag("sign_in_google_loading", useUnmergedTree = true)
+        compose
+            .onNodeWithTag("sign_in_google_loading", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertContentDescriptionEquals("Signing in…")
 
@@ -357,7 +367,8 @@ class LoginDuetTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("sign_in_google_loading", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("sign_in_google")
+        compose
+            .onNodeWithTag("sign_in_google")
             .assertIsEnabled()
             .assertTextContains("Continue with Google")
     }
@@ -370,7 +381,8 @@ class LoginDuetTest {
         compose.onNodeWithTag("login_advanced_toggle").performScrollTo().performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("login_token_input")
+        compose
+            .onNodeWithTag("login_token_input")
             .performScrollTo()
             .performTextInput("bad\ntoken")
         compose.onNodeWithTag("login_submit_button").performScrollTo().performClick()

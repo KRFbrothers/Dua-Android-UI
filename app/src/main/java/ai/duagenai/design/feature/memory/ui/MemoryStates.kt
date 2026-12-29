@@ -1,7 +1,15 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.SpaceErrorState
+import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,22 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.SpaceErrorState
 
 /** The error state: the message plus the action that can actually help. */
 @Composable
@@ -74,7 +75,10 @@ internal fun MemoryError(
  * difference between "no results" and a list that silently looks broken.
  */
 @Composable
-internal fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MemoryNoMatch(
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = LocalDuaGenAISpacing.current
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Column(
@@ -120,7 +124,10 @@ internal fun MemoryNoMatch(onClear: () -> Unit, modifier: Modifier = Modifier) {
  * dependency. Same approach as the bottom nav's `TabGlyph`.
  */
 @Composable
-internal fun MemoryGlyph(tint: Color, modifier: Modifier = Modifier) {
+internal fun MemoryGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val stroke = Stroke(width = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round)
         val w = size.width

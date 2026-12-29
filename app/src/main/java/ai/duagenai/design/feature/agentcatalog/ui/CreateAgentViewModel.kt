@@ -26,7 +26,7 @@ data class CreateAgentUiState(
     /** Counts the prompts written so far. */
     val generatedCount: Int = 0,
     /** The latest prompt written, or null before the first one. */
-    val generatedPrompt: String? = null
+    val generatedPrompt: String? = null,
 )
 
 /**
@@ -35,7 +35,6 @@ data class CreateAgentUiState(
  * rotation or process death with `rememberSaveable`. The route passes the server call in.
  */
 class CreateAgentViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(CreateAgentUiState())
     val uiState: StateFlow<CreateAgentUiState> = _uiState.asStateFlow()
 
@@ -47,7 +46,7 @@ class CreateAgentViewModel : ViewModel() {
         description: String,
         name: String,
         scope: CoroutineScope,
-        generate: suspend (description: String, name: String) -> String
+        generate: suspend (description: String, name: String) -> String,
     ) {
         if (_uiState.value.generating) return
         _uiState.update { it.copy(generating = true, generateFailed = false) }
@@ -72,9 +71,10 @@ class CreateAgentViewModel : ViewModel() {
 
     companion object {
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/agentcatalog`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CreateAgentViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { CreateAgentViewModel() }
+            }
     }
 }
 
@@ -87,7 +87,7 @@ fun CreateAgentRoute(
         { _, _, _, _ -> },
     onCancel: () -> Unit = {},
     onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
-    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null
+    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -106,6 +106,6 @@ fun CreateAgentRoute(
                 viewModel.generate(description, name, scope) { d, n -> onGeneratePrompt(d, n) }
             }
         },
-        onGenerateFailureShown = viewModel::clearGenerateFailure
+        onGenerateFailureShown = viewModel::clearGenerateFailure,
     )
 }

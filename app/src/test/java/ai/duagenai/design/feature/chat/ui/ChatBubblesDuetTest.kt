@@ -20,19 +20,20 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatBubblesDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun count(tag: String) =
+        compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
     fun aShortLineIsACapsuleALongOneACardAndTheReplyAMutedCard() {
-        val messages = listOf(
-            SavedMessage(SavedMessage.USER, "Hi Dua", "9:00"),
-            SavedMessage(SavedMessage.AGENT, "Hello, how can I help?", "9:00"),
-            SavedMessage(SavedMessage.USER, "Plan my week:\nwork, gym and family dinner", "9:01"),
-        )
+        val messages =
+            listOf(
+                SavedMessage(SavedMessage.USER, "Hi Dua", "9:00"),
+                SavedMessage(SavedMessage.AGENT, "Hello, how can I help?", "9:00"),
+                SavedMessage(SavedMessage.USER, "Plan my week:\nwork, gym and family dinner", "9:01"),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
@@ -51,10 +52,17 @@ class ChatBubblesDuetTest {
     /** The server keeps only the agent's id, so a reopened chat takes the name from the owner's agents. */
     @Test
     fun aReloadedReplyShowsItsAgentsNameNotItsId() {
-        val messages = listOf(
-            SavedMessage(SavedMessage.USER, "Blog likho", "9:00"),
-            SavedMessage(SavedMessage.AGENT, "Here is a draft", "9:00", agentId = "writer-1a2b", agentName = "writer-1a2b"),
-        )
+        val messages =
+            listOf(
+                SavedMessage(SavedMessage.USER, "Blog likho", "9:00"),
+                SavedMessage(
+                    SavedMessage.AGENT,
+                    "Here is a draft",
+                    "9:00",
+                    agentId = "writer-1a2b",
+                    agentName = "writer-1a2b",
+                ),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
@@ -66,6 +74,7 @@ class ChatBubblesDuetTest {
             }
         }
         compose.waitForIdle()
+
         fun shown(text: String) = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().size
         assertEquals(1, shown("Blog Writer"))
         assertEquals(0, shown("writer-1a2b"))

@@ -21,8 +21,8 @@ import android.media.Image
 import android.media.ImageReader
 import android.media.MediaPlayer
 import android.media.MediaRecorder
-import android.os.Build
 import android.media.audiofx.AcousticEchoCanceler
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -50,36 +50,43 @@ class AudioRecordMic : VoiceLiveMic {
     // The caller (VoiceLiveRoute) only starts a call once RECORD_AUDIO is granted.
     @SuppressLint("MissingPermission")
     @Synchronized
-    override fun start(sampleRate: Int, onChunk: (ByteArray) -> Unit) {
+    override fun start(
+        sampleRate: Int,
+        onChunk: (ByteArray) -> Unit,
+    ) {
         if (running?.get() == true) return
         val active = AtomicBoolean(true)
         running = active
         Thread({
             val chunkBytes = sampleRate / 10 * 2
-            val minBuffer = AudioRecord.getMinBufferSize(
-                sampleRate,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT
-            )
-            val record = runCatching {
-                AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            val minBuffer =
+                AudioRecord.getMinBufferSize(
                     sampleRate,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
-                    max(minBuffer, chunkBytes * 4)
                 )
-            }.getOrNull()
+            val record =
+                runCatching {
+                    AudioRecord(
+                        MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                        sampleRate,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        max(minBuffer, chunkBytes * 4),
+                    )
+                }.getOrNull()
             if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
                 record?.release()
                 active.set(false)
                 return@Thread
             }
-            val echo = if (AcousticEchoCanceler.isAvailable()) {
-                runCatching { AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true } }.getOrNull()
-            } else {
-                null
-            }
+            val echo =
+                if (AcousticEchoCanceler.isAvailable()) {
+                    runCatching { AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true } }
+                        .getOrNull()
+                } else {
+                    null
+                }
             try {
                 record.startRecording()
                 val buffer = ByteArray(chunkBytes)
@@ -105,7 +112,9 @@ class AudioRecordMic : VoiceLiveMic {
 /** Streams 16-bit mono PCM to an AudioTrack from its own thread, so the socket thread never blocks on audio. */
 class AudioTrackSpeaker : VoiceLiveSpeaker {
     /** One AudioTrack, its queue and its writer thread. A new one per start, so a stop-then-start never shares state. */
-    private class Player(val track: AudioTrack) {
+    private class Player(
+        val track: AudioTrack,
+    ) {
         val queue = LinkedBlockingQueue<ByteArray>()
         val running = AtomicBoolean(true)
     }
@@ -117,30 +126,33 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
     @Synchronized
     override fun start(sampleRate: Int) {
         if (player != null) return
-        val minBuffer = AudioTrack.getMinBufferSize(
-            sampleRate,
-            AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-        )
-        val created = runCatching {
-            AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setSampleRate(sampleRate)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                .setBufferSizeInBytes(max(minBuffer, sampleRate / 5 * 2))
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
-        }.getOrNull() ?: return
+        val minBuffer =
+            AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+        val created =
+            runCatching {
+                AudioTrack
+                    .Builder()
+                    .setAudioAttributes(
+                        AudioAttributes
+                            .Builder()
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build(),
+                    ).setAudioFormat(
+                        AudioFormat
+                            .Builder()
+                            .setSampleRate(sampleRate)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build(),
+                    ).setBufferSizeInBytes(max(minBuffer, sampleRate / 5 * 2))
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrNull() ?: return
         val next = Player(created)
         player = next
         created.setVolume(if (muted) 0f else 1f)
@@ -196,7 +208,9 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
  * lets through is turned into an upright JPEG no larger than `maxFrameDim` on
  * its long side, at quality [JPEG_QUALITY].
  */
-class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
+class Camera2FrameSource(
+    private val context: Context,
+) : VoiceLiveCamera {
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
     private var device: CameraDevice? = null
@@ -208,24 +222,32 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
     // The caller (VoiceLiveRoute) only turns the camera on once CAMERA is granted.
     @SuppressLint("MissingPermission")
     @Synchronized
-    override fun start(facing: VoiceLiveCameraFacing, maxFrameDim: Int, onJpeg: (ByteArray) -> Unit) {
+    override fun start(
+        facing: VoiceLiveCameraFacing,
+        maxFrameDim: Int,
+        onJpeg: (ByteArray) -> Unit,
+    ) {
         stop()
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
-        val wanted = if (facing == VoiceLiveCameraFacing.Front) {
-            CameraCharacteristics.LENS_FACING_FRONT
-        } else {
-            CameraCharacteristics.LENS_FACING_BACK
-        }
-        val cameraId = runCatching {
-            manager.cameraIdList.firstOrNull {
-                manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == wanted
-            } ?: manager.cameraIdList.firstOrNull()
-        }.getOrNull() ?: return
+        val wanted =
+            if (facing == VoiceLiveCameraFacing.Front) {
+                CameraCharacteristics.LENS_FACING_FRONT
+            } else {
+                CameraCharacteristics.LENS_FACING_BACK
+            }
+        val cameraId =
+            runCatching {
+                manager.cameraIdList.firstOrNull {
+                    manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == wanted
+                } ?: manager.cameraIdList.firstOrNull()
+            }.getOrNull() ?: return
         val characteristics = runCatching { manager.getCameraCharacteristics(cameraId) }.getOrNull() ?: return
-        val sizes = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-            ?.getOutputSizes(ImageFormat.YUV_420_888)
-            ?.toList()
-            .orEmpty()
+        val sizes =
+            characteristics
+                .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                ?.getOutputSizes(ImageFormat.YUV_420_888)
+                ?.toList()
+                .orEmpty()
         val size = chooseCaptureSize(sizes, maxFrameDim) ?: return
         val sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
@@ -245,14 +267,16 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                 val now = SystemClock.elapsedRealtime()
                 if (lastFrameAt != 0L && now - lastFrameAt < FRAME_INTERVAL_MS) return@setOnImageAvailableListener
                 lastFrameAt = now
-                val surfaceRotation = displayManager
-                    ?.getDisplay(Display.DEFAULT_DISPLAY)
-                    ?.rotation
-                    ?: Surface.ROTATION_0
+                val surfaceRotation =
+                    displayManager
+                        ?.getDisplay(Display.DEFAULT_DISPLAY)
+                        ?.rotation
+                        ?: Surface.ROTATION_0
                 val displayDegrees = surfaceRotationToDegrees(surfaceRotation)
                 val rotation = frameRotationDegrees(sensorOrientation, displayDegrees, facing)
-                val jpeg = runCatching { encodeFrame(image, rotation, mirror, maxFrameDim) }.getOrNull()
-                    ?: return@setOnImageAvailableListener
+                val jpeg =
+                    runCatching { encodeFrame(image, rotation, mirror, maxFrameDim) }.getOrNull()
+                        ?: return@setOnImageAvailableListener
                 onJpeg(jpeg)
             } finally {
                 runCatching { image.close() }
@@ -278,11 +302,14 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                         camera.close()
                     }
 
-                    override fun onError(camera: CameraDevice, error: Int) {
+                    override fun onError(
+                        camera: CameraDevice,
+                        error: Int,
+                    ) {
                         camera.close()
                     }
                 },
-                cameraHandler
+                cameraHandler,
             )
         }
     }
@@ -301,9 +328,12 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                             }
                             session = captureSession
                             runCatching {
-                                val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
-                                    addTarget(imageReader.surface)
-                                }.build()
+                                val request =
+                                    camera
+                                        .createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                                        .apply {
+                                            addTarget(imageReader.surface)
+                                        }.build()
                                 captureSession.setRepeatingRequest(request, null, cameraHandler)
                             }
                         }
@@ -313,7 +343,7 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
                         captureSession.close()
                     }
                 },
-                cameraHandler
+                cameraHandler,
             )
         }
     }
@@ -336,41 +366,55 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
         private const val FRAME_INTERVAL_MS = 1_000L
 
         /** The largest size that fits [maxFrameDim]; otherwise the smallest, which is then scaled down. */
-        fun chooseCaptureSize(sizes: List<Size>, maxFrameDim: Int): Size? {
+        fun chooseCaptureSize(
+            sizes: List<Size>,
+            maxFrameDim: Int,
+        ): Size? {
             val fitting = sizes.filter { max(it.width, it.height) <= maxFrameDim }
             return fitting.maxByOrNull { it.width.toLong() * it.height }
                 ?: sizes.minByOrNull { it.width.toLong() * it.height }
         }
 
         /** Scale factor that brings the long side down to [maxFrameDim], never up. */
-        fun scaleFor(width: Int, height: Int, maxFrameDim: Int): Float {
+        fun scaleFor(
+            width: Int,
+            height: Int,
+            maxFrameDim: Int,
+        ): Float {
             val longSide = max(width, height)
             return if (longSide <= maxFrameDim) 1f else maxFrameDim.toFloat() / longSide
         }
 
         /** Maps [Surface] rotation constants (counter-clockwise UI rotation) to degrees. */
-        fun surfaceRotationToDegrees(surfaceRotation: Int): Int = when (surfaceRotation) {
-            Surface.ROTATION_90 -> 90
-            Surface.ROTATION_180 -> 180
-            Surface.ROTATION_270 -> 270
-            else -> 0
-        }
+        fun surfaceRotationToDegrees(surfaceRotation: Int): Int =
+            when (surfaceRotation) {
+                Surface.ROTATION_90 -> 90
+                Surface.ROTATION_180 -> 180
+                Surface.ROTATION_270 -> 270
+                else -> 0
+            }
 
         /** Clockwise rotation needed to make a raw Camera2 sensor frame upright for the current display rotation. */
         fun frameRotationDegrees(
             sensorOrientation: Int,
             displayRotationDegrees: Int,
-            facing: VoiceLiveCameraFacing
+            facing: VoiceLiveCameraFacing,
         ): Int {
-            val raw = if (facing == VoiceLiveCameraFacing.Front) {
-                sensorOrientation + displayRotationDegrees
-            } else {
-                sensorOrientation - displayRotationDegrees
-            }
+            val raw =
+                if (facing == VoiceLiveCameraFacing.Front) {
+                    sensorOrientation + displayRotationDegrees
+                } else {
+                    sensorOrientation - displayRotationDegrees
+                }
             return ((raw % 360) + 360) % 360
         }
 
-        private fun encodeFrame(image: Image, rotation: Int, mirror: Boolean, maxFrameDim: Int): ByteArray? {
+        private fun encodeFrame(
+            image: Image,
+            rotation: Int,
+            mirror: Boolean,
+            maxFrameDim: Int,
+        ): ByteArray? {
             val nv21 = yuv420ToNv21(image) ?: return null
             val raw = ByteArrayOutputStream()
             val yuv = YuvImage(nv21, ImageFormat.NV21, image.width, image.height, null)
@@ -378,11 +422,12 @@ class Camera2FrameSource(private val context: Context) : VoiceLiveCamera {
             val bytes = raw.toByteArray()
             val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
             val scale = scaleFor(bitmap.width, bitmap.height, maxFrameDim)
-            val matrix = Matrix().apply {
-                // Rotate upright first, then scale (and mirror horizontally along the upright X axis).
-                postRotate(rotation.toFloat())
-                postScale(if (mirror) -scale else scale, scale)
-            }
+            val matrix =
+                Matrix().apply {
+                    // Rotate upright first, then scale (and mirror horizontally along the upright X axis).
+                    postRotate(rotation.toFloat())
+                    postScale(if (mirror) -scale else scale, scale)
+                }
             val upright = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
             if (upright !== bitmap) bitmap.recycle()
             val out = ByteArrayOutputStream()

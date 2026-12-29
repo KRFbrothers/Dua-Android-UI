@@ -43,13 +43,17 @@ object SettingsSections {
  */
 @Serializable
 sealed interface DuaNavKey : NavKey {
-
     // Top-level tabs & root surfaces
     @Serializable data object Home : DuaNavKey
+
     @Serializable data object Hub : DuaNavKey
+
     @Serializable data object Agents : DuaNavKey
+
     @Serializable data object Memory : DuaNavKey
+
     @Serializable data object Artifacts : DuaNavKey
+
     @Serializable data object Me : DuaNavKey
 
     // Core dynamic templates
@@ -71,32 +75,53 @@ sealed interface DuaNavKey : NavKey {
     ) : DuaNavKey
 
     @Serializable
-    data class ProfileList(val kind: String) : DuaNavKey
+    data class ProfileList(
+        val kind: String,
+    ) : DuaNavKey
 
     @Serializable
-    data class SettingsSection(val section: String) : DuaNavKey
+    data class SettingsSection(
+        val section: String,
+    ) : DuaNavKey
 
     @Serializable
-    data class Create(val kind: String) : DuaNavKey
+    data class Create(
+        val kind: String,
+    ) : DuaNavKey
 
     // Focused destinations
     @Serializable data object Settings : DuaNavKey
+
     @Serializable data object Profile : DuaNavKey
+
     @Serializable data object AvatarPicker : DuaNavKey
+
     @Serializable data object VoiceLive : DuaNavKey
+
     @Serializable data object Search : DuaNavKey
+
     @Serializable data object Tasks : DuaNavKey
+
     @Serializable data object Make : DuaNavKey
+
     @Serializable data object Computers : DuaNavKey
+
     @Serializable data object Code : DuaNavKey
+
     @Serializable data object Schedule : DuaNavKey
+
     @Serializable data object Login : DuaNavKey
+
     @Serializable data object NotificationInbox : DuaNavKey
+
     @Serializable data object AgentCatalog : DuaNavKey
+
     @Serializable data object CreateAgent : DuaNavKey
 
     @Serializable
-    data class SkillLibrary(val readOnly: Boolean = false) : DuaNavKey
+    data class SkillLibrary(
+        val readOnly: Boolean = false,
+    ) : DuaNavKey
 
     @Serializable
     data class AgentProfile(
@@ -131,21 +156,23 @@ sealed interface DuaNavKey : NavKey {
  * [DuaNavKey.Home] is shared by Dua and Chats; [DuaNavigator.selectedTab]
  * picks Dua from the mode.
  */
-internal fun homeTabFor(key: NavKey?): HomeTab? = when (key) {
-    DuaNavKey.Home -> HomeTab.Chats
-    DuaNavKey.Agents -> HomeTab.Managed
-    DuaNavKey.Artifacts -> HomeTab.Space
-    DuaNavKey.Memory -> HomeTab.Space
-    DuaNavKey.Computers -> HomeTab.Computers
-    else -> null
-}
+internal fun homeTabFor(key: NavKey?): HomeTab? =
+    when (key) {
+        DuaNavKey.Home -> HomeTab.Chats
+        DuaNavKey.Agents -> HomeTab.Managed
+        DuaNavKey.Artifacts -> HomeTab.Space
+        DuaNavKey.Memory -> HomeTab.Space
+        DuaNavKey.Computers -> HomeTab.Computers
+        else -> null
+    }
 
 /**
  * Drives the Navigation 3 [backStack] for tab switching, pushing, replacing,
  * and safe popping.
  */
-class DuaNavigator(val backStack: NavBackStack<NavKey>) {
-
+class DuaNavigator(
+    val backStack: NavBackStack<NavKey>,
+) {
     val currentKey: NavKey?
         get() = backStack.lastOrNull()
 
@@ -156,7 +183,10 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
     fun selectedTab(mode: HomeMode): HomeTab? =
         if (currentKey == DuaNavKey.Home && mode == HomeMode.Dua) HomeTab.Dua else homeTabFor(currentKey)
 
-    fun navigate(key: DuaNavKey, singleTop: Boolean = false) {
+    fun navigate(
+        key: DuaNavKey,
+        singleTop: Boolean = false,
+    ) {
         if (singleTop && backStack.lastOrNull() == key) return
         backStack.add(key)
     }
@@ -191,16 +221,25 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
      * Home so tabs never stack and Back returns Home.
      */
     fun navigateToTab(tab: HomeTab) {
-        val target = when (tab) {
-            HomeTab.Dua, HomeTab.Chats -> {
-                popToHome()
-                return
-            }
-            HomeTab.Managed -> DuaNavKey.Agents
-            HomeTab.Space -> DuaNavKey.Artifacts
+        val target =
+            when (tab) {
+                HomeTab.Dua, HomeTab.Chats -> {
+                    popToHome()
+                    return
+                }
 
-            HomeTab.Computers -> DuaNavKey.Computers
-        }
+                HomeTab.Managed -> {
+                    DuaNavKey.Agents
+                }
+
+                HomeTab.Space -> {
+                    DuaNavKey.Artifacts
+                }
+
+                HomeTab.Computers -> {
+                    DuaNavKey.Computers
+                }
+            }
         if (backStack.lastOrNull() == target) return
         popToHome()
         backStack.add(target)
@@ -233,7 +272,10 @@ class DuaNavigator(val backStack: NavBackStack<NavKey>) {
         )
     }
 
-    fun openNewDuaChat(title: String = DUA_THREAD_TITLE, initialMessage: String? = null) {
+    fun openNewDuaChat(
+        title: String = DUA_THREAD_TITLE,
+        initialMessage: String? = null,
+    ) {
         navigate(
             DuaNavKey.Chat(
                 chatId = newDuaChatId(),

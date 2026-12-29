@@ -26,7 +26,7 @@ val LocalIsOnline = compositionLocalOf { true }
  */
 class NetworkMonitor private constructor(
     initialOnline: Boolean,
-    private val connectivityManager: ConnectivityManager?
+    private val connectivityManager: ConnectivityManager?,
 ) {
     private val _isOnline = MutableStateFlow(initialOnline)
 
@@ -38,46 +38,53 @@ class NetworkMonitor private constructor(
 
     constructor(context: Context) : this(
         initialOnline = resolveInitialOnline(context.applicationContext ?: context),
-        connectivityManager = (context.applicationContext ?: context)
-            .getSystemService(ConnectivityManager::class.java)
+        connectivityManager =
+            (context.applicationContext ?: context)
+                .getSystemService(ConnectivityManager::class.java),
     )
 
     /** Test/preview constructor that starts with [initialOnline] and does not touch Android services. */
     internal constructor(initialOnline: Boolean = true) : this(
         initialOnline = initialOnline,
-        connectivityManager = null
+        connectivityManager = null,
     )
 
     init {
         val cm = connectivityManager
         if (cm != null) {
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) {
-                    val caps = cm.getNetworkCapabilities(network)
-                    _isOnline.value = caps?.isValidatedInternet() ?: isNetworkOnline(cm)
-                }
+            val callback =
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        val caps = cm.getNetworkCapabilities(network)
+                        _isOnline.value = caps?.isValidatedInternet() ?: isNetworkOnline(cm)
+                    }
 
-                override fun onLost(network: Network) {
-                    val active = cm.activeNetwork
-                    _isOnline.value = if (active != null && active != network) {
-                        cm.getNetworkCapabilities(active).isValidatedInternet()
-                    } else {
-                        false
+                    override fun onLost(network: Network) {
+                        val active = cm.activeNetwork
+                        _isOnline.value =
+                            if (active != null && active != network) {
+                                cm.getNetworkCapabilities(active).isValidatedInternet()
+                            } else {
+                                false
+                            }
+                    }
+
+                    override fun onCapabilitiesChanged(
+                        network: Network,
+                        networkCapabilities: NetworkCapabilities,
+                    ) {
+                        _isOnline.value = networkCapabilities.isValidatedInternet()
+                    }
+
+                    override fun onUnavailable() {
+                        _isOnline.value = false
                     }
                 }
-
-                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-                    _isOnline.value = networkCapabilities.isValidatedInternet()
-                }
-
-                override fun onUnavailable() {
-                    _isOnline.value = false
-                }
-            }
-            val registered = runCatching {
-                cm.registerDefaultNetworkCallback(callback)
-                true
-            }.getOrDefault(false)
+            val registered =
+                runCatching {
+                    cm.registerDefaultNetworkCallback(callback)
+                    true
+                }.getOrDefault(false)
             if (registered) {
                 networkCallback = callback
             } else {
@@ -109,8 +116,9 @@ class NetworkMonitor private constructor(
             return cm.getNetworkCapabilities(active).isValidatedInternet()
         }
 
-        private fun NetworkCapabilities?.isValidatedInternet(): Boolean = this != null &&
-            hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        private fun NetworkCapabilities?.isValidatedInternet(): Boolean =
+            this != null &&
+                hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 }

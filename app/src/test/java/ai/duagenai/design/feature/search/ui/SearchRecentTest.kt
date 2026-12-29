@@ -19,18 +19,23 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchRecentTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun screen() {
-        val message = SearchResult(
-            "msg_1", SearchKind.Chat, "Message", "Hello",
-            scopes = setOf(SearchScope.Messages, SearchScope.Chats),
-        )
+        val message =
+            SearchResult(
+                "msg_1",
+                SearchKind.Chat,
+                "Message",
+                "Hello",
+                scopes = setOf(SearchScope.Messages, SearchScope.Chats),
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                SearchScreen(results = listOf(message) + (1..60).map { SearchResult("c$it", SearchKind.Chat, "Chat $it") })
+                SearchScreen(
+                    results = listOf(message) + (1..60).map { SearchResult("c$it", SearchKind.Chat, "Chat $it") },
+                )
             }
         }
         compose.waitForIdle()

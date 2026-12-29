@@ -35,7 +35,11 @@ data class AgentLook(
         fun parse(raw: String?): AgentLook? {
             if (raw == null || !raw.startsWith(LOOK_PREFIX)) return null
             val parts = raw.removePrefix(LOOK_PREFIX).split('.')
-            fun pick(index: Int, allowed: List<String>) = parts.getOrNull(index)?.takeIf { it in allowed } ?: allowed.first()
+
+            fun pick(
+                index: Int,
+                allowed: List<String>,
+            ) = parts.getOrNull(index)?.takeIf { it in allowed } ?: allowed.first()
             return AgentLook(
                 mood = pick(0, MOODS),
                 background = pick(1, BACKGROUNDS),
@@ -48,7 +52,11 @@ data class AgentLook(
         /** A stable look for an agent that never picked one, so the same agent always draws the same bot. */
         fun fromSeed(seed: String): AgentLook {
             val h = seed.hashCode()
-            fun pick(shift: Int, allowed: List<String>) = allowed[Math.floorMod(h ushr shift, allowed.size)]
+
+            fun pick(
+                shift: Int,
+                allowed: List<String>,
+            ) = allowed[Math.floorMod(h ushr shift, allowed.size)]
             return AgentLook(
                 mood = pick(0, MOODS),
                 background = pick(3, BACKGROUNDS),
@@ -134,7 +142,11 @@ data class AgentCatalogPage(
 )
 
 /** One agent of a team template. [available] is false when the catalog no longer has it. */
-data class TeamTemplateAgent(val slug: String, val name: String = slug, val available: Boolean = true)
+data class TeamTemplateAgent(
+    val slug: String,
+    val name: String = slug,
+    val available: Boolean = true,
+)
 
 /** One row of `GET /api/teams/templates`. */
 data class TeamTemplate(

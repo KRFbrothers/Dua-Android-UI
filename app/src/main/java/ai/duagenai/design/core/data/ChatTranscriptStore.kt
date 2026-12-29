@@ -9,8 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +27,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /* ============================================================================
  *  ChatTranscriptStore — where a thread's messages LIVE.
@@ -79,14 +79,17 @@ internal const val MAX_PERSISTED_DRAFT_LENGTH = 8_000
 data class ChatDraft(
     val text: String = "",
     val contextChips: List<String> = emptyList(),
-    val pendingAttachments: Map<String, ChatAttachment> = emptyMap()
+    val pendingAttachments: Map<String, ChatAttachment> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = text.isEmpty() && contextChips.isEmpty() && pendingAttachments.isEmpty()
 }
 
 /** One persisted text draft entry with its last-updated timestamp for LRU eviction. */
-data class PersistedChatDraft(val text: String, val updatedAt: Long)
+data class PersistedChatDraft(
+    val text: String,
+    val updatedAt: Long,
+)
 
 /** Storage delegate for per-thread text drafts. Defaults to in-memory for tests and previews. */
 interface ChatDraftPersistence {
@@ -96,7 +99,9 @@ interface ChatDraftPersistence {
 }
 
 /** In-memory no-op-to-disk delegate used when no Android [Context] is attached. */
-class InMemoryChatDraftPersistence(initial: Map<String, PersistedChatDraft> = emptyMap()) : ChatDraftPersistence {
+class InMemoryChatDraftPersistence(
+    initial: Map<String, PersistedChatDraft> = emptyMap(),
+) : ChatDraftPersistence {
     private val lock = Any()
     private var stored: Map<String, PersistedChatDraft> = initial.toMap()
 
@@ -113,9 +118,10 @@ class InMemoryChatDraftPersistence(initial: Map<String, PersistedChatDraft> = em
  * Stores only text and timestamps (`org.json.JSONObject`), never binary attachment bytes
  * or authentication tokens. Corrupt or truncated JSON recovers cleanly to an empty map.
  */
-class SharedPreferencesChatDraftPersistence(context: Context, private val prefsName: String = PREFS_FILE_NAME) :
-    ChatDraftPersistence {
-
+class SharedPreferencesChatDraftPersistence(
+    context: Context,
+    private val prefsName: String = PREFS_FILE_NAME,
+) : ChatDraftPersistence {
     private val appContext: Context = context.applicationContext ?: context
 
     private fun prefs(): SharedPreferences = appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
@@ -151,62 +157,67 @@ internal fun encodePersistedDraftsJson(drafts: Map<String, PersistedChatDraft>):
             chatId,
             JSONObject()
                 .put("text", entry.text.take(MAX_PERSISTED_DRAFT_LENGTH))
-                .put("updatedAt", entry.updatedAt)
+                .put("updatedAt", entry.updatedAt),
         )
     }
     return root.toString()
 }
 
-internal fun parsePersistedDraftsJson(raw: String): Map<String, PersistedChatDraft> = runCatching {
-    val root = JSONObject(raw)
-    val result = LinkedHashMap<String, PersistedChatDraft>()
-    val keys = root.keys()
-    var fallbackOrder = 0L
-    while (keys.hasNext()) {
-        val chatId = keys.next()
-        if (chatId.isBlank()) continue
-        when (val value = root.opt(chatId)) {
-            is JSONObject -> {
-                val text = value.optString("text", "")
-                if (text.isNotBlank()) {
-                    val updatedAt = value.optLong("updatedAt", ++fallbackOrder)
-                    result[chatId] = PersistedChatDraft(
-                        text = text.take(MAX_PERSISTED_DRAFT_LENGTH),
-                        updatedAt = updatedAt
-                    )
+internal fun parsePersistedDraftsJson(raw: String): Map<String, PersistedChatDraft> =
+    runCatching {
+        val root = JSONObject(raw)
+        val result = LinkedHashMap<String, PersistedChatDraft>()
+        val keys = root.keys()
+        var fallbackOrder = 0L
+        while (keys.hasNext()) {
+            val chatId = keys.next()
+            if (chatId.isBlank()) continue
+            when (val value = root.opt(chatId)) {
+                is JSONObject -> {
+                    val text = value.optString("text", "")
+                    if (text.isNotBlank()) {
+                        val updatedAt = value.optLong("updatedAt", ++fallbackOrder)
+                        result[chatId] =
+                            PersistedChatDraft(
+                                text = text.take(MAX_PERSISTED_DRAFT_LENGTH),
+                                updatedAt = updatedAt,
+                            )
+                    }
                 }
-            }
 
-            is String -> {
-                if (value.isNotBlank()) {
-                    result[chatId] = PersistedChatDraft(
-                        text = value.take(MAX_PERSISTED_DRAFT_LENGTH),
-                        updatedAt = ++fallbackOrder
-                    )
+                is String -> {
+                    if (value.isNotBlank()) {
+                        result[chatId] =
+                            PersistedChatDraft(
+                                text = value.take(MAX_PERSISTED_DRAFT_LENGTH),
+                                updatedAt = ++fallbackOrder,
+                            )
+                    }
                 }
             }
         }
-    }
-    enforcePersistedDraftBounds(result)
-}.getOrElse { emptyMap() }
+        enforcePersistedDraftBounds(result)
+    }.getOrElse { emptyMap() }
 
 internal fun enforcePersistedDraftBounds(
     drafts: Map<String, PersistedChatDraft>,
     maxThreads: Int = MAX_PERSISTED_DRAFT_THREADS,
-    maxLength: Int = MAX_PERSISTED_DRAFT_LENGTH
+    maxLength: Int = MAX_PERSISTED_DRAFT_LENGTH,
 ): Map<String, PersistedChatDraft> {
     if (drafts.isEmpty() || maxThreads <= 0 || maxLength <= 0) return emptyMap()
-    val filtered = drafts.entries
-        .filter { (chatId, entry) -> chatId.isNotBlank() && entry.text.isNotBlank() }
-        .sortedByDescending { it.value.updatedAt }
-        .take(maxThreads)
+    val filtered =
+        drafts.entries
+            .filter { (chatId, entry) -> chatId.isNotBlank() && entry.text.isNotBlank() }
+            .sortedByDescending { it.value.updatedAt }
+            .take(maxThreads)
     val bounded = LinkedHashMap<String, PersistedChatDraft>(filtered.size)
     for ((chatId, entry) in filtered) {
-        bounded[chatId] = if (entry.text.length > maxLength) {
-            entry.copy(text = entry.text.take(maxLength))
-        } else {
-            entry
-        }
+        bounded[chatId] =
+            if (entry.text.length > maxLength) {
+                entry.copy(text = entry.text.take(maxLength))
+            } else {
+                entry
+            }
     }
     return bounded
 }
@@ -219,9 +230,8 @@ internal fun enforcePersistedDraftBounds(
  */
 class ChatTranscriptStore(
     private val draftPersistence: ChatDraftPersistence = InMemoryChatDraftPersistence(),
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-
     private val _threads = MutableStateFlow<Map<String, List<SavedMessage>>>(emptyMap())
 
     /** Every thread's transcript. Read by the screen; written only here. */
@@ -254,7 +264,10 @@ class ChatTranscriptStore(
     val forwardedTexts: SharedFlow<Pair<String, String>> = _forwardedTexts.asSharedFlow()
 
     /** Says that [text] was forwarded into [conversationId]. */
-    fun noteForwarded(conversationId: String, text: String) {
+    fun noteForwarded(
+        conversationId: String,
+        text: String,
+    ) {
         _forwardedTexts.tryEmit(conversationId to text)
     }
 
@@ -313,29 +326,33 @@ class ChatTranscriptStore(
     fun draftFor(chatId: String): ChatDraft = _drafts.value[chatId] ?: ChatDraft()
 
     /** Updates the unsent composer [text] for [chatId] in memory and schedules IO persistence. */
-    fun setDraftText(chatId: String, text: String) {
+    fun setDraftText(
+        chatId: String,
+        text: String,
+    ) {
         if (chatId.isBlank()) return
         val normalized = if (text.isBlank()) "" else text
-        val shouldPersist = synchronized(draftLock) {
-            modifiedDraftChatIds += chatId
-            val currentMap = _drafts.value
-            val existing = currentMap[chatId] ?: ChatDraft()
-            if (existing.text == normalized) return@synchronized false
-            val updated = existing.copy(text = normalized)
-            val next = currentMap.toMutableMap()
-            if (updated.isEmpty) {
-                next.remove(chatId)
-            } else {
-                next[chatId] = updated
+        val shouldPersist =
+            synchronized(draftLock) {
+                modifiedDraftChatIds += chatId
+                val currentMap = _drafts.value
+                val existing = currentMap[chatId] ?: ChatDraft()
+                if (existing.text == normalized) return@synchronized false
+                val updated = existing.copy(text = normalized)
+                val next = currentMap.toMutableMap()
+                if (updated.isEmpty) {
+                    next.remove(chatId)
+                } else {
+                    next[chatId] = updated
+                }
+                if (normalized.isEmpty()) {
+                    persistedTimestamps.remove(chatId)
+                } else {
+                    persistedTimestamps[chatId] = nextTimestamp()
+                }
+                _drafts.value = next
+                true
             }
-            if (normalized.isEmpty()) {
-                persistedTimestamps.remove(chatId)
-            } else {
-                persistedTimestamps[chatId] = nextTimestamp()
-            }
-            _drafts.value = next
-            true
-        }
         if (shouldPersist) {
             scheduleDraftPersist()
         }
@@ -345,7 +362,7 @@ class ChatTranscriptStore(
     fun setDraftAttachments(
         chatId: String,
         contextChips: List<String>,
-        pendingAttachments: Map<String, ChatAttachment>
+        pendingAttachments: Map<String, ChatAttachment>,
     ) {
         if (chatId.isBlank()) return
         synchronized(draftLock) {
@@ -354,10 +371,11 @@ class ChatTranscriptStore(
             val chipsCopy = contextChips.toList()
             val attachmentsCopy = LinkedHashMap(pendingAttachments)
             if (existing.contextChips == chipsCopy && existing.pendingAttachments == attachmentsCopy) return
-            val updated = existing.copy(
-                contextChips = chipsCopy,
-                pendingAttachments = attachmentsCopy
-            )
+            val updated =
+                existing.copy(
+                    contextChips = chipsCopy,
+                    pendingAttachments = attachmentsCopy,
+                )
             val next = currentMap.toMutableMap()
             if (updated.isEmpty) {
                 next.remove(chatId)
@@ -371,17 +389,18 @@ class ChatTranscriptStore(
     /** Clears the unsent text draft, context chips, and pending attachments for [chatId]. */
     fun clearDraft(chatId: String) {
         if (chatId.isBlank()) return
-        val shouldPersist = synchronized(draftLock) {
-            modifiedDraftChatIds += chatId
-            val hadPersisted = persistedTimestamps.remove(chatId) != null
-            val currentMap = _drafts.value
-            val existing = currentMap[chatId]
-            val hadText = existing != null && existing.text.isNotEmpty()
-            if (existing != null) {
-                _drafts.value = currentMap - chatId
+        val shouldPersist =
+            synchronized(draftLock) {
+                modifiedDraftChatIds += chatId
+                val hadPersisted = persistedTimestamps.remove(chatId) != null
+                val currentMap = _drafts.value
+                val existing = currentMap[chatId]
+                val hadText = existing != null && existing.text.isNotEmpty()
+                if (existing != null) {
+                    _drafts.value = currentMap - chatId
+                }
+                hadPersisted || hadText
             }
-            hadPersisted || hadText
-        }
         _draftClearEvents.tryEmit(chatId)
         if (shouldPersist) {
             scheduleDraftPersist()
@@ -423,29 +442,31 @@ class ChatTranscriptStore(
         lastTimestamp.updateAndGet { prev -> if (value > prev) value else prev }
     }
 
-    private fun buildPersistedSnapshot(): Map<String, PersistedChatDraft> = synchronized(draftLock) {
-        val raw = LinkedHashMap<String, PersistedChatDraft>()
-        for ((chatId, draft) in _drafts.value) {
-            if (draft.text.isBlank()) continue
-            val ts = persistedTimestamps[chatId] ?: nextTimestamp().also { persistedTimestamps[chatId] = it }
-            raw[chatId] = PersistedChatDraft(text = draft.text, updatedAt = ts)
+    private fun buildPersistedSnapshot(): Map<String, PersistedChatDraft> =
+        synchronized(draftLock) {
+            val raw = LinkedHashMap<String, PersistedChatDraft>()
+            for ((chatId, draft) in _drafts.value) {
+                if (draft.text.isBlank()) continue
+                val ts = persistedTimestamps[chatId] ?: nextTimestamp().also { persistedTimestamps[chatId] = it }
+                raw[chatId] = PersistedChatDraft(text = draft.text, updatedAt = ts)
+            }
+            enforcePersistedDraftBounds(raw)
         }
-        enforcePersistedDraftBounds(raw)
-    }
 
     private fun scheduleDraftPersist() {
         persistPending.set(true)
         val existing = activePersistJob
         if (existing != null && existing.isActive) return
-        activePersistJob = persistenceScope.launch {
-            persistMutex.withLock {
-                draftsLoadedDeferred.await()
-                while (persistPending.getAndSet(false)) {
-                    val snapshot = buildPersistedSnapshot()
-                    runCatching { draftPersistence.writeAll(snapshot) }
+        activePersistJob =
+            persistenceScope.launch {
+                persistMutex.withLock {
+                    draftsLoadedDeferred.await()
+                    while (persistPending.getAndSet(false)) {
+                        val snapshot = buildPersistedSnapshot()
+                        runCatching { draftPersistence.writeAll(snapshot) }
+                    }
                 }
             }
-        }
     }
 
     override fun onCleared() {
@@ -458,18 +479,20 @@ class ChatTranscriptStore(
          * falling back to [InMemoryChatDraftPersistence] when [context] cannot provide app prefs
          * (such as Compose previews).
          */
-        fun factory(context: Context): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val appContext = context.applicationContext
-                val persistence: ChatDraftPersistence = if (appContext != null) {
-                    runCatching { SharedPreferencesChatDraftPersistence(appContext) }
-                        .getOrElse { InMemoryChatDraftPersistence() }
-                } else {
-                    InMemoryChatDraftPersistence()
+        fun factory(context: Context): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {
+                    val appContext = context.applicationContext
+                    val persistence: ChatDraftPersistence =
+                        if (appContext != null) {
+                            runCatching { SharedPreferencesChatDraftPersistence(appContext) }
+                                .getOrElse { InMemoryChatDraftPersistence() }
+                        } else {
+                            InMemoryChatDraftPersistence()
+                        }
+                    ChatTranscriptStore(draftPersistence = persistence)
                 }
-                ChatTranscriptStore(draftPersistence = persistence)
             }
-        }
     }
 
     private val planTaskIdsFlow = MutableStateFlow<Map<String, List<String>>>(emptyMap())
@@ -478,7 +501,10 @@ class ChatTranscriptStore(
     fun planTaskIds(chatId: String): List<String> = planTaskIdsFlow.value[chatId].orEmpty()
 
     /** Remembers [taskId] for [chatId]. A repeat id is ignored. */
-    fun rememberPlanTask(chatId: String, taskId: String) {
+    fun rememberPlanTask(
+        chatId: String,
+        taskId: String,
+    ) {
         if (chatId.isBlank() || taskId.isBlank()) return
         while (true) {
             val current = planTaskIdsFlow.value
@@ -494,7 +520,10 @@ class ChatTranscriptStore(
     /** Chats whose last send failed, by chat id and server conversation id. In memory only. */
     val failedChats: StateFlow<Set<String>> = _failedChats.asStateFlow()
 
-    fun setFailed(chatId: String, failed: Boolean) {
+    fun setFailed(
+        chatId: String,
+        failed: Boolean,
+    ) {
         val ids = setOfNotNull(chatId, serverConversationId(chatId))
         _failedChats.value = if (failed) _failedChats.value + ids else _failedChats.value - ids
     }
@@ -513,7 +542,10 @@ class ChatTranscriptStore(
      * very first frame (a pure read) and only then commit it — mutating state
      * during composition is not allowed.
      */
-    fun ensure(chatId: String, seed: List<SavedMessage>) {
+    fun ensure(
+        chatId: String,
+        seed: List<SavedMessage>,
+    ) {
         _threads.update { current ->
             if (current.containsKey(chatId)) current else current + (chatId to seed)
         }
@@ -529,25 +561,31 @@ class ChatTranscriptStore(
      * messages — the user sent one while the fetch was running — is left
      * alone rather than overwritten.
      */
-    fun replaceIfEmpty(chatId: String, messages: List<SavedMessage>) {
+    fun replaceIfEmpty(
+        chatId: String,
+        messages: List<SavedMessage>,
+    ) {
         _threads.update { current ->
             if (current[chatId].isNullOrEmpty()) current + (chatId to messages) else current
         }
     }
 
-    private data class MessageMatchKey(val who: String, val trimmedText: String)
+    private data class MessageMatchKey(
+        val who: String,
+        val trimmedText: String,
+    )
 
     private data class BackfillResult(
         val messages: List<SavedMessage>,
         val mutableMessages: ArrayList<SavedMessage>?,
         val changed: Boolean,
-        val seenIds: MutableSet<String>
+        val seenIds: MutableSet<String>,
     )
 
     private fun backfillServerIds(
         existing: List<SavedMessage>,
         fetched: List<SavedMessage>,
-        hidden: Set<String>
+        hidden: Set<String>,
     ): BackfillResult {
         val savedIds = HashSet<String>(existing.size)
         var hasUnlinked = false
@@ -564,7 +602,7 @@ class ChatTranscriptStore(
                 messages = existing,
                 mutableMessages = null,
                 changed = false,
-                seenIds = savedIds
+                seenIds = savedIds,
             )
         }
         val indexByKey = HashMap<MessageMatchKey, ArrayDeque<Int>>()
@@ -630,7 +668,7 @@ class ChatTranscriptStore(
             messages = merged ?: existing,
             mutableMessages = merged,
             changed = merged != null,
-            seenIds = savedIds
+            seenIds = savedIds,
         )
     }
 
@@ -639,7 +677,10 @@ class ChatTranscriptStore(
      * without overwriting streamed `thinking` text or disrupting in-memory messages. A last reply
      * that was cut off part-way (the chat was left while it streamed) gets the server's full text.
      */
-    fun mergeServerMessageIds(chatId: String, fetched: List<SavedMessage>) {
+    fun mergeServerMessageIds(
+        chatId: String,
+        fetched: List<SavedMessage>,
+    ) {
         if (fetched.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
@@ -654,7 +695,10 @@ class ChatTranscriptStore(
      * finished once the chat was left. A thread whose last message is not on the server is left
      * alone, because there is no way to tell which server messages come after it.
      */
-    fun addMissedMessages(chatId: String, fetched: List<SavedMessage>) {
+    fun addMissedMessages(
+        chatId: String,
+        fetched: List<SavedMessage>,
+    ) {
         if (fetched.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
@@ -673,9 +717,10 @@ class ChatTranscriptStore(
                 val id = msg.serverId
                 if (!id.isNullOrBlank() && id !in backfill.seenIds && id !in hidden) {
                     if (combined == null) {
-                        combined = ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
-                            addAll(existing)
-                        }
+                        combined =
+                            ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
+                                addAll(existing)
+                            }
                     }
                     combined.add(msg)
                     appended = true
@@ -686,7 +731,10 @@ class ChatTranscriptStore(
     }
 
     /** Syncs fresh server messages from Supabase Realtime into [chatId], appending new server rows. */
-    fun mergeRealtimeMessages(chatId: String, fetched: List<SavedMessage>) {
+    fun mergeRealtimeMessages(
+        chatId: String,
+        fetched: List<SavedMessage>,
+    ) {
         if (fetched.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId]
@@ -700,9 +748,10 @@ class ChatTranscriptStore(
                 val id = msg.serverId
                 if (!id.isNullOrBlank() && id !in backfill.seenIds && id !in hidden) {
                     if (combined == null) {
-                        combined = ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
-                            addAll(existing)
-                        }
+                        combined =
+                            ArrayList<SavedMessage>(existing.size + (fetched.size - i)).apply {
+                                addAll(existing)
+                            }
                     }
                     combined.add(msg)
                     appended = true
@@ -713,7 +762,10 @@ class ChatTranscriptStore(
     }
 
     /** Appends one message to [chatId]. */
-    fun append(chatId: String, message: SavedMessage) {
+    fun append(
+        chatId: String,
+        message: SavedMessage,
+    ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             current + (chatId to (existing + message))
@@ -721,23 +773,31 @@ class ChatTranscriptStore(
     }
 
     /** Removes a message from [chatId], matching [target.serverId] or object equality. */
-    fun removeMessage(chatId: String, target: SavedMessage) {
+    fun removeMessage(
+        chatId: String,
+        target: SavedMessage,
+    ) {
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
-            val updated = existing.filterNot { row ->
-                if (!target.serverId.isNullOrBlank()) {
-                    row.serverId == target.serverId
-                } else {
-                    row == target
+            val updated =
+                existing.filterNot { row ->
+                    if (!target.serverId.isNullOrBlank()) {
+                        row.serverId == target.serverId
+                    } else {
+                        row == target
+                    }
                 }
-            }
             if (updated.size == existing.size) current else current + (chatId to updated)
         }
         _removedMessages.tryEmit(chatId to target)
     }
 
     /** Marks one server message [messageId] in [chatId] as pinned/unpinned. */
-    fun setMessagePinned(chatId: String, messageId: String, pinned: Boolean) {
+    fun setMessagePinned(
+        chatId: String,
+        messageId: String,
+        pinned: Boolean,
+    ) {
         if (messageId.isBlank()) return
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
@@ -762,7 +822,11 @@ class ChatTranscriptStore(
      * [syncedIds] are updated. When [syncedIds] is null, every row with a non-blank
      * [SavedMessage.serverId] is reconciled against [pinnedIds].
      */
-    fun syncPinnedMessages(chatId: String, pinnedIds: Set<String>, syncedIds: Set<String>? = null) {
+    fun syncPinnedMessages(
+        chatId: String,
+        pinnedIds: Set<String>,
+        syncedIds: Set<String>? = null,
+    ) {
         if (syncedIds != null && syncedIds.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId] ?: return@update current
@@ -794,14 +858,14 @@ class ChatTranscriptStore(
         agentName: String?,
         delta: String,
         time: String,
-        thinking: String = ""
+        thinking: String = "",
     ) = appendOrUpdateStreaming(
         chatId = chatId,
         agentId = agentId,
         agentName = agentName,
         delta = delta,
         timeProvider = { time },
-        thinking = thinking
+        thinking = thinking,
     )
 
     /**
@@ -814,7 +878,7 @@ class ChatTranscriptStore(
         agentName: String?,
         delta: String,
         timeProvider: () -> String,
-        thinking: String = ""
+        thinking: String = "",
     ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
@@ -824,14 +888,15 @@ class ChatTranscriptStore(
                 val updatedLast = last.copy(text = last.text + delta)
                 current + (chatId to existing.replaceLast(updatedLast))
             } else {
-                val newMsg = SavedMessage(
-                    who = SavedMessage.AGENT,
-                    text = delta,
-                    time = timeProvider(),
-                    agentId = agentId,
-                    agentName = agentName,
-                    thinking = thinking
-                )
+                val newMsg =
+                    SavedMessage(
+                        who = SavedMessage.AGENT,
+                        text = delta,
+                        time = timeProvider(),
+                        agentId = agentId,
+                        agentName = agentName,
+                        thinking = thinking,
+                    )
                 current + (chatId to existing.appendOne(newMsg))
             }
         }
@@ -842,7 +907,11 @@ class ChatTranscriptStore(
      * to the thread's last message, when that is the reply of [agentId]
      * (null for Dua AI's own, an id for an agent Dua AI chose).
      */
-    fun appendThinking(chatId: String, delta: String, agentId: String? = null) {
+    fun appendThinking(
+        chatId: String,
+        delta: String,
+        agentId: String? = null,
+    ) {
         if (delta.isEmpty()) return
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
@@ -857,7 +926,11 @@ class ChatTranscriptStore(
     }
 
     /** Marks [agentId]'s newest reply after the last user message with what wrote it; no such reply changes nothing. */
-    fun setAnsweredBy(chatId: String, agentId: String?, answeredBy: AnsweredBy) {
+    fun setAnsweredBy(
+        chatId: String,
+        agentId: String?,
+        answeredBy: AnsweredBy,
+    ) {
         _threads.update { current ->
             val existing = current[chatId].orEmpty()
             val index = existing.indexOfLast { it.who == SavedMessage.AGENT && it.agentId == agentId }
@@ -908,7 +981,7 @@ class ChatTranscriptStore(
 
     /** `MutableStateFlow.update` without pulling in the coroutines `update` ext. */
     private fun MutableStateFlow<Map<String, List<SavedMessage>>>.update(
-        transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>
+        transform: (Map<String, List<SavedMessage>>) -> Map<String, List<SavedMessage>>,
     ) {
         while (true) {
             val current = value

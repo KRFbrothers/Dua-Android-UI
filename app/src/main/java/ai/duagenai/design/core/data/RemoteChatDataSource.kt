@@ -14,8 +14,6 @@ import ai.duagenai.design.core.network.SessionRefresher
 import ai.duagenai.design.core.network.UrlConnectionTransport
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -25,6 +23,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /* ============================================================================
  *  Live chat — one turn against dua-backend.
@@ -50,14 +50,22 @@ import org.json.JSONObject
  */
 
 /** Live SSE progress update emitted by the agent engine (`type: "progress"`). */
-data class ChatProgressEvent(val step: String, val label: String, val state: String = "active")
+data class ChatProgressEvent(
+    val step: String,
+    val label: String,
+    val state: String = "active",
+)
 
 /**
  * One of the user's own agents that Dua AI suggests for this request
  * (engine `type: "agent_suggestion"`, Dua-Backend `agent_suggest.py`). Nothing
  * is called until the user taps it; the tap fills an @mention into the composer.
  */
-data class AgentSuggestion(val agentId: String, val agentName: String, val reason: String = "")
+data class AgentSuggestion(
+    val agentId: String,
+    val agentName: String,
+    val reason: String = "",
+)
 
 /**
  * Something Dua AI saved to Space during a reply (engine `space_artifact_saved` /
@@ -71,7 +79,7 @@ data class SpaceSavedEvent(
     /** The artifact title, or the memory's topic or title; may be empty. */
     val title: String = "",
     /** The artifact kind (`document`, `code`, ...) or `memory`. */
-    val kind: String = ""
+    val kind: String = "",
 ) {
     enum class Target { Artifact, Memory }
 }
@@ -96,7 +104,9 @@ object SpaceSaveEvents {
  * every save of THIS reply to it, so the confirmation chip lands in the thread
  * that asked, without another parameter on [ChatDataSource.streamMessage].
  */
-class SpaceSaveSink(val onSaved: (SpaceSavedEvent) -> Unit) : AbstractCoroutineContextElement(SpaceSaveSink) {
+class SpaceSaveSink(
+    val onSaved: (SpaceSavedEvent) -> Unit,
+) : AbstractCoroutineContextElement(SpaceSaveSink) {
     companion object Key : CoroutineContext.Key<SpaceSaveSink>
 }
 
@@ -105,7 +115,9 @@ class SpaceSaveSink(val onSaved: (SpaceSavedEvent) -> Unit) : AbstractCoroutineC
  * `{ "type", "id", "rule", "channelId" }`, Dua-Backend `agent_tools.py` `save_channel_rule`), carried
  * in the coroutine context like [SpaceSaveSink]. Only a Dua AI engine turn asks for it (`channelRules: true`).
  */
-class ChannelRuleSink(val onSaved: (rule: String) -> Unit) : AbstractCoroutineContextElement(ChannelRuleSink) {
+class ChannelRuleSink(
+    val onSaved: (rule: String) -> Unit,
+) : AbstractCoroutineContextElement(ChannelRuleSink) {
     companion object Key : CoroutineContext.Key<ChannelRuleSink>
 }
 
@@ -114,8 +126,9 @@ class ChannelRuleSink(val onSaved: (rule: String) -> Unit) : AbstractCoroutineCo
  * Dua-Backend `reply_suggest.py`), carried in the coroutine context of the `streamMessage` call
  * like [SpaceSaveSink]. Only a Dua AI engine turn asks for them (`replySuggestions: true`).
  */
-class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) :
-    AbstractCoroutineContextElement(ReplySuggestionSink) {
+class ReplySuggestionSink(
+    val onReplies: (List<String>) -> Unit,
+) : AbstractCoroutineContextElement(ReplySuggestionSink) {
     companion object Key : CoroutineContext.Key<ReplySuggestionSink>
 }
 
@@ -128,8 +141,10 @@ class ReplySuggestionSink(val onReplies: (List<String>) -> Unit) :
  * @param onSelected called before the first text when an agent answers (engine `type: "agent_selected"`).
  *   The text deltas that follow carry no agent of their own.
  */
-class AutoAgentTurn(val previousAgentId: String?, val onSelected: (agentId: String, agentName: String) -> Unit) :
-    AbstractCoroutineContextElement(AutoAgentTurn) {
+class AutoAgentTurn(
+    val previousAgentId: String?,
+    val onSelected: (agentId: String, agentName: String) -> Unit,
+) : AbstractCoroutineContextElement(AutoAgentTurn) {
     companion object Key : CoroutineContext.Key<AutoAgentTurn>
 }
 
@@ -138,8 +153,9 @@ class AutoAgentTurn(val previousAgentId: String?, val onSelected: (agentId: Stri
  * carried in the coroutine context of the `streamMessage` call like [SpaceSaveSink]. An older server, an error or
  * a stopped reply sends nothing. `agentId` is set only on a tagged reply (a group chat or an @mention).
  */
-class AnsweredBySink(val onAnswered: (agentId: String?, answeredBy: AnsweredBy) -> Unit) :
-    AbstractCoroutineContextElement(AnsweredBySink) {
+class AnsweredBySink(
+    val onAnswered: (agentId: String?, answeredBy: AnsweredBy) -> Unit,
+) : AbstractCoroutineContextElement(AnsweredBySink) {
     companion object Key : CoroutineContext.Key<AnsweredBySink>
 }
 
@@ -147,7 +163,9 @@ class AnsweredBySink(val onAnswered: (agentId: String?, answeredBy: AnsweredBy) 
  * Names this reply for the server (Dua-Backend `runId`, a UUID), so that Stop can end it there
  * ([ConversationsDataSource.stopReply]). Carried in the coroutine context of the `streamMessage` call.
  */
-class ReplyRun(val id: String) : AbstractCoroutineContextElement(ReplyRun) {
+class ReplyRun(
+    val id: String,
+) : AbstractCoroutineContextElement(ReplyRun) {
     companion object Key : CoroutineContext.Key<ReplyRun>
 }
 
@@ -167,11 +185,15 @@ data class PendingAgentApproval(
     val submitting: Boolean = false,
     val resolutionStatus: String? = null,
     val resolutionText: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
 )
 
 /** Outcome returned by `POST /api/agent/action` (`status`: `"done"`, `"failed"`, or `"rejected"`). */
-data class AgentActionResult(val status: String, val text: String, val tool: String = "")
+data class AgentActionResult(
+    val status: String,
+    val text: String,
+    val tool: String = "",
+)
 
 /**
  * One file's bytes for the AI, already base64 (no line breaks).
@@ -181,7 +203,12 @@ data class AgentActionResult(val status: String, val text: String, val tool: Str
  * engine (`decode_attachments` in `app.py`) both read that shape.
  * [toString] never prints [base64].
  */
-data class ChatFilePayload(val name: String, val mimeType: String, val base64: String, val byteCount: Int) {
+data class ChatFilePayload(
+    val name: String,
+    val mimeType: String,
+    val base64: String,
+    val byteCount: Int,
+) {
     override fun toString(): String = "ChatFilePayload(name=$name, mimeType=$mimeType, bytes=$byteCount)"
 }
 
@@ -205,7 +232,7 @@ data class ChatAttachment(
     val promptBlock: String,
     val file: ChatFilePayload? = null,
     val tooLarge: Boolean = false,
-    val previewImage: ImageBitmap? = null
+    val previewImage: ImageBitmap? = null,
 )
 
 /** Node `/api/chat` limits (Dua-Backend `attachmentParts`): 3 files, 2 MB total, JPEG/PNG/WebP/PDF. */
@@ -226,17 +253,21 @@ private val ENGINE_FILE_PREFIXES = listOf("image/", "application/pdf", "audio/",
  * byte and type limits. A file that does not fit is left out (its text line
  * is still in the turn), so one big file never fails the whole message.
  */
-internal fun sendableFiles(files: List<ChatFilePayload>, engine: Boolean): List<ChatFilePayload> {
+internal fun sendableFiles(
+    files: List<ChatFilePayload>,
+    engine: Boolean,
+): List<ChatFilePayload> {
     val maxFiles = if (engine) ENGINE_MAX_FILES else API_MAX_FILES
     val maxBytes = if (engine) ENGINE_MAX_FILE_BYTES else API_MAX_FILE_BYTES
     var total = 0
     val result = mutableListOf<ChatFilePayload>()
     for (file in files) {
-        val typeOk = if (engine) {
-            ENGINE_FILE_PREFIXES.any { file.mimeType.startsWith(it) }
-        } else {
-            file.mimeType in API_FILE_TYPES
-        }
+        val typeOk =
+            if (engine) {
+                ENGINE_FILE_PREFIXES.any { file.mimeType.startsWith(it) }
+            } else {
+                file.mimeType in API_FILE_TYPES
+            }
         if (!typeOk || file.base64.isEmpty() || file.byteCount <= 0) continue
         if (result.size >= maxFiles || total + file.byteCount > maxBytes) continue
         total += file.byteCount
@@ -250,7 +281,7 @@ interface ChatDataSource {
         chatId: String,
         text: String,
         skills: Set<String>,
-        history: List<SavedMessage> = emptyList()
+        history: List<SavedMessage> = emptyList(),
     ): String
 
     /**
@@ -265,7 +296,7 @@ interface ChatDataSource {
         text: String,
         skills: Set<String>,
         history: List<SavedMessage> = emptyList(),
-        conversationId: String?
+        conversationId: String?,
     ): String = sendMessage(chatId, text, skills, history)
 
     suspend fun streamMessage(
@@ -274,7 +305,7 @@ interface ChatDataSource {
         skills: Set<String>,
         history: List<SavedMessage> = emptyList(),
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> }
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     ): String {
         val reply = sendMessage(chatId, text, skills, history)
         onChunk(null, null, reply)
@@ -290,7 +321,7 @@ interface ChatDataSource {
         history: List<SavedMessage> = emptyList(),
         conversationId: String?,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> }
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit = { _, _ -> },
     ): String = streamMessage(chatId, text, skills, history, onChunk, onAgentDone)
 
     /**
@@ -336,7 +367,7 @@ interface ChatDataSource {
         onMemoryFact: (String) -> Unit = {},
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit = { _, _, _ -> },
         thinkingLevel: String? = null,
-        replyLanguage: String? = null
+        replyLanguage: String? = null,
     ): String = streamMessage(chatId, text, skills, history, conversationId, onChunk, onAgentDone)
 
     /** [streamMessage] with explicit attached memory notes passed in the request `memory` field. */
@@ -359,31 +390,34 @@ interface ChatDataSource {
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
-        memory: String?
-    ): String = streamMessage(
-        chatId = chatId,
-        text = text,
-        skills = skills,
-        history = history,
-        conversationId = conversationId,
-        onChunk = onChunk,
-        onAgentDone = onAgentDone,
-        onProgress = onProgress,
-        onApproval = onApproval,
-        agentMode = agentMode,
-        files = files,
-        onSuggestion = onSuggestion,
-        viaApi = viaApi,
-        contextActions = contextActions,
-        onMemoryFact = onMemoryFact,
-        onThinking = onThinking,
-        thinkingLevel = thinkingLevel,
-        replyLanguage = replyLanguage
-    )
+        memory: String?,
+    ): String =
+        streamMessage(
+            chatId = chatId,
+            text = text,
+            skills = skills,
+            history = history,
+            conversationId = conversationId,
+            onChunk = onChunk,
+            onAgentDone = onAgentDone,
+            onProgress = onProgress,
+            onApproval = onApproval,
+            agentMode = agentMode,
+            files = files,
+            onSuggestion = onSuggestion,
+            viaApi = viaApi,
+            contextActions = contextActions,
+            onMemoryFact = onMemoryFact,
+            onThinking = onThinking,
+            thinkingLevel = thinkingLevel,
+            replyLanguage = replyLanguage,
+        )
 
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
-    suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
-        throw UnsupportedOperationException("Agent approvals are unavailable offline.")
+    suspend fun submitAgentAction(
+        approvalId: String,
+        approve: Boolean,
+    ): AgentActionResult = throw UnsupportedOperationException("Agent approvals are unavailable offline.")
 }
 
 /**
@@ -395,13 +429,16 @@ interface ChatDataSource {
  * `chat_reply_interrupted`). The exception message is the reason name only,
  * never a server body, a stack trace or a token.
  */
-class ChatReplyException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
+class ChatReplyException(
+    val reason: Reason,
+    cause: Throwable? = null,
+) : Exception(reason.name, cause) {
     enum class Reason {
         /** The server finished (or closed the stream) without any answer text. */
         EMPTY_REPLY,
 
         /** The stream broke with a failure that is neither HTTP nor network. */
-        INTERRUPTED
+        INTERRUPTED,
     }
 }
 
@@ -422,20 +459,20 @@ class ChatReplyException(val reason: Reason, cause: Throwable? = null) : Excepti
  * user decides with the chat screen's manual Retry.
  */
 class RemoteChatDataSource(
-    private val client: JsonHttpClient = JsonHttpClient(
-        transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
-        label = "Chat request",
-        tokenProvider = TokenStore.provider,
-        sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
-        isOnline = { HttpClientProvider.isOnline() }
-    )
+    private val client: JsonHttpClient =
+        JsonHttpClient(
+            transport = UrlConnectionTransport(readTimeoutMs = CHAT_READ_TIMEOUT_MS),
+            label = "Chat request",
+            tokenProvider = TokenStore.provider,
+            sessionRefresher = SessionRefresher { failed -> TokenStore.refreshSession(failed) },
+            isOnline = { HttpClientProvider.isOnline() },
+        ),
 ) : ChatDataSource {
-
     override suspend fun sendMessage(
         chatId: String,
         text: String,
         skills: Set<String>,
-        history: List<SavedMessage>
+        history: List<SavedMessage>,
     ): String = sendMessage(chatId, text, skills, history, conversationId = null)
 
     override suspend fun sendMessage(
@@ -443,61 +480,34 @@ class RemoteChatDataSource(
         text: String,
         skills: Set<String>,
         history: List<SavedMessage>,
-        conversationId: String?
-    ): String = withContext(Dispatchers.IO) {
-        val isEngine = isOfficialAgentThread(chatId)
-        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
-        val payload =
-            buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
-        val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
-        if (isEngine) parseAgentReply(body) else plainChatText(body)
-    }
-
-    override suspend fun streamMessage(
-        chatId: String,
-        text: String,
-        skills: Set<String>,
-        history: List<SavedMessage>,
-        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit
-    ): String = streamMessage(
-        chatId,
-        text,
-        skills,
-        history,
-        conversationId = null,
-        onChunk = onChunk,
-        onAgentDone = onAgentDone
-    )
-
-    override suspend fun streamMessage(
-        chatId: String,
-        text: String,
-        skills: Set<String>,
-        history: List<SavedMessage>,
         conversationId: String?,
+    ): String =
+        withContext(Dispatchers.IO) {
+            val isEngine = isOfficialAgentThread(chatId)
+            val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
+            val payload =
+                buildChatPayload(chatId, text, skills, history, stream = isEngine, conversationId = conversationId)
+            val body = client.requestOrThrow("POST", url, payload.toString(), label = "Chat request")
+            if (isEngine) parseAgentReply(body) else plainChatText(body)
+        }
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-        onAgentDone: (agentId: String?, agentName: String?) -> Unit
-    ): String = streamMessage(
-        chatId = chatId,
-        text = text,
-        skills = skills,
-        history = history,
-        conversationId = conversationId,
-        onChunk = onChunk,
-        onAgentDone = onAgentDone,
-        onProgress = {},
-        onApproval = {},
-        agentMode = null,
-        files = emptyList(),
-        onSuggestion = {},
-        viaApi = false,
-        contextActions = emptyList(),
-        onMemoryFact = {},
-        onThinking = { _, _, _ -> },
-        thinkingLevel = null,
-        replyLanguage = null
-    )
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+    ): String =
+        streamMessage(
+            chatId,
+            text,
+            skills,
+            history,
+            conversationId = null,
+            onChunk = onChunk,
+            onAgentDone = onAgentDone,
+        )
 
     override suspend fun streamMessage(
         chatId: String,
@@ -507,38 +517,27 @@ class RemoteChatDataSource(
         conversationId: String?,
         onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
         onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-        onProgress: (ChatProgressEvent) -> Unit,
-        onApproval: (PendingAgentApproval) -> Unit,
-        agentMode: String?,
-        files: List<ChatFilePayload>,
-        onSuggestion: (AgentSuggestion) -> Unit,
-        viaApi: Boolean,
-        contextActions: List<String>,
-        onMemoryFact: (String) -> Unit,
-        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-        thinkingLevel: String?,
-        replyLanguage: String?
-    ): String = streamMessage(
-        chatId = chatId,
-        text = text,
-        skills = skills,
-        history = history,
-        conversationId = conversationId,
-        onChunk = onChunk,
-        onAgentDone = onAgentDone,
-        onProgress = onProgress,
-        onApproval = onApproval,
-        agentMode = agentMode,
-        files = files,
-        onSuggestion = onSuggestion,
-        viaApi = viaApi,
-        contextActions = contextActions,
-        onMemoryFact = onMemoryFact,
-        onThinking = onThinking,
-        thinkingLevel = thinkingLevel,
-        replyLanguage = replyLanguage,
-        memory = null
-    )
+    ): String =
+        streamMessage(
+            chatId = chatId,
+            text = text,
+            skills = skills,
+            history = history,
+            conversationId = conversationId,
+            onChunk = onChunk,
+            onAgentDone = onAgentDone,
+            onProgress = {},
+            onApproval = {},
+            agentMode = null,
+            files = emptyList(),
+            onSuggestion = {},
+            viaApi = false,
+            contextActions = emptyList(),
+            onMemoryFact = {},
+            onThinking = { _, _, _ -> },
+            thinkingLevel = null,
+            replyLanguage = null,
+        )
 
     override suspend fun streamMessage(
         chatId: String,
@@ -559,88 +558,151 @@ class RemoteChatDataSource(
         onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
         thinkingLevel: String?,
         replyLanguage: String?,
-        memory: String?
-    ): String = withContext(Dispatchers.IO) {
-        val isEngine = isOfficialAgentThread(chatId) && !viaApi
-        val autoAgent = coroutineContext[AutoAgentTurn]
-        val payload = buildChatPayload(
-            chatId, text, skills, history, stream = true, conversationId = conversationId, agentMode = agentMode,
-            files = files, viaApi = viaApi, contextActions = contextActions, thinkingLevel = thinkingLevel,
-            replyLanguage = replyLanguage, memory = memory, autoAgent = autoAgent
-        )
-        // The server finds the run by its conversation, so a turn without one has nothing to stop there.
-        coroutineContext[ReplyRun]?.takeIf { payload.has("conversation_id") }?.let { payload.put("runId", it.id) }
-        val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
-        val spaceSink = coroutineContext[SpaceSaveSink]
-        val replySink = coroutineContext[ReplySuggestionSink]
-        val ruleSink = coroutineContext[ChannelRuleSink]
-        val answeredSink = coroutineContext[AnsweredBySink]
-
-        // The server's own `event: error` (always the LAST event of a failed
-        // reply) is kept by the parser and thrown after the stream ends, so the
-        // partial text already shown stays and the UI gets the server's message.
-        val parser = ChatStreamParser(
-            onText = onChunk,
+    ): String =
+        streamMessage(
+            chatId = chatId,
+            text = text,
+            skills = skills,
+            history = history,
+            conversationId = conversationId,
+            onChunk = onChunk,
             onAgentDone = onAgentDone,
             onProgress = onProgress,
             onApproval = onApproval,
+            agentMode = agentMode,
+            files = files,
             onSuggestion = onSuggestion,
+            viaApi = viaApi,
+            contextActions = contextActions,
             onMemoryFact = onMemoryFact,
             onThinking = onThinking,
-            onSpaceSaved = { saved ->
-                SpaceSaveEvents.emit(saved)
-                spaceSink?.onSaved?.invoke(saved)
-            },
-            onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
-            onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
-            onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
-            onAnsweredBy = { agentId, answeredBy -> answeredSink?.onAnswered?.invoke(agentId, answeredBy) }
+            thinkingLevel = thinkingLevel,
+            replyLanguage = replyLanguage,
+            memory = null,
         )
 
-        try {
-            client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
-                // The read loop is blocking and never checks for cancellation
-                // on its own. Check before every line, so Stop (or leaving the
-                // screen) ends the stream: no more deltas reach the UI, and the
-                // transport's `finally` disconnects so the server stops too.
-                ensureActive()
-                parser.accept(line)
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
+        replyLanguage: String?,
+        memory: String?,
+    ): String =
+        withContext(Dispatchers.IO) {
+            val isEngine = isOfficialAgentThread(chatId) && !viaApi
+            val autoAgent = coroutineContext[AutoAgentTurn]
+            val payload =
+                buildChatPayload(
+                    chatId,
+                    text,
+                    skills,
+                    history,
+                    stream = true,
+                    conversationId = conversationId,
+                    agentMode = agentMode,
+                    files = files,
+                    viaApi = viaApi,
+                    contextActions = contextActions,
+                    thinkingLevel = thinkingLevel,
+                    replyLanguage = replyLanguage,
+                    memory = memory,
+                    autoAgent = autoAgent,
+                )
+            // The server finds the run by its conversation, so a turn without one has nothing to stop there.
+            coroutineContext[ReplyRun]?.takeIf { payload.has("conversation_id") }?.let { payload.put("runId", it.id) }
+            val url = if (isEngine) ApiConfig.url(AGENT_GATEWAY_PATH) else ApiConfig.url("/api/chat")
+            val spaceSink = coroutineContext[SpaceSaveSink]
+            val replySink = coroutineContext[ReplySuggestionSink]
+            val ruleSink = coroutineContext[ChannelRuleSink]
+            val answeredSink = coroutineContext[AnsweredBySink]
+
+            // The server's own `event: error` (always the LAST event of a failed
+            // reply) is kept by the parser and thrown after the stream ends, so the
+            // partial text already shown stays and the UI gets the server's message.
+            val parser =
+                ChatStreamParser(
+                    onText = onChunk,
+                    onAgentDone = onAgentDone,
+                    onProgress = onProgress,
+                    onApproval = onApproval,
+                    onSuggestion = onSuggestion,
+                    onMemoryFact = onMemoryFact,
+                    onThinking = onThinking,
+                    onSpaceSaved = { saved ->
+                        SpaceSaveEvents.emit(saved)
+                        spaceSink?.onSaved?.invoke(saved)
+                    },
+                    onReplySuggestions = { replies -> replySink?.onReplies?.invoke(replies) },
+                    onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
+                    onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
+                    onAnsweredBy = { agentId, answeredBy -> answeredSink?.onAnswered?.invoke(agentId, answeredBy) },
+                )
+
+            try {
+                client.stream("POST", url, payload.toString(), label = "Chat request") { line ->
+                    // The read loop is blocking and never checks for cancellation
+                    // on its own. Check before every line, so Stop (or leaving the
+                    // screen) ends the stream: no more deltas reach the UI, and the
+                    // transport's `finally` disconnects so the server stops too.
+                    ensureActive()
+                    parser.accept(line)
+                }
+            } catch (e: CancellationException) {
+                // A cancelled stream is not a failed stream (screen left, scope
+                // cleared): rethrow it untouched.
+                throw e
+            } catch (e: ApiError) {
+                // HTTP status, network drop or read timeout. NO second POST: the
+                // server may already be running this turn. A server error event
+                // that arrived before the drop wins, since it says more.
+                parser.error?.let { throw it }
+                throw e.scrubbedForChat()
+            } catch (e: Exception) {
+                parser.error?.let { throw it }
+                throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED, e)
             }
-        } catch (e: CancellationException) {
-            // A cancelled stream is not a failed stream (screen left, scope
-            // cleared): rethrow it untouched.
-            throw e
-        } catch (e: ApiError) {
-            // HTTP status, network drop or read timeout. NO second POST: the
-            // server may already be running this turn. A server error event
-            // that arrived before the drop wins, since it says more.
-            parser.error?.let { throw it }
-            throw e.scrubbedForChat()
-        } catch (e: Exception) {
-            parser.error?.let { throw it }
-            throw ChatReplyException(ChatReplyException.Reason.INTERRUPTED, e)
+
+            parser.finish()
         }
 
-        parser.finish()
-    }
-
-    override suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
+    override suspend fun submitAgentAction(
+        approvalId: String,
+        approve: Boolean,
+    ): AgentActionResult =
         withContext(Dispatchers.IO) {
             val id = approvalId.trim()
             if (id.isEmpty()) throw ApiError.forMalformedResponse("Agent action")
-            val payload = JSONObject()
-                .put("id", id)
-                .put("decision", if (approve) "approve" else "reject")
-                .toString()
-            val body = try {
-                client.requestOrThrow("POST", ApiConfig.engineUrl(AGENT_ACTION_PATH), payload, label = "Agent action")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiError) {
-                throw e.scrubbedForChat()
-            }
-            val obj = runCatching { JSONObject(body) }.getOrNull()
-                ?: throw ApiError.forMalformedResponse("Agent action")
+            val payload =
+                JSONObject()
+                    .put("id", id)
+                    .put("decision", if (approve) "approve" else "reject")
+                    .toString()
+            val body =
+                try {
+                    client
+                        .requestOrThrow("POST", ApiConfig.engineUrl(AGENT_ACTION_PATH), payload, label = "Agent action")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ApiError) {
+                    throw e.scrubbedForChat()
+                }
+            val obj =
+                runCatching { JSONObject(body) }.getOrNull()
+                    ?: throw ApiError.forMalformedResponse("Agent action")
             val status = obj.optString("status").trim()
             val text = obj.optString("text").trim()
             if (status !in VALID_ACTION_STATUSES || text.isEmpty()) {
@@ -649,7 +711,7 @@ class RemoteChatDataSource(
             AgentActionResult(
                 status = status,
                 text = text,
-                tool = obj.optString("tool").trim()
+                tool = obj.optString("tool").trim(),
             )
         }
 
@@ -667,7 +729,7 @@ class RemoteChatDataSource(
         thinkingLevel: String? = null,
         replyLanguage: String? = null,
         memory: String? = null,
-        autoAgent: AutoAgentTurn? = null
+        autoAgent: AutoAgentTurn? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -677,13 +739,14 @@ class RemoteChatDataSource(
         messages.put(
             JSONObject()
                 .put("role", "user")
-                .put("text", text)
+                .put("text", text),
         )
-        val payload = JSONObject()
-            .put("model", "Dua")
-            .put("mode", if (isEngine) "agent" else "auto")
-            .put("stream", stream)
-            .put("messages", messages)
+        val payload =
+            JSONObject()
+                .put("model", "Dua")
+                .put("mode", if (isEngine) "agent" else "auto")
+                .put("stream", stream)
+                .put("messages", messages)
 
         // Both processes accept `conversation_id` only as a UUID and answer
         // anything else with 400 "Invalid conversation_id." (Node:
@@ -703,7 +766,7 @@ class RemoteChatDataSource(
                     JSONObject()
                         .put("name", file.name)
                         .put("mimeType", file.mimeType)
-                        .put("data", file.base64)
+                        .put("data", file.base64),
                 )
             }
             payload.put("attachments", list)
@@ -760,17 +823,24 @@ internal const val AGENT_CONNECTORS_PATH: String = "/api/agent/connectors"
 suspend fun fetchAgentConnectors(client: JsonHttpClient = HttpClientProvider.client): List<String> =
     withContext(Dispatchers.IO) {
         parseConnectorNames(
-            client.requestOrThrow("GET", ApiConfig.url(AGENT_CONNECTORS_PATH), label = "Connectors request")
+            client.requestOrThrow("GET", ApiConfig.url(AGENT_CONNECTORS_PATH), label = "Connectors request"),
         )
     }
 
 /** `{ "connectors": [{ "name": … }] }` to the names, skipping blanks; bad JSON is an empty list. */
-internal fun parseConnectorNames(raw: String): List<String> = try {
-    val rows = JSONObject(raw).optJSONArray("connectors") ?: JSONArray()
-    (0 until rows.length()).mapNotNull { rows.optJSONObject(it)?.optString("name")?.trim()?.takeIf(String::isNotEmpty) }
-} catch (_: org.json.JSONException) {
-    emptyList()
-}
+internal fun parseConnectorNames(raw: String): List<String> =
+    try {
+        val rows = JSONObject(raw).optJSONArray("connectors") ?: JSONArray()
+        (0 until rows.length()).mapNotNull {
+            rows
+                .optJSONObject(it)
+                ?.optString("name")
+                ?.trim()
+                ?.takeIf(String::isNotEmpty)
+        }
+    } catch (_: org.json.JSONException) {
+        emptyList()
+    }
 
 /** The engine's `contextActions` values (Dua-Backend `CONTEXT_ACTIONS`): the Memory and Recall chips. */
 const val CONTEXT_ACTION_REMEMBER: String = "remember"
@@ -778,10 +848,25 @@ const val CONTEXT_ACTION_RECALL: String = "recall"
 internal val CONTEXT_ACTIONS: Set<String> = setOf(CONTEXT_ACTION_REMEMBER, CONTEXT_ACTION_RECALL)
 
 /** Engine `replyLanguage` values (Dua-Backend `REPLY_LANGUAGES` in `app.py`): a fixed list, never free text. */
-internal val REPLY_LANGUAGES: List<String> = listOf(
-    "English", "Hindi", "Hinglish", "Urdu", "Bengali", "Arabic", "Spanish", "French",
-    "German", "Portuguese", "Russian", "Turkish", "Indonesian", "Chinese", "Japanese", "Korean"
-)
+internal val REPLY_LANGUAGES: List<String> =
+    listOf(
+        "English",
+        "Hindi",
+        "Hinglish",
+        "Urdu",
+        "Bengali",
+        "Arabic",
+        "Spanish",
+        "French",
+        "German",
+        "Portuguese",
+        "Russian",
+        "Turkish",
+        "Indonesian",
+        "Chinese",
+        "Japanese",
+        "Korean",
+    )
 
 /** Engine `thinkingLevel` values (Dua-Backend `THINKING_LEVELS`). */
 internal val THINKING_LEVELS: Set<String> = setOf("low", "medium", "high")
@@ -847,7 +932,10 @@ fun isNewDuaChatId(chatId: String): Boolean {
 
 private const val NEW_DUA_CHAT_PREFIX = "dua-"
 
-internal fun chatConversationId(conversationId: String?, chatId: String): String? =
+internal fun chatConversationId(
+    conversationId: String?,
+    chatId: String,
+): String? =
     listOfNotNull(conversationId?.trim(), chatId.trim())
         .firstOrNull { CONVERSATION_UUID.matches(it) }
 
@@ -875,20 +963,22 @@ internal const val CHAT_HISTORY_MAX_CHARS = 24_000
  * same-role neighbours and drops a leading model turn itself.
  */
 internal fun chatHistoryTurns(history: List<SavedMessage>): JSONArray {
-    val usable = history.mapNotNull { message ->
-        val role = when (message.who) {
-            SavedMessage.USER -> "user"
-            SavedMessage.AGENT -> "model"
-            else -> return@mapNotNull null
+    val usable =
+        history.mapNotNull { message ->
+            val role =
+                when (message.who) {
+                    SavedMessage.USER -> "user"
+                    SavedMessage.AGENT -> "model"
+                    else -> return@mapNotNull null
+                }
+            // The Node API refuses a user turn over 8000 characters.
+            if (message.text.isBlank()) {
+                null
+            } else {
+                role to
+                    (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
+            }
         }
-        // The Node API refuses a user turn over 8000 characters.
-        if (message.text.isBlank()) {
-            null
-        } else {
-            role to
-                (if (role == "user") message.text.take(CHAT_USER_TURN_MAX_CHARS) else message.text)
-        }
-    }
     val kept = ArrayDeque<Pair<String, String>>()
     var chars = 0
     for (turn in usable.asReversed()) {
@@ -917,14 +1007,15 @@ internal fun chatHistoryBefore(
     transcript: List<SavedMessage>,
     text: String,
     alreadyRecorded: Boolean,
-    skipAgentText: String? = null
+    skipAgentText: String? = null,
 ): List<SavedMessage> {
     val last = transcript.lastOrNull()
-    val prior = if (alreadyRecorded && last != null && last.who == SavedMessage.USER && last.text == text) {
-        transcript.dropLast(1)
-    } else {
-        transcript
-    }
+    val prior =
+        if (alreadyRecorded && last != null && last.who == SavedMessage.USER && last.text == text) {
+            transcript.dropLast(1)
+        } else {
+            transcript
+        }
     return if (skipAgentText == null) {
         prior
     } else {

@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTextButtonTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -30,7 +29,10 @@ class DuaTextButtonTest {
     @Test
     fun `the light label is forest green and readable on a card`() = assertLabel(false, Color(0xFF14452F))
 
-    private fun assertLabel(dark: Boolean, expected: Color) {
+    private fun assertLabel(
+        dark: Boolean,
+        expected: Color,
+    ) {
         var label = Color.Unspecified
         var card = Color.Unspecified
         compose.setContent {

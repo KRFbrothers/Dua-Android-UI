@@ -1,7 +1,19 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaCard
+import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
+import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,20 +31,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import ai.duagenai.design.core.ui.DuaCard
-import ai.duagenai.design.core.ui.DuaIconButton
-import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.model.ArtifactItem
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import ai.duagenai.design.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -48,18 +53,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.common.DUA_AI_TITLE
-import ai.duagenai.design.core.ui.DuaIcons
 
 // ---------------------------------------------------------------------------
 // 09  Artifacts (empty)
 // ---------------------------------------------------------------------------
 
 /** The type chips on an agent's artifacts folder, each with the backend `kind` it keeps. */
-enum class AgentArtifactKind(val kind: String?) { All(null), Docs("document"), Code("code"), Web("website"), Images("image") }
+enum class AgentArtifactKind(
+    val kind: String?,
+) {
+    All(null),
+    Docs("document"),
+    Code("code"),
+    Web("website"),
+    Images("image"),
+}
 
 /** True when [artifact] belongs under [filter]; an empty `kind` falls back to the type name. */
 internal fun AgentArtifactKind.matches(artifact: ArtifactItem): Boolean {
@@ -110,10 +118,11 @@ fun DuaAgentArtifactsScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = space.md)
-                        .semantics { heading() },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = space.md)
+                            .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onNew,
@@ -165,15 +174,16 @@ fun DuaAgentArtifactsScreen(
             ) {
                 AgentArtifactKind.entries.forEach { option ->
                     DuaChip(
-                        label = stringResource(
-                            when (option) {
-                                AgentArtifactKind.All -> R.string.agent_artifacts_filter_all
-                                AgentArtifactKind.Docs -> R.string.agent_artifacts_filter_docs
-                                AgentArtifactKind.Code -> R.string.agent_artifacts_filter_code
-                                AgentArtifactKind.Web -> R.string.agent_artifacts_filter_web
-                                AgentArtifactKind.Images -> R.string.agent_artifacts_filter_images
-                            },
-                        ),
+                        label =
+                            stringResource(
+                                when (option) {
+                                    AgentArtifactKind.All -> R.string.agent_artifacts_filter_all
+                                    AgentArtifactKind.Docs -> R.string.agent_artifacts_filter_docs
+                                    AgentArtifactKind.Code -> R.string.agent_artifacts_filter_code
+                                    AgentArtifactKind.Web -> R.string.agent_artifacts_filter_web
+                                    AgentArtifactKind.Images -> R.string.agent_artifacts_filter_images
+                                },
+                            ),
                         selected = filter == option,
                         onClick = { filter = option },
                         role = Role.RadioButton,
@@ -187,26 +197,37 @@ fun DuaAgentArtifactsScreen(
                 modifier = Modifier.padding(horizontal = space.xs),
             )
             when {
-                loadError != null -> Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                    Text(loadError, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
-                    DuaButton(onClick = onRetry, variant = DuaButtonVariant.Outline) {
-                        Text(stringResource(R.string.agent_artifacts_retry))
+                loadError != null -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
+                        Text(loadError, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
+                        DuaButton(onClick = onRetry, variant = DuaButtonVariant.Outline) {
+                            Text(stringResource(R.string.agent_artifacts_retry))
+                        }
                     }
                 }
-                artifacts == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+
+                artifacts == null -> {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-                shown.isEmpty() -> Text(
-                    stringResource(R.string.agent_artifacts_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = space.xs),
-                )
-                else -> DuaCard(Modifier.fillMaxWidth()) {
-                    Column {
-                        shown.forEachIndexed { index, artifact ->
-                            if (index > 0) DuaDivider()
-                            AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
+
+                shown.isEmpty() -> {
+                    Text(
+                        stringResource(R.string.agent_artifacts_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = space.xs),
+                    )
+                }
+
+                else -> {
+                    DuaCard(Modifier.fillMaxWidth()) {
+                        Column {
+                            shown.forEachIndexed { index, artifact ->
+                                if (index > 0) DuaDivider()
+                                AgentArtifactRow(artifact, onClick = { onOpen(artifact) })
+                            }
                         }
                     }
                 }
@@ -216,7 +237,10 @@ fun DuaAgentArtifactsScreen(
 }
 
 @Composable
-private fun AgentArtifactRow(artifact: ArtifactItem, onClick: () -> Unit) {
+private fun AgentArtifactRow(
+    artifact: ArtifactItem,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
     val isDoc = AgentArtifactKind.Docs.matches(artifact)

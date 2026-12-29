@@ -23,7 +23,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SilhouetteAvatarTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -86,11 +85,12 @@ class SilhouetteAvatarTest {
     @Test
     fun `renders without error when reduced motion is enabled`() {
         val resolver = compose.activity.contentResolver
-        val previous = Settings.Global.getFloat(
-            resolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        )
+        val previous =
+            Settings.Global.getFloat(
+                resolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
         Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         try {
             compose.setContent {

@@ -11,9 +11,7 @@ import androidx.navigation3.runtime.NavKey
  * stay so a saved back stack that holds it still resolves; it just goes straight back. Skills stay in
  * the composer's Quick Skills sheet and Settings > Skills.
  */
-internal fun EntryProviderScope<NavKey>.skillsEntries(
-    navigator: DuaNavigator,
-) {
+internal fun EntryProviderScope<NavKey>.skillsEntries(navigator: DuaNavigator) {
     entry<DuaNavKey.SkillLibrary> {
         LaunchedEffect(Unit) { navigator.popBack() }
     }

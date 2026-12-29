@@ -5,13 +5,6 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -27,6 +20,13 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The token store after the move off security-crypto (audit M1).
@@ -41,7 +41,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class TokenStoreUpgradeTest {
-
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun legacy() =
@@ -83,7 +82,8 @@ class TokenStoreUpgradeTest {
         assertEquals(
             "the new store holds it",
             true,
-            context.getSharedPreferences(EncryptedTokenStore.PREFS_FILE_NAME, Context.MODE_PRIVATE)
+            context
+                .getSharedPreferences(EncryptedTokenStore.PREFS_FILE_NAME, Context.MODE_PRIVATE)
                 .contains(EncryptedTokenStore.KEY_AUTH_TOKEN),
         )
     }
@@ -97,11 +97,12 @@ class TokenStoreUpgradeTest {
     @Test
     fun `saveTokens commits bearer and refresh tokens in a single SharedPreferences commit`() {
         val commits = AtomicInteger(0)
-        val recordingContext = RecordingStorageContext(
-            base = context,
-            noBackupDir = context.noBackupFilesDir,
-            onCommit = { commits.incrementAndGet() },
-        )
+        val recordingContext =
+            RecordingStorageContext(
+                base = context,
+                noBackupDir = context.noBackupFilesDir,
+                onCommit = { commits.incrementAndGet() },
+            )
 
         EncryptedTokenStore.saveTokens(recordingContext, "access-1", "refresh-1")
 
@@ -113,15 +114,17 @@ class TokenStoreUpgradeTest {
     @Test
     fun `saveEncryptedToken, clearEncryptedToken, and persistTo run storage work on IO dispatcher, not caller thread`() {
         val callerThread = Thread.currentThread()
-        val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "token-store-test-io")
-        }
+        val ioExecutor =
+            Executors.newSingleThreadExecutor { runnable ->
+                Thread(runnable, "token-store-test-io")
+            }
         val ioDispatcher = ioExecutor.asCoroutineDispatcher()
         val ioThreads = CopyOnWriteArrayList<String>()
         val callerThreadAccesses = CopyOnWriteArrayList<String>()
-        val uniqueNoBackupDir = File(context.noBackupFilesDir, "persist_test_${System.nanoTime()}").apply {
-            mkdirs()
-        }
+        val uniqueNoBackupDir =
+            File(context.noBackupFilesDir, "persist_test_${System.nanoTime()}").apply {
+                mkdirs()
+            }
         val persistNoBackupLatch = CountDownLatch(1)
         val persistReadLatch = CountDownLatch(1)
         val measuringPersist = AtomicBoolean(false)
@@ -135,21 +138,22 @@ class TokenStoreUpgradeTest {
             }
         }
 
-        val recordingContext = RecordingStorageContext(
-            base = context,
-            noBackupDir = uniqueNoBackupDir,
-            onNoBackupDir = {
-                recordAccess("noBackupFilesDir")
-                persistNoBackupLatch.countDown()
-            },
-            onGetPrefs = { name ->
-                recordAccess("getSharedPreferences($name)")
-                if (measuringPersist.get() && name == EncryptedTokenStore.PREFS_FILE_NAME) {
-                    persistReadLatch.countDown()
-                }
-            },
-            onCommit = { recordAccess("commit") },
-        )
+        val recordingContext =
+            RecordingStorageContext(
+                base = context,
+                noBackupDir = uniqueNoBackupDir,
+                onNoBackupDir = {
+                    recordAccess("noBackupFilesDir")
+                    persistNoBackupLatch.countDown()
+                },
+                onGetPrefs = { name ->
+                    recordAccess("getSharedPreferences($name)")
+                    if (measuringPersist.get() && name == EncryptedTokenStore.PREFS_FILE_NAME) {
+                        persistReadLatch.countDown()
+                    }
+                },
+                onCommit = { recordAccess("commit") },
+            )
 
         val previousPersistence = SessionPersistence.swapForTests(null)
         val previousDispatcher = TokenStore.ioDispatcher
@@ -199,7 +203,10 @@ class TokenStoreUpgradeTest {
                 "persistTo must not touch noBackupFilesDir or prefs synchronously on caller thread, got $callerThreadAccesses",
                 callerThreadAccesses.isEmpty(),
             )
-            assertTrue("persistTo should resolve noBackupFilesDir on IO dispatcher", persistNoBackupLatch.await(5, TimeUnit.SECONDS))
+            assertTrue(
+                "persistTo should resolve noBackupFilesDir on IO dispatcher",
+                persistNoBackupLatch.await(5, TimeUnit.SECONDS),
+            )
             assertTrue("persistTo should read prefs on IO dispatcher", persistReadLatch.await(5, TimeUnit.SECONDS))
             assertTrue(
                 "persistTo must resolve noBackupFilesDir on IO dispatcher, got $ioThreads",
@@ -237,7 +244,10 @@ class TokenStoreUpgradeTest {
             return noBackupDir
         }
 
-        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+        override fun getSharedPreferences(
+            name: String,
+            mode: Int,
+        ): SharedPreferences {
             onGetPrefs(name)
             return RecordingSharedPreferences(super.getSharedPreferences(name, mode), onCommit)
         }
@@ -247,15 +257,17 @@ class TokenStoreUpgradeTest {
         private val delegate: SharedPreferences,
         private val onCommit: () -> Unit,
     ) : SharedPreferences by delegate {
-        override fun edit(): SharedPreferences.Editor =
-            RecordingEditor(delegate.edit(), onCommit)
+        override fun edit(): SharedPreferences.Editor = RecordingEditor(delegate.edit(), onCommit)
     }
 
     private class RecordingEditor(
         private val delegate: SharedPreferences.Editor,
         private val onCommit: () -> Unit,
     ) : SharedPreferences.Editor by delegate {
-        override fun putString(key: String?, value: String?): SharedPreferences.Editor {
+        override fun putString(
+            key: String?,
+            value: String?,
+        ): SharedPreferences.Editor {
             delegate.putString(key, value)
             return this
         }

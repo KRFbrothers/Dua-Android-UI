@@ -129,7 +129,7 @@ data class ChatUiState(
     /** True while `POST /api/memories/enhance-prompt` is in flight. */
     val enhancingPrompt: Boolean = false,
     /** Plan cards for tasks this chat created. State comes from the task row. */
-    val planCards: List<PlanCardUi> = emptyList()
+    val planCards: List<PlanCardUi> = emptyList(),
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
@@ -151,51 +151,64 @@ data class PlanCardUi(
     val taskId: String?,
     val title: String,
     val steps: List<String>,
-    val phase: PlanCardPhase
+    val phase: PlanCardPhase,
 )
 
 /** What the chat is doing, for the context header: answering, waiting for the owner, or done. */
 enum class ChatContextStatus { Working, NeedsInput, Ready }
 
 /** Working while a reply streams; Needs input while an approval or a ready plan waits; Ready otherwise. */
-fun chatContextStatus(state: ChatUiState): ChatContextStatus = when {
-    state.isStreaming -> ChatContextStatus.Working
+fun chatContextStatus(state: ChatUiState): ChatContextStatus =
+    when {
+        state.isStreaming -> ChatContextStatus.Working
 
-    state.pendingApprovals.any { it.resolutionStatus == null } ||
-        state.planCards.any { it.phase == PlanCardPhase.Ready } -> ChatContextStatus.NeedsInput
+        state.pendingApprovals.any { it.resolutionStatus == null } ||
+            state.planCards.any { it.phase == PlanCardPhase.Ready } -> ChatContextStatus.NeedsInput
 
-    else -> ChatContextStatus.Ready
-}
+        else -> ChatContextStatus.Ready
+    }
 
 /** At most [PLAN_CARD_STEP_LIMIT] step titles, in order. */
 fun visiblePlanSteps(steps: List<String>): List<String> = steps.take(PLAN_CARD_STEP_LIMIT)
 
 /** Card state from a saved task. A waiting task is Ready, even when it has no steps. */
-fun planCardFromTask(task: DuaTask, key: String = task.id): PlanCardUi = PlanCardUi(
-    key = key,
-    taskId = task.id,
-    title = task.title,
-    steps = visiblePlanSteps(task.steps),
-    phase = when (task.state) {
-        DuaTaskState.Queued -> PlanCardPhase.Ready
-        DuaTaskState.Running -> PlanCardPhase.Running
-        DuaTaskState.Completed -> PlanCardPhase.Done
-        DuaTaskState.Failed, DuaTaskState.TimedOut -> PlanCardPhase.Failed
-        DuaTaskState.Stopped -> PlanCardPhase.Cancelled
-    }
-)
+fun planCardFromTask(
+    task: DuaTask,
+    key: String = task.id,
+): PlanCardUi =
+    PlanCardUi(
+        key = key,
+        taskId = task.id,
+        title = task.title,
+        steps = visiblePlanSteps(task.steps),
+        phase =
+            when (task.state) {
+                DuaTaskState.Queued -> PlanCardPhase.Ready
+                DuaTaskState.Running -> PlanCardPhase.Running
+                DuaTaskState.Completed -> PlanCardPhase.Done
+                DuaTaskState.Failed, DuaTaskState.TimedOut -> PlanCardPhase.Failed
+                DuaTaskState.Stopped -> PlanCardPhase.Cancelled
+            },
+    )
 
 /**
  * The composer text that brings [suggestion]'s agent in: its @mention (the
  * name without spaces, which Dua-Backend `parseMentions` matches) followed by
  * [question], the user's last message, so one Send asks that agent the same thing.
  */
-fun agentMentionDraft(suggestion: AgentSuggestion, question: String): String =
+fun agentMentionDraft(
+    suggestion: AgentSuggestion,
+    question: String,
+): String =
     listOf("@${agentMentionTag(suggestion.agentName, suggestion.agentId)}", question.trim())
-        .filter { it.isNotEmpty() }.joinToString(" ")
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
 
 /** The ASCII text after `@` that Dua-Backend `parseMentions` matches for an agent. */
-fun agentMentionTag(name: String, id: String): String {
+fun agentMentionTag(
+    name: String,
+    id: String,
+): String {
     val nameTag = name.filter(::isAsciiMentionCharacter)
     return if (nameTag.any(::isAsciiLetter)) nameTag else id.filter(::isAsciiMentionCharacter)
 }
@@ -204,7 +217,10 @@ fun agentMentionTag(name: String, id: String): String {
  * The `@` token the cursor sits right after, as (index of the `@`, text typed after it), or null.
  * Same start rule as [mentionsOtherAgent]: the `@` starts the text or follows a space or punctuation.
  */
-fun mentionQueryAt(text: String, cursor: Int): Pair<Int, String>? {
+fun mentionQueryAt(
+    text: String,
+    cursor: Int,
+): Pair<Int, String>? {
     val end = cursor.coerceIn(0, text.length)
     val match = MENTION_TAIL.find(text.substring(0, end)) ?: return null
     val query = match.groupValues[1]
@@ -212,7 +228,11 @@ fun mentionQueryAt(text: String, cursor: Int): Pair<Int, String>? {
 }
 
 /** [text] with the `@` token ending at [cursor] replaced by `@tag ` and the new cursor position. */
-fun applyAgentMention(text: String, cursor: Int, tag: String): Pair<String, Int>? {
+fun applyAgentMention(
+    text: String,
+    cursor: Int,
+    tag: String,
+): Pair<String, Int>? {
     val (start, _) = mentionQueryAt(text, cursor) ?: return null
     val end = cursor.coerceIn(0, text.length)
     val inserted = "@$tag "
@@ -222,13 +242,18 @@ fun applyAgentMention(text: String, cursor: Int, tag: String): Pair<String, Int>
 private val MENTION_TAIL = Regex("""(?:^|[\s,.;:!?()\[\]{}'"`])@([a-zA-Z0-9_-]*)$""")
 
 /** True when [text] mentions an actual, non-official agent by id or name. */
-fun mentionsOtherAgent(text: String, mentionAgents: List<AgentItem>): Boolean {
-    val availableTags = mentionAgents.asSequence()
-        .filterNot { it.isOfficial || it.id == OFFICIAL_AGENT_ID }
-        .flatMap { sequenceOf(it.id, it.name) }
-        .map(::normalizedMentionTag)
-        .filter { it.isNotEmpty() }
-        .toSet()
+fun mentionsOtherAgent(
+    text: String,
+    mentionAgents: List<AgentItem>,
+): Boolean {
+    val availableTags =
+        mentionAgents
+            .asSequence()
+            .filterNot { it.isOfficial || it.id == OFFICIAL_AGENT_ID }
+            .flatMap { sequenceOf(it.id, it.name) }
+            .map(::normalizedMentionTag)
+            .filter { it.isNotEmpty() }
+            .toSet()
     return MENTION.findAll(text).any { match ->
         normalizedMentionTag(match.groupValues[1]) in availableTags
     }
@@ -240,7 +265,7 @@ fun shouldShowMentionSuggestions(
     isAgentChat: Boolean,
     isGroup: Boolean,
     mentionPickerEverywhere: Boolean,
-    draft: CharSequence
+    draft: CharSequence,
 ): Boolean {
     val enabledForThread = isOfficialAgent || (mentionPickerEverywhere && (isAgentChat || isGroup))
     return enabledForThread && MENTION.findAll(draft).count() < CHAT_MENTION_MAX
@@ -265,15 +290,19 @@ object ChatModes {
     val all: List<String> = listOf(AUTO, INSTANT, AGENTIC)
 
     /** The engine's `agentMode` value for [mode] (Dua-Backend `AGENT_MODES`); unknown falls back to `auto`. */
-    fun wireValue(mode: String): String = when (mode) {
-        INSTANT -> "instant"
-        AGENTIC -> "agentic"
-        else -> "auto"
-    }
+    fun wireValue(mode: String): String =
+        when (mode) {
+            INSTANT -> "instant"
+            AGENTIC -> "agentic"
+            else -> "auto"
+        }
 }
 
 /** The Thought card's text: the engine's progress steps as a list, then the thought summary. */
-fun thoughtCardText(steps: List<ChatProgressEvent>, thoughts: String): String {
+fun thoughtCardText(
+    steps: List<ChatProgressEvent>,
+    thoughts: String,
+): String {
     val list = steps.joinToString("\n") { "- ${it.label}" }
     val thought = thoughts.trim()
     return when {
@@ -319,10 +348,14 @@ object ChatReplyLanguages {
  * rotation (unlike state, which a new collector always re-reads).
  */
 sealed interface ChatUiEvent {
-    data class ShowSnackbar(val message: String) : ChatUiEvent
+    data class ShowSnackbar(
+        val message: String,
+    ) : ChatUiEvent
 
     /** Dua saved [rule] for this channel (engine `channel_rule_saved`); the route says "Rule saved". */
-    data class RuleSaved(val rule: String) : ChatUiEvent
+    data class RuleSaved(
+        val rule: String,
+    ) : ChatUiEvent
 }
 
 /**
@@ -337,7 +370,10 @@ enum class RuleSuggestionKind { RetryTask, StartTask, TodayAction }
 
 /** One rule-based suggestion: its rule and the task or next action title it names. */
 @Immutable
-data class RuleSuggestion(val kind: RuleSuggestionKind, val title: String)
+data class RuleSuggestion(
+    val kind: RuleSuggestionKind,
+    val title: String,
+)
 
 /** Most rule-based suggestions on the empty chat card. */
 const val RULE_SUGGESTIONS_MAX = 3
@@ -351,15 +387,17 @@ const val RULE_SUGGESTIONS_MAX = 3
 internal fun ruleSuggestions(
     tasks: List<DuaTask>,
     todayActions: List<String>,
-    max: Int = RULE_SUGGESTIONS_MAX
+    max: Int = RULE_SUGGESTIONS_MAX,
 ): List<RuleSuggestion> {
     val newest = tasks.sortedByDescending { it.createdAtMs }
-    val candidates = newest
-        .filter { it.state == DuaTaskState.Failed || it.state == DuaTaskState.TimedOut }
-        .map { RuleSuggestion(RuleSuggestionKind.RetryTask, it.title) } +
-        newest.filter { it.state == DuaTaskState.Queued }
-            .map { RuleSuggestion(RuleSuggestionKind.StartTask, it.title) } +
-        todayActions.map { RuleSuggestion(RuleSuggestionKind.TodayAction, it) }
+    val candidates =
+        newest
+            .filter { it.state == DuaTaskState.Failed || it.state == DuaTaskState.TimedOut }
+            .map { RuleSuggestion(RuleSuggestionKind.RetryTask, it.title) } +
+            newest
+                .filter { it.state == DuaTaskState.Queued }
+                .map { RuleSuggestion(RuleSuggestionKind.StartTask, it.title) } +
+            todayActions.map { RuleSuggestion(RuleSuggestionKind.TodayAction, it) }
     val seen = mutableSetOf<String>()
     return candidates
         .map { it.copy(title = it.title.trim()) }

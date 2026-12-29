@@ -14,5 +14,5 @@ data class AgentTeamsState(
     /** Why the last Create failed, until the screen has shown it. */
     val createError: UiText? = null,
     /** The team that was just made, until the screen has taken it. */
-    val created: CreatedTeam? = null
+    val created: CreatedTeam? = null,
 )

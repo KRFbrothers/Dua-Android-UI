@@ -1,14 +1,14 @@
 package ai.duagenai.design.core.data
 
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
-import java.net.URL
+import ai.duagenai.design.core.network.ApiConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import ai.duagenai.design.core.network.ApiConfig
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.URL
 
 /* ============================================================================
  *  Asking the backends whether they are actually up
@@ -76,21 +76,21 @@ class UrlConnectionRuntimeTransport(
      */
     private val readTimeoutMs: Int = 20_000,
 ) : RuntimeHttpTransport {
-
     override fun get(url: String): RuntimeHttpResponse {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "application/json")
-            // The contract asks the native client for this on every call,
-            // including anonymous ones. A health check is anonymous.
-            setRequestProperty("X-Dua-Native", "1")
-            // A health endpoint has no legitimate reason to redirect, and
-            // following one would send the request to a host of the server's
-            // choosing.
-            instanceFollowRedirects = false
-        }
+        val connection =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                setRequestProperty("Accept", "application/json")
+                // The contract asks the native client for this on every call,
+                // including anonymous ones. A health check is anonymous.
+                setRequestProperty("X-Dua-Native", "1")
+                // A health endpoint has no legitimate reason to redirect, and
+                // following one would send the request to a host of the server's
+                // choosing.
+                instanceFollowRedirects = false
+            }
         try {
             val code = connection.responseCode
             // On a non-2xx the body lives in errorStream. `/readyz` puts its
@@ -113,9 +113,10 @@ class UrlConnectionRuntimeTransport(
  * state the UI can show instead of a green word.
  */
 sealed interface RuntimeStatus {
-
     /** The service answered and said it can do real work. */
-    data class Ready(val detail: String) : RuntimeStatus
+    data class Ready(
+        val detail: String,
+    ) : RuntimeStatus
 
     /**
      * The service answered, and said it cannot do real work.
@@ -123,7 +124,9 @@ sealed interface RuntimeStatus {
      * @param detail a short sentence safe to show. Never a stack trace, a URL
      *   or a token.
      */
-    data class NotReady(val detail: String) : RuntimeStatus
+    data class NotReady(
+        val detail: String,
+    ) : RuntimeStatus
 
     /**
      * The service could not be asked, or answered with something unusable.
@@ -131,7 +134,10 @@ sealed interface RuntimeStatus {
      * @param retryable whether asking again could plausibly work. A 5xx or a
      *   timeout is retryable; a malformed answer is not.
      */
-    data class Unreachable(val detail: String, val retryable: Boolean) : RuntimeStatus
+    data class Unreachable(
+        val detail: String,
+        val retryable: Boolean,
+    ) : RuntimeStatus
 
     /**
      * Nothing measures this, so nothing is claimed.
@@ -152,7 +158,6 @@ sealed interface RuntimeStatus {
 class RuntimeProbe(
     private val transport: RuntimeHttpTransport = UrlConnectionRuntimeTransport(),
 ) {
-
     /**
      * Asks the Node API whether it is ready.
      *
@@ -160,33 +165,41 @@ class RuntimeProbe(
      * the process can answer, while readiness checks the dependencies the
      * service needs. A green row must mean the second one.
      */
-    suspend fun probeApi(): RuntimeStatus = withContext(Dispatchers.IO) {
-        ask(ApiConfig.url("/readyz")) { response ->
-            val payload = runCatching { JSONObject(response.body) }.getOrNull()
-            when {
-                response.status in 200..299 -> {
-                    val status = payload?.optString("status").orEmpty()
-                    if (status == "ready") {
-                        RuntimeStatus.Ready(detail = checksSummary(payload))
-                    } else {
-                        // A 2xx that does not say "ready" is not a ready service.
-                        RuntimeStatus.NotReady(detail = "The backend did not say it is ready.")
+    suspend fun probeApi(): RuntimeStatus =
+        withContext(Dispatchers.IO) {
+            ask(ApiConfig.url("/readyz")) { response ->
+                val payload = runCatching { JSONObject(response.body) }.getOrNull()
+                when {
+                    response.status in 200..299 -> {
+                        val status = payload?.optString("status").orEmpty()
+                        if (status == "ready") {
+                            RuntimeStatus.Ready(detail = checksSummary(payload))
+                        } else {
+                            // A 2xx that does not say "ready" is not a ready service.
+                            RuntimeStatus.NotReady(detail = "The backend did not say it is ready.")
+                        }
+                    }
+
+                    response.status == 503 -> {
+                        RuntimeStatus.NotReady(
+                            detail = failedSummary(payload) ?: "The backend is not ready.",
+                        )
+                    }
+
+                    else -> {
+                        RuntimeStatus.Unreachable(
+                            detail =
+                                if (response.status >= 500) {
+                                    "The service is temporarily unavailable."
+                                } else {
+                                    "The service could not be reached."
+                                },
+                            retryable = response.status >= 500 || response.status == 429,
+                        )
                     }
                 }
-                response.status == 503 -> RuntimeStatus.NotReady(
-                    detail = failedSummary(payload) ?: "The backend is not ready.",
-                )
-                else -> RuntimeStatus.Unreachable(
-                    detail = if (response.status >= 500) {
-                        "The service is temporarily unavailable."
-                    } else {
-                        "The service could not be reached."
-                    },
-                    retryable = response.status >= 500 || response.status == 429,
-                )
             }
         }
-    }
 
     /**
      * Asks the Python engine whether it is running.
@@ -194,28 +207,30 @@ class RuntimeProbe(
      * The engine has no readiness route; its `/` answers a JSON banner while the
      * process is up. That is a liveness answer, and the screen words it as one.
      */
-    suspend fun probeEngine(): RuntimeStatus = withContext(Dispatchers.IO) {
-        ask(ApiConfig.engineUrl("/")) { response ->
-            if (response.status in 200..299) {
-                val payload = runCatching { JSONObject(response.body) }.getOrNull()
-                val banner = payload?.optString("status").orEmpty()
-                if (banner.isNotEmpty()) {
-                    RuntimeStatus.Ready(detail = banner)
-                } else {
-                    RuntimeStatus.Ready(detail = "The engine is responding.")
-                }
-            } else {
-                RuntimeStatus.Unreachable(
-                    detail = if (response.status >= 500) {
-                        "The AI chat service is temporarily unavailable."
+    suspend fun probeEngine(): RuntimeStatus =
+        withContext(Dispatchers.IO) {
+            ask(ApiConfig.engineUrl("/")) { response ->
+                if (response.status in 200..299) {
+                    val payload = runCatching { JSONObject(response.body) }.getOrNull()
+                    val banner = payload?.optString("status").orEmpty()
+                    if (banner.isNotEmpty()) {
+                        RuntimeStatus.Ready(detail = banner)
                     } else {
-                        "The AI chat service could not be reached."
-                    },
-                    retryable = response.status >= 500 || response.status == 429,
-                )
+                        RuntimeStatus.Ready(detail = "The engine is responding.")
+                    }
+                } else {
+                    RuntimeStatus.Unreachable(
+                        detail =
+                            if (response.status >= 500) {
+                                "The AI chat service is temporarily unavailable."
+                            } else {
+                                "The AI chat service could not be reached."
+                            },
+                        retryable = response.status >= 500 || response.status == 429,
+                    )
+                }
             }
         }
-    }
 
     /**
      * Runs [read] over one GET, turning every transport failure into a status.
@@ -224,7 +239,10 @@ class RuntimeProbe(
      * coroutine is not a failed probe, and swallowing it would break the
      * caller's structured concurrency.
      */
-    private inline fun ask(url: String, read: (RuntimeHttpResponse) -> RuntimeStatus): RuntimeStatus =
+    private inline fun ask(
+        url: String,
+        read: (RuntimeHttpResponse) -> RuntimeStatus,
+    ): RuntimeStatus =
         try {
             read(transport.get(url))
         } catch (e: CancellationException) {

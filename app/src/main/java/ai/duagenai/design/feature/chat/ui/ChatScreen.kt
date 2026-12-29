@@ -160,11 +160,12 @@ const val SAMPLE_CHAT_ID = "chat_webpage_developer"
 const val AGENT_CHAT_TITLE = DUA_AI_TITLE
 
 /** The seed -> stored bridge. `Agent` becomes [SavedMessage.AGENT], else user. */
-private fun Message.toSaved(): SavedMessage = SavedMessage(
-    who = if (this is Message.Agent) SavedMessage.AGENT else SavedMessage.USER,
-    text = text,
-    time = time
-)
+private fun Message.toSaved(): SavedMessage =
+    SavedMessage(
+        who = if (this is Message.Agent) SavedMessage.AGENT else SavedMessage.USER,
+        text = text,
+        time = time,
+    )
 
 /**
  * The old canned offline reply. No longer written: a signed-out send now shows the
@@ -198,7 +199,7 @@ internal fun shouldShowScrollToBottom(
     lastVisibleItemEndOffset: Int,
     visibleEndOffset: Int,
     canScrollForward: Boolean,
-    thresholdPx: Int
+    thresholdPx: Int,
 ): Boolean {
     if (totalItemsCount <= 0 || lastVisibleItemIndex == null || !canScrollForward) {
         return false
@@ -214,7 +215,7 @@ internal fun shouldShowScrollToBottom(
 internal fun shouldShowScrollToBottom(
     layoutInfo: LazyListLayoutInfo,
     canScrollForward: Boolean,
-    thresholdPx: Int
+    thresholdPx: Int,
 ): Boolean {
     val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
     return shouldShowScrollToBottom(
@@ -223,7 +224,7 @@ internal fun shouldShowScrollToBottom(
         lastVisibleItemEndOffset = lastVisible.offset + lastVisible.size,
         visibleEndOffset = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding,
         canScrollForward = canScrollForward,
-        thresholdPx = thresholdPx
+        thresholdPx = thresholdPx,
     )
 }
 
@@ -307,7 +308,7 @@ fun ChatScreen(
      */
     seed: List<Message> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
-    highlightText: String? = null
+    highlightText: String? = null,
 ) {
     // Backward-compatible entry point: every existing caller (the @Previews,
     // ChatTranscriptStoreTest) keeps this signature. The work happens in
@@ -337,7 +338,7 @@ fun ChatScreen(
         initialMessage = initialMessage,
         seed = seed.map { it.toSaved() },
         dynamicSkills = dynamicSkills,
-        highlightText = highlightText
+        highlightText = highlightText,
     )
 }
 
@@ -410,7 +411,7 @@ fun ChatScreen(
         localPath: String,
         fileName: String,
         bytes: ByteArray,
-        transcribeFailedMsg: String
+        transcribeFailedMsg: String,
     ) -> Unit = { _, _, _, _ -> },
     onTranscribeVoiceNote: (audioPath: String, failedMessage: String) -> Unit = { _, _ -> },
     onResolveAudioSource: suspend (audioPath: String) -> String? = { null },
@@ -427,8 +428,8 @@ fun ChatScreen(
         emptyMsg: String,
         failedMsg: String,
         appliedMsg: String,
-        onApply: (String) -> Unit
-    ) -> Unit = { _, _, _, _, _ -> }
+        onApply: (String) -> Unit,
+    ) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
     val chatTitle = shownChatTitle(uiState.chatTitle, uiState.isGroup)
@@ -458,27 +459,35 @@ fun ChatScreen(
     val colors = DuaGenAITheme.colors
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val scrollToBottomThresholdPx = remember(density) {
-        with(density) { SCROLL_TO_BOTTOM_THRESHOLD.roundToPx() }
-    }
+    val scrollToBottomThresholdPx =
+        remember(density) {
+            with(density) { SCROLL_TO_BOTTOM_THRESHOLD.roundToPx() }
+        }
     // On the main screen a scroll up to older messages folds the dock into one circle beside the composer
     // (owner decision 28 Dec 2026). A tap on the circle, or the end of the chat, brings the dock back.
     val mainChat = LocalMainChatChrome.current
     var dockFolded by remember { mutableStateOf(false) }
-    val foldDockOnScroll = remember(listState, scrollToBottomThresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                // Only away from the end, so the room the dock gives up cannot itself reach the end.
-                val awayFromEnd = consumed.y > 0f && shouldShowScrollToBottom(
-                    layoutInfo = listState.layoutInfo,
-                    canScrollForward = listState.canScrollForward,
-                    thresholdPx = scrollToBottomThresholdPx
-                )
-                if (awayFromEnd) dockFolded = true
-                return Offset.Zero
+    val foldDockOnScroll =
+        remember(listState, scrollToBottomThresholdPx) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    // Only away from the end, so the room the dock gives up cannot itself reach the end.
+                    val awayFromEnd =
+                        consumed.y > 0f &&
+                            shouldShowScrollToBottom(
+                                layoutInfo = listState.layoutInfo,
+                                canScrollForward = listState.canScrollForward,
+                                thresholdPx = scrollToBottomThresholdPx,
+                            )
+                    if (awayFromEnd) dockFolded = true
+                    return Offset.Zero
+                }
             }
         }
-    }
     val cacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 0.5f) }
     val context = LocalContext.current
     val attachmentScope = rememberCoroutineScope()
@@ -501,9 +510,15 @@ fun ChatScreen(
     val enhanceFailedMsg = stringResource(R.string.chat_enhance_failed)
     val enhanceAppliedMsg = stringResource(R.string.chat_enhance_applied)
     val copyMessagesText: (List<SavedMessage>) -> Unit = { list ->
-        val plain = list.joinToString("\n\n") { ai.duagenai.design.core.common.replyChartsAsText(it.text) }.trim()
+        val plain =
+            list
+                .joinToString("\n\n") {
+                    ai.duagenai.design.core.common
+                        .replyChartsAsText(it.text)
+                }.trim()
         if (plain.isNotEmpty()) {
-            context.getSystemService(android.content.ClipboardManager::class.java)
+            context
+                .getSystemService(android.content.ClipboardManager::class.java)
                 ?.setPrimaryClip(android.content.ClipData.newPlainText(copiedMsg, plain))
             onShowSnackbar(copiedMsg)
         }
@@ -515,16 +530,18 @@ fun ChatScreen(
         }
     }
     val searchNeedle = inChatQuery.trim()
-    val matchingIndices = remember(messages, searchNeedle) {
-        if (searchNeedle.isEmpty()) {
-            emptyList()
-        } else {
-            messages.indices.filter { messages[it].text.contains(searchNeedle, ignoreCase = true) }
+    val matchingIndices =
+        remember(messages, searchNeedle) {
+            if (searchNeedle.isEmpty()) {
+                emptyList()
+            } else {
+                messages.indices.filter { messages[it].text.contains(searchNeedle, ignoreCase = true) }
+            }
         }
-    }
-    val focusedMatchIndex = matchingIndices.getOrNull(
-        activeMatchPos.coerceIn(0, (matchingIndices.size - 1).coerceAtLeast(0))
-    )
+    val focusedMatchIndex =
+        matchingIndices.getOrNull(
+            activeMatchPos.coerceIn(0, (matchingIndices.size - 1).coerceAtLeast(0)),
+        )
     val comingSoon = stringResource(R.string.composer_coming_soon)
     val showComingSoon: () -> Unit = { onShowSnackbar(comingSoon) }
     val voiceNote = rememberChatVoiceNoteController(onShowSnackbar = onShowSnackbar)
@@ -532,33 +549,36 @@ fun ChatScreen(
     val agentModeOptions = chatAgentModeOptions()
     val agentNames = remember(mentionAgents) { mentionAgents.associate { it.id to it.name } }
     val thinkingLevelOptions = chatThinkingLevelOptions()
-    val attachments = rememberChatAttachmentLaunchers(
-        onAddAttachment = onAddAttachment,
-        onShowSnackbar = onShowSnackbar
-    )
+    val attachments =
+        rememberChatAttachmentLaunchers(
+            onAddAttachment = onAddAttachment,
+            onShowSnackbar = onShowSnackbar,
+        )
 
     val dictateUnavailable = stringResource(R.string.voice_dictate_unavailable)
-    val handleDictate = rememberDictation(
-        onSpoken = { spoken ->
-            val existing = draftState.text.toString()
-            val merged = if (existing.isBlank()) spoken else "$existing $spoken"
-            draftState.edit { replace(0, length, merged) }
-        },
-        onUnavailable = { onShowSnackbar(dictateUnavailable) }
-    )
+    val handleDictate =
+        rememberDictation(
+            onSpoken = { spoken ->
+                val existing = draftState.text.toString()
+                val merged = if (existing.isBlank()) spoken else "$existing $spoken"
+                draftState.edit { replace(0, length, merged) }
+            },
+            onUnavailable = { onShowSnackbar(dictateUnavailable) },
+        )
 
     // The list is the conversation plus any active streaming draft, pending approvals, plan cards,
     // error, and active typing/progress row.
-    val rows = messages.size +
-        (if (streamingMessage != null) 1 else 0) +
-        pendingApprovals.size +
-        uiState.pendingMemoryFacts.size +
-        uiState.planCards.size +
-        (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
-        (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
-        (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
-        (if (showError) 1 else 0) +
-        (if (agentTyping) 1 else 0)
+    val rows =
+        messages.size +
+            (if (streamingMessage != null) 1 else 0) +
+            pendingApprovals.size +
+            uiState.pendingMemoryFacts.size +
+            uiState.planCards.size +
+            (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
+            (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
+            (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
+            (if (showError) 1 else 0) +
+            (if (agentTyping) 1 else 0)
 
     // Keep the newest message in view, but only while the reader is already at
     // the bottom. Keyed on the row count so it fires when a message is added
@@ -574,28 +594,29 @@ fun ChatScreen(
     val currentOnResolveAudioSource by rememberUpdatedState(onResolveAudioSource)
     val currentOnTranscribeVoiceNote by rememberUpdatedState(onTranscribeVoiceNote)
     val currentRetry by rememberUpdatedState(retry)
-    val rowActions = remember(chatId, voiceNote) {
-        ChatMessageRowActions(
-            onToggleSelected = { index ->
-                selectedIndices = if (index in selectedIndices) selectedIndices - index else selectedIndices + index
-            },
-            onOpenActions = { msg -> actionMessage = msg },
-            onRateFeedback = { msg, rating -> currentOnRateFeedback(msg, rating) },
-            onRegenerate = { msg ->
-                followBottom = true
-                currentOnRegenerateMessage(msg)
-            },
-            onCopyMessage = { msg -> currentCopyMessagesText(listOf(msg)) },
-            onToggleAudio = { path -> voiceNote.toggleAudio(path, currentOnResolveAudioSource) },
-            onTranscribeAudio = { path ->
-                currentOnTranscribeVoiceNote(path, voiceNote.voiceTranscribeFailedMsg)
-            },
-            onRetry = {
-                followBottom = true
-                currentRetry()
-            }
-        )
-    }
+    val rowActions =
+        remember(chatId, voiceNote) {
+            ChatMessageRowActions(
+                onToggleSelected = { index ->
+                    selectedIndices = if (index in selectedIndices) selectedIndices - index else selectedIndices + index
+                },
+                onOpenActions = { msg -> actionMessage = msg },
+                onRateFeedback = { msg, rating -> currentOnRateFeedback(msg, rating) },
+                onRegenerate = { msg ->
+                    followBottom = true
+                    currentOnRegenerateMessage(msg)
+                },
+                onCopyMessage = { msg -> currentCopyMessagesText(listOf(msg)) },
+                onToggleAudio = { path -> voiceNote.toggleAudio(path, currentOnResolveAudioSource) },
+                onTranscribeAudio = { path ->
+                    currentOnTranscribeVoiceNote(path, voiceNote.voiceTranscribeFailedMsg)
+                },
+                onRetry = {
+                    followBottom = true
+                    currentRetry()
+                },
+            )
+        }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect {
             if (it is DragInteraction.Start) followBottom = false
@@ -632,7 +653,7 @@ fun ChatScreen(
         streamingMessage?.thinking,
         messages.lastOrNull()?.text,
         liveThinking,
-        progressStatus
+        progressStatus,
     ) {
         if (followBottom && rows > 0) {
             withFrameNanos { }
@@ -648,16 +669,18 @@ fun ChatScreen(
     // What the bars' glass blurs. Given to the bars only: the list must not hold glass of its own.
     val glassSource = LocalGlassSource.current ?: rememberHazeState()
     // Duet inline canvas links (`dua://canvas/<id>` in a Dua AI reply) open through onOpenSpaceSave.
-    val openCanvas: ((String) -> Unit)? = remember(onOpenSpaceSave) {
-        onOpenSpaceSave?.let { open ->
-            { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) }
+    val openCanvas: ((String) -> Unit)? =
+        remember(onOpenSpaceSave) {
+            onOpenSpaceSave?.let { open ->
+                { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) }
+            }
         }
-    }
     CompositionLocalProvider(LocalOpenCanvas provides openCanvas) {
         Scaffold(
-            modifier = modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .background(canvas),
+            modifier =
+                modifier
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .background(canvas),
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
@@ -666,21 +689,22 @@ fun ChatScreen(
                 // band is a soft fade, so a message dims as it passes behind the glass.
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .chatBarScrim(
-                                canvas = canvas,
-                                // The search row's bare text reaches the band's edge, so it stays on solid colour.
-                                fadeInside = if (searchOpen) {
-                                    0.dp
-                                } else {
-                                    LocalDuaGenAISizes.current.touchTarget +
-                                        spacing.lg
-                                },
-                                fadeOutside = spacing.md,
-                                solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                            )
-                            .testTag("chat_top_bar")
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .chatBarScrim(
+                                    canvas = canvas,
+                                    // The search row's bare text reaches the band's edge, so it stays on solid colour.
+                                    fadeInside =
+                                        if (searchOpen) {
+                                            0.dp
+                                        } else {
+                                            LocalDuaGenAISizes.current.touchTarget +
+                                                spacing.lg
+                                        },
+                                    fadeOutside = spacing.md,
+                                    solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                                ).testTag("chat_top_bar"),
                     ) {
                         if (selectedIndices.isNotEmpty()) {
                             MultiSelectMessageBar(
@@ -700,7 +724,7 @@ fun ChatScreen(
                                     val chosen = selectedIndices.sorted().mapNotNull { messages.getOrNull(it) }
                                     selectedIndices = emptySet()
                                     openForwardPicker(chosen)
-                                }
+                                },
                             )
                         } else {
                             AgentChatHeaderPill(
@@ -714,21 +738,22 @@ fun ChatScreen(
                                     searchOpen = !searchOpen
                                     if (!searchOpen) inChatQuery = ""
                                 },
-                                onOpenTaskHistory = if (isOfficialAgent) {
-                                    {
-                                        taskHistoryOpen = true
-                                        onLoadTaskHistory()
-                                    }
-                                } else {
-                                    null
-                                }
+                                onOpenTaskHistory =
+                                    if (isOfficialAgent) {
+                                        {
+                                            taskHistoryOpen = true
+                                            onLoadTaskHistory()
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
                             val canvas = uiState.contextCanvas
                             if (isOfficialAgent && canvas != null) {
                                 ChatContextHeader(
                                     canvas = canvas,
                                     status = chatContextStatus(uiState),
-                                    onOpen = onOpenSpaceSave
+                                    onOpen = onOpenSpaceSave,
                                 )
                             }
                         }
@@ -755,14 +780,14 @@ fun ChatScreen(
                                 onClose = {
                                     searchOpen = false
                                     inChatQuery = ""
-                                }
+                                },
                             )
                         }
                         if (uiState.pinnedMessages.isNotEmpty()) {
                             PinnedMessagesBanner(
                                 count = uiState.pinnedMessages.size,
                                 preview = uiState.pinnedMessages.first().text,
-                                onClick = { pinnedSheetOpen = true }
+                                onClick = { pinnedSheetOpen = true },
                             )
                         }
                     }
@@ -772,19 +797,19 @@ fun ChatScreen(
             bottomBar = {
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .chatBarScrim(
-                                canvas = canvas,
-                                fadeInside = LocalDuaGenAISizes.current.touchTarget + spacing.lg,
-                                fadeOutside = spacing.md,
-                                atBottom = true
-                            )
-                            .testTag("chat_bottom_bar")
-                            .windowInsetsPadding(
-                                WindowInsets.navigationBars.union(WindowInsets.ime)
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .chatBarScrim(
+                                    canvas = canvas,
+                                    fadeInside = LocalDuaGenAISizes.current.touchTarget + spacing.lg,
+                                    fadeOutside = spacing.md,
+                                    atBottom = true,
+                                ).testTag("chat_bottom_bar")
+                                .windowInsetsPadding(
+                                    WindowInsets.navigationBars.union(WindowInsets.ime),
+                                ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         val isAgentChat = onOpenAgentProfile != null
                         val mentionPickerEverywhere = DuaFeatures.mentionPickerEverywhere
@@ -793,7 +818,7 @@ fun ChatScreen(
                             isOfficialAgent,
                             isAgentChat,
                             isGroup,
-                            mentionPickerEverywhere
+                            mentionPickerEverywhere,
                         ) {
                             derivedStateOf {
                                 shouldShowMentionSuggestions(
@@ -801,14 +826,14 @@ fun ChatScreen(
                                     isAgentChat = isAgentChat,
                                     isGroup = isGroup,
                                     mentionPickerEverywhere = mentionPickerEverywhere,
-                                    draft = draftState.text
+                                    draft = draftState.text,
                                 )
                             }
                         }
                         if (showMentionSuggestions) {
                             MentionSuggestions(
                                 agents = mentionAgents,
-                                draftState = draftState
+                                draftState = draftState,
                             )
                         }
                         if (voiceNote.recordingVoiceNote || voiceNote.pendingVoiceNote != null ||
@@ -822,33 +847,34 @@ fun ChatScreen(
                                 onCancel = voiceNote.cancelRecording,
                                 onSend = {
                                     voiceNote.stopAndSend(uiState.isStreaming || uiState.voiceNoteUploading) {
-                                            file,
-                                            bytes
+                                        file,
+                                        bytes,
                                         ->
                                         followBottom = true
                                         onSendVoiceNote(
                                             file.absolutePath,
                                             file.name,
                                             bytes,
-                                            voiceNote.voiceTranscribeFailedMsg
+                                            voiceNote.voiceTranscribeFailedMsg,
                                         )
                                     }
-                                }
+                                },
                             )
                         }
                         if (uiState.attachedMemories.isNotEmpty()) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = spacing.gutter, vertical = spacing.xs),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = spacing.gutter, vertical = spacing.xs),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                             ) {
                                 uiState.attachedMemories.forEach { memory ->
                                     DuaChip(
                                         label = memory.title,
                                         selected = true,
-                                        onClick = { onDetachMemory(memory.id) }
+                                        onClick = { onDetachMemory(memory.id) },
                                     )
                                 }
                             }
@@ -857,17 +883,18 @@ fun ChatScreen(
                         val ime = WindowInsets.ime
                         val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
                         val showFoldedDock = mainChat != null && dockFolded && !keyboardOpen
-                        val composerBottom = when {
-                            mainChat == null -> spacing.smd
+                        val composerBottom =
+                            when {
+                                mainChat == null -> spacing.smd
 
-                            // Where the dock's own lower edge was.
-                            showFoldedDock -> spacing.s12
+                                // Where the dock's own lower edge was.
+                                showFoldedDock -> spacing.s12
 
-                            else -> spacing.xs
-                        }
+                                else -> spacing.xs
+                            }
                         Row(
                             modifier = Modifier.solidBelowComposer(canvas, bottom = composerBottom, ease = spacing.lg),
-                            verticalAlignment = Alignment.Bottom
+                            verticalAlignment = Alignment.Bottom,
                         ) {
                             DuaAnimatedVisibility(visible = showFoldedDock) {
                                 Box(Modifier.padding(start = spacing.gutter, bottom = composerBottom)) {
@@ -877,11 +904,12 @@ fun ChatScreen(
                             ChatBar(
                                 state = draftState,
                                 hasMessages = messages.isNotEmpty(),
-                                placeholder = if (threadAgent != null && messages.isEmpty() && !agentTyping) {
-                                    stringResource(R.string.chat_placeholder_agent, threadAgent.name)
-                                } else {
-                                    ""
-                                },
+                                placeholder =
+                                    if (threadAgent != null && messages.isEmpty() && !agentTyping) {
+                                        stringResource(R.string.chat_placeholder_agent, threadAgent.name)
+                                    } else {
+                                        ""
+                                    },
                                 onSend = {
                                     followBottom = true
                                     send()
@@ -895,40 +923,45 @@ fun ChatScreen(
                                 attachmentThumbnails = uiState.attachmentThumbnails,
                                 onDismissChip = onRemoveContextChip,
                                 // Skills belong to agent threads (Dua AI or a made agent).
-                                onSkillsClick = if (
-                                    quickSkillsSheet != null &&
-                                    (isOfficialAgent || onOpenAgentProfile != null)
-                                ) {
-                                    { sheet = ComposerSheet.QuickSkills }
-                                } else {
-                                    null
-                                },
+                                onSkillsClick =
+                                    if (
+                                        quickSkillsSheet != null &&
+                                        (isOfficialAgent || onOpenAgentProfile != null)
+                                    ) {
+                                        { sheet = ComposerSheet.QuickSkills }
+                                    } else {
+                                        null
+                                    },
                                 // Dua AI picks Auto / Instant / Agentic (sent as
                                 // `agentMode`); other threads have no feature behind it
                                 // yet and say so on tap (owner's choice).
-                                onAgentModeClick = if (isOfficialAgent) {
-                                    { sheet = ComposerSheet.AgentMode }
-                                } else {
-                                    showComingSoon
-                                },
-                                agentModeLabel = agentModeOptions
-                                    .firstOrNull { it.id == uiState.selectedMode }?.label,
-                                onEnhanceClick = if (isOfficialAgent) {
-                                    {
-                                        onEnhancePrompt(
-                                            draftState.text.toString(),
-                                            enhanceEmptyMsg,
-                                            enhanceFailedMsg,
-                                            enhanceAppliedMsg
-                                        ) { improved ->
-                                            draftState.edit { replace(0, length, improved) }
+                                onAgentModeClick =
+                                    if (isOfficialAgent) {
+                                        { sheet = ComposerSheet.AgentMode }
+                                    } else {
+                                        showComingSoon
+                                    },
+                                agentModeLabel =
+                                    agentModeOptions
+                                        .firstOrNull { it.id == uiState.selectedMode }
+                                        ?.label,
+                                onEnhanceClick =
+                                    if (isOfficialAgent) {
+                                        {
+                                            onEnhancePrompt(
+                                                draftState.text.toString(),
+                                                enhanceEmptyMsg,
+                                                enhanceFailedMsg,
+                                                enhanceAppliedMsg,
+                                            ) { improved ->
+                                                draftState.edit { replace(0, length, improved) }
+                                            }
                                         }
-                                    }
-                                } else {
-                                    null
-                                },
+                                    } else {
+                                        null
+                                    },
                                 enhancingPrompt = uiState.enhancingPrompt,
-                                modifier = Modifier.weight(1f).padding(top = spacing.xs, bottom = composerBottom)
+                                modifier = Modifier.weight(1f).padding(top = spacing.xs, bottom = composerBottom),
                             )
                         }
                         // The main screen keeps the dock under its composer; it hides itself for the keyboard.
@@ -937,7 +970,7 @@ fun ChatScreen(
                         }
                     }
                 }
-            }
+            },
         ) { inner ->
             // The list fills the screen and only its content is inset by the bars, so
             // messages scroll behind them but rest clear of them.
@@ -947,30 +980,32 @@ fun ChatScreen(
                 if (rows > 0 && followBottom && highlightText.isNullOrBlank()) listState.scrollBy(SCROLL_TO_END_PX)
             }
             Box(
-                modifier = Modifier
-                    .padding(
-                        start = inner.calculateStartPadding(layoutDirection),
-                        end = inner.calculateEndPadding(layoutDirection)
-                    )
-                    .fillMaxSize()
-                    .nestedScroll(foldDockOnScroll)
+                modifier =
+                    Modifier
+                        .padding(
+                            start = inner.calculateStartPadding(layoutDirection),
+                            end = inner.calculateEndPadding(layoutDirection),
+                        ).fillMaxSize()
+                        .nestedScroll(foldDockOnScroll),
             ) {
                 LazyColumn(
                     state = listState,
                     cacheWindow = cacheWindow,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .hazeSource(glassSource)
-                        .testTag("chat_list"),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .hazeSource(glassSource)
+                            .testTag("chat_list"),
                     // The screen gutter, so avatars and bubbles line up with the
                     // top bar and the composer.
-                    contentPadding = PaddingValues(
-                        start = spacing.gutter,
-                        end = spacing.gutter,
-                        top = inner.calculateTopPadding() + spacing.md,
-                        bottom = inner.calculateBottomPadding() + spacing.md
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                    contentPadding =
+                        PaddingValues(
+                            start = spacing.gutter,
+                            end = spacing.gutter,
+                            top = inner.calculateTopPadding() + spacing.md,
+                            bottom = inner.calculateBottomPadding() + spacing.md,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
                     if (messages.isEmpty() && streamingMessage == null && pendingApprovals.isEmpty() &&
                         uiState.planCards.isEmpty() &&
@@ -981,31 +1016,37 @@ fun ChatScreen(
                         // A saved thread says so only once its messages were really looked up.
                         item(key = "chat_empty") {
                             when {
-                                uiState.isLoadingHistory -> ListLoadingState(
-                                    contentDescription = stringResource(R.string.chat_history_loading),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    testTag = "chat_history_loading"
-                                )
+                                uiState.isLoadingHistory -> {
+                                    ListLoadingState(
+                                        contentDescription = stringResource(R.string.chat_history_loading),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        testTag = "chat_history_loading",
+                                    )
+                                }
 
-                                uiState.historyLoadFailed -> ListErrorState(
-                                    message = stringResource(R.string.chat_history_load_failed),
-                                    onRetry = onRetryHistory,
-                                    retryContentDescription = stringResource(R.string.chat_history_retry_cd),
-                                    signInContentDescription = stringResource(R.string.action_sign_in),
-                                    modifier = Modifier.fillMaxWidth().padding(top = spacing.xxl),
-                                    testTag = "chat_history_error"
-                                )
+                                uiState.historyLoadFailed -> {
+                                    ListErrorState(
+                                        message = stringResource(R.string.chat_history_load_failed),
+                                        onRetry = onRetryHistory,
+                                        retryContentDescription = stringResource(R.string.chat_history_retry_cd),
+                                        signInContentDescription = stringResource(R.string.action_sign_in),
+                                        modifier = Modifier.fillMaxWidth().padding(top = spacing.xxl),
+                                        testTag = "chat_history_error",
+                                    )
+                                }
 
-                                else -> ChatEmptyCard(
-                                    suggestions = ruleSuggestions,
-                                    onPick = { prompt ->
-                                        if (!agentTyping) {
-                                            draftState.edit { replace(0, length, prompt) }
-                                            followBottom = true
-                                            send()
-                                        }
-                                    }
-                                )
+                                else -> {
+                                    ChatEmptyCard(
+                                        suggestions = ruleSuggestions,
+                                        onPick = { prompt ->
+                                            if (!agentTyping) {
+                                                draftState.edit { replace(0, length, prompt) }
+                                                followBottom = true
+                                                send()
+                                            }
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -1014,63 +1055,67 @@ fun ChatScreen(
                         val msgAgentName = agentNames[msg.agentId] ?: msg.agentName
                         val prevAgentName = previous?.let { agentNames[it.agentId] ?: it.agentName }
                         // Teamily shows the avatar and name once per run of messages from the same agent.
-                        val continues = previous != null &&
-                            previous.who == SavedMessage.AGENT &&
-                            prevAgentName == msgAgentName
+                        val continues =
+                            previous != null &&
+                                previous.who == SavedMessage.AGENT &&
+                                prevAgentName == msgAgentName
                         val isLatest = streamingMessage == null && index == messages.lastIndex
                         val msgId = msg.serverId
                         val audioPath = msg.audioPath
                         ChatMessageRow(
                             msg = msg,
-                            state = ChatMessageRowState(
-                                index = index,
-                                isLatest = isLatest,
-                                isStreamingLatest = isLatest && uiState.isStreaming,
-                                isSearchMatch = index == focusedMatchIndex,
-                                selectionActive = selectedIndices.isNotEmpty(),
-                                isSelected = index in selectedIndices,
-                                showHeader = msg.who == SavedMessage.AGENT && !continues,
-                                senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
-                                showRetry = retryOnBubble && msg === lastUserMessage,
-                                feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
-                                feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
-                                isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
-                                audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
-                                transcribingAudio = audioPath != null && audioPath in uiState.transcribingAudioPaths
-                            ),
-                            actions = rowActions
+                            state =
+                                ChatMessageRowState(
+                                    index = index,
+                                    isLatest = isLatest,
+                                    isStreamingLatest = isLatest && uiState.isStreaming,
+                                    isSearchMatch = index == focusedMatchIndex,
+                                    selectionActive = selectedIndices.isNotEmpty(),
+                                    isSelected = index in selectedIndices,
+                                    showHeader = msg.who == SavedMessage.AGENT && !continues,
+                                    senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
+                                    showRetry = retryOnBubble && msg === lastUserMessage,
+                                    feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
+                                    feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
+                                    isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
+                                    audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
+                                    transcribingAudio = audioPath != null && audioPath in uiState.transcribingAudioPaths,
+                                ),
+                            actions = rowActions,
                         )
                     }
                     if (streamingMessage != null) {
                         item(
                             key = "streaming_${streamingMessage.localId}",
-                            contentType = "streaming_message"
+                            contentType = "streaming_message",
                         ) {
                             val previous = messages.lastOrNull()
                             val msgAgentName = agentNames[streamingMessage.agentId] ?: streamingMessage.agentName
                             val prevAgentName = previous?.let { agentNames[it.agentId] ?: it.agentName }
-                            val continues = previous != null &&
-                                previous.who == SavedMessage.AGENT &&
-                                prevAgentName == msgAgentName
+                            val continues =
+                                previous != null &&
+                                    previous.who == SavedMessage.AGENT &&
+                                    prevAgentName == msgAgentName
                             ChatMessageRow(
                                 msg = streamingMessage,
-                                state = ChatMessageRowState(
-                                    index = messages.size,
-                                    isLatest = true,
-                                    isStreamingLatest = uiState.isStreaming,
-                                    isSearchMatch = false,
-                                    selectionActive = selectedIndices.isNotEmpty(),
-                                    isSelected = false,
-                                    showHeader = streamingMessage.who == SavedMessage.AGENT && !continues,
-                                    senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
-                                    showRetry = false,
-                                    feedbackRating = null,
-                                    feedbackBusy = false,
-                                    isPlayingAudio = false,
-                                    audioTranscript = null,
-                                    transcribingAudio = false
-                                ),
-                                actions = rowActions
+                                state =
+                                    ChatMessageRowState(
+                                        index = messages.size,
+                                        isLatest = true,
+                                        isStreamingLatest = uiState.isStreaming,
+                                        isSearchMatch = false,
+                                        selectionActive = selectedIndices.isNotEmpty(),
+                                        isSelected = false,
+                                        showHeader = streamingMessage.who == SavedMessage.AGENT && !continues,
+                                        senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
+                                        showRetry = false,
+                                        feedbackRating = null,
+                                        feedbackBusy = false,
+                                        isPlayingAudio = false,
+                                        audioTranscript = null,
+                                        transcribingAudio = false,
+                                    ),
+                                actions = rowActions,
                             )
                         }
                     }
@@ -1090,7 +1135,7 @@ fun ChatScreen(
                         onRetry = {
                             followBottom = true
                             retry()
-                        }
+                        },
                     )
                 }
                 // Teamily's round "scroll to bottom" button. Shows once the reader
@@ -1103,7 +1148,7 @@ fun ChatScreen(
                         shouldShowScrollToBottom(
                             layoutInfo = listState.layoutInfo,
                             canScrollForward = listState.canScrollForward,
-                            thresholdPx = scrollToBottomThresholdPx
+                            thresholdPx = scrollToBottomThresholdPx,
                         )
                     }
                 }
@@ -1116,9 +1161,10 @@ fun ChatScreen(
                                 listState.scrollBy(SCROLL_TO_END_PX)
                             }
                         },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = spacing.gutter, bottom = inner.calculateBottomPadding() + spacing.smd)
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = spacing.gutter, bottom = inner.calculateBottomPadding() + spacing.smd),
                     )
                 }
             }
@@ -1150,7 +1196,7 @@ fun ChatScreen(
         },
         onSelectMode = onSelectMode,
         onSelectThinkingLevel = onSelectThinkingLevel,
-        onShowComingSoon = showComingSoon
+        onShowComingSoon = showComingSoon,
     )
 
     ChatThreadSheetsHost(
@@ -1178,6 +1224,6 @@ fun ChatScreen(
         onJumpToMessageIndex = { idx -> attachmentScope.launch { listState.animateScrollToItem(idx) } },
         onForwardMessages = onForwardMessages,
         onAttachMemory = onAttachMemory,
-        onDetachMemory = onDetachMemory
+        onDetachMemory = onDetachMemory,
     )
 }

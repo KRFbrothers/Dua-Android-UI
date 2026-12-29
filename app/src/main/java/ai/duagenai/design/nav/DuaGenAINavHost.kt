@@ -162,68 +162,78 @@ fun DuaGenAINavHost(
     networkMonitorOverride: NetworkMonitor? = null,
     pendingNavTarget: DuaNavKey? = null,
     onConsumeNavTarget: () -> Unit = {},
-    shellViewModel: AppShellViewModel? = null
+    shellViewModel: AppShellViewModel? = null,
 ) {
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as? DuaGenAIApplication)?.containerOrNull }
     val activeNetworkMonitor = networkMonitorOverride ?: container?.networkMonitor
     val isOnline by activeNetworkMonitor?.isOnline?.collectAsStateWithLifecycle()
         ?: remember { mutableStateOf(true) }
-    val settings = remember(context, container) {
-        container?.settingsStore ?: context.appSettingsStore()
-    }
-    val accountDataSource = remember(accountDataSourceOverride, container) {
-        accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
-    }
+    val settings =
+        remember(context, container) {
+            container?.settingsStore ?: context.appSettingsStore()
+        }
+    val accountDataSource =
+        remember(accountDataSourceOverride, container) {
+            accountDataSourceOverride ?: container?.accountDataSource ?: RemoteAccountDataSource()
+        }
     val nameSyncFailedText = stringResource(R.string.profile_name_sync_failed)
 
     val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
-    val artifactsRepository = remember(sessionKey, signedOutArtifacts, container) {
-        container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
-            dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
-            seed = signedOutArtifacts
-        )
-    }
-    val memoryRepository = remember(sessionKey, signedOutMemories, container) {
-        container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
-            dataSource = if (sessionKey != null) RemoteMemoryDataSource() else null,
-            seed = signedOutMemories
-        )
-    }
-    val conversationsRepository = conversationsRepositoryOverride ?: remember(sessionKey, container) {
-        container?.conversationsRepository ?: ConversationsRepository(
-            dataSource = if (sessionKey != null) RemoteConversationsDataSource() else null
-        )
-    }
-    val agentsRepository = agentsRepositoryOverride ?: remember(sessionKey, container) {
-        container?.agentsRepository ?: AgentsRepository(
-            dataSource = if (sessionKey != null) RemoteAgentsDataSource() else null
-        )
-    }
-    val skillsRepository = skillsRepositoryOverride ?: remember(sessionKey, container) {
-        container?.skillsRepository ?: SkillsRepository(
-            dataSource = if (sessionKey != null) RemoteSkillsDataSource() else null
-        )
-    }
+    val artifactsRepository =
+        remember(sessionKey, signedOutArtifacts, container) {
+            container?.takeIf { signedOutArtifacts.isEmpty() }?.artifactsRepository ?: ArtifactsRepository(
+                dataSource = if (sessionKey != null) RemoteArtifactsDataSource() else null,
+                seed = signedOutArtifacts,
+            )
+        }
+    val memoryRepository =
+        remember(sessionKey, signedOutMemories, container) {
+            container?.takeIf { signedOutMemories.isEmpty() }?.memoryRepository ?: MemoryRepository(
+                dataSource = if (sessionKey != null) RemoteMemoryDataSource() else null,
+                seed = signedOutMemories,
+            )
+        }
+    val conversationsRepository =
+        conversationsRepositoryOverride ?: remember(sessionKey, container) {
+            container?.conversationsRepository ?: ConversationsRepository(
+                dataSource = if (sessionKey != null) RemoteConversationsDataSource() else null,
+            )
+        }
+    val agentsRepository =
+        agentsRepositoryOverride ?: remember(sessionKey, container) {
+            container?.agentsRepository ?: AgentsRepository(
+                dataSource = if (sessionKey != null) RemoteAgentsDataSource() else null,
+            )
+        }
+    val skillsRepository =
+        skillsRepositoryOverride ?: remember(sessionKey, container) {
+            container?.skillsRepository ?: SkillsRepository(
+                dataSource = if (sessionKey != null) RemoteSkillsDataSource() else null,
+            )
+        }
 
-    val tabFactory = remember(context) {
-        (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
-    }
+    val tabFactory =
+        remember(context) {
+            (context.applicationContext as? DuaGenAIApplication)?.containerOrNull?.viewModelFactory
+        }
     val homeViewModel: HomeViewModel = viewModel(factory = tabFactory ?: HomeViewModel.Factory)
     val agentsViewModel: AgentsViewModel = viewModel(factory = tabFactory ?: AgentsViewModel.Factory)
     val memoryViewModel: MemoryViewModel = viewModel(factory = tabFactory ?: MemoryViewModel.Factory)
     val tabOwner = checkNotNull(LocalViewModelStoreOwner.current)
-    val tabExtras = MutableCreationExtras(
-        if (tabOwner is HasDefaultViewModelProviderFactory) {
-            tabOwner.defaultViewModelCreationExtras
-        } else {
-            CreationExtras.Empty
-        }
-    ).apply { set(ArtifactsViewModel.SETTINGS_KEY, settings) }
-    val artifactsViewModel: ArtifactsViewModel = viewModel(
-        factory = tabFactory ?: ArtifactsViewModel.Factory,
-        extras = tabExtras
-    )
+    val tabExtras =
+        MutableCreationExtras(
+            if (tabOwner is HasDefaultViewModelProviderFactory) {
+                tabOwner.defaultViewModelCreationExtras
+            } else {
+                CreationExtras.Empty
+            },
+        ).apply { set(ArtifactsViewModel.SETTINGS_KEY, settings) }
+    val artifactsViewModel: ArtifactsViewModel =
+        viewModel(
+            factory = tabFactory ?: ArtifactsViewModel.Factory,
+            extras = tabExtras,
+        )
     val settingsViewModel: SettingsViewModel = viewModel(factory = tabFactory ?: SettingsViewModel.Factory)
     val computersViewModel: ComputersViewModel = viewModel(factory = tabFactory ?: ComputersViewModel.Factory)
     val transcriptStore: ChatTranscriptStore = viewModel(factory = tabFactory ?: ChatTranscriptStore.factory(context))
@@ -236,7 +246,7 @@ fun DuaGenAINavHost(
         resolvedShellViewModel.onConnectivityChanged(
             isOnline = isOnline,
             sessionKey = sessionKey,
-            onForegroundResume = { container?.notifyForegroundResume() }
+            onForegroundResume = { container?.notifyForegroundResume() },
         )
     }
     LaunchedEffect(transcriptStore, chatSessions) {
@@ -256,7 +266,7 @@ fun DuaGenAINavHost(
             settingsStore = settings,
             transcriptStore = transcriptStore,
             chatSessions = chatSessions,
-            clearToken = clearToken
+            clearToken = clearToken,
         )
     }
     LaunchedEffect(resolvedShellViewModel, settings, accountDataSource) {
@@ -267,10 +277,10 @@ fun DuaGenAINavHost(
                 resolvedShellViewModel.clearAccountSession(
                     clearToken = true,
                     clearLocalUiState = clearLocalUiState,
-                    wipeLocalAccountData = wipeLocalAccountData
+                    wipeLocalAccountData = wipeLocalAccountData,
                 )
             },
-            isSignedIn = { TokenStore.isSignedIn }
+            isSignedIn = { TokenStore.isSignedIn },
         )
     }
     // Handles account-switch / sign-out cleanup, session-expired dismissal, and the Everything Hub tasks dot.
@@ -278,7 +288,7 @@ fun DuaGenAINavHost(
         resolvedShellViewModel.onSessionChanged(
             sessionKey = sessionKey,
             clearLocalUiState = clearLocalUiState,
-            wipeLocalAccountData = wipeLocalAccountData
+            wipeLocalAccountData = wipeLocalAccountData,
         )
     }
     LaunchedEffect(conversationsRepository) {
@@ -318,7 +328,7 @@ fun DuaGenAINavHost(
         resolvedShellViewModel.syncNotificationPreferences(
             notificationManager = container?.notificationManager,
             notifications = settingsState.notifications,
-            mutedAgentIds = settingsState.mutedAgents
+            mutedAgentIds = settingsState.mutedAgents,
         )
     }
 
@@ -331,11 +341,13 @@ fun DuaGenAINavHost(
     LaunchedEffect(settingsViewModel, navigator) {
         settingsViewModel.events.collect { event ->
             when (event) {
-                is SettingsUiEvent.ShowMessage ->
+                is SettingsUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
 
                 SettingsUiEvent.SignedOut,
-                SettingsUiEvent.AccountDeleted -> {
+                SettingsUiEvent.AccountDeleted,
+                -> {
                     transcriptStore.clearAll()
                     navigator.resetToHome()
                 }
@@ -351,17 +363,19 @@ fun DuaGenAINavHost(
                 AppShellEvent.ShowSessionExpired -> {
                     snackbarJob?.cancel()
                     sessionSnackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarJob = launch {
-                        val result = sessionSnackbarHostState.showSnackbar(
-                            message = sessionExpiredMessage,
-                            actionLabel = signInActionLabel,
-                            duration = SnackbarDuration.Long
-                        )
-                        resolvedShellViewModel.onSessionExpiredDismissed()
-                        if (result == SnackbarResult.ActionPerformed) {
-                            openSignIn()
+                    snackbarJob =
+                        launch {
+                            val result =
+                                sessionSnackbarHostState.showSnackbar(
+                                    message = sessionExpiredMessage,
+                                    actionLabel = signInActionLabel,
+                                    duration = SnackbarDuration.Long,
+                                )
+                            resolvedShellViewModel.onSessionExpiredDismissed()
+                            if (result == SnackbarResult.ActionPerformed) {
+                                openSignIn()
+                            }
                         }
-                    }
                 }
 
                 AppShellEvent.DismissSessionExpired -> {
@@ -380,11 +394,12 @@ fun DuaGenAINavHost(
         }
     }
     // Chat channels for the Sidebar (Dua-Backend `GET /api/chat-channels`): read on sign-in and on every open.
-    val chatChannelsRepository = remember(sessionKey, chatChannelsRepositoryOverride, container) {
-        chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
-            dataSource = if (sessionKey != null) RemoteChatChannelsDataSource() else null
-        )
-    }
+    val chatChannelsRepository =
+        remember(sessionKey, chatChannelsRepositoryOverride, container) {
+            chatChannelsRepositoryOverride ?: container?.chatChannelsRepository ?: ChatChannelsRepository(
+                dataSource = if (sessionKey != null) RemoteChatChannelsDataSource() else null,
+            )
+        }
     val chatChannels by chatChannelsRepository.channels.collectAsStateWithLifecycle()
     // The main screen is the Everything chat (owner decision 24 Dec 2026).
     val everythingChannel = chatChannels.firstOrNull { it.everything }
@@ -392,17 +407,19 @@ fun DuaGenAINavHost(
         everythingChannel?.let { savedMainChannel.value = it.id }
     }
     val defaultEverythingTitle = stringResource(R.string.drawer_everything_title)
-    val mainChatKey = resolvedShellViewModel.resolveMainChatKey(
-        channels = chatChannels,
-        savedMainChannelId = savedMainChannel.value,
-        sessionKey = sessionKey,
-        defaultTitle = defaultEverythingTitle
-    )
+    val mainChatKey =
+        resolvedShellViewModel.resolveMainChatKey(
+            channels = chatChannels,
+            savedMainChannelId = savedMainChannel.value,
+            sessionKey = sessionKey,
+            defaultTitle = defaultEverythingTitle,
+        )
     val channelsLoadEnded by chatChannelsRepository.loadEnded.collectAsStateWithLifecycle()
-    val mainChatLoad = resolvedShellViewModel.resolveMainChatLoad(
-        sessionKey = sessionKey,
-        channelsLoadEnded = channelsLoadEnded
-    )
+    val mainChatLoad =
+        resolvedShellViewModel.resolveMainChatLoad(
+            sessionKey = sessionKey,
+            channelsLoadEnded = channelsLoadEnded,
+        )
     LaunchedEffect(chatChannelsRepository, drawerState.isOpen) {
         if (drawerState.isOpen || chatChannels.isEmpty()) chatChannelsRepository.load()
     }
@@ -426,7 +443,7 @@ fun DuaGenAINavHost(
             HomeBottomNav(
                 selected = navigator.selectedTab(dockHome.mode),
                 onSelect = selectTab,
-                hasUnreadSpace = artifactsTabState.hasUnreadSpace
+                hasUnreadSpace = artifactsTabState.hasUnreadSpace,
             )
         }
     }
@@ -448,23 +465,25 @@ fun DuaGenAINavHost(
             skillsRepository = skillsRepository,
             chatChannelsRepository = chatChannelsRepository,
             onOpenMainChat = { selectTab(HomeTab.Dua) },
-            retainWhenIdle = retainWhenIdle
+            retainWhenIdle = retainWhenIdle,
         )
     }
-    val mainChat: (@Composable () -> Unit)? = mainChatKey?.let { key ->
-        @Composable { chatThread(key, true) }
-    }
+    val mainChat: (@Composable () -> Unit)? =
+        mainChatKey?.let { key ->
+            @Composable { chatThread(key, true) }
+        }
     // Navigation 3 keeps an entry until the back stack changes, so the main screen reads these as state:
     // the channels arrive after its entry is made.
     val currentMainChat by rememberUpdatedState(mainChat)
     val currentMainChatLoad by rememberUpdatedState(mainChatLoad)
     val currentChannelsRepository by rememberUpdatedState(chatChannelsRepository)
 
-    val isDark = when (themeMode) {
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-        ThemeMode.System -> isSystemInDarkTheme()
-    }
+    val isDark =
+        when (themeMode) {
+            ThemeMode.Light -> false
+            ThemeMode.Dark -> true
+            ThemeMode.System -> isSystemInDarkTheme()
+        }
     val reduceMotion = rememberReduceMotion()
     val tasksAttention by resolvedShellViewModel.tasksAttention.collectAsStateWithLifecycle()
 
@@ -473,7 +492,7 @@ fun DuaGenAINavHost(
             LocalLayoutDirection provides LayoutDirection.Ltr,
             LocalProfileLook provides settingsState.profileLook,
             LocalTasksAttention provides tasksAttention,
-            LocalIsOnline provides isOnline
+            LocalIsOnline provides isOnline,
         ) {
             SidebarHost(
                 modifier = modifier,
@@ -507,17 +526,19 @@ fun DuaGenAINavHost(
                                     navigator.openNewDuaChat()
                                 }
 
-                                DrawerDestination.Make ->
+                                DrawerDestination.Make -> {
                                     navigator.navigate(DuaNavKey.Make, singleTop = true)
+                                }
 
-                                DrawerDestination.Me ->
+                                DrawerDestination.Me -> {
                                     navigator.navigate(DuaNavKey.Me, singleTop = true)
+                                }
                             }
                         },
                         onOpenProfile = {
                             scope.launch { drawerState.close() }
                             navigator.navigate(DuaNavKey.Settings)
-                        }
+                        },
                     )
                     if (shellState.newChannelOpen) {
                         NewChannelDialog(
@@ -526,10 +547,10 @@ fun DuaGenAINavHost(
                             failed = shellState.newChannelFailed,
                             onCreate = { draft ->
                                 resolvedShellViewModel.createChannel(chatChannelsRepository, draft)
-                            }
+                            },
                         )
                     }
-                }
+                },
             ) {
                 val failedChatIds by transcriptStore.failedChats.collectAsStateWithLifecycle()
                 val spacing = LocalDuaGenAISpacing.current
@@ -538,18 +559,20 @@ fun DuaGenAINavHost(
                         Column(modifier = Modifier.fillMaxSize()) {
                             OfflineStatusBanner(
                                 visible = !LocalIsOnline.current,
-                                reduceMotion = reduceMotion
+                                reduceMotion = reduceMotion,
                             )
                             NavDisplay(
                                 backStack = backStack,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
                                 onBack = navigator::popBack,
-                                entryDecorators = listOf(
-                                    rememberSaveableStateHolderNavEntryDecorator(),
-                                    rememberViewModelStoreNavEntryDecorator()
-                                ),
+                                entryDecorators =
+                                    listOf(
+                                        rememberSaveableStateHolderNavEntryDecorator(),
+                                        rememberViewModelStoreNavEntryDecorator(),
+                                    ),
                                 transitionSpec = {
                                     if (reduceMotion) {
                                         EnterTransition.None togetherWith ExitTransition.None
@@ -557,14 +580,14 @@ fun DuaGenAINavHost(
                                         (
                                             slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(250)) +
                                                 fadeIn(animationSpec = tween(250))
-                                            ) togetherWith
+                                        ) togetherWith
                                             (
                                                 slideOutHorizontally(
                                                     targetOffsetX = { -it },
-                                                    animationSpec = tween(250)
+                                                    animationSpec = tween(250),
                                                 ) +
                                                     fadeOut(animationSpec = tween(250))
-                                                )
+                                            )
                                     }
                                 },
                                 popTransitionSpec = {
@@ -574,14 +597,14 @@ fun DuaGenAINavHost(
                                         (
                                             slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
                                                 fadeIn(animationSpec = tween(250))
-                                            ) togetherWith
+                                        ) togetherWith
                                             (
                                                 slideOutHorizontally(
                                                     targetOffsetX = { it },
-                                                    animationSpec = tween(250)
+                                                    animationSpec = tween(250),
                                                 ) +
                                                     fadeOut(animationSpec = tween(250))
-                                                )
+                                            )
                                     }
                                 },
                                 predictivePopTransitionSpec = {
@@ -591,175 +614,176 @@ fun DuaGenAINavHost(
                                         (
                                             slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(250)) +
                                                 fadeIn(animationSpec = tween(250))
-                                            ) togetherWith
+                                        ) togetherWith
                                             (
                                                 slideOutHorizontally(
                                                     targetOffsetX = { it },
-                                                    animationSpec = tween(250)
+                                                    animationSpec = tween(250),
                                                 ) +
                                                     fadeOut(animationSpec = tween(250))
-                                                )
+                                            )
                                     }
                                 },
-                                entryProvider = entryProvider {
-                                    homeEntries(
-                                        navigator = navigator,
-                                        openDrawer = { scope.launch { drawerState.open() } },
-                                        openSignIn = openSignIn,
-                                        onSelectTab = selectTab,
-                                        tabDock = tabDock,
-                                        mainChat = { currentMainChat },
-                                        mainChatLoad = { currentMainChatLoad },
-                                        onRetryMainChat = { scope.launch { currentChannelsRepository.load() } },
-                                        homeViewModel = homeViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        onConversationDeleted = transcriptStore::clear
-                                    )
-                                    agentsEntries(
-                                        navigator = navigator,
-                                        scope = scope,
-                                        openSignIn = openSignIn,
-                                        agentsViewModel = agentsViewModel,
-                                        conversationsRepository = conversationsRepository,
-                                        teamsPane = { query, padding ->
-                                            AgentTeamsPane(
-                                                viewModel = agentsViewModel,
-                                                query = query,
-                                                onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
-                                                contentPadding = padding
-                                            )
-                                        }
-                                    )
-                                    artifactsEntries(
-                                        navigator = navigator,
-                                        tabDock = tabDock,
-                                        memoryViewModel = memoryViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        openDrawer = { scope.launch { drawerState.open() } },
-                                        openSignIn = openSignIn
-                                    )
-                                    memoryEntries(
-                                        navigator = navigator,
-                                        tabDock = tabDock,
-                                        openDrawer = { scope.launch { drawerState.open() } },
-                                        memoryViewModel = memoryViewModel,
-                                        openSignIn = openSignIn
-                                    )
-                                    meEntries(
-                                        navigator = navigator,
-                                        settingsViewModel = settingsViewModel
-                                    )
-                                    createEntries(
-                                        navigator = navigator,
-                                        artifactsRepository = artifactsRepository,
-                                        openSignIn = openSignIn
-                                    )
-                                    searchEntries(
-                                        navigator = navigator,
-                                        scope = scope,
-                                        homeViewModel = homeViewModel,
-                                        agentsViewModel = agentsViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        memoryViewModel = memoryViewModel,
-                                        conversationsRepository = conversationsRepository,
-                                        transcriptStore = transcriptStore
-                                    )
-                                    scheduleEntries(
-                                        navigator = navigator,
-                                        agentsViewModel = agentsViewModel
-                                    )
-                                    tasksEntries(
-                                        navigator = navigator,
-                                        tabDock = tabDock,
-                                        userName = settingsState.profileName,
-                                        openSignIn = openSignIn
-                                    )
-                                    computersEntries(
-                                        viewModel = computersViewModel,
-                                        navigator = navigator,
-                                        openDrawer = { scope.launch { drawerState.open() } },
-                                        tabDock = tabDock,
-                                        openSignIn = openSignIn
-                                    )
-                                    agentEntries(
-                                        navigator = navigator
-                                    )
-                                    chatEntries { key -> chatThread(key, false) }
-                                    voiceEntries(
-                                        navigator = navigator,
-                                        settingsViewModel = settingsViewModel,
-                                        transcriptStore = transcriptStore
-                                    )
-                                    agentProfileEntries(
-                                        navigator = navigator,
-                                        scope = scope,
-                                        transcriptStore = transcriptStore,
-                                        homeViewModel = homeViewModel,
-                                        agentsViewModel = agentsViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        agentsRepository = agentsRepository,
-                                        conversationsRepository = conversationsRepository
-                                    )
-                                    agentCatalogEntries(
-                                        navigator = navigator,
-                                        scope = scope,
-                                        agentsViewModel = agentsViewModel,
-                                        agentsRepository = agentsRepository
-                                    )
-                                    skillsEntries(navigator = navigator)
-                                    settingsScreenEntries(
-                                        navigator = navigator,
-                                        agentsViewModel = agentsViewModel,
-                                        homeViewModel = homeViewModel,
-                                        artifactsViewModel = artifactsViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        accountDataSource = accountDataSource,
-                                        nameSyncFailedText = nameSyncFailedText,
-                                        embeddedLogin = { onBack, onAuthenticated ->
-                                            LoginRoute(
-                                                accountDataSource = accountDataSource,
-                                                onBack = onBack,
-                                                onAuthenticated = onAuthenticated
-                                            )
-                                        }
-                                    )
-                                    loginEntries(
-                                        navigator = navigator
-                                    )
-                                    settingsSectionsEntries(
-                                        navigator = navigator,
-                                        agentsViewModel = agentsViewModel,
-                                        settingsViewModel = settingsViewModel,
-                                        skillsRepository = skillsRepository,
-                                        enabledSkillsState = enabledSkillsState
-                                    )
-                                    profileListEntries(
-                                        navigator = navigator,
-                                        agentsViewModel = agentsViewModel,
-                                        homeViewModel = homeViewModel,
-                                        artifactsViewModel = artifactsViewModel
-                                    )
-                                    codeEntries(
-                                        navigator = navigator
-                                    )
-                                    makeEntries(
-                                        navigator = navigator,
-                                        artifactsViewModel = artifactsViewModel
-                                    )
-                                    nextActionsEntries(
-                                        navigator = navigator,
-                                        memoryViewModel = memoryViewModel
-                                    )
-                                    notificationsEntries(
-                                        accountDataSource = accountDataSource,
-                                        navigator = navigator,
-                                        homeViewModel = homeViewModel,
-                                        scope = scope
-                                    )
-                                    avatarEntries(navigator = navigator)
-                                }
+                                entryProvider =
+                                    entryProvider {
+                                        homeEntries(
+                                            navigator = navigator,
+                                            openDrawer = { scope.launch { drawerState.open() } },
+                                            openSignIn = openSignIn,
+                                            onSelectTab = selectTab,
+                                            tabDock = tabDock,
+                                            mainChat = { currentMainChat },
+                                            mainChatLoad = { currentMainChatLoad },
+                                            onRetryMainChat = { scope.launch { currentChannelsRepository.load() } },
+                                            homeViewModel = homeViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                            settingsViewModel = settingsViewModel,
+                                            onConversationDeleted = transcriptStore::clear,
+                                        )
+                                        agentsEntries(
+                                            navigator = navigator,
+                                            scope = scope,
+                                            openSignIn = openSignIn,
+                                            agentsViewModel = agentsViewModel,
+                                            conversationsRepository = conversationsRepository,
+                                            teamsPane = { query, padding ->
+                                                AgentTeamsPane(
+                                                    viewModel = agentsViewModel,
+                                                    query = query,
+                                                    onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+                                                    contentPadding = padding,
+                                                )
+                                            },
+                                        )
+                                        artifactsEntries(
+                                            navigator = navigator,
+                                            tabDock = tabDock,
+                                            memoryViewModel = memoryViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                            openDrawer = { scope.launch { drawerState.open() } },
+                                            openSignIn = openSignIn,
+                                        )
+                                        memoryEntries(
+                                            navigator = navigator,
+                                            tabDock = tabDock,
+                                            openDrawer = { scope.launch { drawerState.open() } },
+                                            memoryViewModel = memoryViewModel,
+                                            openSignIn = openSignIn,
+                                        )
+                                        meEntries(
+                                            navigator = navigator,
+                                            settingsViewModel = settingsViewModel,
+                                        )
+                                        createEntries(
+                                            navigator = navigator,
+                                            artifactsRepository = artifactsRepository,
+                                            openSignIn = openSignIn,
+                                        )
+                                        searchEntries(
+                                            navigator = navigator,
+                                            scope = scope,
+                                            homeViewModel = homeViewModel,
+                                            agentsViewModel = agentsViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                            memoryViewModel = memoryViewModel,
+                                            conversationsRepository = conversationsRepository,
+                                            transcriptStore = transcriptStore,
+                                        )
+                                        scheduleEntries(
+                                            navigator = navigator,
+                                            agentsViewModel = agentsViewModel,
+                                        )
+                                        tasksEntries(
+                                            navigator = navigator,
+                                            tabDock = tabDock,
+                                            userName = settingsState.profileName,
+                                            openSignIn = openSignIn,
+                                        )
+                                        computersEntries(
+                                            viewModel = computersViewModel,
+                                            navigator = navigator,
+                                            openDrawer = { scope.launch { drawerState.open() } },
+                                            tabDock = tabDock,
+                                            openSignIn = openSignIn,
+                                        )
+                                        agentEntries(
+                                            navigator = navigator,
+                                        )
+                                        chatEntries { key -> chatThread(key, false) }
+                                        voiceEntries(
+                                            navigator = navigator,
+                                            settingsViewModel = settingsViewModel,
+                                            transcriptStore = transcriptStore,
+                                        )
+                                        agentProfileEntries(
+                                            navigator = navigator,
+                                            scope = scope,
+                                            transcriptStore = transcriptStore,
+                                            homeViewModel = homeViewModel,
+                                            agentsViewModel = agentsViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                            settingsViewModel = settingsViewModel,
+                                            agentsRepository = agentsRepository,
+                                            conversationsRepository = conversationsRepository,
+                                        )
+                                        agentCatalogEntries(
+                                            navigator = navigator,
+                                            scope = scope,
+                                            agentsViewModel = agentsViewModel,
+                                            agentsRepository = agentsRepository,
+                                        )
+                                        skillsEntries(navigator = navigator)
+                                        settingsScreenEntries(
+                                            navigator = navigator,
+                                            agentsViewModel = agentsViewModel,
+                                            homeViewModel = homeViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                            settingsViewModel = settingsViewModel,
+                                            accountDataSource = accountDataSource,
+                                            nameSyncFailedText = nameSyncFailedText,
+                                            embeddedLogin = { onBack, onAuthenticated ->
+                                                LoginRoute(
+                                                    accountDataSource = accountDataSource,
+                                                    onBack = onBack,
+                                                    onAuthenticated = onAuthenticated,
+                                                )
+                                            },
+                                        )
+                                        loginEntries(
+                                            navigator = navigator,
+                                        )
+                                        settingsSectionsEntries(
+                                            navigator = navigator,
+                                            agentsViewModel = agentsViewModel,
+                                            settingsViewModel = settingsViewModel,
+                                            skillsRepository = skillsRepository,
+                                            enabledSkillsState = enabledSkillsState,
+                                        )
+                                        profileListEntries(
+                                            navigator = navigator,
+                                            agentsViewModel = agentsViewModel,
+                                            homeViewModel = homeViewModel,
+                                            artifactsViewModel = artifactsViewModel,
+                                        )
+                                        codeEntries(
+                                            navigator = navigator,
+                                        )
+                                        makeEntries(
+                                            navigator = navigator,
+                                            artifactsViewModel = artifactsViewModel,
+                                        )
+                                        nextActionsEntries(
+                                            navigator = navigator,
+                                            memoryViewModel = memoryViewModel,
+                                        )
+                                        notificationsEntries(
+                                            accountDataSource = accountDataSource,
+                                            navigator = navigator,
+                                            homeViewModel = homeViewModel,
+                                            scope = scope,
+                                        )
+                                        avatarEntries(navigator = navigator)
+                                    },
                             )
                         }
                         FloatingChatsOverlay(
@@ -768,30 +792,33 @@ fun DuaGenAINavHost(
                             mainChatId = mainChatKey?.chatId,
                             onOpenMainChat = { selectTab(HomeTab.Dua) },
                             onOpenChat = { chatId, title -> navigator.openChat(chatId = chatId, title = title) },
-                            modifier = Modifier.align(Alignment.BottomEnd)
+                            modifier = Modifier.align(Alignment.BottomEnd),
                         )
                         SnackbarHost(
                             hostState = sessionSnackbarHostState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(spacing.lg)
-                                .testTag("session_expired_snackbar")
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(spacing.lg)
+                                    .testTag("session_expired_snackbar"),
                         ) { data ->
                             Snackbar(
-                                action = data.visuals.actionLabel?.let { label ->
-                                    {
-                                        DuaTextButton(
-                                            onClick = { data.performAction() },
-                                            contentColor = SnackbarDefaults.actionColor,
-                                            modifier = Modifier
-                                                .minTouchTarget()
-                                                .testTag("session_expired_sign_in")
-                                        ) {
-                                            Text(label)
+                                action =
+                                    data.visuals.actionLabel?.let { label ->
+                                        {
+                                            DuaTextButton(
+                                                onClick = { data.performAction() },
+                                                contentColor = SnackbarDefaults.actionColor,
+                                                modifier =
+                                                    Modifier
+                                                        .minTouchTarget()
+                                                        .testTag("session_expired_sign_in"),
+                                            ) {
+                                                Text(label)
+                                            }
                                         }
-                                    }
-                                }
+                                    },
                             ) {
                                 Text(data.visuals.message)
                             }
@@ -810,15 +837,16 @@ internal fun FloatingChatsOverlay(
     mainChatId: String?,
     onOpenMainChat: () -> Unit,
     onOpenChat: (chatId: String, title: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val floatingChats by chatSessions.floatingChats.collectAsStateWithLifecycle()
     val conversationTitles by remember(conversationsRepository) {
         conversationTitlesFlow(conversationsRepository)
     }.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val namedFloatingChats = remember(floatingChats, conversationTitles) {
-        floatingChats.withConversationTitles(conversationTitles)
-    }
+    val namedFloatingChats =
+        remember(floatingChats, conversationTitles) {
+            floatingChats.withConversationTitles(conversationTitles)
+        }
     FloatingChats(
         chats = namedFloatingChats,
         onOpen = {
@@ -830,7 +858,7 @@ internal fun FloatingChatsOverlay(
         },
         onStop = chatSessions::stop,
         onDismiss = chatSessions::dismiss,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -841,8 +869,7 @@ private fun conversationTitlesFlow(conversationsRepository: ConversationsReposit
                 ?.conversations
                 .orEmpty()
                 .conversationTitleIndex()
-        }
-        .distinctUntilChanged()
+        }.distinctUntilChanged()
 
 @Preview(name = "DuaGenAI nav host — light", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
@@ -851,7 +878,7 @@ private fun DuaGenAINavHostLight() {
     DuaGenAITheme(darkTheme = false) {
         DuaGenAINavHost(
             signedOutArtifacts = demoArtifacts,
-            signedOutMemories = sampleMemories
+            signedOutMemories = sampleMemories,
         )
     }
 }
@@ -863,7 +890,7 @@ private fun DuaGenAINavHostDark() {
     DuaGenAITheme(darkTheme = true) {
         DuaGenAINavHost(
             signedOutArtifacts = demoArtifacts,
-            signedOutMemories = sampleMemories
+            signedOutMemories = sampleMemories,
         )
     }
 }

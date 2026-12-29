@@ -1,7 +1,8 @@
 package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
-import androidx.compose.ui.graphics.Color
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMotion
@@ -9,22 +10,15 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.contentDescription
+import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.editableText
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,16 +30,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -55,24 +48,24 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,26 +75,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 
 // ===========================================================================
 //  Shared controls (the Aibo Paper-Minimalist design system):
@@ -164,10 +164,11 @@ fun DuaSearchField(
         border = BorderStroke(sizes.strokeThin, if (outlined) palette.borderStrong else palette.border),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = sizes.touchTarget)
-                .padding(start = spacing.lg, end = if (hasText) spacing.xs else spacing.lg),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = sizes.touchTarget)
+                    .padding(start = spacing.lg, end = if (hasText) spacing.xs else spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -183,11 +184,12 @@ fun DuaSearchField(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 textStyle = textStyle.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
-                modifier = Modifier
-                    .weight(1f)
-                    .then(inputModifier)
-                    .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
-                    .semantics { contentDescription = placeholder },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .then(inputModifier)
+                        .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
+                        .semantics { contentDescription = placeholder },
                 decorator = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (state.text.isEmpty()) {
@@ -210,9 +212,10 @@ fun DuaSearchField(
                         lastEmittedQuery = ""
                         currentOnQueryChange("")
                     },
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
                 ) {
                     Icon(
                         DuaIcons.X,
@@ -258,29 +261,31 @@ fun DuaSwitch(
     // touchTarget48 keeps the drawn 48 x 28 footprint for the layout while the
     // toggle and its semantics sit on a 48 x 48 box, so a switch pinned by
     // padding or offsets does not move its neighbours.
-    val toggle = if (onCheckedChange != null) {
-        Modifier.touchTarget48(
+    val toggle =
+        if (onCheckedChange != null) {
+            Modifier.touchTarget48(
+                Modifier
+                    .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                    .then(
+                        if (contentDescription != null) {
+                            Modifier.semantics { this.contentDescription = contentDescription }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        } else {
             Modifier
-                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-                .then(
-                    if (contentDescription != null) {
-                        Modifier.semantics { this.contentDescription = contentDescription }
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
-    } else {
-        Modifier
-    }
+        }
     Box(
-        modifier = modifier
-            .then(toggle)
-            .alpha(if (enabled) 1f else 0.38f)
-            .size(SwitchTrackWidth, SwitchTrackHeight)
-            .clip(CircleShape)
-            .background(track)
-            .padding(SwitchTrackInset),
+        modifier =
+            modifier
+                .then(toggle)
+                .alpha(if (enabled) 1f else 0.38f)
+                .size(SwitchTrackWidth, SwitchTrackHeight)
+                .clip(CircleShape)
+                .background(track)
+                .padding(SwitchTrackInset),
     ) {
         Box(
             Modifier
@@ -311,19 +316,21 @@ fun DuaSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    contentPadding: PaddingValues = PaddingValues(
-        horizontal = LocalDuaGenAISpacing.current.lg,
-        vertical = LocalDuaGenAISpacing.current.smd,
-    ),
+    contentPadding: PaddingValues =
+        PaddingValues(
+            horizontal = LocalDuaGenAISpacing.current.lg,
+            vertical = LocalDuaGenAISpacing.current.smd,
+        ),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = sizes.touchTarget)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(contentPadding),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = sizes.touchTarget)
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -389,28 +396,31 @@ fun DuaSegmentedControl(
                 .background(track),
         )
         Row(
-            modifier = Modifier
-                .then(if (iconOnly) Modifier else Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-                .heightIn(min = sizes.touchTarget)
-                .padding(horizontal = spacing.xs)
-                .selectableGroup(),
+            modifier =
+                Modifier
+                    .then(if (iconOnly) Modifier else Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+                    .heightIn(min = sizes.touchTarget)
+                    .padding(horizontal = spacing.xs)
+                    .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             segments.forEachIndexed { index, segment ->
                 val active = index == selectedIndex
-                val cell = Modifier
-                    .selectable(selected = active, role = role, onClick = { onSelect(index) })
-                    .semantics { contentDescription = segment.contentDescription }
-                    .then(if (segment.testTag != null) Modifier.testTag(segment.testTag) else Modifier)
+                val cell =
+                    Modifier
+                        .selectable(selected = active, role = role, onClick = { onSelect(index) })
+                        .semantics { contentDescription = segment.contentDescription }
+                        .then(if (segment.testTag != null) Modifier.testTag(segment.testTag) else Modifier)
                 if (segment.icon != null) {
                     Box(
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .then(cell)
-                            .size(sizes.segmentPill)
-                            .activePill(active)
-                            .clip(CircleShape)
-                            .background(if (active) palette.segmentOn else track),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .then(cell)
+                                .size(sizes.segmentPill)
+                                .activePill(active)
+                                .clip(CircleShape)
+                                .background(if (active) palette.segmentOn else track),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -422,30 +432,33 @@ fun DuaSegmentedControl(
                     }
                 } else {
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = sizes.touchTarget)
-                            .fillMaxHeight()
-                            .then(cell)
-                            .padding(vertical = 6.dp),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = sizes.touchTarget)
+                                .fillMaxHeight()
+                                .then(cell)
+                                .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = sizes.segmentPill)
-                                .fillMaxHeight()
-                                .activePill(active)
-                                .clip(CircleShape)
-                                .background(if (active) palette.segmentOn else track)
-                                .padding(horizontal = spacing.smd, vertical = spacing.xs),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = sizes.segmentPill)
+                                    .fillMaxHeight()
+                                    .activePill(active)
+                                    .clip(CircleShape)
+                                    .background(if (active) palette.segmentOn else track)
+                                    .padding(horizontal = spacing.smd, vertical = spacing.xs),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = segment.label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                ),
+                                style =
+                                    MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    ),
                                 color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                             )
@@ -458,8 +471,7 @@ fun DuaSegmentedControl(
 }
 
 /** `shadow-sm` under the selected cell only. */
-private fun Modifier.activePill(active: Boolean): Modifier =
-    if (active) shadow(1.dp, CircleShape) else this
+private fun Modifier.activePill(active: Boolean): Modifier = if (active) shadow(1.dp, CircleShape) else this
 
 /** The shared primary, tonal, outline, and destructive button styles. */
 enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
@@ -483,12 +495,13 @@ fun DuaButton(
 ) {
     val scheme = MaterialTheme.colorScheme
     val sizes = LocalDuaGenAISizes.current
-    val (container, ink) = when (variant) {
-        DuaButtonVariant.Primary -> scheme.primary to scheme.onPrimary
-        DuaButtonVariant.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
-        DuaButtonVariant.Outline -> scheme.surface to scheme.onSurface
-        DuaButtonVariant.Destructive -> scheme.error to scheme.onError
-    }
+    val (container, ink) =
+        when (variant) {
+            DuaButtonVariant.Primary -> scheme.primary to scheme.onPrimary
+            DuaButtonVariant.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
+            DuaButtonVariant.Outline -> scheme.surface to scheme.onSurface
+            DuaButtonVariant.Destructive -> scheme.error to scheme.onError
+        }
     Button(
         onClick = onClick,
         modifier = modifier,
@@ -496,10 +509,11 @@ fun DuaButton(
         shape = TeamilyShapes.capsule,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
         border = if (variant == DuaButtonVariant.Outline) BorderStroke(sizes.strokeThin, scheme.outline) else null,
-        contentPadding = PaddingValues(
-            horizontal = if (variant == DuaButtonVariant.Primary) 24.dp else 20.dp,
-            vertical = 10.dp,
-        ),
+        contentPadding =
+            PaddingValues(
+                horizontal = if (variant == DuaButtonVariant.Primary) 24.dp else 20.dp,
+                vertical = 10.dp,
+            ),
     ) {
         ProvideTextStyle(DuaGenAITextStyles.pillLabel) { content() }
     }
@@ -548,31 +562,54 @@ fun DuaChip(
     val scheme = MaterialTheme.colorScheme
     val sizes = LocalDuaGenAISizes.current
     val spacing = LocalDuaGenAISpacing.current
-    val interaction = when {
-        onClick == null -> Modifier
-        role == Role.Button -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).clickable(role = role, onClick = onClick)
-        role == Role.Checkbox -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
-        else -> Modifier.minTouchTarget().clip(TeamilyShapes.capsule).selectable(selected = selected, role = role, onClick = onClick)
-    }
+    val interaction =
+        when {
+            onClick == null -> {
+                Modifier
+            }
+
+            role == Role.Button -> {
+                Modifier
+                    .minTouchTarget()
+                    .clip(TeamilyShapes.capsule)
+                    .clickable(role = role, onClick = onClick)
+            }
+
+            role == Role.Checkbox -> {
+                Modifier
+                    .minTouchTarget()
+                    .clip(TeamilyShapes.capsule)
+                    .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            }
+
+            else -> {
+                Modifier
+                    .minTouchTarget()
+                    .clip(TeamilyShapes.capsule)
+                    .selectable(selected = selected, role = role, onClick = onClick)
+            }
+        }
     val palette = teamilyPalette()
     val tappable = onClick != null
     Surface(
         modifier = modifier.then(interaction),
         shape = TeamilyShapes.capsule,
         color = if (selected) palette.accentSoft else palette.bgSurface,
-        border = BorderStroke(
-            sizes.strokeThin,
-            when {
-                selected -> scheme.primary
-                tappable -> scheme.outline
-                else -> scheme.outlineVariant
-            },
-        ),
+        border =
+            BorderStroke(
+                sizes.strokeThin,
+                when {
+                    selected -> scheme.primary
+                    tappable -> scheme.outline
+                    else -> scheme.outlineVariant
+                },
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .then(if (tappable) Modifier.heightIn(min = sizes.chipHeight) else Modifier)
-                .padding(horizontal = if (tappable) 14.dp else spacing.md, vertical = spacing.xs),
+            modifier =
+                Modifier
+                    .then(if (tappable) Modifier.heightIn(min = sizes.chipHeight) else Modifier)
+                    .padding(horizontal = if (tappable) 14.dp else spacing.md, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -582,11 +619,12 @@ fun DuaChip(
             Text(
                 text = label,
                 style = if (tappable) DuaGenAITextStyles.filterChip else MaterialTheme.typography.bodySmall,
-                color = when {
-                    selected -> palette.accentText
-                    icon != null || onClick != null -> scheme.onSurface
-                    else -> scheme.onSurfaceVariant
-                },
+                color =
+                    when {
+                        selected -> palette.accentText
+                        icon != null || onClick != null -> scheme.onSurface
+                        else -> scheme.onSurfaceVariant
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -671,35 +709,42 @@ private fun duaFieldSupportingText(
     resolvedError: String?,
     errorTestTag: String?,
     supportingText: (@Composable () -> Unit)?,
-): (@Composable () -> Unit)? = when {
-    resolvedError != null -> {
-        {
-            val errorModifier = if (errorTestTag != null) {
-                Modifier.semantics(mergeDescendants = true) {
-                    liveRegion = LiveRegionMode.Assertive
-                }.testTag(errorTestTag)
-            } else {
-                Modifier.semantics {
-                    liveRegion = LiveRegionMode.Assertive
-                }
+): (@Composable () -> Unit)? =
+    when {
+        resolvedError != null -> {
+            {
+                val errorModifier =
+                    if (errorTestTag != null) {
+                        Modifier
+                            .semantics(mergeDescendants = true) {
+                                liveRegion = LiveRegionMode.Assertive
+                            }.testTag(errorTestTag)
+                    } else {
+                        Modifier.semantics {
+                            liveRegion = LiveRegionMode.Assertive
+                        }
+                    }
+                Text(text = resolvedError, modifier = errorModifier)
             }
-            Text(text = resolvedError, modifier = errorModifier)
+        }
+
+        else -> {
+            supportingText
         }
     }
-    else -> supportingText
-}
 
 private fun Modifier.duaFieldSemantics(
     resolvedError: String?,
     requiredState: String?,
-): Modifier = if (resolvedError != null || requiredState != null) {
-    semantics {
-        if (resolvedError != null) error(resolvedError)
-        if (requiredState != null) stateDescription = requiredState
+): Modifier =
+    if (resolvedError != null || requiredState != null) {
+        semantics {
+            if (resolvedError != null) error(resolvedError)
+            if (requiredState != null) stateDescription = requiredState
+        }
+    } else {
+        this
     }
-} else {
-    this
-}
 
 /**
  * The shared text box: a surface fill, a strong outline that becomes a 2dp brand ring on
@@ -787,19 +832,21 @@ fun DuaSecureTextField(
     val effectiveIsError = isError || resolvedError != null
     val requiredState = if (isRequired) stringResource(R.string.input_required_state) else null
     val effectiveLabel = duaFieldLabel(label, isRequired)
-    val obfuscatedSemantics = if (textObfuscationMode != TextObfuscationMode.Visible) {
-        val masked = textObfuscationCharacter.toString().repeat(state.text.length)
-        Modifier.semantics {
-            editableText = AnnotatedString(masked)
+    val obfuscatedSemantics =
+        if (textObfuscationMode != TextObfuscationMode.Visible) {
+            val masked = textObfuscationCharacter.toString().repeat(state.text.length)
+            Modifier.semantics {
+                editableText = AnnotatedString(masked)
+            }
+        } else {
+            Modifier
         }
-    } else {
-        Modifier
-    }
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier
-            .duaFieldSemantics(resolvedError, requiredState)
-            .then(obfuscatedSemantics),
+        modifier =
+            modifier
+                .duaFieldSemantics(resolvedError, requiredState)
+                .then(obfuscatedSemantics),
         enabled = enabled,
         textStyle = textStyle,
         label = { effectiveLabel() },
@@ -838,35 +885,41 @@ fun DuaIconButton(
     val scheme = MaterialTheme.colorScheme
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val (fill, ink) = when {
-        primary -> scheme.primary to scheme.onPrimary
-        selected -> palette.accentSoft to palette.accentText
-        muted -> scheme.surfaceVariant to scheme.onSurface
-        // The glass is drawn by frostedGlass below.
-        else -> Color.Transparent to scheme.onSurface
-    }
+    val (fill, ink) =
+        when {
+            primary -> scheme.primary to scheme.onPrimary
+
+            selected -> palette.accentSoft to palette.accentText
+
+            muted -> scheme.surfaceVariant to scheme.onSurface
+
+            // The glass is drawn by frostedGlass below.
+            else -> Color.Transparent to scheme.onSurface
+        }
     val useGlass = !primary && !selected && !muted
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier
-            .minTouchTarget()
-            .size(sizes.controlButton)
-            .then(if (useGlass) Modifier.frostedChromeShadow(CircleShape) else Modifier)
-            .alpha(if (enabled) 1f else 0.38f)
-            .then(if (useGlass) Modifier.frostedGlass(CircleShape) else Modifier)
-            .semantics {
-                this.contentDescription = contentDescription
-                if (selected) this.selected = true
-            },
+        modifier =
+            modifier
+                .minTouchTarget()
+                .size(sizes.controlButton)
+                .then(if (useGlass) Modifier.frostedChromeShadow(CircleShape) else Modifier)
+                .alpha(if (enabled) 1f else 0.38f)
+                .then(if (useGlass) Modifier.frostedGlass(CircleShape) else Modifier)
+                .semantics {
+                    this.contentDescription = contentDescription
+                    if (selected) this.selected = true
+                },
         shape = CircleShape,
         color = fill,
-        border = when {
-            primary -> null
-            selected -> BorderStroke(sizes.strokeThin, palette.accentText)
-            muted -> BorderStroke(sizes.strokeThin, palette.border)
-            else -> null
-        },
+        border =
+            when {
+                primary -> null
+                selected -> BorderStroke(sizes.strokeThin, palette.accentText)
+                muted -> BorderStroke(sizes.strokeThin, palette.border)
+                else -> null
+            },
     ) {
         Box(contentAlignment = Alignment.Center) {
             CompositionLocalProvider(LocalContentColor provides ink) { content() }

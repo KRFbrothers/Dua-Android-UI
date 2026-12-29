@@ -15,10 +15,19 @@ const val MADE_AGENT_PREFIX = "made_agent_"
  */
 const val GROUP_CHAT_PREFIX = "group_"
 
-internal fun circle(cx: Float, cy: Float, r: Float) =
-    "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
+internal fun circle(
+    cx: Float,
+    cy: Float,
+    r: Float,
+) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
 
-internal fun rrect(x: Float, y: Float, w: Float, h: Float, r: Float) =
+internal fun rrect(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    r: Float,
+) =
     "M${x + r} ${y}h${w - 2 * r}a$r $r 0 0 1 $r ${r}v${h - 2 * r}a$r $r 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a$r $r 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a$r $r 0 0 1 $r ${-r}z"
 
 /**
@@ -27,14 +36,15 @@ internal fun rrect(x: Float, y: Float, w: Float, h: Float, r: Float) =
  * even though nothing lists them any more: a thread opened by one (an old
  * link, a test) keeps the agent header it always had.
  */
-internal val BUILT_IN_AGENT_IDS: Set<String> = setOf(
-    AGENT_CHAT_ID,
-    OFFICIAL_AGENT_ID,
-    "chat_webpage_developer",
-    "chat_slides_assistant",
-    "chat_market_research",
-    "chat_accounting_assistant"
-)
+internal val BUILT_IN_AGENT_IDS: Set<String> =
+    setOf(
+        AGENT_CHAT_ID,
+        OFFICIAL_AGENT_ID,
+        "chat_webpage_developer",
+        "chat_slides_assistant",
+        "chat_market_research",
+        "chat_accounting_assistant",
+    )
 
 /** True for an agent's thread (built-in or user-made). */
 fun isAgentChatId(chatId: String): Boolean = chatId.startsWith(MADE_AGENT_PREFIX) || chatId in BUILT_IN_AGENT_IDS

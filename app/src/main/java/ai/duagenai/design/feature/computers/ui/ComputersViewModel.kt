@@ -30,7 +30,6 @@ class ComputersViewModel(
     private val repository: ComputersRepository,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow<ComputersUiState>(ComputersUiState.Loading)
     val uiState: StateFlow<ComputersUiState> = _uiState.asStateFlow()
 
@@ -54,17 +53,19 @@ class ComputersViewModel(
     fun load() {
         loadJob?.cancel()
         if (_uiState.value !is ComputersUiState.Success) _uiState.value = ComputersUiState.Loading
-        loadJob = viewModelScope.launch {
-            _uiState.value = try {
-                ComputersUiState.Success(repository.load(), checkedAtMillis = clock())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A dropped request that fails later throws its own error here, not a cancellation.
-                ensureActive()
-                ComputersUiState.Error(safeMessage(e))
+        loadJob =
+            viewModelScope.launch {
+                _uiState.value =
+                    try {
+                        ComputersUiState.Success(repository.load(), checkedAtMillis = clock())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // A dropped request that fails later throws its own error here, not a cancellation.
+                        ensureActive()
+                        ComputersUiState.Error(safeMessage(e))
+                    }
             }
-        }
     }
 
     /** Add a computer: asks the server for a one-time code and opens the dialog with it. */
@@ -127,18 +128,19 @@ class ComputersViewModel(
     }
 
     /** Only [ApiError] carries a sentence that is safe to show. */
-    private fun safeMessage(e: Exception): String? =
-        (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() }
+    private fun safeMessage(e: Exception): String? = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() }
 
     companion object {
         val REPOSITORY_KEY = object : CreationExtras.Key<ComputersRepository> {}
 
-        fun create(extras: CreationExtras): ComputersViewModel = ComputersViewModel(
-            repository = extras[REPOSITORY_KEY] ?: ComputersRepository(),
-        )
+        fun create(extras: CreationExtras): ComputersViewModel =
+            ComputersViewModel(
+                repository = extras[REPOSITORY_KEY] ?: ComputersRepository(),
+            )
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }

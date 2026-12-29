@@ -1,9 +1,20 @@
 package ai.duagenai.design.feature.settings.ui
 
-import ai.duagenai.design.core.ui.DuaSheet
-import ai.duagenai.design.core.ui.DuaAlertDialog
-import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaAvatar
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaSheet
+import ai.duagenai.design.core.ui.DuaSubScreenTopBar
+import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.SegmentedItemPosition
+import ai.duagenai.design.core.ui.SettingsRow
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -31,7 +42,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
@@ -51,24 +61,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import kotlinx.coroutines.launch
-import ai.duagenai.design.core.ui.DuaAvatar
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
-import ai.duagenai.design.core.ui.SegmentedItemPosition
-import ai.duagenai.design.core.ui.SettingsRow
-import ai.duagenai.design.core.ui.DuaIcons
 
 // ---------------------------------------------------------------------------
 // Profile & shared Settings rows
@@ -127,6 +127,7 @@ fun ProfileScreen(
     val cameraDeniedMsg = stringResource(R.string.profile_camera_denied)
     val cameraMissingMsg = stringResource(R.string.profile_camera_unavailable)
     val photoFailedMsg = stringResource(R.string.profile_photo_failed)
+
     fun toast(msg: String) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -134,40 +135,44 @@ fun ProfileScreen(
         }
     }
 
-    val photoLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview(),
-    ) { bitmap ->
-        if (bitmap != null) {
-            onPhotoChosen(bitmap)
+    val photoLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.TakePicturePreview(),
+        ) { bitmap ->
+            if (bitmap != null) {
+                onPhotoChosen(bitmap)
+                showPictureSheet = false
+            }
+        }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (!granted) {
+                toast(cameraDeniedMsg)
+                return@rememberLauncherForActivityResult
+            }
+            try {
+                photoLauncher.launch(null)
+            } catch (_: ActivityNotFoundException) {
+                toast(cameraMissingMsg)
+            }
+        }
+    val galleryLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
             showPictureSheet = false
+            scope.launch {
+                if (!onPhotoUriChosen(uri)) toast(photoFailedMsg)
+            }
         }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (!granted) {
-            toast(cameraDeniedMsg)
-            return@rememberLauncherForActivityResult
-        }
-        try {
-            photoLauncher.launch(null)
-        } catch (_: ActivityNotFoundException) {
-            toast(cameraMissingMsg)
-        }
-    }
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        showPictureSheet = false
-        scope.launch {
-            if (!onPhotoUriChosen(uri)) toast(photoFailedMsg)
-        }
-    }
 
     fun launchCamera() {
-        val granted = context.checkSelfPermission(Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
+        val granted =
+            context.checkSelfPermission(Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
         if (!granted) {
             permissionLauncher.launch(Manifest.permission.CAMERA)
             return
@@ -195,33 +200,37 @@ fun ProfileScreen(
         },
     ) { inner ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
-            contentPadding = PaddingValues(
-                start = spacing.gutter,
-                end = spacing.gutter,
-                bottom = spacing.xxl,
-            ),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner),
+            contentPadding =
+                PaddingValues(
+                    start = spacing.gutter,
+                    end = spacing.gutter,
+                    bottom = spacing.xxl,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             item {
                 Box(
-                    modifier = Modifier
-                        .padding(top = spacing.md)
-                        .size(148.dp),
+                    modifier =
+                        Modifier
+                            .padding(top = spacing.md)
+                            .size(148.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     DuaAvatar(
                         photoPath = photoPath,
                         photoVersion = photoVersion,
                         size = 120.dp,
-                        contentDescription = if (photoPath != null) {
-                            stringResource(R.string.profile_photo_cd)
-                        } else {
-                            stringResource(R.string.profile_avatar_cd)
-                        },
+                        contentDescription =
+                            if (photoPath != null) {
+                                stringResource(R.string.profile_photo_cd)
+                            } else {
+                                stringResource(R.string.profile_avatar_cd)
+                            },
                     )
                     SmallFloatingActionButton(
                         onClick = { showPictureSheet = true },
@@ -262,11 +271,12 @@ fun ProfileScreen(
                         subtitle = if (usernameEmpty) reserveUsername else username,
                         icon = DuaIcons.AtSign,
                         onClick = { editing = "username" },
-                        subtitleColor = if (usernameEmpty) {
-                            teamilyPalette().accentText
-                        } else {
-                            Color.Unspecified
-                        },
+                        subtitleColor =
+                            if (usernameEmpty) {
+                                teamilyPalette().accentText
+                            } else {
+                                Color.Unspecified
+                            },
                         position = SegmentedItemPosition.Middle,
                     )
                     SettingsRow(
@@ -308,9 +318,24 @@ fun ProfileScreen(
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                    StatTile(chatCount.toString(), stringResource(R.string.profile_stat_chats), Modifier.weight(1f), onOpenChats)
-                    StatTile(agentCount.toString(), stringResource(R.string.profile_stat_agents), Modifier.weight(1f), onOpenAgents)
-                    StatTile(artifactCount.toString(), stringResource(R.string.profile_stat_artifacts), Modifier.weight(1f), onOpenArtifacts)
+                    StatTile(
+                        chatCount.toString(),
+                        stringResource(R.string.profile_stat_chats),
+                        Modifier.weight(1f),
+                        onOpenChats,
+                    )
+                    StatTile(
+                        agentCount.toString(),
+                        stringResource(R.string.profile_stat_agents),
+                        Modifier.weight(1f),
+                        onOpenAgents,
+                    )
+                    StatTile(
+                        artifactCount.toString(),
+                        stringResource(R.string.profile_stat_artifacts),
+                        Modifier.weight(1f),
+                        onOpenArtifacts,
+                    )
                 }
             }
         }
@@ -335,40 +360,80 @@ fun ProfileScreen(
 
     val field = editing
     if (field != null) {
-        val (title, value, type, save) = when (field) {
-            "about" -> FieldEdit(
-                stringResource(R.string.profile_field_about), about,
-                KeyboardType.Text, onSaveAbout,
-            )
-            "username" -> FieldEdit(
-                stringResource(R.string.profile_field_username), username,
-                KeyboardType.Text, onSaveUsername,
-            )
-            "phone" -> FieldEdit(
-                stringResource(R.string.profile_field_phone), phone,
-                KeyboardType.Phone, onSavePhone,
-            )
-            "links" -> FieldEdit(
-                stringResource(R.string.profile_field_links), links,
-                KeyboardType.Uri, onSaveLinks,
-            )
-            "location" -> FieldEdit(
-                stringResource(R.string.profile_field_location), location,
-                KeyboardType.Text, onSaveLocation,
-            )
-            "gender" -> FieldEdit(
-                stringResource(R.string.profile_field_gender), gender,
-                KeyboardType.Text, onSaveGender,
-            )
-            "tags" -> FieldEdit(
-                stringResource(R.string.profile_field_tags), tags,
-                KeyboardType.Text, onSaveTags,
-            )
-            else -> FieldEdit(
-                stringResource(R.string.profile_field_name), displayName,
-                KeyboardType.Text, onSaveName,
-            )
-        }
+        val (title, value, type, save) =
+            when (field) {
+                "about" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_about),
+                        about,
+                        KeyboardType.Text,
+                        onSaveAbout,
+                    )
+                }
+
+                "username" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_username),
+                        username,
+                        KeyboardType.Text,
+                        onSaveUsername,
+                    )
+                }
+
+                "phone" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_phone),
+                        phone,
+                        KeyboardType.Phone,
+                        onSavePhone,
+                    )
+                }
+
+                "links" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_links),
+                        links,
+                        KeyboardType.Uri,
+                        onSaveLinks,
+                    )
+                }
+
+                "location" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_location),
+                        location,
+                        KeyboardType.Text,
+                        onSaveLocation,
+                    )
+                }
+
+                "gender" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_gender),
+                        gender,
+                        KeyboardType.Text,
+                        onSaveGender,
+                    )
+                }
+
+                "tags" -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_tags),
+                        tags,
+                        KeyboardType.Text,
+                        onSaveTags,
+                    )
+                }
+
+                else -> {
+                    FieldEdit(
+                        stringResource(R.string.profile_field_name),
+                        displayName,
+                        KeyboardType.Text,
+                        onSaveName,
+                    )
+                }
+            }
         ProfileFieldDialog(
             title = title,
             initial = value,
@@ -451,22 +516,25 @@ internal fun ProfilePictureSheet(
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = spacing.xxl),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = spacing.xxl),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.xs),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onDismiss) {
@@ -490,9 +558,10 @@ internal fun ProfilePictureSheet(
                 }
             }
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.gutter),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.gutter),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 SettingsRow(

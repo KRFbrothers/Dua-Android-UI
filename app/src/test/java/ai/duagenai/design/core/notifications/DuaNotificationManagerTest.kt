@@ -1,13 +1,13 @@
 package ai.duagenai.design.core.notifications
 
-import ai.duagenai.design.core.model.NotificationItem
-import ai.duagenai.design.core.data.SettingsRepository
-import ai.duagenai.design.nav.DUA_THREAD_TITLE
-import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.nav.DUA_THREAD_TITLE
+import ai.duagenai.design.nav.DuaNavKey
 import android.Manifest
 import android.app.Application
 import android.app.Notification
@@ -34,16 +34,31 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaNotificationManagerTest {
-
     @Test
     fun aScheduleResultInAChannelOpensThatChat() {
         val conversation = "11111111-2222-3333-4444-555555555555"
-        val channelRun = NotificationItem(id = "n1", title = "Dua AI finished", body = "3 important mails", conversationId = conversation, agentId = "dua-ai")
+        val channelRun =
+            NotificationItem(
+                id = "n1",
+                title = "Dua AI finished",
+                body = "3 important mails",
+                conversationId = conversation,
+                agentId = "dua-ai",
+            )
         assertEquals("chat:dua-$conversation", notificationNavTarget(channelRun))
         // No conversation, another agent's conversation, or a bad id: the inbox, as before.
-        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(conversationId = null)))
-        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(agentId = "a1")))
-        assertEquals(DuaNotificationManager.NAV_TARGET_NOTIFICATIONS, notificationNavTarget(channelRun.copy(conversationId = "../x")))
+        assertEquals(
+            DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+            notificationNavTarget(channelRun.copy(conversationId = null)),
+        )
+        assertEquals(
+            DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+            notificationNavTarget(channelRun.copy(agentId = "a1")),
+        )
+        assertEquals(
+            DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+            notificationNavTarget(channelRun.copy(conversationId = "../x")),
+        )
     }
 
     private lateinit var app: Application
@@ -78,19 +93,21 @@ class DuaNotificationManagerTest {
     fun deniedPermission_suppressesNotificationsSafely() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        val replyPosted = manager.postChatReply(
-            notificationId = "r1",
-            title = "Dua AI",
-            body = "Hello",
-            chatId = "dua-ai",
-        )
-        val livePosted = manager.postAgentLiveUpdate(
-            runId = "run-1",
-            agentName = "Dua AI",
-            stageLabel = "Searching",
-            progressPercent = 40,
-            isComplete = false,
-        )
+        val replyPosted =
+            manager.postChatReply(
+                notificationId = "r1",
+                title = "Dua AI",
+                body = "Hello",
+                chatId = "dua-ai",
+            )
+        val livePosted =
+            manager.postAgentLiveUpdate(
+                runId = "run-1",
+                agentName = "Dua AI",
+                stageLabel = "Searching",
+                progressPercent = 40,
+                isComplete = false,
+            )
 
         assertFalse(replyPosted)
         assertFalse(livePosted)
@@ -201,60 +218,64 @@ class DuaNotificationManagerTest {
     }
 
     @Test
-    fun syncUnreadNotifications_deduplicatesByIdAndSkipsReadItems() = runBlocking {
-        val settingsRepo = FakeNotificationSettingsRepository()
-        val remoteItems = mutableListOf(
-            NotificationItem("n1", "Alert 1", "Body 1", status = "unread"),
-            NotificationItem("n2", "Alert 2", "Body 2", status = "read"),
-            NotificationItem("n3", "Alert 3", "Body 3", status = "unread"),
-        )
+    fun syncUnreadNotifications_deduplicatesByIdAndSkipsReadItems() =
+        runBlocking {
+            val settingsRepo = FakeNotificationSettingsRepository()
+            val remoteItems =
+                mutableListOf(
+                    NotificationItem("n1", "Alert 1", "Body 1", status = "unread"),
+                    NotificationItem("n2", "Alert 2", "Body 2", status = "read"),
+                    NotificationItem("n3", "Alert 3", "Body 3", status = "unread"),
+                )
 
-        assertTrue(
-            NotificationSyncWorker.syncUnreadNotifications(
-                settingsRepository = settingsRepo,
-                notificationManager = manager,
-                fetchNotifications = { remoteItems.toList() },
-            ),
-        )
-        assertEquals(2, shadowOf(nm).allNotifications.size)
-        assertEquals(setOf("n1", "n3"), settingsRepo.postedIds.value)
+            assertTrue(
+                NotificationSyncWorker.syncUnreadNotifications(
+                    settingsRepository = settingsRepo,
+                    notificationManager = manager,
+                    fetchNotifications = { remoteItems.toList() },
+                ),
+            )
+            assertEquals(2, shadowOf(nm).allNotifications.size)
+            assertEquals(setOf("n1", "n3"), settingsRepo.postedIds.value)
 
-        // Second sync with the same list must not fire duplicates.
-        assertTrue(
-            NotificationSyncWorker.syncUnreadNotifications(
-                settingsRepository = settingsRepo,
-                notificationManager = manager,
-                fetchNotifications = { remoteItems.toList() },
-            ),
-        )
-        assertEquals(2, shadowOf(nm).allNotifications.size)
+            // Second sync with the same list must not fire duplicates.
+            assertTrue(
+                NotificationSyncWorker.syncUnreadNotifications(
+                    settingsRepository = settingsRepo,
+                    notificationManager = manager,
+                    fetchNotifications = { remoteItems.toList() },
+                ),
+            )
+            assertEquals(2, shadowOf(nm).allNotifications.size)
 
-        // New unread item posts once without re-posting n1/n3.
-        remoteItems += NotificationItem("n4", "Alert 4", "Body 4", status = "unread")
-        assertTrue(
-            NotificationSyncWorker.syncUnreadNotifications(
-                settingsRepository = settingsRepo,
-                notificationManager = manager,
-                fetchNotifications = { remoteItems.toList() },
-            ),
-        )
-        assertEquals(3, shadowOf(nm).allNotifications.size)
-        assertEquals(setOf("n1", "n3", "n4"), settingsRepo.postedIds.value)
-    }
+            // New unread item posts once without re-posting n1/n3.
+            remoteItems += NotificationItem("n4", "Alert 4", "Body 4", status = "unread")
+            assertTrue(
+                NotificationSyncWorker.syncUnreadNotifications(
+                    settingsRepository = settingsRepo,
+                    notificationManager = manager,
+                    fetchNotifications = { remoteItems.toList() },
+                ),
+            )
+            assertEquals(3, shadowOf(nm).allNotifications.size)
+            assertEquals(setOf("n1", "n3", "n4"), settingsRepo.postedIds.value)
+        }
 
     @Test
     fun deepLinkIntentParsing_mapsNotificationsAndChatTargets() {
-        val notifIntent = DuaNotificationManager.buildDeepLinkIntent(
-            app,
-            DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
-        )
+        val notifIntent =
+            DuaNotificationManager.buildDeepLinkIntent(
+                app,
+                DuaNotificationManager.NAV_TARGET_NOTIFICATIONS,
+            )
         assertEquals(DuaNavKey.NotificationInbox, DuaNotificationManager.parseNotificationNavKey(notifIntent))
 
-        val chatIntent = DuaNotificationManager.buildDeepLinkIntent(
-            app,
-            "chat:thread-42",
-            "Design Spec",
-        )
+        val chatIntent =
+            DuaNotificationManager.buildDeepLinkIntent(
+                app,
+                "chat:thread-42",
+                "Design Spec",
+            )
         assertEquals(
             DuaNavKey.Chat(chatId = "thread-42", title = "Design Spec"),
             DuaNotificationManager.parseNotificationNavKey(chatIntent),
@@ -310,18 +331,40 @@ private class FakeNotificationSettingsRepository : SettingsRepository {
     override val postedNotificationIds: Flow<Set<String>> = postedIds
 
     override suspend fun setThemeMode(mode: ThemeMode) = Unit
-    override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) = Unit
+
+    override suspend fun setNotification(
+        setting: NotificationSetting,
+        enabled: Boolean,
+    ) = Unit
+
     override suspend fun setProfileName(value: String) = Unit
+
     override suspend fun setProfileAbout(value: String) = Unit
+
     override suspend fun setProfileUsername(value: String) = Unit
+
     override suspend fun setProfilePhone(value: String) = Unit
+
     override suspend fun setProfileLinks(value: String) = Unit
+
     override suspend fun saveProfilePhoto(bitmap: Bitmap): String = ""
+
     override suspend fun saveProfilePhotoFromUri(uri: Uri): String? = null
+
     override suspend fun clearProfilePhoto() = Unit
-    override suspend fun setAgentMuted(agentId: String, on: Boolean) = Unit
-    override suspend fun setAgentPinned(agentId: String, on: Boolean) = Unit
+
+    override suspend fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    ) = Unit
+
+    override suspend fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    ) = Unit
+
     override suspend fun forgetAgent(agentId: String) = Unit
+
     override suspend fun markNotificationIdsPosted(ids: Collection<String>) {
         postedIds.value = postedIds.value + ids
     }

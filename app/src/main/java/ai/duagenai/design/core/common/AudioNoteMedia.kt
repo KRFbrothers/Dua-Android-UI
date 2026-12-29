@@ -10,7 +10,9 @@ import android.os.Build
 /**
  * Records AAC `.m4a` voice notes into cache for chat attachments and `/api/files/transcribe`.
  */
-open class AudioNoteRecorder(private val cacheDir: java.io.File) {
+open class AudioNoteRecorder(
+    private val cacheDir: java.io.File,
+) {
     private var recorder: MediaRecorder? = null
     private var currentFile: java.io.File? = null
 
@@ -19,16 +21,17 @@ open class AudioNoteRecorder(private val cacheDir: java.io.File) {
     open fun start(context: Context): Boolean {
         if (recorder != null) return true
         val outFile = java.io.File(cacheDir, "voice_note_${java.util.UUID.randomUUID()}.m4a")
-        val instance = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                MediaRecorder(context)
-            } else {
-                @Suppress("DEPRECATION")
-                MediaRecorder()
+        val instance =
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    MediaRecorder(context)
+                } else {
+                    @Suppress("DEPRECATION")
+                    MediaRecorder()
+                }
+            } catch (_: Exception) {
+                return false
             }
-        } catch (_: Exception) {
-            return false
-        }
         return try {
             instance.setAudioSource(MediaRecorder.AudioSource.MIC)
             instance.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -89,16 +92,20 @@ open class AudioNotePlayer {
     private var player: MediaPlayer? = null
 
     @Synchronized
-    open fun play(source: String, onCompleted: () -> Unit) {
+    open fun play(
+        source: String,
+        onCompleted: () -> Unit,
+    ) {
         stop()
         val mp = MediaPlayer()
         player = mp
         try {
             mp.setAudioAttributes(
-                AudioAttributes.Builder()
+                AudioAttributes
+                    .Builder()
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
+                    .build(),
             )
             mp.setDataSource(source)
             mp.setOnPreparedListener { prepared ->
@@ -109,25 +116,27 @@ open class AudioNotePlayer {
                 }
             }
             mp.setOnCompletionListener { completed ->
-                val shouldNotify = synchronized(this) {
-                    if (player === completed) {
-                        stop()
-                        true
-                    } else {
-                        false
+                val shouldNotify =
+                    synchronized(this) {
+                        if (player === completed) {
+                            stop()
+                            true
+                        } else {
+                            false
+                        }
                     }
-                }
                 if (shouldNotify) onCompleted()
             }
             mp.setOnErrorListener { failed, _, _ ->
-                val shouldNotify = synchronized(this) {
-                    if (player === failed) {
-                        stop()
-                        true
-                    } else {
-                        false
+                val shouldNotify =
+                    synchronized(this) {
+                        if (player === failed) {
+                            stop()
+                            true
+                        } else {
+                            false
+                        }
                     }
-                }
                 if (shouldNotify) onCompleted()
                 true
             }

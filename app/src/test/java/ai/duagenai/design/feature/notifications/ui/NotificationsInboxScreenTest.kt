@@ -31,15 +31,15 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class NotificationsInboxScreenTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val items = listOf(
-        NotificationItem("n1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:15:00Z"),
-        NotificationItem("n2", "Dua replied in Q3 Roadmap", "Drafted the timeline.", "read", "2026-12-07T08:00:00Z"),
-        NotificationItem("n3", "Repo sync complete", "Indexed 42 files.", "unread", "2026-12-05T10:00:00Z")
-    )
+    private val items =
+        listOf(
+            NotificationItem("n1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:15:00Z"),
+            NotificationItem("n2", "Dua replied in Q3 Roadmap", "Drafted the timeline.", "read", "2026-12-07T08:00:00Z"),
+            NotificationItem("n3", "Repo sync complete", "Indexed 42 files.", "unread", "2026-12-05T10:00:00Z"),
+        )
     private val marked = mutableListOf<String>()
 
     private fun screen(load: suspend () -> List<NotificationItem> = { items }) {
@@ -113,7 +113,7 @@ class NotificationsInboxScreenTest {
                         true
                     },
                     today = "2026-12-07",
-                    openAction = { item -> if (item.id == "n1") ({ opened += item.id }) else null }
+                    openAction = { item -> if (item.id == "n1") ({ opened += item.id }) else null },
                 )
             }
         }
@@ -153,7 +153,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { listOf(sentItem) },
                     markRead = { false },
-                    today = "2026-12-07"
+                    today = "2026-12-07",
                 )
             }
         }
@@ -174,7 +174,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { items },
                     markRead = { throw IllegalStateException("offline") },
-                    today = "2026-12-07"
+                    today = "2026-12-07",
                 )
             }
         }
@@ -195,7 +195,7 @@ class NotificationsInboxScreenTest {
                 NotificationsInboxScreen(
                     load = { items },
                     markRead = { id -> id == "n1" },
-                    today = "2026-12-07"
+                    today = "2026-12-07",
                 )
             }
         }
@@ -220,7 +220,7 @@ class NotificationsInboxScreenTest {
                         load = { items },
                         markRead = { throw CancellationException("cancelled") },
                         today = "2026-12-07",
-                        markScope = markScope
+                        markScope = markScope,
                     )
                 }
             }

@@ -3,7 +3,6 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChannelRule
 import ai.duagenai.design.core.data.ChatChannel
-import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -13,6 +12,7 @@ import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
@@ -43,13 +43,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,15 +63,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -92,8 +92,12 @@ import kotlin.math.roundToInt
 /** What Channel info shows under "Saved rules". */
 sealed interface ChannelRulesState {
     data object Loading : ChannelRulesState
+
     data object Failed : ChannelRulesState
-    data class Loaded(val rules: List<ChannelRule>) : ChannelRulesState
+
+    data class Loaded(
+        val rules: List<ChannelRule>,
+    ) : ChannelRulesState
 }
 
 private val TopBarHeight = 52.dp
@@ -136,10 +140,11 @@ fun ChannelInfoSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
         containerColor = teamilyPalette().bgCanvas,
         dragHandle = null,
     ) {
@@ -165,7 +170,10 @@ fun ChannelInfoSheet(
 }
 
 /** The canvases [channel]'s hub shows: its own conversation's, or every one for Everything. */
-internal fun channelArtifacts(channel: ChatChannel, artifacts: List<ArtifactItem>): List<ArtifactItem> =
+internal fun channelArtifacts(
+    channel: ChatChannel,
+    artifacts: List<ArtifactItem>,
+): List<ArtifactItem> =
     if (channel.everything) artifacts else artifacts.filter { it.conversationId.equals(channel.id, ignoreCase = true) }
 
 /** The hub's content, stateless so tests can drive it without the sheet window. */
@@ -210,28 +218,30 @@ fun ChannelInfoContent(
     val scrollState = rememberScrollState()
     var pendingDeleteRule by remember { mutableStateOf<ChannelRule?>(null) }
     val morphThresholdPx = with(density) { MorphThresholdDp.toPx() }
-    val headerProgressProvider = remember(scrollState, morphThresholdPx) {
-        {
-            val raw = if (morphThresholdPx <= 0f) 0f else (scrollState.value / morphThresholdPx).coerceIn(0f, 1f)
-            smoothstepProgress(raw)
+    val headerProgressProvider =
+        remember(scrollState, morphThresholdPx) {
+            {
+                val raw = if (morphThresholdPx <= 0f) 0f else (scrollState.value / morphThresholdPx).coerceIn(0f, 1f)
+                smoothstepProgress(raw)
+            }
         }
-    }
 
     // Velocity-safe detent snap: only snap after drag ends + 160ms settle delay.
     // Drag and scroll state are collected inside LaunchedEffect so root composition never reads them.
     LaunchedEffect(scrollState, morphThresholdPx, reduceMotion) {
         val draggedFlow = MutableStateFlow(false)
-        val dragJob = launch {
-            val activeDrags = mutableListOf<DragInteraction.Start>()
-            scrollState.interactionSource.interactions.collect { interaction ->
-                when (interaction) {
-                    is DragInteraction.Start -> activeDrags.add(interaction)
-                    is DragInteraction.Stop -> activeDrags.remove(interaction.start)
-                    is DragInteraction.Cancel -> activeDrags.remove(interaction.start)
+        val dragJob =
+            launch {
+                val activeDrags = mutableListOf<DragInteraction.Start>()
+                scrollState.interactionSource.interactions.collect { interaction ->
+                    when (interaction) {
+                        is DragInteraction.Start -> activeDrags.add(interaction)
+                        is DragInteraction.Stop -> activeDrags.remove(interaction.start)
+                        is DragInteraction.Cancel -> activeDrags.remove(interaction.start)
+                    }
+                    draggedFlow.value = activeDrags.isNotEmpty()
                 }
-                draggedFlow.value = activeDrags.isNotEmpty()
             }
-        }
         try {
             var settleJob: Job? = null
             combine(draggedFlow, snapshotFlow { scrollState.isScrollInProgress }) { dragged, scrolling ->
@@ -245,13 +255,19 @@ fun ChannelInfoContent(
                 val threshold = morphThresholdPx.roundToInt()
                 if (current in (threshold * 0.08f).roundToInt()..(threshold * 0.92f).roundToInt()) {
                     settleJob?.cancel()
-                    settleJob = launch {
-                        delay(DetentSettleDelayMs)
-                        if (draggedFlow.value || scrollState.isScrollInProgress) return@launch
-                        val target = if (scrollState.value < threshold / 2) 0 else threshold
-                        // Reduced motion jumps instead of gliding, so the header never rests half folded.
-                        if (reduceMotion) scrollState.scrollTo(target) else scrollState.animateScrollTo(target, tween(durationMillis = 220))
-                    }
+                    settleJob =
+                        launch {
+                            delay(DetentSettleDelayMs)
+                            if (draggedFlow.value || scrollState.isScrollInProgress) return@launch
+                            val target = if (scrollState.value < threshold / 2) 0 else threshold
+                            // Reduced motion jumps instead of gliding, so the header never rests half folded.
+                            if (reduceMotion) {
+                                scrollState.scrollTo(target)
+                            } else {
+                                scrollState
+                                    .animateScrollTo(target, tween(durationMillis = 220))
+                            }
+                        }
                 }
             }
         } finally {
@@ -266,27 +282,30 @@ fun ChannelInfoContent(
 
     val glassSource = LocalGlassSource.current ?: rememberHazeState()
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(palette.bgCanvas)
-            .testTag("channel_info"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(palette.bgCanvas)
+                .testTag("channel_info"),
     ) {
         // Scrollable body
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .hazeSource(glassSource)
-                .verticalScroll(scrollState)
-                .padding(
-                    start = spacing.s20,
-                    end = spacing.s20,
-                    top = TopBarHeight + 132.dp,
-                    bottom = HubScrollBottomPadding,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .hazeSource(glassSource)
+                    .verticalScroll(scrollState)
+                    .padding(
+                        start = spacing.s20,
+                        end = spacing.s20,
+                        top = TopBarHeight + 132.dp,
+                        bottom = HubScrollBottomPadding,
+                    ),
             verticalArrangement = Arrangement.spacedBy(HubSectionGap),
         ) {
             // Optional subtitle/meta and Everything explanation
-            val meta = listOfNotNull(channel.group?.takeIf { it.isNotBlank() }, channel.subtitle.takeIf { it.isNotBlank() })
+            val meta =
+                listOfNotNull(channel.group?.takeIf { it.isNotBlank() }, channel.subtitle.takeIf { it.isNotBlank() })
             if (meta.isNotEmpty() || channel.everything) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -316,37 +335,41 @@ fun ChannelInfoContent(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                 if (tasks != null) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = sizes.touchTarget)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(
-                                    if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
-                                ),
-                            ) { importantExpanded = !importantExpanded }
-                            .semantics { heading() }
-                            .testTag("channel_hub_important_header"),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = sizes.touchTarget)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel =
+                                        stringResource(
+                                            if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+                                        ),
+                                ) { importantExpanded = !importantExpanded }
+                                .semantics { heading() }
+                                .testTag("channel_hub_important_header"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                     ) {
                         Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
-                                    append(stringResource(R.string.channel_hub_important))
-                                }
-                                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
-                                    append(stringResource(R.string.meta_separator))
-                                    append(openTasks.size.toString())
-                                }
-                            },
+                            text =
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                                        append(stringResource(R.string.channel_hub_important))
+                                    }
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                                        append(stringResource(R.string.meta_separator))
+                                        append(openTasks.size.toString())
+                                    }
+                                },
                             style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
                         )
                         Icon(
                             imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
-                            contentDescription = stringResource(
-                                if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
-                            ),
+                            contentDescription =
+                                stringResource(
+                                    if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+                                ),
                             tint = palette.textSecondary,
                             modifier = Modifier.size(sizes.iconBase),
                         )
@@ -362,7 +385,10 @@ fun ChannelInfoContent(
                                 text = stringResource(R.string.channel_hub_important_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = palette.textSecondary,
-                                modifier = Modifier.padding(vertical = spacing.xs).testTag("channel_hub_important_empty"),
+                                modifier =
+                                    Modifier
+                                        .padding(vertical = spacing.xs)
+                                        .testTag("channel_hub_important_empty"),
                             )
                         } else {
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
@@ -382,11 +408,12 @@ fun ChannelInfoContent(
                     shape = TeamilyShapes.md,
                     color = palette.bgSurface,
                     border = BorderStroke(1.dp, palette.border),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = sizes.touchTarget)
-                        .clickable(enabled = onOpenTasks != null, role = Role.Button) { onOpenTasks?.invoke() }
-                        .testTag("channel_hub_all_tasks"),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = sizes.touchTarget)
+                            .clickable(enabled = onOpenTasks != null, role = Role.Button) { onOpenTasks?.invoke() }
+                            .testTag("channel_hub_all_tasks"),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.smd),
@@ -462,7 +489,10 @@ fun ChannelInfoContent(
                         contentPadding = PaddingValues(end = spacing.sm),
                         modifier = Modifier.testTag("channel_hub_artifacts_row"),
                     ) {
-                        items(if (onOpenArtifacts != null) artifacts.take(HUB_ARTIFACT_LIMIT) else artifacts, key = { it.id }) { artifact ->
+                        items(
+                            if (onOpenArtifacts != null) artifacts.take(HUB_ARTIFACT_LIMIT) else artifacts,
+                            key = { it.id },
+                        ) { artifact ->
                             ArtifactMiniCard(
                                 artifact = artifact,
                                 onClick = { onOpenArtifact?.invoke(artifact) ?: onOpenArtifacts?.invoke() },
@@ -479,36 +509,44 @@ fun ChannelInfoContent(
                     count = (rules as? ChannelRulesState.Loaded)?.rules?.size,
                 )
                 when (rules) {
-                    ChannelRulesState.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        DuaLoadingIndicator(
-                            contentDescription = stringResource(R.string.channel_info_rules_loading_cd),
-                            modifier = Modifier.size(sizes.iconXl).testTag("channel_info_loading"),
-                        )
-                    }
-                    ChannelRulesState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        DuaStatusMessage(
-                            text = stringResource(R.string.channel_info_rules_failed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.error,
-                            liveRegionMode = LiveRegionMode.Assertive,
-                            modifier = Modifier.weight(1f),
-                        )
-                        DuaTextButton(onClick = onRetry, modifier = Modifier.testTag("channel_info_retry")) {
-                            Text(stringResource(R.string.channel_info_retry))
+                    ChannelRulesState.Loading -> {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            DuaLoadingIndicator(
+                                contentDescription = stringResource(R.string.channel_info_rules_loading_cd),
+                                modifier = Modifier.size(sizes.iconXl).testTag("channel_info_loading"),
+                            )
                         }
                     }
-                    is ChannelRulesState.Loaded -> if (rules.rules.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.channel_info_rules_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                            modifier = Modifier.testTag("channel_info_rules_empty"),
-                        )
-                    } else {
-                        ChannelInfoCard {
-                            rules.rules.forEachIndexed { index, rule ->
-                                if (index > 0) HorizontalDivider(color = palette.border)
-                                RuleRow(rule = rule, onDelete = { pendingDeleteRule = rule })
+
+                    ChannelRulesState.Failed -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DuaStatusMessage(
+                                text = stringResource(R.string.channel_info_rules_failed),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.error,
+                                liveRegionMode = LiveRegionMode.Assertive,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DuaTextButton(onClick = onRetry, modifier = Modifier.testTag("channel_info_retry")) {
+                                Text(stringResource(R.string.channel_info_retry))
+                            }
+                        }
+                    }
+
+                    is ChannelRulesState.Loaded -> {
+                        if (rules.rules.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.channel_info_rules_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                                modifier = Modifier.testTag("channel_info_rules_empty"),
+                            )
+                        } else {
+                            ChannelInfoCard {
+                                rules.rules.forEachIndexed { index, rule ->
+                                    if (index > 0) HorizontalDivider(color = palette.border)
+                                    RuleRow(rule = rule, onDelete = { pendingDeleteRule = rule })
+                                }
                             }
                         }
                     }
@@ -532,22 +570,30 @@ fun ChannelInfoContent(
                         count = schedules?.size,
                     )
                     when {
-                        schedules == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            DuaLoadingIndicator(
-                                contentDescription = stringResource(R.string.channel_info_schedules_loading_cd),
-                                modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"),
+                        schedules == null -> {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                DuaLoadingIndicator(
+                                    contentDescription = stringResource(R.string.channel_info_schedules_loading_cd),
+                                    modifier = Modifier.size(sizes.iconXl).testTag("channel_info_schedules_loading"),
+                                )
+                            }
+                        }
+
+                        schedules.isEmpty() -> {
+                            Text(
+                                text = stringResource(R.string.channel_info_schedules_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                                modifier = Modifier.testTag("channel_info_schedules_empty"),
                             )
                         }
-                        schedules.isEmpty() -> Text(
-                            text = stringResource(R.string.channel_info_schedules_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                            modifier = Modifier.testTag("channel_info_schedules_empty"),
-                        )
-                        else -> ChannelInfoCard {
-                            schedules.forEachIndexed { index, trigger ->
-                                if (index > 0) HorizontalDivider(color = palette.border)
-                                ScheduleRow(trigger)
+
+                        else -> {
+                            ChannelInfoCard {
+                                schedules.forEachIndexed { index, trigger ->
+                                    if (index > 0) HorizontalDivider(color = palette.border)
+                                    ScheduleRow(trigger)
+                                }
                             }
                         }
                     }
@@ -555,10 +601,11 @@ fun ChannelInfoContent(
                         onClick = onManageSchedules,
                         shape = CircleShape,
                         border = BorderStroke(1.dp, palette.borderStrong),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = sizes.touchTarget)
-                            .testTag("channel_info_manage_schedules"),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = sizes.touchTarget)
+                                .testTag("channel_info_manage_schedules"),
                     ) {
                         Text(
                             text = stringResource(R.string.channel_info_manage_schedules),
@@ -585,49 +632,52 @@ fun ChannelInfoContent(
                 titleTestTag = "channel_info_title",
                 backTestTag = "channel_hub_back",
                 searchTestTag = "channel_hub_search",
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
 
         // Bottom floating frosted "Ask about <channel>" composer pill with soft scrim and specular glass rim
-        val bottomScrim = remember(palette.bgCanvas) {
-            Brush.verticalGradient(
-                0.0f to Color.Transparent,
-                0.35f to palette.bgCanvas.copy(alpha = 0.30f),
-                1.0f to palette.bgCanvas.copy(alpha = 0.84f),
-            )
-        }
+        val bottomScrim =
+            remember(palette.bgCanvas) {
+                Brush.verticalGradient(
+                    0.0f to Color.Transparent,
+                    0.35f to palette.bgCanvas.copy(alpha = 0.30f),
+                    1.0f to palette.bgCanvas.copy(alpha = 0.84f),
+                )
+            }
         CompositionLocalProvider(LocalGlassSource provides glassSource) {
             Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(bottomScrim)
-                    .navigationBarsPadding()
-                    .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md)
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(bottomScrim)
+                        .navigationBarsPadding()
+                        .padding(start = spacing.s20, end = spacing.s20, top = spacing.md, bottom = spacing.md),
             ) {
                 Surface(
                     shape = CircleShape,
                     color = Color.Transparent,
                     shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = sizes.touchTarget)
-                        .frostedChromeShadow(CircleShape)
-                        .frostedGlass(CircleShape)
-                        .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
-                        .testTag("channel_hub_ask_composer")
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = sizes.touchTarget)
+                            .frostedChromeShadow(CircleShape)
+                            .frostedGlass(CircleShape)
+                            .clickable(enabled = onAskChannel != null, role = Role.Button) { onAskChannel?.invoke() }
+                            .testTag("channel_hub_ask_composer"),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.smd),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.smd)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                     ) {
                         DuaWaveFoldOrb(
                             orbSize = MiniOrbSize,
                             state = DuaSmartOrbState.IDLE,
                             showAmbientHalo = false,
-                            isCompact = true
+                            isCompact = true,
                         )
                         Text(
                             text = stringResource(R.string.channel_hub_ask_hint, channelTitle),
@@ -635,7 +685,7 @@ fun ChannelInfoContent(
                             color = palette.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -655,7 +705,7 @@ fun ChannelInfoContent(
                         pendingDeleteRule = null
                         onDeleteRule(rule)
                     },
-                    modifier = Modifier.testTag("channel_rule_delete_confirm")
+                    modifier = Modifier.testTag("channel_rule_delete_confirm"),
                 ) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -664,18 +714,21 @@ fun ChannelInfoContent(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = { pendingDeleteRule = null },
-                    modifier = Modifier.testTag("channel_rule_delete_cancel")
+                    modifier = Modifier.testTag("channel_rule_delete_cancel"),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            }
+            },
         )
     }
 }
 
 /** A Dua-Duet hub section title: "Saved rules · 2" once the count is known. */
 @Composable
-private fun ChannelInfoSectionTitle(title: String, count: Int?) {
+private fun ChannelInfoSectionTitle(
+    title: String,
+    count: Int?,
+) {
     Text(
         text = if (count != null) title + stringResource(R.string.meta_separator) + count else title,
         style = MaterialTheme.typography.titleMedium,

@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryCreateSheetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -40,7 +39,9 @@ class MemoryCreateSheetTest {
         compose.onNodeWithTag("memory_create_body").performTextInput("Book the train.")
         compose.onNodeWithTag("memory_create_topic_pill_1").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("memory_create_submit").assertIsEnabled()
+        compose
+            .onNodeWithTag("memory_create_submit")
+            .assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf(Triple("Trip plan", "Personal", "Book the train.")), created)

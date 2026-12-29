@@ -1,8 +1,8 @@
 package ai.duagenai.design.core
 
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Ratcheting package-boundary guard for the single Gradle module.
@@ -23,14 +23,13 @@ import org.junit.Test
  * Only `import` lines count; fully qualified names in KDoc comments do not.
  */
 class PackageBoundaryTest {
-
     @Test
     fun `core does not gain new imports of feature and its baseline only shrinks`() {
         assertRatchet(
             rule = "core -> feature",
             baselineName = "CORE_TO_FEATURE_BASELINE",
             actual = scanEdges().coreToFeature,
-            baseline = CORE_TO_FEATURE_BASELINE
+            baseline = CORE_TO_FEATURE_BASELINE,
         )
     }
 
@@ -40,35 +39,45 @@ class PackageBoundaryTest {
             rule = "feature -> other feature",
             baselineName = "CROSS_FEATURE_BASELINE",
             actual = scanEdges().crossFeature,
-            baseline = CROSS_FEATURE_BASELINE
+            baseline = CROSS_FEATURE_BASELINE,
         )
     }
 
-    private fun assertRatchet(rule: String, baselineName: String, actual: Set<String>, baseline: Set<String>) {
+    private fun assertRatchet(
+        rule: String,
+        baselineName: String,
+        actual: Set<String>,
+        baseline: Set<String>,
+    ) {
         val added = (actual - baseline).sorted()
         val stale = (baseline - actual).sorted()
-        val message = buildString {
-            if (added.isNotEmpty()) {
-                appendLine("New $rule boundary leak(s) (${added.size}). Depend on core, or move the shared code:")
-                added.forEach { appendLine("  + $it") }
+        val message =
+            buildString {
+                if (added.isNotEmpty()) {
+                    appendLine("New $rule boundary leak(s) (${added.size}). Depend on core, or move the shared code:")
+                    added.forEach { appendLine("  + $it") }
+                }
+                if (stale.isNotEmpty()) {
+                    appendLine(
+                        "Stale $baselineName entries (${stale.size}); these leaks are gone. Delete them from the baseline:",
+                    )
+                    stale.forEach { appendLine("  - $it") }
+                }
             }
-            if (stale.isNotEmpty()) {
-                appendLine(
-                    "Stale $baselineName entries (${stale.size}); these leaks are gone. Delete them from the baseline:"
-                )
-                stale.forEach { appendLine("  - $it") }
-            }
-        }
         assertTrue(message, added.isEmpty() && stale.isEmpty())
     }
 
-    private class Edges(val coreToFeature: Set<String>, val crossFeature: Set<String>)
+    private class Edges(
+        val coreToFeature: Set<String>,
+        val crossFeature: Set<String>,
+    )
 
     private fun scanEdges(): Edges {
         val root = designSourceDir()
         val coreToFeature = sortedSetOf<String>()
         val crossFeature = sortedSetOf<String>()
-        root.walkTopDown()
+        root
+            .walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
                 val relative = file.relativeTo(root).invariantSeparatorsPath

@@ -39,7 +39,7 @@ internal fun clearAccountLocalUiState(context: Context) {
 internal fun rememberPersistedString(
     key: String,
     default: String,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): MutableState<String> {
     val context = LocalContext.current.applicationContext
     val backingState = rememberSaveable(key) { mutableStateOf(default) }
@@ -49,12 +49,14 @@ internal fun rememberPersistedString(
 
     LaunchedEffect(key, context, ioDispatcher) {
         if (hasHydrated.value) return@LaunchedEffect
-        val stored = withContext(ioDispatcher) {
-            runCatching {
-                context.getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE)
-                    .getString(key, null)
-            }.getOrNull()
-        }
+        val stored =
+            withContext(ioDispatcher) {
+                runCatching {
+                    context
+                        .getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE)
+                        .getString(key, null)
+                }.getOrNull()
+            }
         val diskValue = stored ?: default
         lastPersisted.value = diskValue
         if (!dirtyBeforeHydration.value) {
@@ -67,14 +69,15 @@ internal fun rememberPersistedString(
         if (!hasHydrated.value) return@LaunchedEffect
         val targetValue = backingState.value
         if (targetValue == lastPersisted.value) return@LaunchedEffect
-        val persisted = withContext(ioDispatcher) {
-            runCatching {
-                val prefs = context.getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE)
-                prefs.edit {
-                    if (targetValue == default) remove(key) else putString(key, targetValue)
-                }
-            }.isSuccess
-        }
+        val persisted =
+            withContext(ioDispatcher) {
+                runCatching {
+                    val prefs = context.getSharedPreferences(LOCAL_UI_STATE_FILE, Context.MODE_PRIVATE)
+                    prefs.edit {
+                        if (targetValue == default) remove(key) else putString(key, targetValue)
+                    }
+                }.isSuccess
+            }
         if (persisted) {
             lastPersisted.value = targetValue
         }

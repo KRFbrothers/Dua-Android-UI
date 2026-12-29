@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class NotificationsScreenTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -29,13 +28,14 @@ class NotificationsScreenTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsScreen(
-                    notificationPermission = NotificationPermissionState(
-                        granted = true,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = {},
-                    ),
+                    notificationPermission =
+                        NotificationPermissionState(
+                            granted = true,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
                 )
             }
         }
@@ -50,19 +50,21 @@ class NotificationsScreenTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsScreen(
-                    notificationPermission = NotificationPermissionState(
-                        granted = false,
-                        denied = false,
-                        request = { requestCount++ },
-                        requestIfUnasked = {},
-                        openSettings = { settingsCount++ },
-                    ),
+                    notificationPermission =
+                        NotificationPermissionState(
+                            granted = false,
+                            denied = false,
+                            request = { requestCount++ },
+                            requestIfUnasked = {},
+                            openSettings = { settingsCount++ },
+                        ),
                 )
             }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("notifications_permission_banner").assertExists()
-        compose.onNodeWithTag("notifications_permission_action")
+        compose
+            .onNodeWithTag("notifications_permission_action")
             .assertTextEquals("Allow notifications")
             .performClick()
         compose.waitForIdle()
@@ -77,19 +79,21 @@ class NotificationsScreenTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsScreen(
-                    notificationPermission = NotificationPermissionState(
-                        granted = false,
-                        denied = true,
-                        request = { requestCount++ },
-                        requestIfUnasked = {},
-                        openSettings = { settingsCount++ },
-                    ),
+                    notificationPermission =
+                        NotificationPermissionState(
+                            granted = false,
+                            denied = true,
+                            request = { requestCount++ },
+                            requestIfUnasked = {},
+                            openSettings = { settingsCount++ },
+                        ),
                 )
             }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("notifications_permission_banner").assertExists()
-        compose.onNodeWithTag("notifications_permission_action")
+        compose
+            .onNodeWithTag("notifications_permission_action")
             .assertTextEquals("Open settings")
             .performClick()
         compose.waitForIdle()
@@ -105,13 +109,14 @@ class NotificationsScreenTest {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsScreen(
                     onToggle = { setting, checked -> toggles += setting to checked },
-                    notificationPermission = NotificationPermissionState(
-                        granted = false,
-                        denied = false,
-                        request = { requestCount++ },
-                        requestIfUnasked = {},
-                        openSettings = {},
-                    ),
+                    notificationPermission =
+                        NotificationPermissionState(
+                            granted = false,
+                            denied = false,
+                            request = { requestCount++ },
+                            requestIfUnasked = {},
+                            openSettings = {},
+                        ),
                 )
             }
         }
@@ -142,13 +147,14 @@ class NotificationsScreenTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 NotificationsScreen(
-                    notificationPermission = NotificationPermissionState(
-                        granted = false,
-                        denied = false,
-                        request = {},
-                        requestIfUnasked = {},
-                        openSettings = { settingsCount++ },
-                    ),
+                    notificationPermission =
+                        NotificationPermissionState(
+                            granted = false,
+                            denied = false,
+                            request = {},
+                            requestIfUnasked = {},
+                            openSettings = { settingsCount++ },
+                        ),
                 )
             }
         }

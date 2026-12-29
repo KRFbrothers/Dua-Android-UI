@@ -29,15 +29,15 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ArtifactRevisionSheetSaveableTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun boundedStringSaverRoundTripsNormalStringsAndSkipsOversizedOnes() {
-        val scope = object : SaverScope {
-            override fun canBeSaved(value: Any): Boolean = true
-        }
+        val scope =
+            object : SaverScope {
+                override fun canBeSaved(value: Any): Boolean = true
+            }
         val normal = "Updated draft content"
         val savedNormal = with(BoundedStringSaver) { scope.save(normal) }
         assertEquals(normal, savedNormal)

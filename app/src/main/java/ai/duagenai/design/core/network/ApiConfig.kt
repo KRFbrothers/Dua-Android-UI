@@ -45,7 +45,6 @@ import ai.duagenai.design.BuildConfig
  * is resolved here so every feature follows one rule.
  */
 object ApiConfig {
-
     /*
      * THERE IS NO FALLBACK LITERAL HERE ANY MORE.
      *
@@ -90,8 +89,7 @@ object ApiConfig {
      *
      * @param path the endpoint path, with or without a leading slash.
      */
-    fun url(path: String): String =
-        BASE_URL + if (path.startsWith("/")) path else "/$path"
+    fun url(path: String): String = BASE_URL + if (path.startsWith("/")) path else "/$path"
 
     /**
      * The last-resort engine host, used only when the generated field is blank.
@@ -119,18 +117,18 @@ object ApiConfig {
      * `engineUrl("/api/chat")` cannot produce a double slash.
      */
     val ENGINE_BASE_URL: String
-        get() = normalize(
-            overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
-                ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
-        )
+        get() =
+            normalize(
+                overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
+                    ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
+            )
 
     /**
      * Builds a full engine URL from a path.
      *
      * @param path the endpoint path, with or without a leading slash.
      */
-    fun engineUrl(path: String): String =
-        ENGINE_BASE_URL + if (path.startsWith("/")) path else "/$path"
+    fun engineUrl(path: String): String = ENGINE_BASE_URL + if (path.startsWith("/")) path else "/$path"
 
     /**
      * Trims a host and drops trailing slashes.

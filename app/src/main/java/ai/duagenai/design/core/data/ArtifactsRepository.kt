@@ -1,19 +1,6 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.common.nowLabel
-
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactListQuery
 import ai.duagenai.design.core.model.ArtifactVersionItem
@@ -30,6 +17,18 @@ import ai.duagenai.design.core.network.optTrimmedString
 import ai.duagenai.design.core.network.parseCursorPage
 import ai.duagenai.design.core.network.unwrapList
 import ai.duagenai.design.core.network.withQuery
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 /* ============================================================================
  *  Artifacts — the data source
@@ -75,26 +74,31 @@ import ai.duagenai.design.core.network.withQuery
 const val ARTIFACTS_PAGE_SIZE: Int = 20
 
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
-internal fun withArtifactV2Fields(base: ArtifactItem, o: JSONObject): ArtifactItem = base.copy(
-    kind = o.optNonBlankString("kind") ?: base.kind,
-    saved = if (o.has("saved")) o.optBoolean("saved", false) else base.saved,
-    source = o.optString("source", "").takeIf { it == "chat" || it == "manual" } ?: base.source,
-    conversationId = o.optNonBlankString("conversationId") ?: base.conversationId,
-    agentId = o.optNonBlankString("agentId") ?: base.agentId,
-    filePath = o.optNonBlankString("filePath") ?: base.filePath,
-    mimeType = o.optNonBlankString("mimeType") ?: base.mimeType,
-    preview = o.optTrimmedString("preview") ?: base.preview,
-    // Only https: the card loads it without credentials, and a plain-http link is never fetched.
-    thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
-    tags = o.optJSONArray("tags")?.optStringList(trim = true) ?: base.tags,
-    openedAt = if (o.has("openedAt")) {
-        o.optNonBlankString("openedAt")
-    } else {
-        base.openedAt
-    },
-    createdAt = o.optNonBlankString("createdAt") ?: base.createdAt,
-    altText = o.optNonBlankString("altText") ?: base.altText,
-)
+internal fun withArtifactV2Fields(
+    base: ArtifactItem,
+    o: JSONObject,
+): ArtifactItem =
+    base.copy(
+        kind = o.optNonBlankString("kind") ?: base.kind,
+        saved = if (o.has("saved")) o.optBoolean("saved", false) else base.saved,
+        source = o.optString("source", "").takeIf { it == "chat" || it == "manual" } ?: base.source,
+        conversationId = o.optNonBlankString("conversationId") ?: base.conversationId,
+        agentId = o.optNonBlankString("agentId") ?: base.agentId,
+        filePath = o.optNonBlankString("filePath") ?: base.filePath,
+        mimeType = o.optNonBlankString("mimeType") ?: base.mimeType,
+        preview = o.optTrimmedString("preview") ?: base.preview,
+        // Only https: the card loads it without credentials, and a plain-http link is never fetched.
+        thumbnailUrl = o.optString("thumbnailUrl", "").takeIf { it.startsWith("https://") } ?: base.thumbnailUrl,
+        tags = o.optJSONArray("tags")?.optStringList(trim = true) ?: base.tags,
+        openedAt =
+            if (o.has("openedAt")) {
+                o.optNonBlankString("openedAt")
+            } else {
+                base.openedAt
+            },
+        createdAt = o.optNonBlankString("createdAt") ?: base.createdAt,
+        altText = o.optNonBlankString("altText") ?: base.altText,
+    )
 
 /**
  * One artifact JSON object, or null when it has no usable id. Every other field
@@ -127,7 +131,9 @@ sealed interface ArtifactsUiState {
     object Loading : ArtifactsUiState
 
     /** The load finished. [artifacts] may be empty — that is the empty state. */
-    data class Loaded(val artifacts: List<ArtifactItem>) : ArtifactsUiState
+    data class Loaded(
+        val artifacts: List<ArtifactItem>,
+    ) : ArtifactsUiState
 
     /** The load failed. [message] is shown with a Retry action. */
     data class Error(
@@ -208,13 +214,22 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
 
     suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = emptyList()
 
-    suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+    suspend fun reviseArtifact(
+        artifactId: String,
+        instruction: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = null
 
     /** `POST /api/artifacts/:id/edit`: saves manually edited [content] as a new version without AI. */
-    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+    suspend fun editArtifact(
+        artifactId: String,
+        content: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = null
 
     /** `POST /api/artifacts/:id/restore`: restores an older [versionId] into a new latest version. */
-    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? = null
+    suspend fun restoreArtifactVersion(
+        artifactId: String,
+        versionId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? = null
 
     /** `GET /api/artifacts/:id/file`: a short-lived link to the artifact's stored file. Throws on failure. */
     suspend fun fileUrl(artifactId: String): String =
@@ -224,7 +239,11 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
      * Renames and/or bookmarks one artifact (`PUT /api/artifacts/:id`) and
      * returns the stored row. A null field is left unchanged. Throws on failure.
      */
-    suspend fun update(id: String, title: String? = null, saved: Boolean? = null): ArtifactItem =
+    suspend fun update(
+        id: String,
+        title: String? = null,
+        saved: Boolean? = null,
+    ): ArtifactItem =
         throw ApiError(status = 503, retryable = true, userMessage = "Canvas updates are not available right now.")
 
     /** True when [getArtifacts] searches and filters on the server, so a filter change reloads page 1. */
@@ -302,7 +321,6 @@ class InMemoryArtifactsDataSource(
     private val failOnLoad: Boolean = false,
     private val loadDelayMs: Long = 350L,
 ) : ArtifactsDataSource {
-
     private val items: MutableList<ArtifactItem> = seed.toMutableList()
     private val versions = mutableMapOf<String, MutableList<ArtifactVersionItem>>()
 
@@ -325,7 +343,11 @@ class InMemoryArtifactsDataSource(
     override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =
         versions[artifactId]?.toList().orEmpty()
 
-    override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem {
+    override suspend fun update(
+        id: String,
+        title: String?,
+        saved: Boolean?,
+    ): ArtifactItem {
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) throw ApiError(status = 404, retryable = false, userMessage = "Canvas not found.")
         val current = items[index]
@@ -334,36 +356,50 @@ class InMemoryArtifactsDataSource(
         return next
     }
 
-    override suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    override suspend fun reviseArtifact(
+        artifactId: String,
+        instruction: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val artifact = items.firstOrNull { it.id == artifactId } ?: return null
         val list = versions.getOrPut(artifactId) { mutableListOf() }
         val nextVersionNum = list.size + 1
-        val version = ArtifactVersionItem(
-            id = java.util.UUID.randomUUID().toString(),
-            artifactId = artifactId,
-            versionNum = nextVersionNum,
-            content = "Revised: $instruction",
-            promptNote = instruction,
-            createdAt = nowLabel(),
-        )
+        val version =
+            ArtifactVersionItem(
+                id =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
+                artifactId = artifactId,
+                versionNum = nextVersionNum,
+                content = "Revised: $instruction",
+                promptNote = instruction,
+                createdAt = nowLabel(),
+            )
         list.add(0, version)
         return artifact to version
     }
 
-    override suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    override suspend fun editArtifact(
+        artifactId: String,
+        content: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val artifact = items.firstOrNull { it.id == artifactId } ?: return null
         val clean = content.trim()
         if (clean.isEmpty()) return null
         val list = versions.getOrPut(artifactId) { mutableListOf() }
         val nextVersionNum = (list.maxOfOrNull { it.versionNum } ?: 0) + 1
-        val version = ArtifactVersionItem(
-            id = java.util.UUID.randomUUID().toString(),
-            artifactId = artifactId,
-            versionNum = nextVersionNum,
-            content = clean,
-            promptNote = "Edited directly",
-            createdAt = nowLabel(),
-        )
+        val version =
+            ArtifactVersionItem(
+                id =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
+                artifactId = artifactId,
+                versionNum = nextVersionNum,
+                content = clean,
+                promptNote = "Edited directly",
+                createdAt = nowLabel(),
+            )
         list.add(0, version)
         return artifact to version
     }
@@ -376,14 +412,18 @@ class InMemoryArtifactsDataSource(
         val list = versions[artifactId] ?: return null
         val target = list.firstOrNull { it.id == versionId } ?: return null
         val nextVersionNum = (list.maxOfOrNull { it.versionNum } ?: 0) + 1
-        val version = ArtifactVersionItem(
-            id = java.util.UUID.randomUUID().toString(),
-            artifactId = artifactId,
-            versionNum = nextVersionNum,
-            content = target.content,
-            promptNote = "Restored from v${target.versionNum}",
-            createdAt = nowLabel(),
-        )
+        val version =
+            ArtifactVersionItem(
+                id =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString(),
+                artifactId = artifactId,
+                versionNum = nextVersionNum,
+                content = target.content,
+                promptNote = "Restored from v${target.versionNum}",
+                createdAt = nowLabel(),
+            )
         list.add(0, version)
         return artifact to version
     }
@@ -414,98 +454,112 @@ class RemoteArtifactsDataSource(
      */
     val client: JsonHttpClient = HttpClientProvider.client,
 ) : ArtifactsDataSource {
+    override suspend fun fetch(): List<ArtifactItem> =
+        withContext(Dispatchers.IO) {
+            // requestOrThrow, not request: it throws a typed [ApiError], so the
+            // failure the repository puts in [ArtifactsUiState.Error] is the curated
+            // userMessage ("Canvases request: the server is unavailable.") instead
+            // of the raw "Canvases request failed: HTTP 500" string.
+            val body = client.requestOrThrow("GET", baseUrl, label = "Canvases request")
+            parseArtifacts(body)
+        }
 
-    override suspend fun fetch(): List<ArtifactItem> = withContext(Dispatchers.IO) {
-        // requestOrThrow, not request: it throws a typed [ApiError], so the
-        // failure the repository puts in [ArtifactsUiState.Error] is the curated
-        // userMessage ("Canvases request: the server is unavailable.") instead
-        // of the raw "Canvases request failed: HTTP 500" string.
-        val body = client.requestOrThrow("GET", baseUrl, label = "Canvases request")
-        parseArtifacts(body)
-    }
+    override suspend fun add(item: ArtifactItem): ArtifactItem =
+        withContext(Dispatchers.IO) {
+            // Built with JSONObject, NOT string interpolation.
+            //
+            // WHY: a title like `He said "hi"` used to produce invalid JSON, and a
+            // title like `x","id":"evil` could inject extra fields into the body.
+            // JSONObject escapes every value, so the payload is always valid and a
+            // value can never become structure.
+            val payload =
+                JSONObject()
+                    .apply {
+                        put("id", item.id)
+                        put("title", item.title)
+                        put("type", item.type)
+                        put("timestamp", item.timestamp)
+                        put("sizeBytes", item.sizeBytes)
+                        // JSONObject.NULL, not the string "null": a null url must be a JSON
+                        // null, not the four-character string.
+                        put("url", item.url ?: JSONObject.NULL)
+                        // Artifacts v2: an undo re-add must keep the bookmark and kind.
+                        if (item.kind.isNotBlank()) put("kind", item.kind)
+                        put("saved", item.saved)
+                        item.conversationId?.let { put("conversationId", it) }
+                        item.agentId?.let { put("agentId", it) }
+                        // An undo re-add must keep the stored file link too.
+                        if (item.filePath != null && item.mimeType != null) {
+                            put("filePath", item.filePath)
+                            put("mimeType", item.mimeType)
+                        }
+                        item.altText?.let { put("altText", it) }
+                    }.toString()
+            // requestOrThrow so a refused write reaches WriteResult.Failure with a
+            // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows
+            // verbatim; a plain request() would only carry a raw status string.
+            val response = client.requestOrThrow("POST", baseUrl, payload, label = "Canvases request")
+            // The response is the SERVER's copy of the row, and it is what the list
+            // must show: the server may have assigned a different id, normalised the
+            // timestamp, or filled in a url. Discarding it (the old behaviour) meant
+            // the screen kept a client-side guess and a later DELETE used an id the
+            // server had never issued.
+            parseArtifactOrFallback(response, item)
+        }
 
-    override suspend fun add(item: ArtifactItem): ArtifactItem = withContext(Dispatchers.IO) {
-        // Built with JSONObject, NOT string interpolation.
-        //
-        // WHY: a title like `He said "hi"` used to produce invalid JSON, and a
-        // title like `x","id":"evil` could inject extra fields into the body.
-        // JSONObject escapes every value, so the payload is always valid and a
-        // value can never become structure.
-        val payload = JSONObject().apply {
-            put("id", item.id)
-            put("title", item.title)
-            put("type", item.type)
-            put("timestamp", item.timestamp)
-            put("sizeBytes", item.sizeBytes)
-            // JSONObject.NULL, not the string "null": a null url must be a JSON
-            // null, not the four-character string.
-            put("url", item.url ?: JSONObject.NULL)
-            // Artifacts v2: an undo re-add must keep the bookmark and kind.
-            if (item.kind.isNotBlank()) put("kind", item.kind)
-            put("saved", item.saved)
-            item.conversationId?.let { put("conversationId", it) }
-            item.agentId?.let { put("agentId", it) }
-            // An undo re-add must keep the stored file link too.
-            if (item.filePath != null && item.mimeType != null) {
-                put("filePath", item.filePath)
-                put("mimeType", item.mimeType)
-            }
-            item.altText?.let { put("altText", it) }
-        }.toString()
-        // requestOrThrow so a refused write reaches WriteResult.Failure with a
-        // typed ApiError, which BaseRemoteRepository.writeFailureMessage shows
-        // verbatim; a plain request() would only carry a raw status string.
-        val response = client.requestOrThrow("POST", baseUrl, payload, label = "Canvases request")
-        // The response is the SERVER's copy of the row, and it is what the list
-        // must show: the server may have assigned a different id, normalised the
-        // timestamp, or filled in a url. Discarding it (the old behaviour) meant
-        // the screen kept a client-side guess and a later DELETE used an id the
-        // server had never issued.
-        parseArtifactOrFallback(response, item)
-    }
+    override suspend fun delete(id: String) =
+        withContext(Dispatchers.IO) {
+            // The id is a PATH SEGMENT, so it must be percent-encoded.
+            //
+            // WHY: an id containing `/`, `?`, `#` or a space used to change the URL's
+            // structure — `art/1` became two segments, `art?x=1` became a query, and
+            // a space produced an invalid request line. Encoding makes the id one
+            // opaque segment, which is what the endpoint expects.
+            client.requestOrThrow(
+                "DELETE",
+                "$baseUrl/${encodePathSegment(id)}",
+                label = "Canvases request",
+            )
+            Unit
+        }
 
-    override suspend fun delete(id: String) = withContext(Dispatchers.IO) {
-        // The id is a PATH SEGMENT, so it must be percent-encoded.
-        //
-        // WHY: an id containing `/`, `?`, `#` or a space used to change the URL's
-        // structure — `art/1` became two segments, `art?x=1` became a query, and
-        // a space produced an invalid request line. Encoding makes the id one
-        // opaque segment, which is what the endpoint expects.
-        client.requestOrThrow(
-            "DELETE",
-            "$baseUrl/${encodePathSegment(id)}",
-            label = "Canvases request",
-        )
-        Unit
-    }
-
-    override suspend fun update(id: String, title: String?, saved: Boolean?): ArtifactItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            title?.let { put("title", it) }
-            saved?.let { put("saved", it) }
-        }.toString()
-        val response = client.requestOrThrow(
-            "PUT",
-            "$baseUrl/${encodePathSegment(id)}",
-            payload,
-            label = "Canvases request",
-        )
-        val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
-            ?: throw ApiError.forMalformedResponse("Canvases request")
-        val stored = o.optString("id", "").takeIf { it.isNotBlank() }
-            ?: throw ApiError.forMalformedResponse("Canvases request")
-        withArtifactV2Fields(
-            ArtifactItem(
-                id = stored,
-                title = o.optString("title", "").ifBlank { title ?: "Untitled canvas" },
-                type = o.optString("type", "").ifBlank { "File" },
-                timestamp = o.optString("timestamp", ""),
-                sizeBytes = o.optLong("sizeBytes", 0L),
-                url = o.optNonBlankString("url"),
-            ),
-            o,
-        )
-    }
+    override suspend fun update(
+        id: String,
+        title: String?,
+        saved: Boolean?,
+    ): ArtifactItem =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        title?.let { put("title", it) }
+                        saved?.let { put("saved", it) }
+                    }.toString()
+            val response =
+                client.requestOrThrow(
+                    "PUT",
+                    "$baseUrl/${encodePathSegment(id)}",
+                    payload,
+                    label = "Canvases request",
+                )
+            val o =
+                runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
+                    ?: throw ApiError.forMalformedResponse("Canvases request")
+            val stored =
+                o.optString("id", "").takeIf { it.isNotBlank() }
+                    ?: throw ApiError.forMalformedResponse("Canvases request")
+            withArtifactV2Fields(
+                ArtifactItem(
+                    id = stored,
+                    title = o.optString("title", "").ifBlank { title ?: "Untitled canvas" },
+                    type = o.optString("type", "").ifBlank { "File" },
+                    timestamp = o.optString("timestamp", ""),
+                    sizeBytes = o.optLong("sizeBytes", 0L),
+                    url = o.optNonBlankString("url"),
+                ),
+                o,
+            )
+        }
 
     override val supportsServerQuery: Boolean get() = true
 
@@ -518,120 +572,140 @@ class RemoteArtifactsDataSource(
         bookmarked: Boolean?,
         cursor: String?,
         limit: Int,
-    ): CursorPage<ArtifactItem> = withContext(Dispatchers.IO) {
-        val url = withQuery(
-            baseUrl,
-            listOf(
-                "limit" to limit.coerceIn(1, 50).toString(),
-                "cursor" to cursor,
-                "q" to q?.trim()?.takeIf { it.length >= 2 },
-                "type" to type,
-                "source" to source,
-                "bookmarked" to bookmarked?.toString(),
-            ),
-        )
-        parseCursorPage(
-            client.requestOrThrow("GET", url, label = "Canvases request"),
-            key = "artifacts",
-            label = "Canvases request",
-        ) { parseArtifactObject(it) }
-    }
+    ): CursorPage<ArtifactItem> =
+        withContext(Dispatchers.IO) {
+            val url =
+                withQuery(
+                    baseUrl,
+                    listOf(
+                        "limit" to limit.coerceIn(1, 50).toString(),
+                        "cursor" to cursor,
+                        "q" to q?.trim()?.takeIf { it.length >= 2 },
+                        "type" to type,
+                        "source" to source,
+                        "bookmarked" to bookmarked?.toString(),
+                    ),
+                )
+            parseCursorPage(
+                client.requestOrThrow("GET", url, label = "Canvases request"),
+                key = "artifacts",
+                label = "Canvases request",
+            ) { parseArtifactObject(it) }
+        }
 
     override suspend fun patchArtifact(
         id: String,
         isBookmarked: Boolean?,
         title: String?,
         tags: List<String>?,
-    ): ArtifactItem = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            title?.let { put("title", it) }
-            tags?.let { put("tags", JSONArray(it)) }
-            isBookmarked?.let { put("is_bookmarked", it) }
-        }.toString()
-        val response = try {
-            client.requestOrThrow(
-                "PATCH",
-                "$baseUrl/${encodePathSegment(id)}",
-                payload,
-                label = "Canvases request",
-            )
-        } catch (e: ApiError) {
-            // A server from before Space Phase 1 has no PATCH route (405), and a
-            // platform HTTP stack that refuses the verb fails before any response
-            // (no status). Title and bookmark also travel on the existing PUT.
-            if (tags == null && (e.status == 405 || e.status == null)) {
-                return@withContext update(id, title, isBookmarked)
-            }
-            throw e
+    ): ArtifactItem =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        title?.let { put("title", it) }
+                        tags?.let { put("tags", JSONArray(it)) }
+                        isBookmarked?.let { put("is_bookmarked", it) }
+                    }.toString()
+            val response =
+                try {
+                    client.requestOrThrow(
+                        "PATCH",
+                        "$baseUrl/${encodePathSegment(id)}",
+                        payload,
+                        label = "Canvases request",
+                    )
+                } catch (e: ApiError) {
+                    // A server from before Space Phase 1 has no PATCH route (405), and a
+                    // platform HTTP stack that refuses the verb fails before any response
+                    // (no status). Title and bookmark also travel on the existing PUT.
+                    if (tags == null && (e.status == 405 || e.status == null)) {
+                        return@withContext update(id, title, isBookmarked)
+                    }
+                    throw e
+                }
+            val o =
+                runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
+                    ?: throw ApiError.forMalformedResponse("Canvases request")
+            parseArtifactObject(o) ?: throw ApiError.forMalformedResponse("Canvases request")
         }
-        val o = runCatching { JSONObject(response.trim()) }.getOrNull()?.let { it.optJSONObject("artifact") ?: it }
-            ?: throw ApiError.forMalformedResponse("Canvases request")
-        parseArtifactObject(o) ?: throw ApiError.forMalformedResponse("Canvases request")
-    }
 
-    override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            "$baseUrl/${encodePathSegment(artifactId)}/versions",
-            label = "Canvas versions request",
-        )
-        parseArtifactVersions(body, artifactId)
-    }
+    override suspend fun fetchVersions(artifactId: String): List<ArtifactVersionItem> =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "GET",
+                    "$baseUrl/${encodePathSegment(artifactId)}/versions",
+                    label = "Canvas versions request",
+                )
+            parseArtifactVersions(body, artifactId)
+        }
 
-    override suspend fun fileUrl(artifactId: String): String = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "GET",
-            "$baseUrl/${encodePathSegment(artifactId)}/file",
-            label = "Canvas file request",
-        )
-        runCatching { JSONObject(body.trim()).optString("url") }.getOrNull()
-            ?.takeIf { it.startsWith("https://") }
-            ?: throw ApiError.forMalformedResponse("Canvas file request")
-    }
+    override suspend fun fileUrl(artifactId: String): String =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "GET",
+                    "$baseUrl/${encodePathSegment(artifactId)}/file",
+                    label = "Canvas file request",
+                )
+            runCatching { JSONObject(body.trim()).optString("url") }
+                .getOrNull()
+                ?.takeIf { it.startsWith("https://") }
+                ?: throw ApiError.forMalformedResponse("Canvas file request")
+        }
 
     override suspend fun reviseArtifact(
         artifactId: String,
         instruction: String,
-    ): Pair<ArtifactItem, ArtifactVersionItem>? = withContext(Dispatchers.IO) {
-        val payload = JSONObject().apply {
-            put("instruction", instruction)
-        }.toString()
-        val response = client.requestOrThrow(
-            "POST",
-            "$baseUrl/${encodePathSegment(artifactId)}/revise",
-            payload,
-            label = "Canvas revision request",
-        )
-        parseArtifactRevision(response, artifactId)
-    }
+    ): Pair<ArtifactItem, ArtifactVersionItem>? =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        put("instruction", instruction)
+                    }.toString()
+            val response =
+                client.requestOrThrow(
+                    "POST",
+                    "$baseUrl/${encodePathSegment(artifactId)}/revise",
+                    payload,
+                    label = "Canvas revision request",
+                )
+            parseArtifactRevision(response, artifactId)
+        }
 
     override suspend fun editArtifact(
         artifactId: String,
         content: String,
-    ): Pair<ArtifactItem, ArtifactVersionItem>? = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("content", content).toString()
-        val response = client.requestOrThrow(
-            "POST",
-            "$baseUrl/${encodePathSegment(artifactId)}/edit",
-            payload,
-            label = "Canvas edit request",
-        )
-        parseArtifactRevision(response, artifactId)
-    }
+    ): Pair<ArtifactItem, ArtifactVersionItem>? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("content", content).toString()
+            val response =
+                client.requestOrThrow(
+                    "POST",
+                    "$baseUrl/${encodePathSegment(artifactId)}/edit",
+                    payload,
+                    label = "Canvas edit request",
+                )
+            parseArtifactRevision(response, artifactId)
+        }
 
     override suspend fun restoreArtifactVersion(
         artifactId: String,
         versionId: String,
-    ): Pair<ArtifactItem, ArtifactVersionItem>? = withContext(Dispatchers.IO) {
-        val payload = JSONObject().put("versionId", versionId).toString()
-        val response = client.requestOrThrow(
-            "POST",
-            "$baseUrl/${encodePathSegment(artifactId)}/restore",
-            payload,
-            label = "Canvas restore request",
-        )
-        parseArtifactRevision(response, artifactId)
-    }
+    ): Pair<ArtifactItem, ArtifactVersionItem>? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("versionId", versionId).toString()
+            val response =
+                client.requestOrThrow(
+                    "POST",
+                    "$baseUrl/${encodePathSegment(artifactId)}/restore",
+                    payload,
+                    label = "Canvas restore request",
+                )
+            parseArtifactRevision(response, artifactId)
+        }
 
     /** Parses the list payload. Throws on malformed JSON. */
     private fun parseArtifacts(body: String): List<ArtifactItem> {
@@ -668,7 +742,10 @@ class RemoteArtifactsDataSource(
      * that SUCCEEDED must not be reported as a failure just because the response
      * shape was unexpected.
      */
-    private fun parseArtifactOrFallback(body: String, sent: ArtifactItem): ArtifactItem {
+    private fun parseArtifactOrFallback(
+        body: String,
+        sent: ArtifactItem,
+    ): ArtifactItem {
         val text = body.trim()
         if (!text.startsWith("{")) return sent
         val root = runCatching { JSONObject(text) }.getOrNull() ?: return sent
@@ -687,55 +764,70 @@ class RemoteArtifactsDataSource(
         )
     }
 
-    private fun parseArtifactVersions(body: String, fallbackArtifactId: String): List<ArtifactVersionItem> {
+    private fun parseArtifactVersions(
+        body: String,
+        fallbackArtifactId: String,
+    ): List<ArtifactVersionItem> {
         val array = unwrapList(body, key = "versions", label = "Canvas versions request")
         val out = ArrayList<ArtifactVersionItem>(array.length())
         for (i in 0 until array.length()) {
             val o = array.optJSONObject(i) ?: continue
             val id = o.optString("id", "").takeIf { it.isNotBlank() } ?: continue
-            out += ArtifactVersionItem(
-                id = id,
-                artifactId = o.optString("artifactId", o.optString("artifact_id", fallbackArtifactId)),
-                versionNum = o.optInt("versionNum", o.optInt("version_num", 1)),
-                content = o.optString("content", ""),
-                promptNote = o.optString("promptNote", o.optString("prompt_note", "")).takeIf { it.isNotBlank() },
-                createdAt = o.optString("createdAt", o.optString("created_at", "")),
-            )
+            out +=
+                ArtifactVersionItem(
+                    id = id,
+                    artifactId = o.optString("artifactId", o.optString("artifact_id", fallbackArtifactId)),
+                    versionNum = o.optInt("versionNum", o.optInt("version_num", 1)),
+                    content = o.optString("content", ""),
+                    promptNote = o.optString("promptNote", o.optString("prompt_note", "")).takeIf { it.isNotBlank() },
+                    createdAt = o.optString("createdAt", o.optString("created_at", "")),
+                )
         }
         return out
     }
 
-    private fun parseArtifactRevision(body: String, fallbackArtifactId: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    private fun parseArtifactRevision(
+        body: String,
+        fallbackArtifactId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val text = body.trim()
         if (!text.startsWith("{")) return null
         val root = runCatching { JSONObject(text) }.getOrNull() ?: return null
         val artObj = root.optJSONObject("artifact")
         val verObj = root.optJSONObject("version") ?: return null
-        val artifact = if (artObj != null) {
-            val id = artObj.optString("id", fallbackArtifactId)
-            withArtifactV2Fields(
-                ArtifactItem(
-                    id = id,
-                    title = artObj.optString("title", "Untitled canvas"),
-                    type = artObj.optString("type", "File"),
-                    timestamp = artObj.optString("timestamp", ""),
-                    sizeBytes = artObj.optLong("sizeBytes", 0L),
-                    url = artObj.optString("url", "").takeIf { it.isNotBlank() },
-                ),
-                artObj,
+        val artifact =
+            if (artObj != null) {
+                val id = artObj.optString("id", fallbackArtifactId)
+                withArtifactV2Fields(
+                    ArtifactItem(
+                        id = id,
+                        title = artObj.optString("title", "Untitled canvas"),
+                        type = artObj.optString("type", "File"),
+                        timestamp = artObj.optString("timestamp", ""),
+                        sizeBytes = artObj.optLong("sizeBytes", 0L),
+                        url = artObj.optString("url", "").takeIf { it.isNotBlank() },
+                    ),
+                    artObj,
+                )
+            } else {
+                ArtifactItem(id = fallbackArtifactId, title = "Canvas", type = "File", timestamp = "", sizeBytes = 0L)
+            }
+        val verId =
+            verObj.optString("id", "").takeIf { it.isNotBlank() } ?: java.util.UUID
+                .randomUUID()
+                .toString()
+        val version =
+            ArtifactVersionItem(
+                id = verId,
+                artifactId = verObj.optString("artifactId", verObj.optString("artifact_id", fallbackArtifactId)),
+                versionNum = verObj.optInt("versionNum", verObj.optInt("version_num", 1)),
+                content = verObj.optString("content", ""),
+                promptNote =
+                    verObj.optString("promptNote", verObj.optString("prompt_note", "")).takeIf {
+                        it.isNotBlank()
+                    },
+                createdAt = verObj.optString("createdAt", verObj.optString("created_at", "")),
             )
-        } else {
-            ArtifactItem(id = fallbackArtifactId, title = "Canvas", type = "File", timestamp = "", sizeBytes = 0L)
-        }
-        val verId = verObj.optString("id", "").takeIf { it.isNotBlank() } ?: java.util.UUID.randomUUID().toString()
-        val version = ArtifactVersionItem(
-            id = verId,
-            artifactId = verObj.optString("artifactId", verObj.optString("artifact_id", fallbackArtifactId)),
-            versionNum = verObj.optInt("versionNum", verObj.optInt("version_num", 1)),
-            content = verObj.optString("content", ""),
-            promptNote = verObj.optString("promptNote", verObj.optString("prompt_note", "")).takeIf { it.isNotBlank() },
-            createdAt = verObj.optString("createdAt", verObj.optString("created_at", "")),
-        )
         return artifact to version
     }
 }
@@ -762,34 +854,37 @@ class ArtifactsRepository(
     failOnLoad: Boolean = false,
     loadDelayMs: Long = 350L,
 ) : BaseRemoteRepository<ArtifactItem, ArtifactsUiState>(
-    source = dataSource ?: InMemoryArtifactsDataSource(
-        seed = seed,
-        failOnLoad = failOnLoad,
-        loadDelayMs = loadDelayMs,
-    ),
-) {
-
+        source =
+            dataSource ?: InMemoryArtifactsDataSource(
+                seed = seed,
+                failOnLoad = failOnLoad,
+                loadDelayMs = loadDelayMs,
+            ),
+    ) {
     /** The state shown while the first load is in flight. */
     override fun loadingState(): ArtifactsUiState = ArtifactsUiState.Loading
 
     /** The state wrapping the fetched list (may be empty — the empty state). */
-    override fun loadedState(items: List<ArtifactItem>): ArtifactsUiState =
-        ArtifactsUiState.Loaded(items)
+    override fun loadedState(items: List<ArtifactItem>): ArtifactsUiState = ArtifactsUiState.Loaded(items)
 
     /** The state wrapping a failure message, shown with a Retry action. */
-    override fun errorState(message: String, retryable: Boolean): ArtifactsUiState =
-        ArtifactsUiState.Error(message, retryable)
+    override fun errorState(
+        message: String,
+        retryable: Boolean,
+    ): ArtifactsUiState = ArtifactsUiState.Error(message, retryable)
 
     /** A 403 is the owner-only answer (Space Phase 1): the screen shows that, not "Sign in". */
     override fun errorStateFor(e: Exception): ArtifactsUiState =
         ArtifactsUiState.Error(loadFailureMessage(e), isRetryable(e), ownerOnly = e.isOwnerOnlyDenial)
 
     /** The loaded list inside [state], or null while loading / in error. */
-    override fun itemsOf(state: ArtifactsUiState): List<ArtifactItem>? =
-        (state as? ArtifactsUiState.Loaded)?.artifacts
+    override fun itemsOf(state: ArtifactsUiState): List<ArtifactItem>? = (state as? ArtifactsUiState.Loaded)?.artifacts
 
     /** A copy of [item] carrying [id] — the undo path's new identity. */
-    override fun withId(item: ArtifactItem, id: String): ArtifactItem = item.copy(id = id)
+    override fun withId(
+        item: ArtifactItem,
+        id: String,
+    ): ArtifactItem = item.copy(id = id)
 
     /** The message used when an exception carries none of its own. */
     override val errorFallback: String = "Could not load canvases."
@@ -823,7 +918,11 @@ class ArtifactsRepository(
      * row into the Loaded list in place. Returns [WriteResult.Failure] with a
      * user message when the server refuses.
      */
-    suspend fun update(id: String, title: String? = null, saved: Boolean? = null): WriteResult {
+    suspend fun update(
+        id: String,
+        title: String? = null,
+        saved: Boolean? = null,
+    ): WriteResult {
         val trimmed = title?.trim()
         if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
             return WriteResult.Failure("Use a name of 1 to 200 characters.")
@@ -884,13 +983,17 @@ class ArtifactsRepository(
          * The server has no bookmark route (an older backend: 404, 405 or 501 on
          * the write): the caller keeps it on this device.
          */
-        data class Unsupported(val message: String) : BookmarkResult
+        data class Unsupported(
+            val message: String,
+        ) : BookmarkResult
 
         /**
          * A real failure (offline, 5xx, or any other 4xx such as a non-owner's 403
          * or a 400): the row was rolled back and the caller must not keep it.
          */
-        data class Failed(val message: String) : BookmarkResult
+        data class Failed(
+            val message: String,
+        ) : BookmarkResult
     }
 
     /**
@@ -898,16 +1001,20 @@ class ArtifactsRepository(
      * source without PATCH) stores it. Any failure rolls the row back; the result
      * says whether the server lacks the feature or the call failed.
      */
-    suspend fun setBookmarked(id: String, bookmarked: Boolean): BookmarkResult {
+    suspend fun setBookmarked(
+        id: String,
+        bookmarked: Boolean,
+    ): BookmarkResult {
         val before = itemsOf(_state.value)?.firstOrNull { it.id == id }
         if (before != null) replaceRow(id) { it.copy(saved = bookmarked) }
         return try {
             val src = source as ArtifactsDataSource
-            val stored = if (src.supportsPatch) {
-                src.patchArtifact(id, isBookmarked = bookmarked)
-            } else {
-                src.update(id, saved = bookmarked)
-            }
+            val stored =
+                if (src.supportsPatch) {
+                    src.patchArtifact(id, isBookmarked = bookmarked)
+                } else {
+                    src.update(id, saved = bookmarked)
+                }
             replaceRow(id) { stored }
             BookmarkResult.Saved
         } catch (e: CancellationException) {
@@ -925,7 +1032,11 @@ class ArtifactsRepository(
     }
 
     /** Renames and/or retags [id] through `PATCH` and puts the stored row in place. */
-    suspend fun patch(id: String, title: String? = null, tags: List<String>? = null): WriteResult {
+    suspend fun patch(
+        id: String,
+        title: String? = null,
+        tags: List<String>? = null,
+    ): WriteResult {
         val trimmed = title?.trim()
         if (trimmed != null && (trimmed.isEmpty() || trimmed.length > 200)) {
             return WriteResult.Failure("Use a name of 1 to 200 characters.")
@@ -941,7 +1052,10 @@ class ArtifactsRepository(
         }
     }
 
-    private fun replaceRow(id: String, change: (ArtifactItem) -> ArtifactItem) {
+    private fun replaceRow(
+        id: String,
+        change: (ArtifactItem) -> ArtifactItem,
+    ) {
         val current = itemsOf(_state.value) ?: return
         _state.value = loadedState(current.map { if (it.id == id) change(it) else it })
     }
@@ -954,21 +1068,30 @@ class ArtifactsRepository(
     suspend fun fileUrl(artifactId: String): String = (source as ArtifactsDataSource).fileUrl(artifactId)
 
     /** Submits a revision prompt instruction on an artifact. */
-    suspend fun reviseArtifact(artifactId: String, instruction: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    suspend fun reviseArtifact(
+        artifactId: String,
+        instruction: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.reviseArtifact(artifactId, instruction) ?: return null
         replaceRow(artifactId) { result.first }
         return result
     }
 
     /** Saves directly edited [content] as a new artifact version without invoking AI. */
-    suspend fun editArtifact(artifactId: String, content: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    suspend fun editArtifact(
+        artifactId: String,
+        content: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.editArtifact(artifactId, content) ?: return null
         replaceRow(artifactId) { result.first }
         return result
     }
 
     /** Restores an earlier [versionId] by creating a new latest version with its content. */
-    suspend fun restoreArtifactVersion(artifactId: String, versionId: String): Pair<ArtifactItem, ArtifactVersionItem>? {
+    suspend fun restoreArtifactVersion(
+        artifactId: String,
+        versionId: String,
+    ): Pair<ArtifactItem, ArtifactVersionItem>? {
         val result = (source as? ArtifactsDataSource)?.restoreArtifactVersion(artifactId, versionId) ?: return null
         replaceRow(artifactId) { result.first }
         return result
@@ -991,20 +1114,29 @@ class ArtifactsRepository(
             val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
             return WriteResult.Failure(message)
         }
-        val title = instruction
-            .lineSequence()
-            .map { it.trim() }
-            .firstOrNull { it.isNotEmpty() }
-            ?.take(200)
-            ?: "Document"
-        val id = "doc" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val added = add(ArtifactItem(
-            id = id,
-            title = title,
-            type = "Document",
-            timestamp = "Today",
-            sizeBytes = 0L,
-        ))
+        val title =
+            instruction
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                ?.take(200)
+                ?: "Document"
+        val id =
+            "doc" +
+                java.util.UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
+        val added =
+            add(
+                ArtifactItem(
+                    id = id,
+                    title = title,
+                    type = "Document",
+                    timestamp = "Today",
+                    sizeBytes = 0L,
+                ),
+            )
         if (added is WriteResult.Failure) return added
         val stored = itemsOf(_state.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
         return try {
@@ -1031,17 +1163,26 @@ class ArtifactsRepository(
      * the sentence shown when the page comes back empty. On success the
      * existing Space viewer opens this row; nothing is published.
      */
-    suspend fun createWebsite(prompt: String, notWritten: String): WriteResult {
+    suspend fun createWebsite(
+        prompt: String,
+        notWritten: String,
+    ): WriteResult {
         val instruction = prompt.trim()
         if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
         if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
-        val title = instruction
-            .lineSequence()
-            .map { it.trim() }
-            .firstOrNull { it.isNotEmpty() }
-            ?.take(200)
-            ?: "Website"
-        val id = "web" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val title =
+            instruction
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                ?.take(200)
+                ?: "Website"
+        val id =
+            "web" +
+                java.util.UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
         return saveCardThenWrite(id, title, "Website", "website", instruction, notWritten)
     }
 
@@ -1053,17 +1194,26 @@ class ArtifactsRepository(
      * the sentence shown when the deck comes back empty. The deck is private;
      * nothing is published.
      */
-    suspend fun createSlides(prompt: String, notWritten: String): WriteResult {
+    suspend fun createSlides(
+        prompt: String,
+        notWritten: String,
+    ): WriteResult {
         val instruction = prompt.trim()
         if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
         if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
-        val title = instruction
-            .lineSequence()
-            .map { it.trim() }
-            .firstOrNull { it.isNotEmpty() }
-            ?.take(200)
-            ?: "Slides"
-        val id = "sld" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val title =
+            instruction
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                ?.take(200)
+                ?: "Slides"
+        val id =
+            "sld" +
+                java.util.UUID
+                    .randomUUID()
+                    .toString()
+                    .replace("-", "")
         return saveCardThenWrite(id, title, "Slides", "slides", instruction, notWritten)
     }
 
@@ -1081,14 +1231,17 @@ class ArtifactsRepository(
             val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
             return WriteResult.Failure(message)
         }
-        val added = add(ArtifactItem(
-            id = id,
-            title = title,
-            type = type,
-            kind = kind,
-            timestamp = "Today",
-            sizeBytes = 0L,
-        ))
+        val added =
+            add(
+                ArtifactItem(
+                    id = id,
+                    title = title,
+                    type = type,
+                    kind = kind,
+                    timestamp = "Today",
+                    sizeBytes = 0L,
+                ),
+            )
         if (added is WriteResult.Failure) return added
         val stored = itemsOf(_state.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
         return try {
@@ -1110,9 +1263,13 @@ class ArtifactsRepository(
 }
 
 /** Parses `POST /api/files/sign` response; rejects non-HTTPS upload URLs. */
-fun parseSignedFileUpload(body: String, fallbackMimeType: String = "application/octet-stream"): SignedFileUpload {
-    val root = runCatching { JSONObject(body.trim()) }.getOrNull()
-        ?: throw ApiError.forMalformedResponse("File upload")
+fun parseSignedFileUpload(
+    body: String,
+    fallbackMimeType: String = "application/octet-stream",
+): SignedFileUpload {
+    val root =
+        runCatching { JSONObject(body.trim()) }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("File upload")
     val path = root.optString("path", "").trim()
     val uploadUrl = root.optString("uploadUrl", "").trim()
     if (path.isEmpty() || !uploadUrl.startsWith("https://")) {
@@ -1135,33 +1292,60 @@ fun parseSignedFileUpload(body: String, fallbackMimeType: String = "application/
         headers = headers,
         kind = root.optString("kind", "").trim(),
         mimeType = mime,
-        maxBytes = root.optLong("maxBytes", RemoteFilesDataSource.MAX_UPLOAD_BYTES)
-            .takeIf { it > 0L } ?: RemoteFilesDataSource.MAX_UPLOAD_BYTES,
+        maxBytes =
+            root
+                .optLong("maxBytes", RemoteFilesDataSource.MAX_UPLOAD_BYTES)
+                .takeIf { it > 0L } ?: RemoteFilesDataSource.MAX_UPLOAD_BYTES,
     )
 }
 
 /** Parses `{ "transcript": "..." }` from `POST /api/files/transcribe`. */
 fun parseTranscribedAudio(body: String): String {
-    val root = runCatching { JSONObject(body.trim()) }.getOrNull()
-        ?: throw ApiError.forMalformedResponse("Audio transcription")
+    val root =
+        runCatching { JSONObject(body.trim()) }.getOrNull()
+            ?: throw ApiError.forMalformedResponse("Audio transcription")
     return root.optString("transcript", "").trim()
 }
 
 /** Maps a stored MIME type and filename to (ArtifactItem.type, ArtifactItem.kind). */
-internal fun artifactTypeAndKindFromMime(mimeType: String, name: String): Pair<String, String> {
+internal fun artifactTypeAndKindFromMime(
+    mimeType: String,
+    name: String,
+): Pair<String, String> {
     val mime = mimeType.lowercase()
     val ext = name.substringAfterLast('.', "").lowercase()
     return when {
-        mime.startsWith("image/") -> "Image" to "image"
-        mime.startsWith("video/") -> "Video" to "other"
-        mime == "text/html" || ext in setOf("html", "htm") -> "Webpage" to "website"
-        mime.startsWith("text/csv") || ext in setOf("csv", "xlsx", "xls", "ods") -> "Spreadsheet" to "data"
-        mime == "application/json" || ext in setOf("kt", "js", "ts", "py", "java", "json", "yaml", "yml", "xml") ->
+        mime.startsWith("image/") -> {
+            "Image" to "image"
+        }
+
+        mime.startsWith("video/") -> {
+            "Video" to "other"
+        }
+
+        mime == "text/html" || ext in setOf("html", "htm") -> {
+            "Webpage" to "website"
+        }
+
+        mime.startsWith("text/csv") || ext in setOf("csv", "xlsx", "xls", "ods") -> {
+            "Spreadsheet" to "data"
+        }
+
+        mime == "application/json" || ext in setOf("kt", "js", "ts", "py", "java", "json", "yaml", "yml", "xml") -> {
             "Code" to "code"
-        mime == "application/pdf" || mime.startsWith("text/") || ext in setOf("pdf", "txt", "md") ->
+        }
+
+        mime == "application/pdf" || mime.startsWith("text/") || ext in setOf("pdf", "txt", "md") -> {
             "Document" to "document"
-        mime.startsWith("audio/") -> "Audio" to "other"
-        else -> "File" to "other"
+        }
+
+        mime.startsWith("audio/") -> {
+            "Audio" to "other"
+        }
+
+        else -> {
+            "File" to "other"
+        }
     }
 }
 
@@ -1173,19 +1357,25 @@ class RemoteFilesDataSource(
     private val client: JsonHttpClient = HttpClientProvider.client,
     private val putUploader: (String, Map<String, String>, ByteArray) -> Unit = ::defaultBinaryPut,
 ) {
-    suspend fun signUpload(name: String, mimeType: String, sizeBytes: Long): SignedFileUpload =
+    suspend fun signUpload(
+        name: String,
+        mimeType: String,
+        sizeBytes: Long,
+    ): SignedFileUpload =
         withContext(Dispatchers.IO) {
-            val payload = JSONObject()
-                .put("name", name.trim().take(200))
-                .put("mimeType", mimeType.trim())
-                .put("size", sizeBytes)
-                .toString()
-            val body = client.requestOrThrow(
-                "POST",
-                ApiConfig.url("/api/files/sign"),
-                body = payload,
-                label = "File upload",
-            )
+            val payload =
+                JSONObject()
+                    .put("name", name.trim().take(200))
+                    .put("mimeType", mimeType.trim())
+                    .put("size", sizeBytes)
+                    .toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/files/sign"),
+                    body = payload,
+                    label = "File upload",
+                )
             parseSignedFileUpload(body, fallbackMimeType = mimeType)
         }
 
@@ -1200,57 +1390,72 @@ class RemoteFilesDataSource(
         putUploader(uploadUrl, headers, bytes)
     }
 
-    suspend fun signedDownloadUrl(path: String): String = withContext(Dispatchers.IO) {
-        val body = client.requestOrThrow(
-            "POST",
-            ApiConfig.url("/api/files/url"),
-            body = JSONObject().put("path", path).toString(),
-            label = "File download",
-        )
-        runCatching { JSONObject(body.trim()).optString("url", "") }.getOrNull()
-            ?.takeIf { it.startsWith("https://") }
-            ?: throw ApiError.forMalformedResponse("File download")
-    }
+    suspend fun signedDownloadUrl(path: String): String =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/files/url"),
+                    body = JSONObject().put("path", path).toString(),
+                    label = "File download",
+                )
+            runCatching { JSONObject(body.trim()).optString("url", "") }
+                .getOrNull()
+                ?.takeIf { it.startsWith("https://") }
+                ?: throw ApiError.forMalformedResponse("File download")
+        }
 
     suspend fun transcribeAudio(
         path: String,
         name: String,
         mimeType: String,
         sizeBytes: Long,
-    ): String = withContext(Dispatchers.IO) {
-        val payload = JSONObject()
-            .put("path", path)
-            .put("name", name.trim().take(200))
-            .put("mimeType", mimeType.trim())
-            .put("size", sizeBytes)
-            .toString()
-        val body = client.requestOrThrow(
-            "POST",
-            ApiConfig.url("/api/files/transcribe"),
-            body = payload,
-            label = "Audio transcription",
-        )
-        parseTranscribedAudio(body)
-    }
+    ): String =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .put("path", path)
+                    .put("name", name.trim().take(200))
+                    .put("mimeType", mimeType.trim())
+                    .put("size", sizeBytes)
+                    .toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/files/transcribe"),
+                    body = payload,
+                    label = "Audio transcription",
+                )
+            parseTranscribedAudio(body)
+        }
 
     companion object {
         const val MAX_UPLOAD_BYTES: Long = 50L * 1024L * 1024L
 
-        private fun defaultBinaryPut(url: String, headers: Map<String, String>, bytes: ByteArray) {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "PUT"
-                instanceFollowRedirects = false
-                doOutput = true
-                connectTimeout = 20_000
-                readTimeout = 60_000
-                setFixedLengthStreamingMode(bytes.size)
-                headers.forEach { (k, v) -> setRequestProperty(k, v) }
-            }
+        private fun defaultBinaryPut(
+            url: String,
+            headers: Map<String, String>,
+            bytes: ByteArray,
+        ) {
+            val conn =
+                (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    instanceFollowRedirects = false
+                    doOutput = true
+                    connectTimeout = 20_000
+                    readTimeout = 60_000
+                    setFixedLengthStreamingMode(bytes.size)
+                    headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                }
             try {
                 conn.outputStream.use { it.write(bytes) }
                 val code = conn.responseCode
                 if (code !in 200..299) {
-                    throw ApiError(status = code, retryable = code >= 500, userMessage = "An error occurred while uploading the file.")
+                    throw ApiError(
+                        status = code,
+                        retryable = code >= 500,
+                        userMessage = "An error occurred while uploading the file.",
+                    )
                 }
             } catch (e: IOException) {
                 throw ApiError.forNetworkFailure("File upload")

@@ -18,19 +18,19 @@ import androidx.compose.ui.unit.dp
  * M3 shape slots aligned with `dua_warm_5_design_system.md`:
  * xs 6dp / sm 7dp / md 12dp / lg 20dp / xl 22dp (the design's card radius).
  */
-val DuagenAIMaterialShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(7.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(22.dp),
-)
+val DuagenAIMaterialShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(6.dp),
+        small = RoundedCornerShape(7.dp),
+        medium = RoundedCornerShape(12.dp),
+        large = RoundedCornerShape(20.dp),
+        extraLarge = RoundedCornerShape(22.dp),
+    )
 
 /**
  * Custom shape tokens outside the 5 M3 slots (`dua_warm_5_design_system.md`).
  */
 object DuagenAIShapeTokens {
-
     // --- Dua Warm named radii ----------------------------------------------
     /** Status badges: 7dp. */
     val statusBadge = RoundedCornerShape(7.dp)

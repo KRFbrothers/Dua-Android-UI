@@ -37,7 +37,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +46,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.TimeZone
 
 /**
  * The one-line agent create flow and the schedules pane. Both open in the same window (no dialogs),
@@ -55,12 +55,12 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCreateAndAutomationsUiTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val agent = AgentItem(id = "a1", name = "Researcher")
-    private val trigger = AgentTriggerItem(id = "t1", agentId = "a1", cronExpr = "0 8 * * *", prompt = "Morning summary", enabled = true)
+    private val trigger =
+        AgentTriggerItem(id = "t1", agentId = "a1", cronExpr = "0 8 * * *", prompt = "Morning summary", enabled = true)
 
     @Test
     fun `cron shape and save rule`() {
@@ -123,7 +123,11 @@ class AgentCreateAndAutomationsUiTest {
                 DuaScheduleScreen(
                     onBack = {},
                     onNewSchedule = {},
-                    load = ScheduleLoad.Loaded(listOf(trigger, trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan"))),
+                    load =
+                        ScheduleLoad
+                            .Loaded(
+                                listOf(trigger, trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan")),
+                            ),
                     onSave = { _, _, _, _ -> },
                     onRun = { ran = it.id },
                     onDelete = { deleted = it.id },
@@ -184,11 +188,12 @@ class AgentCreateAndAutomationsUiTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentAutomationsScreen(
-                    state = AgentAutomationsUi(
-                        agent,
-                        loading = true,
-                        error = UiText.StringResource(R.string.automations_schedules_load_failed),
-                    ),
+                    state =
+                        AgentAutomationsUi(
+                            agent,
+                            loading = true,
+                            error = UiText.StringResource(R.string.automations_schedules_load_failed),
+                        ),
                     onBack = {},
                     onOpenSchedule = {},
                 )
@@ -231,7 +236,10 @@ class AgentCreateAndAutomationsUiTest {
     @Test
     fun `nextRunSummary formats common cron presets and ignores invalid expressions`() {
         assertEquals(UiText.StringResource(R.string.automations_next_run_daily, 8, 0), nextRunSummary("0 8 * * *"))
-        assertEquals(UiText.StringResource(R.string.automations_next_run_interval, "30"), nextRunSummary("*/30 * * * *"))
+        assertEquals(
+            UiText.StringResource(R.string.automations_next_run_interval, "30"),
+            nextRunSummary("*/30 * * * *"),
+        )
         assertEquals(UiText.StringResource(R.string.automations_next_run_hourly), nextRunSummary("0 * * * *"))
         assertEquals(null, nextRunSummary("0 8 * * 1-5"))
         assertEquals(null, nextRunSummary("0 8 * *"))
@@ -487,12 +495,17 @@ class AgentCreateAndAutomationsUiTest {
                     onSelectTab = {},
                     onOpenSchedule = {},
                     onSignIn = { signIns++ },
-                    myAutomations = MyAutomationsUi(
-                        error = ai.duagenai.design.core.ui.UiText.DynamicString("Schedules: sign-in required."),
-                        errorRetryable = false,
-                        workflowRunsError = ai.duagenai.design.core.ui.UiText.DynamicString("Runs: sign-in required."),
-                        workflowRunsErrorRetryable = false
-                    )
+                    myAutomations =
+                        MyAutomationsUi(
+                            error =
+                                ai.duagenai.design.core.ui.UiText
+                                    .DynamicString("Schedules: sign-in required."),
+                            errorRetryable = false,
+                            workflowRunsError =
+                                ai.duagenai.design.core.ui.UiText
+                                    .DynamicString("Runs: sign-in required."),
+                            workflowRunsErrorRetryable = false,
+                        ),
                 )
             }
         }

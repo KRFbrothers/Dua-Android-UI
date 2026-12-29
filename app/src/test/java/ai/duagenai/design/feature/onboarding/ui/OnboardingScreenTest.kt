@@ -19,7 +19,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class OnboardingScreenTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -32,7 +31,7 @@ class OnboardingScreenTest {
                 OnboardingScreen(
                     isSignedIn = isSignedIn,
                     onDone = { done++ },
-                    onSignIn = { signIn++ }
+                    onSignIn = { signIn++ },
                 )
             }
         }

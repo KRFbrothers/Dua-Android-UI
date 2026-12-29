@@ -8,7 +8,6 @@ import org.junit.Test
 
 /** The chat rows of Search show plain text, not the marks a reply is written with. */
 class ChatResultsTest {
-
     private fun chat(preview: String) = ConversationItem(id = "c1", title = "Trip", lastMessagePreview = preview)
 
     private fun message(text: String) = SavedMessage(who = SavedMessage.AGENT, text = text, time = "")
@@ -49,7 +48,7 @@ class ChatResultsTest {
             "## Plan for the trip\n- Pune" to "Plan for the trip",
             "Spending:\n```dua-chart\n{\"type\":\"bar\",\"title\":\"A long title\"}\n```" to "Spending:",
             "hello" to "hello",
-            "***" to "***"
+            "***" to "***",
         ).forEach { (sent, expected) ->
             assertEquals(expected, textToFind(sent))
             assertTrue(sent.contains(textToFind(sent)))

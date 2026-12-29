@@ -1,5 +1,9 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -12,10 +16,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.network.ApiConfig
-import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.core.network.JsonHttpClient
-import ai.duagenai.design.core.auth.TokenStore
 
 /**
  * Skill catalog client (`GET /api/skills/catalog`, `GET /api/skills/catalog/:slug`,
@@ -25,12 +25,23 @@ import ai.duagenai.design.core.auth.TokenStore
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class SkillCatalogTest {
+    private data class Call(
+        val method: String,
+        val url: String,
+        val body: String?,
+    )
 
-    private data class Call(val method: String, val url: String, val body: String?)
-
-    private class FakeServer(private val answer: (Call) -> String) : HttpTransport {
+    private class FakeServer(
+        private val answer: (Call) -> String,
+    ) : HttpTransport {
         val calls = mutableListOf<Call>()
-        override fun execute(method: String, url: String, body: String?, token: String?): String {
+
+        override fun execute(
+            method: String,
+            url: String,
+            body: String?,
+            token: String?,
+        ): String {
             val call = Call(method, url, body)
             calls += call
             return answer(call)
@@ -49,14 +60,15 @@ class SkillCatalogTest {
         TokenStore.clear()
     }
 
-    private val pageJson = """
+    private val pageJson =
+        """
         {"skills":[
           {"slug":"pdf-summarizer","title":"PDF Summarizer","description":"Summarize PDFs","category":"document","version":"1.2.0","installed":true},
           {"slug":"brainstorming","title":"Brainstorming","description":"Ideas","category":"creative","version":"0.1.0","installed":false},
           {"title":"no slug, dropped"}
         ],
         "total":60,"limit":25,"offset":0,"categories":["productivity","document"]}
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
     fun `catalog page parses skills, total and installed`() {
@@ -108,51 +120,65 @@ class SkillCatalogTest {
     }
 
     @Test
-    fun `remote source calls the catalog and install endpoints`() = runBlocking {
-        val server = FakeServer { call ->
-            when {
-                call.method == "GET" -> pageJson
-                call.method == "POST" && call.url.endsWith("/api/skills/install") ->
-                    """{"installed":true,"version":"1.2.0","skill":{"id":"pdf-summarizer","title":"PDF Summarizer","enabled":true,"isStarter":false}}"""
-                else -> error("unexpected ${call.method} ${call.url}")
-            }
+    fun `remote source calls the catalog and install endpoints`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    when {
+                        call.method == "GET" -> {
+                            pageJson
+                        }
+
+                        call.method == "POST" && call.url.endsWith("/api/skills/install") -> {
+                            """{"installed":true,"version":"1.2.0","skill":{"id":"pdf-summarizer","title":"PDF Summarizer","enabled":true,"isStarter":false}}"""
+                        }
+
+                        else -> {
+                            error("unexpected ${call.method} ${call.url}")
+                        }
+                    }
+                }
+            val source = RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+
+            val page = source.fetchCatalog(query = "pdf", category = "document", limit = 25, offset = 25)
+            assertEquals(2, page.skills.size)
+            assertEquals(
+                "https://api.example/api/skills/catalog?q=pdf&category=document&limit=25&offset=25",
+                server.calls.last().url,
+            )
+
+            val installed = source.installSkill("pdf-summarizer")
+            assertEquals("pdf-summarizer", installed.id)
+            assertTrue(installed.enabled)
+            assertEquals("pdf-summarizer", JSONObject(server.calls.last().body!!).getString("slug"))
         }
-        val source = RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
-
-        val page = source.fetchCatalog(query = "pdf", category = "document", limit = 25, offset = 25)
-        assertEquals(2, page.skills.size)
-        assertEquals(
-            "https://api.example/api/skills/catalog?q=pdf&category=document&limit=25&offset=25",
-            server.calls.last().url,
-        )
-
-        val installed = source.installSkill("pdf-summarizer")
-        assertEquals("pdf-summarizer", installed.id)
-        assertTrue(installed.enabled)
-        assertEquals("pdf-summarizer", JSONObject(server.calls.last().body!!).getString("slug"))
-    }
 
     @Test
-    fun `repository install adds the row to the loaded list`() = runBlocking {
-        val server = FakeServer { call ->
-            when {
-                call.method == "GET" && call.url.endsWith("/api/skills") -> """{"skills":[]}"""
-                call.method == "POST" -> """{"installed":true,"skill":{"id":"brainstorming","title":"Brainstorming","enabled":true}}"""
-                call.method == "PUT" -> """{"skill":{"id":"brainstorming","title":"Brainstorming","enabled":false}}"""
-                else -> error("unexpected ${call.method} ${call.url}")
-            }
-        }
-        val repo = SkillsRepository(RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider)))
-        repo.load()
-        assertEquals(WriteResult.Success, repo.install("brainstorming"))
-        val after = (repo.state.value as SkillsUiState.Loaded).skills
-        assertEquals(listOf("brainstorming"), after.map { it.id })
+    fun `repository install adds the row to the loaded list`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    when {
+                        call.method == "GET" && call.url.endsWith("/api/skills") -> """{"skills":[]}"""
+                        call.method == "POST" -> """{"installed":true,"skill":{"id":"brainstorming","title":"Brainstorming","enabled":true}}"""
+                        call.method == "PUT" -> """{"skill":{"id":"brainstorming","title":"Brainstorming","enabled":false}}"""
+                        else -> error("unexpected ${call.method} ${call.url}")
+                    }
+                }
+            val repo =
+                SkillsRepository(
+                    RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider)),
+                )
+            repo.load()
+            assertEquals(WriteResult.Success, repo.install("brainstorming"))
+            val after = (repo.state.value as SkillsUiState.Loaded).skills
+            assertEquals(listOf("brainstorming"), after.map { it.id })
 
-        assertEquals(WriteResult.Success, repo.setEnabled(after.first(), false))
-        val put = server.calls.last()
-        assertEquals("PUT", put.method)
-        assertTrue(put.url.endsWith("/api/skills/brainstorming"))
-        assertFalse(JSONObject(put.body!!).getBoolean("enabled"))
-        assertFalse((repo.state.value as SkillsUiState.Loaded).skills.first().enabled)
-    }
+            assertEquals(WriteResult.Success, repo.setEnabled(after.first(), false))
+            val put = server.calls.last()
+            assertEquals("PUT", put.method)
+            assertTrue(put.url.endsWith("/api/skills/brainstorming"))
+            assertFalse(JSONObject(put.body!!).getBoolean("enabled"))
+            assertFalse((repo.state.value as SkillsUiState.Loaded).skills.first().enabled)
+        }
 }

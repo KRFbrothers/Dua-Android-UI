@@ -39,7 +39,7 @@ data class AgentProfileUiState(
     /** A one-line result for the screen's snackbar (run, clear history, delete), until consumed. */
     val notice: String? = null,
     val clearingHistory: Boolean = false,
-    val deletingAgent: Boolean = false
+    val deletingAgent: Boolean = false,
 )
 
 /** The sentences the route reads from `strings.xml`, used when a failure has no safe message of its own. */
@@ -50,7 +50,7 @@ data class AgentProfileMessages(
     val triggerRunFailed: String,
     val historyCleared: String,
     val clearHistoryFailed: String,
-    val deleteAgentFailed: String
+    val deleteAgentFailed: String,
 )
 
 /**
@@ -62,7 +62,6 @@ data class AgentProfileMessages(
  * which keeps them across a rotation or process death with `rememberSaveable`.
  */
 class AgentProfileViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(AgentProfileUiState())
     val uiState: StateFlow<AgentProfileUiState> = _uiState.asStateFlow()
 
@@ -82,23 +81,24 @@ class AgentProfileViewModel : ViewModel() {
         agentId: String,
         failedText: String,
         scope: CoroutineScope,
-        fetch: suspend (String) -> List<AgentInstructionItem>
+        fetch: suspend (String) -> List<AgentInstructionItem>,
     ) {
         forAgent(agentId)
         instructionsJob?.cancel()
         _uiState.update { it.copy(instructionsLoading = true, instructionsError = null) }
-        instructionsJob = scope.launch {
-            try {
-                val loaded = fetch(agentId)
-                _uiState.update { it.copy(instructions = loaded, instructionsLoading = false) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(instructionsLoading = false, instructionsError = e.safeMessage(failedText))
+        instructionsJob =
+            scope.launch {
+                try {
+                    val loaded = fetch(agentId)
+                    _uiState.update { it.copy(instructions = loaded, instructionsLoading = false) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.update {
+                        it.copy(instructionsLoading = false, instructionsError = e.safeMessage(failedText))
+                    }
                 }
             }
-        }
     }
 
     /** Loads [agentId]'s triggers. Called by the route on start, on return to the screen, and on retry. */
@@ -106,21 +106,22 @@ class AgentProfileViewModel : ViewModel() {
         agentId: String,
         failedText: String,
         scope: CoroutineScope,
-        fetch: suspend (String) -> List<AgentTriggerItem>
+        fetch: suspend (String) -> List<AgentTriggerItem>,
     ) {
         forAgent(agentId)
         triggersJob?.cancel()
         _uiState.update { it.copy(triggersLoading = true, triggersError = null) }
-        triggersJob = scope.launch {
-            try {
-                val loaded = fetch(agentId)
-                _uiState.update { it.copy(triggers = loaded, triggersLoading = false) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update { it.copy(triggersLoading = false, triggersError = e.safeMessage(failedText)) }
+        triggersJob =
+            scope.launch {
+                try {
+                    val loaded = fetch(agentId)
+                    _uiState.update { it.copy(triggers = loaded, triggersLoading = false) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(triggersLoading = false, triggersError = e.safeMessage(failedText)) }
+                }
             }
-        }
     }
 
     /** Runs one trigger, unless one is already running, then reloads the triggers and leaves a notice. */
@@ -130,7 +131,7 @@ class AgentProfileViewModel : ViewModel() {
         messages: AgentProfileMessages,
         scope: CoroutineScope,
         run: suspend (agentId: String, triggerId: String) -> Unit,
-        fetchTriggers: suspend (String) -> List<AgentTriggerItem>
+        fetchTriggers: suspend (String) -> List<AgentTriggerItem>,
     ) {
         if (_uiState.value.runningTriggerId != null) return
         _uiState.update { it.copy(runningTriggerId = triggerId) }
@@ -165,7 +166,7 @@ class AgentProfileViewModel : ViewModel() {
         messages: AgentProfileMessages,
         scope: CoroutineScope,
         clearLocal: () -> Unit,
-        clear: suspend () -> Unit
+        clear: suspend () -> Unit,
     ) {
         val state = _uiState.value
         if (state.clearingHistory || state.deletingAgent) return
@@ -190,14 +191,20 @@ class AgentProfileViewModel : ViewModel() {
     }
 
     /** Deletes the agent. Does nothing while it is being deleted or its history cleared. */
-    fun deleteAgent(messages: AgentProfileMessages, scope: CoroutineScope, delete: suspend () -> WriteResult) {
+    fun deleteAgent(
+        messages: AgentProfileMessages,
+        scope: CoroutineScope,
+        delete: suspend () -> WriteResult,
+    ) {
         val state = _uiState.value
         if (state.deletingAgent || state.clearingHistory) return
         _uiState.update { it.copy(deletingAgent = true) }
         scope.launch {
             try {
                 when (val result = delete()) {
-                    WriteResult.Success -> Unit
+                    WriteResult.Success -> {
+                        Unit
+                    }
 
                     is WriteResult.Failure -> {
                         val notice = result.message.takeIf { it.isNotBlank() } ?: messages.deleteAgentFailed
@@ -221,9 +228,10 @@ class AgentProfileViewModel : ViewModel() {
 
     companion object {
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/agentprofile`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AgentProfileViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { AgentProfileViewModel() }
+            }
     }
 }
 
@@ -267,7 +275,7 @@ fun AgentProfileRoute(
     onOpenOverview: () -> Unit = {},
     onOpenVoiceCall: () -> Unit = {},
     onAddSkill: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val loadScope = rememberCoroutineScope()
@@ -327,6 +335,6 @@ fun AgentProfileRoute(
         canEditLook = canEditLook,
         onOpenSettings = onOpenSettings,
         onDelete = { viewModel.deleteAgent(messages, actionScope, deleteAgent) },
-        deletingAgent = state.deletingAgent
+        deletingAgent = state.deletingAgent,
     )
 }

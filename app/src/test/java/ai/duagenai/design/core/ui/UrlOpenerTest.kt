@@ -11,7 +11,6 @@ import org.junit.Test
  * crashing. Plain JVM: [UrlOpener] uses `java.net.URI`, no Android classes.
  */
 class UrlOpenerTest {
-
     @Test
     fun `non web schemes and malformed urls never reach the launcher`() {
         val opened = mutableListOf<String>()

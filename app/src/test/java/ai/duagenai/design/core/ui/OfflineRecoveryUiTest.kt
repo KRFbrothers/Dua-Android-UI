@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class OfflineRecoveryUiTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -45,14 +44,16 @@ class OfflineRecoveryUiTest {
             }
         }
 
-        compose.onNodeWithTag("offline_status_banner")
+        compose
+            .onNodeWithTag("offline_status_banner")
             .assertIsDisplayed()
             .assert(politeLiveRegion)
         compose.onNodeWithText("You're offline").assertIsDisplayed()
 
         darkTheme = true
         compose.waitForIdle()
-        compose.onNodeWithTag("offline_status_banner")
+        compose
+            .onNodeWithTag("offline_status_banner")
             .assertIsDisplayed()
             .assert(politeLiveRegion)
 
@@ -74,7 +75,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = true
+                        retryable = true,
                     )
                 }
             }
@@ -101,7 +102,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = false
+                        retryable = false,
                     )
                 }
             }
@@ -125,7 +126,7 @@ class OfflineRecoveryUiTest {
                         onRetry = { retryCount++ },
                         retryContentDescription = "Retry",
                         signInContentDescription = "Sign in",
-                        retryable = true
+                        retryable = true,
                     )
                 }
             }
@@ -143,7 +144,8 @@ class OfflineRecoveryUiTest {
             DuaGenAINavHost(networkMonitorOverride = monitor)
         }
 
-        compose.onNodeWithTag("offline_status_banner")
+        compose
+            .onNodeWithTag("offline_status_banner")
             .assertIsDisplayed()
             .assert(politeLiveRegion)
 

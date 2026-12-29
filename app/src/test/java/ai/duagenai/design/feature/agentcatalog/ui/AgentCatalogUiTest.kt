@@ -48,7 +48,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentCatalogUiTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -64,64 +63,73 @@ class AgentCatalogUiTest {
 
     private class FakeCatalogSource(
         private val inner: InMemoryAgentsDataSource = InMemoryAgentsDataSource(),
-        installedSlugs: Set<String> = emptySet()
+        installedSlugs: Set<String> = emptySet(),
     ) : AgentsDataSource by inner {
-        val catalog = listOf(
-            AgentCatalogItem(
-                "budget-coach",
-                "Budget Coach",
-                "Builds a monthly budget",
-                "finance",
-                "auto",
-                "1.0.0",
-                installed = "budget-coach" in installedSlugs
-            ),
-            AgentCatalogItem(
-                "code-reviewer",
-                "Code Reviewer",
-                "Reviews a diff for bugs",
-                "engineering",
-                "reasoning",
-                "1.0.0",
-                installed = "code-reviewer" in installedSlugs
+        val catalog =
+            listOf(
+                AgentCatalogItem(
+                    "budget-coach",
+                    "Budget Coach",
+                    "Builds a monthly budget",
+                    "finance",
+                    "auto",
+                    "1.0.0",
+                    installed = "budget-coach" in installedSlugs,
+                ),
+                AgentCatalogItem(
+                    "code-reviewer",
+                    "Code Reviewer",
+                    "Reviews a diff for bugs",
+                    "engineering",
+                    "reasoning",
+                    "1.0.0",
+                    installed = "code-reviewer" in installedSlugs,
+                ),
             )
-        )
         val installs = mutableListOf<String>()
         val categories = mutableListOf<String?>()
 
-        override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): AgentCatalogPage {
+        override suspend fun fetchCatalog(
+            query: String,
+            category: String?,
+            limit: Int,
+            offset: Int,
+        ): AgentCatalogPage {
             categories += category
-            val rows = catalog.filter {
-                (query.isBlank() || it.name.contains(query, ignoreCase = true)) &&
-                    (category == null || category == "all" || it.category == category)
-            }
+            val rows =
+                catalog.filter {
+                    (query.isBlank() || it.name.contains(query, ignoreCase = true)) &&
+                        (category == null || category == "all" || it.category == category)
+                }
             return AgentCatalogPage(rows.drop(offset).take(limit), total = rows.size, limit = limit, offset = offset)
         }
 
         override suspend fun fetchCatalogAgent(slug: String): AgentCatalogItem =
             catalog.first { it.slug == slug }.copy(systemPrompt = "You are $slug. Be precise.")
 
-        val templates = listOf(
-            TeamTemplate(
-                slug = "launch-crew",
-                name = "Launch crew",
-                description = "Plan and ship a launch",
-                category = "marketing",
-                tags = emptyList(),
-                agents = listOf(
-                    TeamTemplateAgent("copy-writer", "Copy Writer"),
-                    TeamTemplateAgent("budget-coach", "Budget Coach")
-                )
-            ),
-            TeamTemplate(
-                slug = "broken-team",
-                name = "Broken team",
-                description = "",
-                category = "",
-                tags = emptyList(),
-                agents = listOf(TeamTemplateAgent("gone", "Gone", available = false))
+        val templates =
+            listOf(
+                TeamTemplate(
+                    slug = "launch-crew",
+                    name = "Launch crew",
+                    description = "Plan and ship a launch",
+                    category = "marketing",
+                    tags = emptyList(),
+                    agents =
+                        listOf(
+                            TeamTemplateAgent("copy-writer", "Copy Writer"),
+                            TeamTemplateAgent("budget-coach", "Budget Coach"),
+                        ),
+                ),
+                TeamTemplate(
+                    slug = "broken-team",
+                    name = "Broken team",
+                    description = "",
+                    category = "",
+                    tags = emptyList(),
+                    agents = listOf(TeamTemplateAgent("gone", "Gone", available = false)),
+                ),
             )
-        )
         val teamRequests = mutableListOf<TeamCreateRequest>()
 
         override suspend fun fetchTeamTemplates(): List<TeamTemplate> = templates
@@ -154,7 +162,7 @@ class AgentCatalogUiTest {
                 AgentTeamsPane(
                     viewModel = vm,
                     query = "",
-                    onOpenChat = { id, title -> opened += id to title }
+                    onOpenChat = { id, title -> opened += id to title },
                 )
             }
         }
@@ -181,12 +189,13 @@ class AgentCatalogUiTest {
     fun `a team is still made after Create is closed and its chat does not jump open`() {
         val gate = CompletableDeferred<Unit>()
         val source = FakeCatalogSource()
-        val slow = object : AgentsDataSource by source {
-            override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam {
-                gate.await()
-                return source.createTeam(request)
+        val slow =
+            object : AgentsDataSource by source {
+                override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam {
+                    gate.await()
+                    return source.createTeam(request)
+                }
             }
-        }
         val opened = mutableListOf<String>()
         val vm = AgentsViewModel(initialAgents = AgentsRepository(slow))
         compose.setContent {
@@ -213,10 +222,11 @@ class AgentCatalogUiTest {
 
     @Test
     fun `a failed Create says why and stays open`() {
-        val source = object : AgentsDataSource by FakeCatalogSource() {
-            override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
-                throw ApiError(status = 503, retryable = true, userMessage = "Teams are busy.")
-        }
+        val source =
+            object : AgentsDataSource by FakeCatalogSource() {
+                override suspend fun createTeam(request: TeamCreateRequest): CreatedTeam =
+                    throw ApiError(status = 503, retryable = true, userMessage = "Teams are busy.")
+            }
         val vm = AgentsViewModel(initialAgents = AgentsRepository(source))
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -239,7 +249,7 @@ class AgentCatalogUiTest {
         val launch = source.templates[0]
         assertEquals(
             TeamCreateRequest(templateSlug = "launch-crew", title = "Big launch"),
-            teamCreateRequest(launch, "  Big   launch ")
+            teamCreateRequest(launch, "  Big   launch "),
         )
         assertNull(teamCreateRequest(launch, "   "))
         assertNull(teamCreateRequest(launch, "x".repeat(101)))
@@ -264,7 +274,7 @@ class AgentCatalogUiTest {
             compose
                 .onAllNodes(hasTestTag("team_template_category_broken-team"), useUnmergedTree = true)
                 .fetchSemanticsNodes()
-                .isEmpty()
+                .isEmpty(),
         )
     }
 
@@ -294,8 +304,15 @@ class AgentCatalogUiTest {
         compose.onNodeWithTag("agents_inline_filter").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Add Budget Coach to My agents").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.readyMade.items.orEmpty().any { it.installed } }
-        assertTrue(vm.uiState.value.agents.any { it.id == "budget-coach" })
+        compose.waitUntil(timeoutMillis = 5_000) {
+            vm.uiState.value.readyMade.items
+                .orEmpty()
+                .any { it.installed }
+        }
+        assertTrue(
+            vm.uiState.value.agents
+                .any { it.id == "budget-coach" },
+        )
 
         // A second add must not reach the server: it would overwrite the owner's edits.
         vm.addReadyMade(source.catalog.first { it.slug == "budget-coach" })
@@ -313,7 +330,10 @@ class AgentCatalogUiTest {
         val inner = InMemoryAgentsDataSource(listOf(AgentItem(id = "code-reviewer", name = "My reviewer")))
         val source = FakeCatalogSource(inner)
         val vm = showAgents(source)
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.agents.isNotEmpty() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            vm.uiState.value.agents
+                .isNotEmpty()
+        }
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_card_code-reviewer")
         compose.onNodeWithContentDescription("Add Code Reviewer to My agents").assertDoesNotExist()
@@ -344,17 +364,18 @@ class AgentCatalogUiTest {
     fun `a failed ready-made load shows the error and Retry loads it`() {
         var fail = true
         val good = FakeCatalogSource()
-        val source = object : AgentsDataSource by good {
-            override suspend fun fetchCatalog(
-                query: String,
-                category: String?,
-                limit: Int,
-                offset: Int
-            ): AgentCatalogPage {
-                if (fail) throw ApiError(status = 503, retryable = true, userMessage = "Catalog is down.")
-                return good.fetchCatalog(query, category, limit, offset)
+        val source =
+            object : AgentsDataSource by good {
+                override suspend fun fetchCatalog(
+                    query: String,
+                    category: String?,
+                    limit: Int,
+                    offset: Int,
+                ): AgentCatalogPage {
+                    if (fail) throw ApiError(status = 503, retryable = true, userMessage = "Catalog is down.")
+                    return good.fetchCatalog(query, category, limit, offset)
+                }
             }
-        }
         showAgents(source)
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_error")
@@ -367,10 +388,11 @@ class AgentCatalogUiTest {
     @Test
     fun `a failed Add shows why and keeps Add`() {
         val good = FakeCatalogSource()
-        val source = object : AgentsDataSource by good {
-            override suspend fun installAgent(slug: String): AgentItem =
-                throw ApiError(status = 503, retryable = true, userMessage = "Could not add it now.")
-        }
+        val source =
+            object : AgentsDataSource by good {
+                override suspend fun installAgent(slug: String): AgentItem =
+                    throw ApiError(status = 503, retryable = true, userMessage = "Could not add it now.")
+            }
         showAgents(source)
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_card_budget-coach")
@@ -384,25 +406,32 @@ class AgentCatalogUiTest {
 
     @Test
     fun `Ready-made loads page 2 on scroll and shows inline retry on page 2 failure`() {
-        val all = List(30) { index ->
-            AgentCatalogItem("catalog-$index", "Catalog Agent $index", "Description $index")
-        }
+        val all =
+            List(30) { index ->
+                AgentCatalogItem("catalog-$index", "Catalog Agent $index", "Description $index")
+            }
         var failPage2 = true
         val offsets = mutableListOf<Int>()
-        val source = object : AgentsDataSource by InMemoryAgentsDataSource() {
-            override suspend fun fetchCatalog(
-                query: String,
-                category: String?,
-                limit: Int,
-                offset: Int
-            ): AgentCatalogPage {
-                offsets += offset
-                if (offset > 0 && failPage2) {
-                    throw ApiError(status = 503, retryable = true, userMessage = "More agents unavailable.")
+        val source =
+            object : AgentsDataSource by InMemoryAgentsDataSource() {
+                override suspend fun fetchCatalog(
+                    query: String,
+                    category: String?,
+                    limit: Int,
+                    offset: Int,
+                ): AgentCatalogPage {
+                    offsets += offset
+                    if (offset > 0 && failPage2) {
+                        throw ApiError(status = 503, retryable = true, userMessage = "More agents unavailable.")
+                    }
+                    return AgentCatalogPage(
+                        all.drop(offset).take(limit),
+                        total = all.size,
+                        limit = limit,
+                        offset = offset,
+                    )
                 }
-                return AgentCatalogPage(all.drop(offset).take(limit), total = all.size, limit = limit, offset = offset)
             }
-        }
         val vm = showAgents(source)
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_card_catalog-0")
@@ -412,32 +441,42 @@ class AgentCatalogUiTest {
         compose.onNodeWithTag("ready_made_list").performScrollToNode(hasTestTag("ready_made_card_catalog-24"))
         waitForTag("agent_catalog_error")
         compose.onNodeWithText("More agents unavailable.").assertExists()
-        assertEquals(25, vm.uiState.value.readyMade.items?.size)
+        assertEquals(
+            25,
+            vm.uiState.value.readyMade.items
+                ?.size,
+        )
 
         // Tapping Retry loads page 2 and renders its cards.
         failPage2 = false
         compose.onNodeWithText("Retry").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.readyMade.items?.size == 30 }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            vm.uiState.value.readyMade.items
+                ?.size == 30
+        }
         compose.onNodeWithTag("ready_made_list").performScrollToNode(hasTestTag("ready_made_card_catalog-29"))
         compose.onNodeWithTag("ready_made_card_catalog-29").assertExists()
     }
 
     @Test
     fun `Ready-made search loads later pages when page 1 has no matches`() {
-        val all = List(25) { index ->
-            AgentCatalogItem("common-$index", "Common Agent $index", "Standard helper")
-        } + listOf(
-            AgentCatalogItem("rare-match", "Quantum Helper", "Finds quantum answers")
-        )
-        val source = object : AgentsDataSource by InMemoryAgentsDataSource() {
-            override suspend fun fetchCatalog(
-                query: String,
-                category: String?,
-                limit: Int,
-                offset: Int
-            ): AgentCatalogPage =
-                AgentCatalogPage(all.drop(offset).take(limit), total = all.size, limit = limit, offset = offset)
-        }
+        val all =
+            List(25) { index ->
+                AgentCatalogItem("common-$index", "Common Agent $index", "Standard helper")
+            } +
+                listOf(
+                    AgentCatalogItem("rare-match", "Quantum Helper", "Finds quantum answers"),
+                )
+        val source =
+            object : AgentsDataSource by InMemoryAgentsDataSource() {
+                override suspend fun fetchCatalog(
+                    query: String,
+                    category: String?,
+                    limit: Int,
+                    offset: Int,
+                ): AgentCatalogPage =
+                    AgentCatalogPage(all.drop(offset).take(limit), total = all.size, limit = limit, offset = offset)
+            }
         val vm = showAgents(source)
         compose.onNodeWithTag("agents_pill_ready_made").performClick()
         waitForTag("ready_made_card_common-0")

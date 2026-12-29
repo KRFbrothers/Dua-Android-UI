@@ -12,13 +12,13 @@ import org.junit.Test
  * reduce-motion is on it must be a snap, not a shortened tween.
  */
 class TeamilyMotionTest {
-
     @Test
     fun tweenOrSnap_isSnap_whenReduceMotionIsOn() {
-        val spec = TeamilyMotion.tweenOrSnap<Float>(
-            reduceMotion = true,
-            durationMillis = 250,
-        )
+        val spec =
+            TeamilyMotion.tweenOrSnap<Float>(
+                reduceMotion = true,
+                durationMillis = 250,
+            )
         assertTrue(
             "reduce-motion must skip the tween entirely, not shorten it",
             spec is SnapSpec,
@@ -28,10 +28,11 @@ class TeamilyMotionTest {
 
     @Test
     fun tweenOrSnap_keepsTheGivenDuration_whenMotionIsAllowed() {
-        val spec = TeamilyMotion.tweenOrSnap<Float>(
-            reduceMotion = false,
-            durationMillis = TeamilyMotion.durationSmall,
-        )
+        val spec =
+            TeamilyMotion.tweenOrSnap<Float>(
+                reduceMotion = false,
+                durationMillis = TeamilyMotion.durationSmall,
+            )
         assertTrue(spec is TweenSpec)
         assertEquals(TeamilyMotion.durationSmall, (spec as TweenSpec).durationMillis)
     }

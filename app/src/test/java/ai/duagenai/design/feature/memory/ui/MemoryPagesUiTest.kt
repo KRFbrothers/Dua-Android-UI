@@ -1,15 +1,15 @@
 package ai.duagenai.design.feature.memory.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.InMemoryMemoryDataSource
 import ai.duagenai.design.core.data.MemoryDataSource
-import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.core.model.MemoryReorganizeResult
-import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
-import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState
+import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
+import ai.duagenai.design.core.data.PROFILE_MEMORY_ID
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.MemoryReorganizeResult
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,9 +26,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,7 +48,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryPagesUiTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -63,10 +62,20 @@ class MemoryPagesUiTest {
     private fun repository(): MemoryRepository {
         val now = System.currentTimeMillis()
         return MemoryRepository(
-            seed = listOf(
-                MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App", createdAtMs = now - 60_000, updatedAtMs = now - 60_000),
-                MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
-            ),
+            seed =
+                listOf(
+                    MemoryItem(
+                        "a1",
+                        "Launch plan",
+                        "Q3 launch",
+                        "",
+                        "Project",
+                        topic = "Dua App",
+                        createdAtMs = now - 60_000,
+                        updatedAtMs = now - 60_000,
+                    ),
+                    MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+                ),
             loadDelayMs = 0,
         )
     }
@@ -161,25 +170,54 @@ class MemoryPagesUiTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
         }
-        assertTrue((repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "a1" }.body.isEmpty())
+        assertTrue(
+            (repo.state.value as MemoryUiState.Loaded)
+                .memories
+                .first { it.id == "a1" }
+                .body
+                .isEmpty(),
+        )
     }
 
     @Test
     fun `the overview counts pages, Reorganize writes the profile and a tap opens it`() {
-        val inner = InMemoryMemoryDataSource(
-            seed = listOf(
-                MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
-                MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
-            ),
-            loadDelayMs = 0,
-        )
-        val source = object : MemoryDataSource by inner {
-            override suspend fun reorganize(): MemoryReorganizeResult {
-                inner.add(MemoryItem(PROFILE_MEMORY_ID, "My profile", "Builds the Dua app.", "", "profile", body = "## Projects\n\n- Dua app"))
-                inner.add(MemoryItem(NEXT_ACTIONS_MEMORY_ID, "Next actions", "1 suggestion", "", "next_actions", body = "- Ship step 5"))
-                return MemoryReorganizeResult(merged = 1, topicsAssigned = 1)
+        val inner =
+            InMemoryMemoryDataSource(
+                seed =
+                    listOf(
+                        MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
+                        MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+                    ),
+                loadDelayMs = 0,
+            )
+        val source =
+            object : MemoryDataSource by inner {
+                override suspend fun reorganize(): MemoryReorganizeResult {
+                    inner
+                        .add(
+                            MemoryItem(
+                                PROFILE_MEMORY_ID,
+                                "My profile",
+                                "Builds the Dua app.",
+                                "",
+                                "profile",
+                                body = "## Projects\n\n- Dua app",
+                            ),
+                        )
+                    inner
+                        .add(
+                            MemoryItem(
+                                NEXT_ACTIONS_MEMORY_ID,
+                                "Next actions",
+                                "1 suggestion",
+                                "",
+                                "next_actions",
+                                body = "- Ship step 5",
+                            ),
+                        )
+                    return MemoryReorganizeResult(merged = 1, topicsAssigned = 1)
+                }
             }
-        }
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = MemoryRepository(dataSource = source)) }
         }
@@ -187,7 +225,12 @@ class MemoryPagesUiTest {
         // Counts, Reorganize and the generated pages sit in the Overview view.
         compose.onNodeWithContentDescription("Overview").performClick()
         waitForText("Pages: 2 · Topics: 2")
-        assertEquals(1, count("Tap Reorganize to build your profile and next actions from your global memories. Group chats are not included."))
+        assertEquals(
+            1,
+            count(
+                "Tap Reorganize to build your profile and next actions from your global memories. Group chats are not included.",
+            ),
+        )
 
         compose.onNodeWithTag("memory_reorganize").performClick()
         waitForText("Memory reorganized. Duplicates merged: 1, topics fixed: 1.")
@@ -272,14 +315,16 @@ class MemoryPagesUiTest {
 
     @Test
     fun `graph nodes expose button semantics with connection counts and open pages via OnClick`() {
-        val repo = MemoryRepository(
-            seed = listOf(
-                MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
-                MemoryItem("a2", "Beta checklist", "Ship checklist", "", "Project", topic = "Dua App"),
-                MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
-            ),
-            loadDelayMs = 0,
-        )
+        val repo =
+            MemoryRepository(
+                seed =
+                    listOf(
+                        MemoryItem("a1", "Launch plan", "Q3 launch", "", "Project", topic = "Dua App"),
+                        MemoryItem("a2", "Beta checklist", "Ship checklist", "", "Project", topic = "Dua App"),
+                        MemoryItem("h1", "Sleep", "8 hours", "", "Preference", topic = "Health"),
+                    ),
+                loadDelayMs = 0,
+            )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
@@ -287,10 +332,12 @@ class MemoryPagesUiTest {
         compose.onNodeWithContentDescription("Overview").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag("memory_graph_node_a1")
+        compose
+            .onNodeWithTag("memory_graph_node_a1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(hasContentDescription("Launch plan, 1 connection. Open memory page"))
-        compose.onNodeWithTag("memory_graph_node_h1")
+        compose
+            .onNodeWithTag("memory_graph_node_h1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(hasContentDescription("Sleep, 0 connections. Open memory page"))
 
@@ -303,16 +350,17 @@ class MemoryPagesUiTest {
 
     @Test
     fun `dense graphs with 25 or more nodes render accessible chip buttons that open pages`() {
-        val denseSeed = (0 until 26).map { i ->
-            MemoryItem(
-                id = "m$i",
-                title = "Memory page $i",
-                summary = "Summary $i",
-                timestamp = "Today",
-                category = "Note",
-                topic = if (i < 2) "Shared" else "Topic $i",
-            )
-        }
+        val denseSeed =
+            (0 until 26).map { i ->
+                MemoryItem(
+                    id = "m$i",
+                    title = "Memory page $i",
+                    summary = "Summary $i",
+                    timestamp = "Today",
+                    category = "Note",
+                    topic = if (i < 2) "Shared" else "Topic $i",
+                )
+            }
         val repo = MemoryRepository(seed = denseSeed, loadDelayMs = 0)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
@@ -324,7 +372,8 @@ class MemoryPagesUiTest {
         compose.onNodeWithTag("memory_graph").assertExists()
         compose.onNodeWithContentDescription("Memory graph. Pages: 26. Links: 1").assertExists()
         compose.onNodeWithTag("memory_graph_node_chips").assertExists()
-        compose.onNodeWithTag("memory_graph_chip_m0")
+        compose
+            .onNodeWithTag("memory_graph_chip_m0")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(hasContentDescription("Memory page 0, 1 connection. Open memory page"))
 

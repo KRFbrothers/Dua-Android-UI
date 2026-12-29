@@ -102,12 +102,13 @@ fun LoginRoute(
     accountDataSource: RemoteAccountDataSource = RemoteAccountDataSource(),
     onBack: () -> Unit = {},
     onAuthenticated: () -> Unit = {},
-    requestGoogleToken: suspend (Context) -> GoogleIdTokenResult = GoogleSignIn::requestIdToken
+    requestGoogleToken: suspend (Context) -> GoogleIdTokenResult = GoogleSignIn::requestIdToken,
 ) {
     val context = LocalContext.current
-    val viewModel: LoginViewModel = viewModel {
-        LoginViewModel(context.applicationContext as Application, accountDataSource)
-    }
+    val viewModel: LoginViewModel =
+        viewModel {
+            LoginViewModel(context.applicationContext as Application, accountDataSource)
+        }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnAuthenticated by rememberUpdatedState(onAuthenticated)
     // The token and the password are never put in the saved state, which Android keeps outside the app.
@@ -166,7 +167,7 @@ fun LoginRoute(
         },
         onTokenEdited = viewModel::tokenEdited,
         onSaveToken = viewModel::saveToken,
-        onClearToken = viewModel::clearToken
+        onClearToken = viewModel::clearToken,
     )
 
     if (showEmailDialog) {
@@ -180,7 +181,7 @@ fun LoginRoute(
             onSubmit = viewModel::signInWithEmail,
             onResetPassword = viewModel::resetPassword,
             onGoogle = signInWithGoogle,
-            onEdited = viewModel::clearMessages
+            onEdited = viewModel::clearMessages,
         )
     }
 }
@@ -201,7 +202,7 @@ fun LoginScreen(
     onEmail: () -> Unit = {},
     onTokenEdited: () -> Unit = {},
     onSaveToken: (String) -> Unit = {},
-    onClearToken: () -> Unit = {}
+    onClearToken: () -> Unit = {},
 ) {
     val clipboard = LocalClipboard.current
     val spacing = LocalDuaGenAISpacing.current
@@ -230,26 +231,29 @@ fun LoginScreen(
         },
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(inner)
-                .consumeWindowInsets(inner)
-                .imePadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(inner)
+                    .consumeWindowInsets(inner)
+                    .imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                modifier = Modifier
-                    .widthIn(max = MaxContentWidth)
-                    .fillMaxSize()
-                    .verticalScroll(scroll),
+                modifier =
+                    Modifier
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxSize()
+                        .verticalScroll(scroll),
             ) {
                 // The mark on a green tile, the title and line, then Google and email. The
                 // developer token waits under Advanced.
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.gutter)
-                        .padding(top = 96.dp, bottom = spacing.lg),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.gutter)
+                            .padding(top = 96.dp, bottom = spacing.lg),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.s20),
                 ) {
@@ -271,9 +275,10 @@ fun LoginScreen(
                             style = DuaGenAITextStyles.heroHeading,
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .testTag("login_heading")
-                                .semantics { heading() },
+                            modifier =
+                                Modifier
+                                    .testTag("login_heading")
+                                    .semantics { heading() },
                         )
                         Text(
                             text = stringResource(R.string.login_screen_subtitle),
@@ -291,41 +296,44 @@ fun LoginScreen(
                         DuaButton(
                             onClick = onGoogle,
                             enabled = !googleBusy,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .testTag("login_google_button"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("login_google_button"),
                         ) {
                             if (googleBusy) {
                                 DuaLoadingIndicator(
                                     contentDescription = stringResource(R.string.sign_in_busy),
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .testTag("login_google_loading"),
+                                    modifier =
+                                        Modifier
+                                            .size(18.dp)
+                                            .testTag("login_google_loading"),
                                     color = teamilyPalette().accentText,
-                                    strokeWidth = 2.dp
+                                    strokeWidth = 2.dp,
                                 )
                                 Spacer(Modifier.width(spacing.sm))
                                 Text(
                                     text = stringResource(R.string.sign_in_busy),
                                     style = DuaGenAITextStyles.cardTitle,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
                                 )
                             } else {
                                 Text(
                                     text = stringResource(R.string.sign_in_google),
                                     style = DuaGenAITextStyles.cardTitle,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
                         DuaButton(
                             variant = DuaButtonVariant.Outline,
                             onClick = onEmail,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 52.dp)
-                                .testTag("login_email_button"),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .testTag("login_email_button"),
                         ) {
                             Text(
                                 text = stringResource(R.string.login_email_action),
@@ -364,235 +372,256 @@ fun LoginScreen(
                 }
 
                 // The developer token: a muted 22dp card, shown under Advanced.
-                if (advancedOpen) Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = spacing.gutter,
-                            vertical = spacing.md,
-                        )
-                        .clip(MaterialTheme.shapes.extraLarge)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md),
-                ) {
-                    Text(
-                        text = stringResource(R.string.login_section_token),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() },
-                    )
-
-                    DuaSecureTextField(
-                        state = tokenInputState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("login_token_input"),
-                        errorText = uiState.tokenError?.asString(),
-                        errorTestTag = "login_error_text",
-                        isRequired = true,
-                        textObfuscationMode = if (showTokenPlaintext) {
-                            TextObfuscationMode.Visible
-                        } else {
-                            TextObfuscationMode.Hidden
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        label = {
-                            Text(text = stringResource(R.string.login_token_label))
-                        },
-                        placeholder = {
-                            Text(text = stringResource(R.string.login_token_placeholder))
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = DuaIcons.KeyRound,
-                                contentDescription = null,
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { showTokenPlaintext = !showTokenPlaintext },
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .testTag("login_token_visibility_toggle"),
-                            ) {
-                                Icon(
-                                    imageVector = if (showTokenPlaintext) {
-                                        DuaIcons.EyeOff
-                                    } else {
-                                        DuaIcons.Eye
-                                    },
-                                    contentDescription = if (showTokenPlaintext) {
-                                        stringResource(R.string.login_token_hide_cd)
-                                    } else {
-                                        stringResource(R.string.login_token_show_cd)
-                                    },
-                                )
-                            }
-                        },
-                    )
-
-                    DuaButton(
-                        enabled = !uiState.tokenBusy,
-                        onClick = { onSaveToken(tokenInputState.text.toString()) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp)
-                            .testTag("login_submit_button"),
+                if (advancedOpen) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = spacing.gutter,
+                                    vertical = spacing.md,
+                                ).clip(MaterialTheme.shapes.extraLarge)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
-                        Icon(
-                            imageVector = DuaIcons.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(spacing.xs))
                         Text(
-                            text = stringResource(R.string.login_token_save_action),
-                            style = DuaGenAITextStyles.button,
+                            text = stringResource(R.string.login_section_token),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { heading() },
                         )
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DuaButton(
-                            variant = DuaButtonVariant.Outline,
-                            onClick = {
-                                scope.launch {
-                                    val clipData = clipboard.getClipEntry()?.clipData
-                                    val clipText = if (clipData != null && clipData.itemCount > 0) {
-                                        clipData.getItemAt(0)?.text?.toString().orEmpty()
-                                    } else {
-                                        ""
-                                    }
-                                    if (clipText.isNotEmpty()) {
-                                        tokenInputState.setTextAndPlaceCursorAtEnd(clipText)
-                                        onTokenEdited()
-                                    }
+                        DuaSecureTextField(
+                            state = tokenInputState,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .testTag("login_token_input"),
+                            errorText = uiState.tokenError?.asString(),
+                            errorTestTag = "login_error_text",
+                            isRequired = true,
+                            textObfuscationMode =
+                                if (showTokenPlaintext) {
+                                    TextObfuscationMode.Visible
+                                } else {
+                                    TextObfuscationMode.Hidden
+                                },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            label = {
+                                Text(text = stringResource(R.string.login_token_label))
+                            },
+                            placeholder = {
+                                Text(text = stringResource(R.string.login_token_placeholder))
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = DuaIcons.KeyRound,
+                                    contentDescription = null,
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { showTokenPlaintext = !showTokenPlaintext },
+                                    modifier =
+                                        Modifier
+                                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                            .testTag("login_token_visibility_toggle"),
+                                ) {
+                                    Icon(
+                                        imageVector =
+                                            if (showTokenPlaintext) {
+                                                DuaIcons.EyeOff
+                                            } else {
+                                                DuaIcons.Eye
+                                            },
+                                        contentDescription =
+                                            if (showTokenPlaintext) {
+                                                stringResource(R.string.login_token_hide_cd)
+                                            } else {
+                                                stringResource(R.string.login_token_show_cd)
+                                            },
+                                    )
                                 }
                             },
-                            modifier = Modifier
-                                .sizeIn(minHeight = 48.dp)
-                                .testTag("login_paste_token_button"),
+                        )
+
+                        DuaButton(
+                            enabled = !uiState.tokenBusy,
+                            onClick = { onSaveToken(tokenInputState.text.toString()) },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .sizeIn(minHeight = 48.dp)
+                                    .testTag("login_submit_button"),
                         ) {
                             Icon(
-                                imageVector = DuaIcons.ClipboardPaste,
+                                imageVector = DuaIcons.Lock,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(spacing.xs))
                             Text(
-                                text = stringResource(R.string.login_token_paste),
+                                text = stringResource(R.string.login_token_save_action),
                                 style = DuaGenAITextStyles.button,
                             )
                         }
 
-                        if (tokenInputState.text.isNotEmpty()) {
-                            DuaTextButton(
-                                onClick = {
-                                    tokenInputState.clearText()
-                                    onTokenEdited()
-                                },
-                                modifier = Modifier
-                                    .sizeIn(minHeight = 48.dp)
-                                    .testTag("login_clear_field_button"),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.login_token_clear_field),
-                                    style = DuaGenAITextStyles.button,
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(R.string.login_token_helper),
-                        style = DuaGenAITextStyles.snippet,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    Text(
-                        text = stringResource(R.string.login_status_section),
-                        style = DuaGenAITextStyles.eyebrow,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.semantics { heading() },
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface, TeamilyShapes.md)
-                            .padding(spacing.md)
-                            .testTag("login_status_card"),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = if (uiState.tokenPreview != null) {
-                                    DuaIcons.CheckCircle2
-                                } else {
-                                    DuaIcons.Lock
-                                },
-                                contentDescription = null,
-                                tint = if (uiState.tokenPreview != null) {
-                                    teamilyPalette().accentText
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = if (uiState.tokenPreview != null) {
-                                        stringResource(R.string.login_status_active)
-                                    } else {
-                                        stringResource(R.string.login_status_inactive)
-                                    },
-                                    style = DuaGenAITextStyles.rowTitle,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = stringResource(R.string.login_status_scheme),
-                                    style = DuaGenAITextStyles.snippet,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        if (uiState.tokenPreview != null) {
-                            Text(
-                                text = stringResource(
-                                    R.string.login_status_header_preview,
-                                    uiState.tokenPreview
-                                ),
-                                style = DuaGenAITextStyles.meta,
-                                color = teamilyPalette().accentText,
-                                modifier = Modifier.testTag("login_masked_header_preview"),
-                            )
-
                             DuaButton(
                                 variant = DuaButtonVariant.Outline,
-                                enabled = !uiState.tokenBusy,
-                                onClick = onClearToken,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .sizeIn(minHeight = 48.dp)
-                                    .testTag("login_clear_token_button"),
+                                onClick = {
+                                    scope.launch {
+                                        val clipData = clipboard.getClipEntry()?.clipData
+                                        val clipText =
+                                            if (clipData != null && clipData.itemCount > 0) {
+                                                clipData
+                                                    .getItemAt(0)
+                                                    ?.text
+                                                    ?.toString()
+                                                    .orEmpty()
+                                            } else {
+                                                ""
+                                            }
+                                        if (clipText.isNotEmpty()) {
+                                            tokenInputState.setTextAndPlaceCursorAtEnd(clipText)
+                                            onTokenEdited()
+                                        }
+                                    }
+                                },
+                                modifier =
+                                    Modifier
+                                        .sizeIn(minHeight = 48.dp)
+                                        .testTag("login_paste_token_button"),
                             ) {
                                 Icon(
-                                    imageVector = DuaIcons.Trash2,
+                                    imageVector = DuaIcons.ClipboardPaste,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(spacing.xs))
                                 Text(
-                                    text = stringResource(R.string.login_clear_stored_token),
+                                    text = stringResource(R.string.login_token_paste),
                                     style = DuaGenAITextStyles.button,
                                 )
+                            }
+
+                            if (tokenInputState.text.isNotEmpty()) {
+                                DuaTextButton(
+                                    onClick = {
+                                        tokenInputState.clearText()
+                                        onTokenEdited()
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .sizeIn(minHeight = 48.dp)
+                                            .testTag("login_clear_field_button"),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.login_token_clear_field),
+                                        style = DuaGenAITextStyles.button,
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(R.string.login_token_helper),
+                            style = DuaGenAITextStyles.snippet,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        Text(
+                            text = stringResource(R.string.login_status_section),
+                            style = DuaGenAITextStyles.eyebrow,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { heading() },
+                        )
+
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surface, TeamilyShapes.md)
+                                    .padding(spacing.md)
+                                    .testTag("login_status_card"),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            ) {
+                                Icon(
+                                    imageVector =
+                                        if (uiState.tokenPreview != null) {
+                                            DuaIcons.CheckCircle2
+                                        } else {
+                                            DuaIcons.Lock
+                                        },
+                                    contentDescription = null,
+                                    tint =
+                                        if (uiState.tokenPreview != null) {
+                                            teamilyPalette().accentText
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text =
+                                            if (uiState.tokenPreview != null) {
+                                                stringResource(R.string.login_status_active)
+                                            } else {
+                                                stringResource(R.string.login_status_inactive)
+                                            },
+                                        style = DuaGenAITextStyles.rowTitle,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.login_status_scheme),
+                                        style = DuaGenAITextStyles.snippet,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (uiState.tokenPreview != null) {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            R.string.login_status_header_preview,
+                                            uiState.tokenPreview,
+                                        ),
+                                    style = DuaGenAITextStyles.meta,
+                                    color = teamilyPalette().accentText,
+                                    modifier = Modifier.testTag("login_masked_header_preview"),
+                                )
+
+                                DuaButton(
+                                    variant = DuaButtonVariant.Outline,
+                                    enabled = !uiState.tokenBusy,
+                                    onClick = onClearToken,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .sizeIn(minHeight = 48.dp)
+                                            .testTag("login_clear_token_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = DuaIcons.Trash2,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(spacing.xs))
+                                    Text(
+                                        text = stringResource(R.string.login_clear_stored_token),
+                                        style = DuaGenAITextStyles.button,
+                                    )
+                                }
                             }
                         }
                     }
@@ -613,7 +642,7 @@ internal fun AccountSignInDialog(
     onSubmit: (email: String, password: String) -> Unit,
     onResetPassword: (email: String) -> Unit,
     onGoogle: () -> Unit,
-    onEdited: () -> Unit
+    onEdited: () -> Unit,
 ) {
     SignInDialogHost(
         onDismiss = onDismiss,
@@ -624,14 +653,14 @@ internal fun AccountSignInDialog(
         infoMessage = uiState.info?.asString(),
         onEdited = onEdited,
         onResetPassword = onResetPassword,
-        onGoogle = onGoogle
+        onGoogle = onGoogle,
     ) { busy, title, text, confirmButton, dismissButton ->
         DuaAlertDialog(
             onDismissRequest = { if (!busy) onDismiss() },
             title = title,
             text = text,
             confirmButton = confirmButton,
-            dismissButton = dismissButton
+            dismissButton = dismissButton,
         )
     }
 }
@@ -684,41 +713,47 @@ internal fun SignInDialogFields(
             errorTestTag = "sign_in_email_error",
             isRequired = true,
             label = { Text(stringResource(R.string.sign_in_email_label)) },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { passwordFocusRequester.requestFocus() }
-            )
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
+            keyboardActions =
+                KeyboardActions(
+                    onNext = { passwordFocusRequester.requestFocus() },
+                ),
         )
         DuaSecureTextField(
             state = passwordState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(passwordFocusRequester)
-                .testTag("sign_in_password_input"),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .focusRequester(passwordFocusRequester)
+                    .testTag("sign_in_password_input"),
             enabled = !busy,
             errorText = error,
             errorTestTag = "sign_in_error",
             isRequired = true,
             label = { Text(stringResource(R.string.sign_in_password_label)) },
-            inputTransformation = InputTransformation {
-                val newText = asCharSequence().toString()
-                lastEmittedPassword = newText
-                if (newText != currentPassword) {
-                    currentOnPasswordChange(newText)
-                }
-            },
-            textObfuscationMode = if (showPassword) {
-                TextObfuscationMode.Visible
-            } else {
-                TextObfuscationMode.Hidden
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
+            inputTransformation =
+                InputTransformation {
+                    val newText = asCharSequence().toString()
+                    lastEmittedPassword = newText
+                    if (newText != currentPassword) {
+                        currentOnPasswordChange(newText)
+                    }
+                },
+            textObfuscationMode =
+                if (showPassword) {
+                    TextObfuscationMode.Visible
+                } else {
+                    TextObfuscationMode.Hidden
+                },
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
             onKeyboardAction = {
                 if (!busy && email.isNotBlank() && password.isNotEmpty()) {
                     onSubmit?.invoke()
@@ -728,26 +763,29 @@ internal fun SignInDialogFields(
                 IconButton(
                     onClick = { showPassword = !showPassword },
                     enabled = !busy,
-                    modifier = Modifier
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("sign_in_password_visibility_toggle")
+                    modifier =
+                        Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("sign_in_password_visibility_toggle"),
                 ) {
                     Icon(
-                        imageVector = if (showPassword) {
-                            DuaIcons.EyeOff
-                        } else {
-                            DuaIcons.Eye
-                        },
-                        contentDescription = stringResource(
+                        imageVector =
                             if (showPassword) {
-                                R.string.sign_in_password_hide_cd
+                                DuaIcons.EyeOff
                             } else {
-                                R.string.sign_in_password_show_cd
-                            }
-                        )
+                                DuaIcons.Eye
+                            },
+                        contentDescription =
+                            stringResource(
+                                if (showPassword) {
+                                    R.string.sign_in_password_hide_cd
+                                } else {
+                                    R.string.sign_in_password_show_cd
+                                },
+                            ),
                     )
                 }
-            }
+            },
         )
         if (onGoogle != null) {
             OutlinedButton(
@@ -758,11 +796,12 @@ internal fun SignInDialogFields(
                 if (googleBusy) {
                     DuaLoadingIndicator(
                         contentDescription = stringResource(R.string.sign_in_busy),
-                        modifier = Modifier
-                            .size(18.dp)
-                            .testTag("sign_in_google_loading"),
+                        modifier =
+                            Modifier
+                                .size(18.dp)
+                                .testTag("sign_in_google_loading"),
                         color = teamilyPalette().accentText,
-                        strokeWidth = 2.dp
+                        strokeWidth = 2.dp,
                     )
                     Spacer(Modifier.width(spacing.sm))
                     Text(stringResource(R.string.sign_in_busy))
@@ -775,9 +814,10 @@ internal fun SignInDialogFields(
             DuaTextButton(
                 onClick = onResetPassword,
                 enabled = !busy,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .testTag("sign_in_forgot_password")
+                modifier =
+                    Modifier
+                        .align(Alignment.End)
+                        .testTag("sign_in_forgot_password"),
             ) {
                 Text(stringResource(R.string.sign_in_forgot_password), style = DuaGenAITextStyles.meta)
             }
@@ -788,7 +828,7 @@ internal fun SignInDialogFields(
                 style = DuaGenAITextStyles.meta,
                 color = teamilyPalette().accentText,
                 liveRegionMode = LiveRegionMode.Polite,
-                modifier = Modifier.testTag("sign_in_info_message")
+                modifier = Modifier.testTag("sign_in_info_message"),
             )
         }
     }
@@ -814,8 +854,8 @@ internal fun SignInDialogHost(
         title: @Composable () -> Unit,
         text: @Composable () -> Unit,
         confirmButton: @Composable () -> Unit,
-        dismissButton: @Composable () -> Unit
-    ) -> Unit
+        dismissButton: @Composable () -> Unit,
+    ) -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -858,24 +898,26 @@ internal fun SignInDialogHost(
                 emailError = emailError,
                 googleBusy = googleBusy,
                 onSubmit = submitCredentials,
-                onGoogle = onGoogle?.let { googleAction ->
-                    {
-                        emailError = null
-                        googleAction()
-                    }
-                },
-                onResetPassword = onResetPassword?.let { resetAction ->
-                    {
-                        val trimmedEmail = email.trim()
-                        if (!isValidSignInEmail(trimmedEmail)) {
-                            emailError = invalidEmailText
-                            onEdited()
-                        } else {
+                onGoogle =
+                    onGoogle?.let { googleAction ->
+                        {
                             emailError = null
-                            resetAction(trimmedEmail)
+                            googleAction()
                         }
-                    }
-                }
+                    },
+                onResetPassword =
+                    onResetPassword?.let { resetAction ->
+                        {
+                            val trimmedEmail = email.trim()
+                            if (!isValidSignInEmail(trimmedEmail)) {
+                                emailError = invalidEmailText
+                                onEdited()
+                            } else {
+                                emailError = null
+                                resetAction(trimmedEmail)
+                            }
+                        }
+                    },
             )
         },
         {

@@ -15,7 +15,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the Make entry (moved unchanged from `nav/MainTabEntries.kt`). */
-internal fun EntryProviderScope<NavKey>.makeEntries(navigator: DuaNavigator, artifactsViewModel: SharedArtifacts) {
+internal fun EntryProviderScope<NavKey>.makeEntries(
+    navigator: DuaNavigator,
+    artifactsViewModel: SharedArtifacts,
+) {
     entry<DuaNavKey.Make> {
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val urlOpener = rememberUrlOpener()

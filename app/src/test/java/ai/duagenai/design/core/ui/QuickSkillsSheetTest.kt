@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -34,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 
 /**
  * The composer's Quick Skills sheet against an in-memory catalog. The full Skill library screen was
@@ -42,7 +42,6 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class QuickSkillsSheetTest {
-
     // The sheet may sit behind a hidden-for-now flag; show every hidden part here.
     @Before
     fun showHiddenParts() = DuaFeatures.showAllForTests()
@@ -59,12 +58,18 @@ class QuickSkillsSheetTest {
     private class FakeCatalogSource(
         private val inner: InMemorySkillsDataSource = InMemorySkillsDataSource(seed = emptyList()),
     ) : SkillsDataSource by inner {
-        val catalog = listOf(
-            CatalogSkill("pdf-summarizer", "PDF Summarizer", "Summarize long PDFs", "document", "1.2.0"),
-            CatalogSkill("brainstorming", "Brainstorming", "Generate ideas before building", "creative", "0.1.0"),
-        )
+        val catalog =
+            listOf(
+                CatalogSkill("pdf-summarizer", "PDF Summarizer", "Summarize long PDFs", "document", "1.2.0"),
+                CatalogSkill("brainstorming", "Brainstorming", "Generate ideas before building", "creative", "0.1.0"),
+            )
 
-        override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage {
+        override suspend fun fetchCatalog(
+            query: String,
+            category: String?,
+            limit: Int,
+            offset: Int,
+        ): CatalogPage {
             val rows = catalog.filter { query.isBlank() || it.slug.contains(query) }
             return CatalogPage(rows.drop(offset).take(limit), total = rows.size, limit = limit, offset = offset)
         }
@@ -104,7 +109,12 @@ class QuickSkillsSheetTest {
         var failing = true
         private val catalog = List(30) { CatalogSkill("skill-$it", "Skill $it", "About $it", "document", "1.0.0") }
 
-        override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage {
+        override suspend fun fetchCatalog(
+            query: String,
+            category: String?,
+            limit: Int,
+            offset: Int,
+        ): CatalogPage {
             if (failing && offset > 0) throw ApiError(status = 503, retryable = true, userMessage = "Page failed.")
             return CatalogPage(catalog.drop(offset).take(limit), total = catalog.size, limit = limit, offset = offset)
         }
@@ -115,9 +125,10 @@ class QuickSkillsSheetTest {
         }
     }
 
-    private fun waitForText(text: String) = compose.waitUntil(timeoutMillis = 5_000) {
-        compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun waitForText(text: String) =
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+        }
 
     @Test
     fun `a failed Add shows why, and the next Add clears it`() {
@@ -145,7 +156,10 @@ class QuickSkillsSheetTest {
         val source = FlakyCatalogSource()
         val vm = viewModelOf(source)
         vm.open()
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.items.isNotEmpty() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            vm.uiState.value.items
+                .isNotEmpty()
+        }
         vm.loadMore()
         compose.waitUntil(timeoutMillis = 5_000) { !vm.uiState.value.loadingMore }
         assertEquals(UiText.DynamicString("Page failed."), vm.uiState.value.moreError)
@@ -163,12 +177,13 @@ class QuickSkillsSheetTest {
     fun `an Add goes on after the sheet is closed`() {
         val gate = CompletableDeferred<Unit>()
         val source = FakeCatalogSource()
-        val slow = object : SkillsDataSource by source {
-            override suspend fun installSkill(slug: String): SkillItem {
-                gate.await()
-                return source.installSkill(slug)
+        val slow =
+            object : SkillsDataSource by source {
+                override suspend fun installSkill(slug: String): SkillItem {
+                    gate.await()
+                    return source.installSkill(slug)
+                }
             }
-        }
         val vm = viewModelOf(slow)
         vm.open()
         compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.installed != null }
@@ -177,7 +192,10 @@ class QuickSkillsSheetTest {
 
         vm.close()
         gate.complete(Unit)
-        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.busySlugs.isEmpty() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            vm.uiState.value.busySlugs
+                .isEmpty()
+        }
         assertTrue(vm.uiState.value.isAdded("brainstorming"))
     }
 
@@ -186,12 +204,18 @@ class QuickSkillsSheetTest {
     fun `a dropped request that fails late does not touch the newer list`() {
         val source = FlakyCatalogSource().apply { failing = false }
         var held: CompletableDeferred<Unit>? = null
-        val slow = object : SkillsDataSource by source {
-            override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage {
-                held?.let { withContext(NonCancellable) { it.await() } }
-                return source.fetchCatalog(query, category, limit, offset)
+        val slow =
+            object : SkillsDataSource by source {
+                override suspend fun fetchCatalog(
+                    query: String,
+                    category: String?,
+                    limit: Int,
+                    offset: Int,
+                ): CatalogPage {
+                    held?.let { withContext(NonCancellable) { it.await() } }
+                    return source.fetchCatalog(query, category, limit, offset)
+                }
             }
-        }
         val vm = viewModelOf(slow)
         val lateError = ApiError(status = 503, retryable = true, userMessage = "Too late.")
 

@@ -89,7 +89,7 @@ internal fun FloatingChats(
     onOpen: (FloatingChat) -> Unit,
     onStop: (String) -> Unit,
     onDismiss: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var hidden by rememberSaveable { mutableStateOf(false) }
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -116,9 +116,10 @@ internal fun FloatingChats(
         },
         contentAlignment = Alignment.BottomEnd,
         label = "floating chats",
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = spacing.s146)
+        modifier =
+            modifier
+                .navigationBarsPadding()
+                .padding(bottom = spacing.s146),
     ) { asTab ->
         if (asTab) {
             FloatingChatTab(status = chats.first().status, count = chats.size, onShow = { hidden = false })
@@ -131,28 +132,30 @@ internal fun FloatingChats(
                 onStop = { onStop(chat.chatId) },
                 onClose = { if (chat.status.isRunning) hidden = true else onDismiss(chat.chatId) },
                 onNext = { pickedId = chats[(index + 1) % chats.size].chatId },
-                modifier = Modifier.padding(end = spacing.gutter)
+                modifier = Modifier.padding(end = spacing.gutter),
             )
         }
     }
 }
 
-private fun FloatingChatStatus.tone(): FloatingChatTone = when (this) {
-    FloatingChatStatus.NeedsYou -> FloatingChatColors.needsYou
-    FloatingChatStatus.Failed -> FloatingChatColors.failed
-    FloatingChatStatus.Working -> FloatingChatColors.working
-    FloatingChatStatus.Ready -> FloatingChatColors.ready
-}
+private fun FloatingChatStatus.tone(): FloatingChatTone =
+    when (this) {
+        FloatingChatStatus.NeedsYou -> FloatingChatColors.needsYou
+        FloatingChatStatus.Failed -> FloatingChatColors.failed
+        FloatingChatStatus.Working -> FloatingChatColors.working
+        FloatingChatStatus.Ready -> FloatingChatColors.ready
+    }
 
 @Composable
-private fun FloatingChatStatus.label(): String = stringResource(
-    when (this) {
-        FloatingChatStatus.NeedsYou -> R.string.floating_chat_needs_you
-        FloatingChatStatus.Failed -> R.string.floating_chat_failed
-        FloatingChatStatus.Working -> R.string.floating_chat_working
-        FloatingChatStatus.Ready -> R.string.floating_chat_ready
-    }
-)
+private fun FloatingChatStatus.label(): String =
+    stringResource(
+        when (this) {
+            FloatingChatStatus.NeedsYou -> R.string.floating_chat_needs_you
+            FloatingChatStatus.Failed -> R.string.floating_chat_failed
+            FloatingChatStatus.Working -> R.string.floating_chat_working
+            FloatingChatStatus.Ready -> R.string.floating_chat_ready
+        },
+    )
 
 @Composable
 private fun FloatingChatCard(
@@ -163,7 +166,7 @@ private fun FloatingChatCard(
     onStop: () -> Unit,
     onClose: () -> Unit,
     onNext: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -171,72 +174,75 @@ private fun FloatingChatCard(
     val shape = TeamilyShapes.card
     val openLabel = stringResource(R.string.floating_chat_open)
     Column(
-        modifier = modifier
-            .size(CardWidth, CardHeight)
-            .frostedChromeShadow(shape, sizes.pillShadow)
-            .clip(shape)
-            .background(tone.fill)
-            .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
-            .testTag("floating_chat_card")
+        modifier =
+            modifier
+                .size(CardWidth, CardHeight)
+                .frostedChromeShadow(shape, sizes.pillShadow)
+                .clip(shape)
+                .background(tone.fill)
+                .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+                .testTag("floating_chat_card"),
     ) {
         Row(
             modifier = Modifier.padding(start = spacing.smd, top = spacing.smd, end = spacing.smd),
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val closeLabel = stringResource(
-                if (chat.status.isRunning) R.string.floating_chat_hide else R.string.floating_chat_dismiss
-            )
+            val closeLabel =
+                stringResource(
+                    if (chat.status.isRunning) R.string.floating_chat_hide else R.string.floating_chat_dismiss,
+                )
             Box(
-                modifier = Modifier
-                    .touchTarget48(
-                        Modifier
-                            .clickable(
-                                interactionSource = null,
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onClose
-                            )
-                            .semantics { contentDescription = closeLabel }
-                    )
-                    .size(sizes.iconXxl)
-                    .background(FloatingChatColors.control, CircleShape),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .touchTarget48(
+                            Modifier
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onClose,
+                                ).semantics { contentDescription = closeLabel },
+                        ).size(sizes.iconXxl)
+                        .background(FloatingChatColors.control, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
                 CardIcon(DuaIcons.X, FloatingChatColors.onControl)
             }
             CardText(chat.status.label(), tone.ink)
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(sizes.segmentPill)
-                .padding(horizontal = spacing.md),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(sizes.segmentPill)
+                    .padding(horizontal = spacing.md),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val action = if (chat.status == FloatingChatStatus.NeedsYou) {
-                stringResource(R.string.floating_chat_answer)
-            } else {
-                openLabel
-            }
+            val action =
+                if (chat.status == FloatingChatStatus.NeedsYou) {
+                    stringResource(R.string.floating_chat_answer)
+                } else {
+                    openLabel
+                }
             CardText(action, tone.ink, Modifier.weight(1f, fill = false))
             if (chat.status.isRunning) {
                 Row(
-                    modifier = Modifier
-                        .touchTarget48(
-                            Modifier.clickable(
-                                interactionSource = null,
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onStop
-                            )
-                        )
-                        .background(FloatingChatColors.control, CircleShape)
-                        .padding(horizontal = spacing.smd, vertical = spacing.xs)
-                        .testTag("floating_chat_stop"),
+                    modifier =
+                        Modifier
+                            .touchTarget48(
+                                Modifier.clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onStop,
+                                ),
+                            ).background(FloatingChatColors.control, CircleShape)
+                            .padding(horizontal = spacing.smd, vertical = spacing.xs)
+                            .testTag("floating_chat_stop"),
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CardIcon(DuaIcons.Square, FloatingChatColors.onControl)
                     CardText(stringResource(R.string.chat_stop_cd), FloatingChatColors.onControl)
@@ -244,18 +250,20 @@ private fun FloatingChatCard(
             }
         }
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(start = spacing.xxs, end = spacing.xxs, bottom = spacing.xxs)
-                .clip(shape.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)))
-                .background(teamilyPalette().bgSurface)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = spacing.xxs, end = spacing.xxs, bottom = spacing.xxs)
+                    .clip(shape.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)))
+                    .background(teamilyPalette().bgSurface),
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = spacing.smd, end = spacing.smd, top = spacing.smd),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(start = spacing.smd, end = spacing.smd, top = spacing.smd),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 Box(Modifier.weight(1f, fill = false)) {
                     ChatMiniature(chat.text)
@@ -264,7 +272,7 @@ private fun FloatingChatCard(
                         Modifier
                             .matchParentSize()
                             .clearAndSetSemantics {}
-                            .clickable(interactionSource = null, indication = null, onClick = onOpen)
+                            .clickable(interactionSource = null, indication = null, onClick = onOpen),
                     )
                 }
                 chat.progress?.let { step ->
@@ -273,40 +281,41 @@ private fun FloatingChatCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = teamilyPalette().textSecondary,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
             Row(
-                modifier = Modifier
-                    .padding(spacing.sm)
-                    .testTag("floating_chat_name")
-                    .fillMaxWidth()
-                    .background(FloatingChatColors.control, CircleShape)
-                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .padding(spacing.sm)
+                        .testTag("floating_chat_name")
+                        .fillMaxWidth()
+                        .background(FloatingChatColors.control, CircleShape)
+                        .padding(horizontal = spacing.md, vertical = spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 CardIcon(DuaIcons.MessageSquare, FloatingChatColors.onControl)
                 CardText(chat.name, FloatingChatColors.onControl, Modifier.weight(1f))
                 if (count > 1) {
                     val nextLabel = stringResource(R.string.floating_chat_next, position, count)
                     Row(
-                        modifier = Modifier.touchTarget48(
-                            Modifier
-                                .clickable(
-                                    interactionSource = null,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onNext
-                                )
-                                .clearAndSetSemantics { contentDescription = nextLabel }
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier.touchTarget48(
+                                Modifier
+                                    .clickable(
+                                        interactionSource = null,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = onNext,
+                                    ).clearAndSetSemantics { contentDescription = nextLabel },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CardText(
                             stringResource(R.string.floating_chat_position, position, count),
-                            FloatingChatColors.onControl
+                            FloatingChatColors.onControl,
                         )
                         CardIcon(DuaIcons.ChevronRight, FloatingChatColors.onControl)
                     }
@@ -320,11 +329,12 @@ private fun FloatingChatCard(
 @Composable
 private fun ChatMiniature(text: String) {
     val density = LocalDensity.current
-    val end = if (text.length <= MINIATURE_CHARS) {
-        text
-    } else {
-        text.takeLast(MINIATURE_CHARS).let { it.substringAfter("\n\n", missingDelimiterValue = it) }
-    }
+    val end =
+        if (text.length <= MINIATURE_CHARS) {
+            text
+        } else {
+            text.takeLast(MINIATURE_CHARS).let { it.substringAfter("\n\n", missingDelimiterValue = it) }
+        }
     Box(
         Modifier
             .fillMaxWidth()
@@ -337,10 +347,10 @@ private fun ChatMiniature(text: String) {
                     // From the top while it fits, then follow the newest lines.
                     placeable.place(0, height - placeable.height)
                 }
-            }
+            },
     ) {
         CompositionLocalProvider(
-            LocalDensity provides Density(density.density * MINIATURE_SCALE, density.fontScale)
+            LocalDensity provides Density(density.density * MINIATURE_SCALE, density.fontScale),
         ) {
             ChatMarkdown(end)
         }
@@ -349,36 +359,43 @@ private fun ChatMiniature(text: String) {
 
 /** The hidden card: a tab on the screen edge in the most urgent chat's colour, with the number of chats. */
 @Composable
-private fun FloatingChatTab(status: FloatingChatStatus, count: Int, onShow: () -> Unit) {
+private fun FloatingChatTab(
+    status: FloatingChatStatus,
+    count: Int,
+    onShow: () -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val tone = status.tone()
     val shape = TeamilyShapes.card.copy(topEnd = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
     val showLabel = stringResource(R.string.floating_chat_show, count, status.label())
     Box(
-        modifier = Modifier
-            .size(sizes.touchTarget, CardHeight)
-            .testTag("floating_chat_tab")
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onShow)
-            .clearAndSetSemantics { contentDescription = showLabel },
-        contentAlignment = Alignment.CenterEnd
+        modifier =
+            Modifier
+                .size(sizes.touchTarget, CardHeight)
+                .testTag("floating_chat_tab")
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onShow)
+                .clearAndSetSemantics { contentDescription = showLabel },
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Column(
-            modifier = Modifier
-                .width(TabWidth)
-                .fillMaxHeight()
-                .frostedChromeShadow(shape, sizes.pillShadow)
-                .background(tone.fill, shape),
+            modifier =
+                Modifier
+                    .width(TabWidth)
+                    .fillMaxHeight()
+                    .frostedChromeShadow(shape, sizes.pillShadow)
+                    .background(tone.fill, shape),
             verticalArrangement = Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
                 imageVector = DuaIcons.ChevronRight,
                 contentDescription = null,
                 tint = tone.ink,
-                modifier = Modifier
-                    .size(sizes.iconBase)
-                    .rotate(180f)
+                modifier =
+                    Modifier
+                        .size(sizes.iconBase)
+                        .rotate(180f),
             )
             CardText(count.toString(), tone.ink)
         }
@@ -386,24 +403,31 @@ private fun FloatingChatTab(status: FloatingChatStatus, count: Int, onShow: () -
 }
 
 @Composable
-private fun CardIcon(icon: ImageVector, tint: Color) {
+private fun CardIcon(
+    icon: ImageVector,
+    tint: Color,
+) {
     Icon(
         imageVector = icon,
         contentDescription = null,
         tint = tint,
-        modifier = Modifier.size(LocalDuaGenAISizes.current.avatarBadge)
+        modifier = Modifier.size(LocalDuaGenAISizes.current.avatarBadge),
     )
 }
 
 @Composable
-private fun CardText(text: String, color: Color, modifier: Modifier = Modifier) {
+private fun CardText(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
         style = DuaGenAITextStyles.button,
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
+        modifier = modifier,
     )
 }
 
@@ -420,15 +444,19 @@ private fun FloatingChatWorkingPreview() {
 }
 
 @Composable
-private fun FloatingChatPreview(status: FloatingChatStatus, dark: Boolean) {
+private fun FloatingChatPreview(
+    status: FloatingChatStatus,
+    dark: Boolean,
+) {
     DuaGenAITheme(darkTheme = dark) {
         FloatingChats(
-            chats = listOf(
-                FloatingChat("chat_1", null, "Weekly plan", status, "**Monday:** gym.\n\nShall I book it?")
-            ),
+            chats =
+                listOf(
+                    FloatingChat("chat_1", null, "Weekly plan", status, "**Monday:** gym.\n\nShall I book it?"),
+                ),
             onOpen = {},
             onStop = {},
-            onDismiss = {}
+            onDismiss = {},
         )
     }
 }

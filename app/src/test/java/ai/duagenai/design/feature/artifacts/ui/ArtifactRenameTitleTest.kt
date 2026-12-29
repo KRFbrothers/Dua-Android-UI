@@ -6,7 +6,6 @@ import org.junit.Test
 
 /** The rule behind the rename dialog's Save button (`artifactRenameTitle` in ArtifactsScreen.kt). */
 class ArtifactRenameTitleTest {
-
     @Test
     fun `a new name is trimmed and saved`() {
         assertEquals("Bread shop page", artifactRenameTitle("  Bread shop page ", "Bakery Landing"))

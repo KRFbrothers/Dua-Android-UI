@@ -11,7 +11,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the me entries (moved unchanged from MainTabEntries.kt). */
-internal fun EntryProviderScope<NavKey>.meEntries(navigator: DuaNavigator, settingsViewModel: SharedSettings) {
+internal fun EntryProviderScope<NavKey>.meEntries(
+    navigator: DuaNavigator,
+    settingsViewModel: SharedSettings,
+) {
     entry<DuaNavKey.Me> {
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         PublicProfileScreen(

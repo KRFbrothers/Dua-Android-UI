@@ -23,7 +23,7 @@ data class ChatArgs(
     val conversationId: String? = null,
     val initialMessage: String? = null,
     val seed: List<SavedMessage> = emptyList(),
-    val isNewThread: Boolean = false
+    val isNewThread: Boolean = false,
 )
 
 /**
@@ -58,7 +58,7 @@ data class ChatStrings(
     val signInRequired: String = "",
     val teamStepDone: String = "",
     val teamStepFailed: String = "",
-    val teamStepSkipped: String = ""
+    val teamStepSkipped: String = "",
 )
 
 /**
@@ -75,18 +75,23 @@ interface AgentLiveUpdateHandler {
         progressPercent: Int,
         isComplete: Boolean,
         agentId: String?,
-        chatId: String?
+        chatId: String?,
     )
 }
 
 /** [SavedStateHandle] when there is one, else an in-memory map. */
-internal class SavedValues(private val handle: SavedStateHandle?) {
+internal class SavedValues(
+    private val handle: SavedStateHandle?,
+) {
     private val local = HashMap<String, Any?>()
 
     @Suppress("UNCHECKED_CAST")
     operator fun <T> get(key: String): T? = if (handle != null) handle[key] else local[key] as T?
 
-    operator fun <T> set(key: String, value: T?) {
+    operator fun <T> set(
+        key: String,
+        value: T?,
+    ) {
         if (handle != null) handle[key] = value else local[key] = value
     }
 }

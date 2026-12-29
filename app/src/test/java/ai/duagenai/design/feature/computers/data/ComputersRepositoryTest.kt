@@ -12,19 +12,19 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ComputersRepositoryTest {
-
     @Test
     fun parsesComputersAndSkipsRowsWithoutAnId() {
-        val array = JSONArray(
-            """
-            [
-              {"id":"pc1","name":"Fareed PC","platform":"windows","online":true,
-               "folders":["Dua","Photos"],"folderCount":2,"lastSeenAt":"2026-12-18T10:00:00Z"},
-              {"id":"","name":"No id"},
-              {"id":"pc2","name":"","platform":"linux","online":false}
-            ]
-            """.trimIndent(),
-        )
+        val array =
+            JSONArray(
+                """
+                [
+                  {"id":"pc1","name":"Fareed PC","platform":"windows","online":true,
+                   "folders":["Dua","Photos"],"folderCount":2,"lastSeenAt":"2026-12-18T10:00:00Z"},
+                  {"id":"","name":"No id"},
+                  {"id":"pc2","name":"","platform":"linux","online":false}
+                ]
+                """.trimIndent(),
+            )
         val computers = parseComputers(array)
         assertEquals(
             listOf(

@@ -1,12 +1,12 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.ui.SharedArtifactsState
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 
 /**
  * Artifacts (Space) tab state: the list, Artifact|Memory pane, search, type
@@ -48,7 +48,11 @@ sealed interface ArtifactsUiEvent {
         val message: String,
         val undoLabel: UiText = UiText.StringResource(R.string.action_undo),
     ) : ArtifactsUiEvent
-    data class ShowSnackbar(val message: String, val longDuration: Boolean = false) : ArtifactsUiEvent
+
+    data class ShowSnackbar(
+        val message: String,
+        val longDuration: Boolean = false,
+    ) : ArtifactsUiEvent
 }
 
 internal fun visibleArtifacts(
@@ -57,15 +61,18 @@ internal fun visibleArtifacts(
     filter: ArtifactFilter,
     bookmarkedIds: Set<String> = emptySet(),
     sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
-): List<ArtifactItem> = artifacts.filter {
-    filter.matches(it, bookmarked = it.saved || it.id in bookmarkedIds) &&
-        sourceFilter.matches(it) &&
-        matchesArtifactQuery(it, query)
-}
+): List<ArtifactItem> =
+    artifacts.filter {
+        filter.matches(it, bookmarked = it.saved || it.id in bookmarkedIds) &&
+            sourceFilter.matches(it) &&
+            matchesArtifactQuery(it, query)
+    }
 
 /**
  * Every bookmarked id: the server's `saved` rows plus bookmarks this device kept
  * before Artifacts v2 (SettingsStore). The union keeps old bookmarks visible.
  */
-internal fun bookmarkedIdsOf(artifacts: List<ArtifactItem>, localIds: Set<String>): Set<String> =
-    localIds + artifacts.filter { it.saved }.map { it.id }
+internal fun bookmarkedIdsOf(
+    artifacts: List<ArtifactItem>,
+    localIds: Set<String>,
+): Set<String> = localIds + artifacts.filter { it.saved }.map { it.id }

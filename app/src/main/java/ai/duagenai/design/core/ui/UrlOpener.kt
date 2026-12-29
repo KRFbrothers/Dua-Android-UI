@@ -70,8 +70,9 @@ fun interface UrlLauncher {
  *
  * @param launcher where the URL goes. Defaults to the platform's own handler.
  */
-class UrlOpener(private val launcher: UrlLauncher) {
-
+class UrlOpener(
+    private val launcher: UrlLauncher,
+) {
     /**
      * Opens [url] in a new tab / the external browser.
      *
@@ -96,11 +97,12 @@ class UrlOpener(private val launcher: UrlLauncher) {
     companion object {
         /** True for an absolute `https` url with a host. */
         internal fun isWebUrl(url: String): Boolean {
-            val uri = try {
-                java.net.URI(url)
-            } catch (_: java.net.URISyntaxException) {
-                return false
-            }
+            val uri =
+                try {
+                    java.net.URI(url)
+                } catch (_: java.net.URISyntaxException) {
+                    return false
+                }
             val scheme = uri.scheme?.lowercase() ?: return false
             return scheme == "https" && !uri.host.isNullOrBlank()
         }

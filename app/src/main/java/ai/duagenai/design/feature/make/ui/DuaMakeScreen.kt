@@ -1,13 +1,14 @@
 package ai.duagenai.design.feature.make.ui
 
-import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
-import ai.duagenai.design.core.model.ArtifactItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.ui.DuaIcons
 
 /**
  * Dua Warm MakeScreen: Back circle and title, one two-column grid that holds the Templates header, a
@@ -66,7 +66,10 @@ fun DuaMakeScreen(
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
@@ -75,10 +78,11 @@ fun DuaMakeScreen(
                     stringResource(R.string.make_title),
                     style = DuaGenAITextStyles.innerTitle,
                     color = scheme.onBackground,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp)
-                        .semantics { heading() },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp)
+                            .semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onNewArtifact,
@@ -106,7 +110,9 @@ fun DuaMakeScreen(
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(MakeTemplates, key = { it.id }) { template -> TemplateCard(template, onClick = { onTemplate(template) }) }
+                        items(MakeTemplates, key = { it.id }) { template ->
+                            TemplateCard(template, onClick = { onTemplate(template) })
+                        }
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -114,9 +120,10 @@ fun DuaMakeScreen(
                         stringResource(R.string.make_artifacts),
                         style = DuaGenAITextStyles.innerTitle,
                         color = scheme.onBackground,
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .semantics { heading() },
+                        modifier =
+                            Modifier
+                                .padding(top = 8.dp)
+                                .semantics { heading() },
                     )
                 }
                 if (load != ListLoad.Loaded) {
@@ -132,10 +139,18 @@ fun DuaMakeScreen(
                     }
                 } else if (artifacts.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(stringResource(if (filtered) R.string.make_artifacts_filtered else R.string.make_artifacts_empty), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                        Text(
+                            stringResource(
+                                if (filtered) R.string.make_artifacts_filtered else R.string.make_artifacts_empty,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
                     }
                 } else {
-                    items(artifacts, key = { it.id }) { artifact -> MakeArtifactCard(artifact, onClick = { onArtifact(artifact) }) }
+                    items(artifacts, key = { it.id }) { artifact ->
+                        MakeArtifactCard(artifact, onClick = { onArtifact(artifact) })
+                    }
                 }
             }
         }
@@ -143,17 +158,36 @@ fun DuaMakeScreen(
 }
 
 @Composable
-private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
+private fun TemplateCard(
+    template: MakeTemplate,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val title = stringResource(template.titleRes)
     DuaCard(Modifier.width(220.dp), onClick = onClick) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Icon(DuaIcons.Lightbulb, contentDescription = null, tint = teamilyPalette().accentText, modifier = Modifier.size(24.dp))
-                Icon(DuaIcons.Plus, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(
+                    DuaIcons.Lightbulb,
+                    contentDescription = null,
+                    tint = teamilyPalette().accentText,
+                    modifier = Modifier.size(24.dp),
+                )
+                Icon(
+                    DuaIcons.Plus,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     stringResource(template.bodyRes),
                     style = DuaGenAITextStyles.filterChip,
@@ -167,13 +201,28 @@ private fun TemplateCard(template: MakeTemplate, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MakeArtifactCard(artifact: ArtifactItem, onClick: () -> Unit) {
+private fun MakeArtifactCard(
+    artifact: ArtifactItem,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     DuaCard(Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp), onClick = onClick) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(artifact.title, style = DuaGenAITextStyles.pillLabel, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                artifact.title,
+                style = DuaGenAITextStyles.pillLabel,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (artifact.preview.isNotBlank()) {
-                Text(artifact.preview, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                Text(
+                    artifact.preview,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -30,12 +30,13 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class TasksViewModelTest {
-
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
 
-    private fun task(id: String, state: DuaTaskState = DuaTaskState.Queued) =
-        DuaTask(id = id, title = "Task $id", state = state, createdAtMs = 1L)
+    private fun task(
+        id: String,
+        state: DuaTaskState = DuaTaskState.Queued,
+    ) = DuaTask(id = id, title = "Task $id", state = state, createdAtMs = 1L)
 
     @Before
     fun setUp() {
@@ -60,64 +61,67 @@ class TasksViewModelTest {
     }
 
     @Test
-    fun initialLoadShowsTheSavedTasksAndUpdatesTheDockDot() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.prepareInitial(signedOut = false, remoteEnabled = true)
-        assertEquals(TasksLoad.Loading, vm.uiState.value.remote)
-        var calls = 0
-        vm.sync(signedOut = false) {
-            calls += 1
-            listOf(task("a"), task("b", DuaTaskState.Completed))
+    fun initialLoadShowsTheSavedTasksAndUpdatesTheDockDot() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.prepareInitial(signedOut = false, remoteEnabled = true)
+            assertEquals(TasksLoad.Loading, vm.uiState.value.remote)
+            var calls = 0
+            vm.sync(signedOut = false) {
+                calls += 1
+                listOf(task("a"), task("b", DuaTaskState.Completed))
+            }
+            advanceUntilIdle()
+            assertEquals(1, calls)
+            assertEquals(listOf("a", "b"), (vm.uiState.value.shown as TasksLoad.Loaded).tasks.map { it.id })
+            assertTrue(TaskAttention.loaded.value)
+            assertTrue(TaskAttention.needsOwner.value)
         }
-        advanceUntilIdle()
-        assertEquals(1, calls)
-        assertEquals(listOf("a", "b"), (vm.uiState.value.shown as TasksLoad.Loaded).tasks.map { it.id })
-        assertTrue(TaskAttention.loaded.value)
-        assertTrue(TaskAttention.needsOwner.value)
-    }
 
     @Test
-    fun loadErrorKeepsTheSafeMessageAndRetryRecovers() = runTest(dispatcher) {
-        val vm = viewModel()
-        var fail: Exception? = ApiError(status = 500, retryable = true, userMessage = "Server is busy.")
-        val load: suspend () -> List<DuaTask> = {
-            fail?.let { throw it }
-            listOf(task("a"))
+    fun loadErrorKeepsTheSafeMessageAndRetryRecovers() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            var fail: Exception? = ApiError(status = 500, retryable = true, userMessage = "Server is busy.")
+            val load: suspend () -> List<DuaTask> = {
+                fail?.let { throw it }
+                listOf(task("a"))
+            }
+            vm.sync(signedOut = false, load = load)
+            advanceUntilIdle()
+            assertEquals(TasksLoad.Failed("Server is busy."), vm.uiState.value.remote)
+
+            fail = IllegalStateException("raw internals")
+            vm.retry()
+            assertEquals(1, vm.uiState.value.reloadToken)
+            vm.sync(signedOut = false, load = load)
+            advanceUntilIdle()
+            // No safe sentence: the route shows the generic "Couldn't load your tasks."
+            assertEquals(TasksLoad.Failed(""), vm.uiState.value.remote)
+
+            fail = null
+            vm.retry()
+            vm.sync(signedOut = false, load = load)
+            advanceUntilIdle()
+            assertEquals(listOf("a"), (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.id })
         }
-        vm.sync(signedOut = false, load = load)
-        advanceUntilIdle()
-        assertEquals(TasksLoad.Failed("Server is busy."), vm.uiState.value.remote)
-
-        fail = IllegalStateException("raw internals")
-        vm.retry()
-        assertEquals(1, vm.uiState.value.reloadToken)
-        vm.sync(signedOut = false, load = load)
-        advanceUntilIdle()
-        // No safe sentence: the route shows the generic "Couldn't load your tasks."
-        assertEquals(TasksLoad.Failed(""), vm.uiState.value.remote)
-
-        fail = null
-        vm.retry()
-        vm.sync(signedOut = false, load = load)
-        advanceUntilIdle()
-        assertEquals(listOf("a"), (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.id })
-    }
 
     @Test
-    fun signedOutShowsTheSignInPromptAndMakesNoCall() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.prepareInitial(signedOut = true, remoteEnabled = false)
-        assertEquals(TasksLoad.SignedOut, vm.uiState.value.remote)
-        var calls = 0
-        vm.sync(signedOut = true) {
-            calls += 1
-            emptyList()
+    fun signedOutShowsTheSignInPromptAndMakesNoCall() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.prepareInitial(signedOut = true, remoteEnabled = false)
+            assertEquals(TasksLoad.SignedOut, vm.uiState.value.remote)
+            var calls = 0
+            vm.sync(signedOut = true) {
+                calls += 1
+                emptyList()
+            }
+            advanceUntilIdle()
+            assertEquals(TasksLoad.SignedOut, vm.uiState.value.remote)
+            assertEquals(0, calls)
+            assertFalse(TaskAttention.loaded.value)
         }
-        advanceUntilIdle()
-        assertEquals(TasksLoad.SignedOut, vm.uiState.value.remote)
-        assertEquals(0, calls)
-        assertFalse(TaskAttention.loaded.value)
-    }
 
     @Test
     fun filterSwitchesBetweenAllAndToday() {
@@ -130,68 +134,78 @@ class TasksViewModelTest {
     }
 
     @Test
-    fun quickAddPutsTheNewWaitingTaskFirstAndSaysSo() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.sync(signedOut = false) { listOf(task("a")) }
-        advanceUntilIdle()
-        vm.add("Write the notes") { prompt -> task("new").copy(title = prompt) }
-        advanceUntilIdle()
-        val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
-        assertEquals(listOf("new", "a"), shown.map { it.id })
-        assertEquals("Write the notes", shown.first().title)
-        assertEquals(DuaTaskState.Queued, shown.first().state)
-        assertFalse(vm.uiState.value.adding)
-        assertEquals(TasksUiEvent.Created, vm.events.first())
-        assertEquals(listOf("new", "a"), TaskAttention.tasks.value.map { it.id })
-    }
-
-    @Test
-    fun signedOutQuickAddStaysInMemoryOnly() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.prepareInitial(signedOut = false, remoteEnabled = false)
-        vm.sync(signedOut = false, load = null)
-        vm.add("Local one", create = null)
-        vm.add("Local two", create = null)
-        advanceUntilIdle()
-        val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
-        assertEquals(listOf("Local two", "Local one"), shown.map { it.title })
-        assertFalse(TaskAttention.loaded.value)
-    }
-
-    @Test
-    fun anActionReplacesTheTaskAndClearsItsBusyFlag() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.sync(signedOut = false) { listOf(task("a"), task("b")) }
-        advanceUntilIdle()
-        val calls = mutableListOf<Pair<String, DuaTaskAction>>()
-        vm.runAction(task("a"), DuaTaskAction.Start) { t, action ->
-            calls += t.id to action
-            t.copy(state = DuaTaskState.Running)
+    fun quickAddPutsTheNewWaitingTaskFirstAndSaysSo() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+            vm.add("Write the notes") { prompt -> task("new").copy(title = prompt) }
+            advanceUntilIdle()
+            val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
+            assertEquals(listOf("new", "a"), shown.map { it.id })
+            assertEquals("Write the notes", shown.first().title)
+            assertEquals(DuaTaskState.Queued, shown.first().state)
+            assertFalse(vm.uiState.value.adding)
+            assertEquals(TasksUiEvent.Created, vm.events.first())
+            assertEquals(listOf("new", "a"), TaskAttention.tasks.value.map { it.id })
         }
-        advanceUntilIdle()
-        assertEquals(listOf("a" to DuaTaskAction.Start), calls)
-        val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
-        assertEquals(DuaTaskState.Running, shown.first { it.id == "a" }.state)
-        assertEquals(DuaTaskState.Queued, shown.first { it.id == "b" }.state)
-        assertTrue(vm.uiState.value.busyTaskIds.isEmpty())
-    }
 
     @Test
-    fun aFailedActionSendsTheServerMessageAndKeepsTheList() = runTest(dispatcher) {
-        val vm = viewModel()
-        vm.sync(signedOut = false) { listOf(task("a")) }
-        advanceUntilIdle()
-        vm.runAction(task("a"), DuaTaskAction.Cancel) { _, _ ->
-            throw ApiError(status = 409, retryable = false, userMessage = "Task already finished.")
+    fun signedOutQuickAddStaysInMemoryOnly() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.prepareInitial(signedOut = false, remoteEnabled = false)
+            vm.sync(signedOut = false, load = null)
+            vm.add("Local one", create = null)
+            vm.add("Local two", create = null)
+            advanceUntilIdle()
+            val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
+            assertEquals(listOf("Local two", "Local one"), shown.map { it.title })
+            assertFalse(TaskAttention.loaded.value)
         }
-        advanceUntilIdle()
-        assertEquals(TasksUiEvent.ActionFailed("Task already finished."), vm.events.first())
-        assertEquals(listOf("a"), (vm.uiState.value.shown as TasksLoad.Loaded).tasks.map { it.id })
-        assertTrue(vm.uiState.value.busyTaskIds.isEmpty())
 
-        vm.runAction(task("a"), DuaTaskAction.Retry) { _, _ -> throw IllegalStateException("raw") }
-        advanceUntilIdle()
-        assertEquals(TasksUiEvent.ActionFailed(null), vm.events.first())
-        assertNull((vm.uiState.value.remote as? TasksLoad.Failed))
-    }
+    @Test
+    fun anActionReplacesTheTaskAndClearsItsBusyFlag() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a"), task("b")) }
+            advanceUntilIdle()
+            val calls = mutableListOf<Pair<String, DuaTaskAction>>()
+            vm.runAction(task("a"), DuaTaskAction.Start) { t, action ->
+                calls += t.id to action
+                t.copy(state = DuaTaskState.Running)
+            }
+            advanceUntilIdle()
+            assertEquals(listOf("a" to DuaTaskAction.Start), calls)
+            val shown = (vm.uiState.value.shown as TasksLoad.Loaded).tasks
+            assertEquals(DuaTaskState.Running, shown.first { it.id == "a" }.state)
+            assertEquals(DuaTaskState.Queued, shown.first { it.id == "b" }.state)
+            assertTrue(
+                vm.uiState.value.busyTaskIds
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun aFailedActionSendsTheServerMessageAndKeepsTheList() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+            vm.runAction(task("a"), DuaTaskAction.Cancel) { _, _ ->
+                throw ApiError(status = 409, retryable = false, userMessage = "Task already finished.")
+            }
+            advanceUntilIdle()
+            assertEquals(TasksUiEvent.ActionFailed("Task already finished."), vm.events.first())
+            assertEquals(listOf("a"), (vm.uiState.value.shown as TasksLoad.Loaded).tasks.map { it.id })
+            assertTrue(
+                vm.uiState.value.busyTaskIds
+                    .isEmpty(),
+            )
+
+            vm.runAction(task("a"), DuaTaskAction.Retry) { _, _ -> throw IllegalStateException("raw") }
+            advanceUntilIdle()
+            assertEquals(TasksUiEvent.ActionFailed(null), vm.events.first())
+            assertNull((vm.uiState.value.remote as? TasksLoad.Failed))
+        }
 }

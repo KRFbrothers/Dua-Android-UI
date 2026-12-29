@@ -10,8 +10,10 @@ import org.junit.Test
  * WCAG 2.1 non-text contrast (3:1) in both themes.
  */
 class DuaOrbPaletteTest {
-
-    private fun contrast(a: Color, b: Color): Double {
+    private fun contrast(
+        a: Color,
+        b: Color,
+    ): Double {
         val la = a.luminance() + 0.05
         val lb = b.luminance() + 0.05
         return if (la > lb) la / lb else lb / la

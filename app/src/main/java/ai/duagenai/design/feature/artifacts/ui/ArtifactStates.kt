@@ -1,6 +1,11 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.TeamilyStroke
+import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.SpaceErrorState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,11 +26,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.SpaceErrorState
 
 /** The error state: the message plus the action that can actually help. */
 @Composable
@@ -96,11 +96,12 @@ internal fun ArtifactsNoMatch(
                 // A search that matched nothing names the QUERY; a type filter
                 // names the TYPE. Saying "no Link canvas" when the user typed
                 // a search term would be the wrong reason.
-                text = if (query.isNotBlank()) {
-                    stringResource(R.string.artifacts_no_match_query, query.trim())
-                } else {
-                    stringResource(R.string.artifacts_no_match, filter.label)
-                },
+                text =
+                    if (query.isNotBlank()) {
+                        stringResource(R.string.artifacts_no_match_query, query.trim())
+                    } else {
+                        stringResource(R.string.artifacts_no_match, filter.label)
+                    },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
@@ -132,7 +133,10 @@ internal fun ArtifactsNoMatch(
  * `material-icons-core` only, which has no artifacts/layers glyph.
  */
 @Composable
-internal fun ArtifactsGlyph(tint: Color, modifier: Modifier = Modifier) {
+internal fun ArtifactsGlyph(
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
     Canvas(modifier = modifier) {
         val stroke = Stroke(width = TeamilyStroke.icon.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val w = size.width
@@ -140,11 +144,12 @@ internal fun ArtifactsGlyph(tint: Color, modifier: Modifier = Modifier) {
 
         // Three chevron-like layers, top to bottom.
         listOf(0.30f, 0.50f, 0.70f).forEach { y ->
-            val path = Path().apply {
-                moveTo(w * 0.18f, h * y)
-                lineTo(w * 0.50f, h * (y - 0.12f))
-                lineTo(w * 0.82f, h * y)
-            }
+            val path =
+                Path().apply {
+                    moveTo(w * 0.18f, h * y)
+                    lineTo(w * 0.50f, h * (y - 0.12f))
+                    lineTo(w * 0.82f, h * y)
+                }
             drawPath(path = path, color = tint, style = stroke)
         }
     }

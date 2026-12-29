@@ -1,11 +1,15 @@
 package ai.duagenai.design.feature.schedule.ui
 
+import ai.duagenai.design.core.common.CronSummary
+import ai.duagenai.design.core.common.describeCron
+import ai.duagenai.design.core.common.formatClock12
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.feature.search.ui.matches
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -21,10 +25,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.core.common.CronSummary
-import ai.duagenai.design.core.common.describeCron
-import ai.duagenai.design.core.common.formatClock12
-import ai.duagenai.design.feature.search.ui.matches
 
 /**
  * The Schedule screen signed in: it lists the owner's Dua AI schedules with their time in
@@ -33,17 +33,17 @@ import ai.duagenai.design.feature.search.ui.matches
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ScheduleTriggersTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val brief = AgentTriggerItem(
-        id = "t1",
-        agentId = "dua-ai",
-        cronExpr = "0 11 * * *",
-        prompt = "Morning brief",
-        enabled = true,
-    )
+    private val brief =
+        AgentTriggerItem(
+            id = "t1",
+            agentId = "dua-ai",
+            cronExpr = "0 11 * * *",
+            prompt = "Morning brief",
+            enabled = true,
+        )
 
     private fun waitForText(text: String) {
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -92,7 +92,12 @@ class ScheduleTriggersTest {
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("schedule_empty")).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodes(
+                    androidx.compose.ui.test
+                        .hasTestTag("schedule_empty"),
+                ).fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNodeWithTag("schedule_empty").assertExists()
     }
@@ -131,7 +136,10 @@ class ScheduleTriggersTest {
         fail = true
         compose.onNode(row).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasText("Only the Dua AI owner can use agent triggers.")).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodes(hasText("Only the Dua AI owner can use agent triggers."))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNode(row).assertIsOff()
     }
@@ -163,7 +171,7 @@ class ScheduleTriggersTest {
                     onNewSchedule = {},
                     load = ScheduleLoad.Loaded(listOf(brief)),
                     onSave = { _, _, _, _ -> },
-                    onDelete = { deleted += it.id }
+                    onDelete = { deleted += it.id },
                 )
             }
         }

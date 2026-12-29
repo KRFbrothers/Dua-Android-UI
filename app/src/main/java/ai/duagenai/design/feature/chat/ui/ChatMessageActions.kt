@@ -41,29 +41,34 @@ internal class ChatMessageActions(
     private val syncMessages: () -> Unit,
     private val showSnackbar: (String) -> Unit,
     private val onCancelRealtimeWork: () -> Unit,
-    private val onResetClearedThread: () -> Unit
+    private val onResetClearedThread: () -> Unit,
 ) {
     /** Submits thumbs up/down (or clears) for one persisted assistant message (`POST /api/messages/:id/feedback`). */
-    fun submitFeedback(message: SavedMessage, targetRating: String) {
+    fun submitFeedback(
+        message: SavedMessage,
+        targetRating: String,
+    ) {
         val messageId = message.serverId?.takeIf { it.isNotBlank() } ?: return
         val snapshot = currentState()
         if (messageId in snapshot.feedbackBusyIds) return
         val currentRating = snapshot.feedbackRatings[messageId]
         val nextRating = if (currentRating == targetRating) null else targetRating
-        val wireKind = when (nextRating) {
-            "up" -> "thumbs_up"
-            "down" -> "thumbs_down"
-            else -> "thumbs_cleared"
-        }
-        updateState { state ->
-            val nextMap = if (nextRating == null) {
-                state.feedbackRatings - messageId
-            } else {
-                state.feedbackRatings + (messageId to nextRating)
+        val wireKind =
+            when (nextRating) {
+                "up" -> "thumbs_up"
+                "down" -> "thumbs_down"
+                else -> "thumbs_cleared"
             }
+        updateState { state ->
+            val nextMap =
+                if (nextRating == null) {
+                    state.feedbackRatings - messageId
+                } else {
+                    state.feedbackRatings + (messageId to nextRating)
+                }
             state.copy(
                 feedbackRatings = nextMap,
-                feedbackBusyIds = state.feedbackBusyIds + messageId
+                feedbackBusyIds = state.feedbackBusyIds + messageId,
             )
         }
         scope.launch {
@@ -78,15 +83,17 @@ internal class ChatMessageActions(
                 throw e
             } catch (e: Exception) {
                 updateState { state ->
-                    val reverted = if (currentRating == null) {
-                        state.feedbackRatings - messageId
-                    } else {
-                        state.feedbackRatings + (messageId to currentRating)
-                    }
+                    val reverted =
+                        if (currentRating == null) {
+                            state.feedbackRatings - messageId
+                        } else {
+                            state.feedbackRatings + (messageId to currentRating)
+                        }
                     state.copy(feedbackRatings = reverted)
                 }
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
-                    ?: strings.feedbackFailed.ifEmpty { strings.replyFailed }
+                val msg =
+                    (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                        ?: strings.feedbackFailed.ifEmpty { strings.replyFailed }
                 showSnackbar(msg)
             } finally {
                 updateState { state -> state.copy(feedbackBusyIds = state.feedbackBusyIds - messageId) }
@@ -95,7 +102,10 @@ internal class ChatMessageActions(
     }
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
-    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) {
+    fun togglePinMessage(
+        msg: SavedMessage,
+        pinFailedMsg: String,
+    ) {
         val convId = activeServerConversationId()
         val msgId = msg.serverId
         if (convId.isNullOrBlank() || msgId.isNullOrBlank()) {
@@ -110,11 +120,12 @@ internal class ChatMessageActions(
                 transcriptStore.setMessagePinned(chatId, msgId, targetPinned)
                 syncMessages()
                 updateState { state ->
-                    val nextPins = if (targetPinned) {
-                        listOf(msg.copy(pinned = true)) + state.pinnedMessages.filterNot { it.serverId == msgId }
-                    } else {
-                        state.pinnedMessages.filterNot { it.serverId == msgId }
-                    }
+                    val nextPins =
+                        if (targetPinned) {
+                            listOf(msg.copy(pinned = true)) + state.pinnedMessages.filterNot { it.serverId == msgId }
+                        } else {
+                            state.pinnedMessages.filterNot { it.serverId == msgId }
+                        }
                     state.copy(pinnedMessages = nextPins)
                 }
             } catch (e: CancellationException) {
@@ -140,8 +151,9 @@ internal class ChatMessageActions(
         }
         scope.launch {
             try {
-                val convId = activeServerConversationId()
-                    ?: if (isOfficialAgent) lookupDuaAiConversation() else null
+                val convId =
+                    activeServerConversationId()
+                        ?: if (isOfficialAgent) lookupDuaAiConversation() else null
                 if (convId.isNullOrBlank()) {
                     if (clearFailedMsg.isNotEmpty()) showSnackbar(clearFailedMsg)
                     return@launch
@@ -161,7 +173,10 @@ internal class ChatMessageActions(
     }
 
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
-    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) {
+    fun deleteMessage(
+        msg: SavedMessage,
+        deleteFailedMsg: String,
+    ) {
         if (sessionToken() == null) {
             transcriptStore.removeMessage(chatId, msg)
             syncMessages()
@@ -186,11 +201,12 @@ internal class ChatMessageActions(
                         updatedThread[indexBefore].serverId?.takeIf { it.isNotBlank() }
                     } else {
                         null
-                    } ?: updatedThread.firstOrNull { row ->
-                        !row.serverId.isNullOrBlank() &&
-                            row.who == msg.who &&
-                            row.text.trim() == msg.text.trim()
-                    }?.serverId
+                    } ?: updatedThread
+                        .firstOrNull { row ->
+                            !row.serverId.isNullOrBlank() &&
+                                row.who == msg.who &&
+                                row.text.trim() == msg.text.trim()
+                        }?.serverId
                 }
                 if (msgId.isNullOrBlank()) {
                     if (deleteFailedMsg.isNotEmpty()) showSnackbar(deleteFailedMsg)
@@ -212,7 +228,11 @@ internal class ChatMessageActions(
     }
 
     /** Saves one or more messages into Space as a document artifact (`POST /api/artifacts`). */
-    fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) {
+    fun saveMessagesToSpace(
+        msgs: List<SavedMessage>,
+        savedMsg: String,
+        failedMsg: String,
+    ) {
         val content = msgs.joinToString("\n\n") { it.text.trim() }.trim()
         if (content.isEmpty()) return
         val source = artifactsDataSource ?: if (sessionToken() != null) RemoteArtifactsDataSource() else null
@@ -220,39 +240,57 @@ internal class ChatMessageActions(
             if (failedMsg.isNotEmpty()) showSnackbar(failedMsg)
             return
         }
-        val title = content.lineSequence().firstOrNull()?.trim().orEmpty()
-            .removePrefix("#").trim().take(60).ifBlank { chatTitle }
+        val title =
+            content
+                .lineSequence()
+                .firstOrNull()
+                ?.trim()
+                .orEmpty()
+                .removePrefix("#")
+                .trim()
+                .take(60)
+                .ifBlank { chatTitle }
         scope.launch {
             try {
                 val bytes = content.toByteArray()
                 var filePath: String? = null
                 var mimeType: String? = null
                 if (artifactsDataSource == null && sessionToken() != null) {
-                    val safeName = title.lowercase()
-                        .replace(Regex("[^a-z0-9]+"), "-")
-                        .trim('-')
-                        .ifBlank { "chat-note" } + ".md"
-                    val signed = withContext(ioDispatcher) {
-                        val s = filesDataSource.signUpload(safeName, "text/markdown", bytes.size.toLong())
-                        filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
-                        s
-                    }
+                    val safeName =
+                        title
+                            .lowercase()
+                            .replace(Regex("[^a-z0-9]+"), "-")
+                            .trim('-')
+                            .ifBlank { "chat-note" } + ".md"
+                    val signed =
+                        withContext(ioDispatcher) {
+                            val s = filesDataSource.signUpload(safeName, "text/markdown", bytes.size.toLong())
+                            filesDataSource.uploadSignedBytes(s.uploadUrl, s.headers, bytes)
+                            s
+                        }
                     filePath = signed.path
                     mimeType = signed.mimeType.ifBlank { "text/markdown" }
                 }
-                val item = ArtifactItem(
-                    id = "art_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24),
-                    title = title,
-                    type = "Document",
-                    timestamp = "Just now",
-                    sizeBytes = bytes.size.toLong(),
-                    kind = "document",
-                    source = "chat",
-                    conversationId = activeServerConversationId(),
-                    filePath = filePath,
-                    mimeType = mimeType,
-                    preview = content.take(280)
-                )
+                val item =
+                    ArtifactItem(
+                        id =
+                            "art_" +
+                                java.util.UUID
+                                    .randomUUID()
+                                    .toString()
+                                    .replace("-", "")
+                                    .take(24),
+                        title = title,
+                        type = "Document",
+                        timestamp = "Just now",
+                        sizeBytes = bytes.size.toLong(),
+                        kind = "document",
+                        source = "chat",
+                        conversationId = activeServerConversationId(),
+                        filePath = filePath,
+                        mimeType = mimeType,
+                        preview = content.take(280),
+                    )
                 withContext(ioDispatcher) { source.add(item) }
                 if (savedMsg.isNotEmpty()) showSnackbar(savedMsg)
             } catch (e: CancellationException) {
@@ -269,8 +307,9 @@ internal class ChatMessageActions(
         val activeId = activeServerConversationId()
         scope.launch {
             try {
-                val targets = withContext(ioDispatcher) { conversations().fetch(null) }
-                    .filter { serverConversationId(it.id) != activeId && it.id != chatId }
+                val targets =
+                    withContext(ioDispatcher) { conversations().fetch(null) }
+                        .filter { serverConversationId(it.id) != activeId && it.id != chatId }
                 updateState { it.copy(forwardTargets = targets) }
             } catch (e: CancellationException) {
                 throw e
@@ -285,13 +324,20 @@ internal class ChatMessageActions(
         msgs: List<SavedMessage>,
         sentMsg: String,
         failedMsg: String,
-        oneByOne: Boolean = false
+        oneByOne: Boolean = false,
     ) {
-        val parts = if (oneByOne && msgs.size > 1) {
-            msgs.map { it.text.trim().take(4_000) }.filter { it.isNotEmpty() }
-        } else {
-            listOfNotNull(msgs.joinToString("\n\n") { it.text.trim() }.trim().take(4_000).takeIf { it.isNotEmpty() })
-        }
+        val parts =
+            if (oneByOne && msgs.size > 1) {
+                msgs.map { it.text.trim().take(4_000) }.filter { it.isNotEmpty() }
+            } else {
+                listOfNotNull(
+                    msgs
+                        .joinToString("\n\n") { it.text.trim() }
+                        .trim()
+                        .take(4_000)
+                        .takeIf { it.isNotEmpty() },
+                )
+            }
         if (parts.isEmpty()) return
         scope.launch {
             try {

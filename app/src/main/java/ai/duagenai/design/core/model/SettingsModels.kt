@@ -6,7 +6,9 @@ package ai.duagenai.design.core.model
  * [label] is the exact string the Profile row's subtitle shows, so the row and
  * this screen can never disagree about what "System default" means.
  */
-enum class ThemeMode(val label: String) {
+enum class ThemeMode(
+    val label: String,
+) {
     System("System default"),
     Light("Light"),
     Dark("Dark"),
@@ -19,15 +21,19 @@ enum class ThemeMode(val label: String) {
  * shows. Keeping the id separate from the label means a copy change never
  * rewrites a stored preference.
  */
-enum class NotificationSetting(val id: String, val label: String) {
+enum class NotificationSetting(
+    val id: String,
+    val label: String,
+) {
     Push("push", "Push notifications"),
     TaskUpdates("task_updates", "Task updates"),
     WeeklySummary("weekly_summary", "Weekly summary"),
 }
 
 /** The default state: everything on except the weekly summary. */
-val defaultNotificationState: Map<NotificationSetting, Boolean> = mapOf(
-    NotificationSetting.Push to true,
-    NotificationSetting.TaskUpdates to true,
-    NotificationSetting.WeeklySummary to false,
-)
+val defaultNotificationState: Map<NotificationSetting, Boolean> =
+    mapOf(
+        NotificationSetting.Push to true,
+        NotificationSetting.TaskUpdates to true,
+        NotificationSetting.WeeklySummary to false,
+    )

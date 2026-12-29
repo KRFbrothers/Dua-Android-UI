@@ -1,6 +1,8 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.ui.AVATAR_PICTURE_MAX_SIDE_PX
 import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.cachedAvatarPicture
@@ -21,7 +23,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -34,14 +35,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import ai.duagenai.design.core.model.AgentLook
-import ai.duagenai.design.core.model.AgentItem
+import java.io.ByteArrayOutputStream
 
 /** Agent avatars: the `look:` value, how agents carry it from the backend, and that the avatar draws. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AgentAvatarTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -93,27 +92,41 @@ class AgentAvatarTest {
 
     @Test
     fun `agents carry the avatar from the backend and an empty one means none`() {
-        val agents = parseAgents(
-            """{"agents":[
+        val agents =
+            parseAgents(
+                """{"agents":[
               {"id":"a","name":"A","avatar":"look:smile.pink.beret.none.coffee"},
               {"id":"b","name":"B","avatar":""},
               {"id":"c","name":"C","avatar":null},
               {"id":"d","name":"D"}
             ]}""",
-        )
+            )
         assertEquals("look:smile.pink.beret.none.coffee", agents[0].avatar)
         assertNull(agents[1].avatar)
         assertNull(agents[2].avatar)
         assertNull(agents[3].avatar)
-        assertEquals("look:wow.cyan", parseSingleAgent("""{"agent":{"id":"x","name":"X","avatar":"look:wow.cyan"}}""")?.avatar)
+        assertEquals(
+            "look:wow.cyan",
+            parseSingleAgent("""{"agent":{"id":"x","name":"X","avatar":"look:wow.cyan"}}""")?.avatar,
+        )
     }
 
     @Test
     fun `the avatar draws a look and survives an unreadable picture`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                DuaAvatar(seed = "a", size = 48.dp, avatar = "look:wow.pink.crown.shades.chart", modifier = Modifier.testTag("look"))
-                DuaAvatar(seed = "b", size = 48.dp, avatar = "data:image/png;base64,not-a-picture", modifier = Modifier.testTag("broken"))
+                DuaAvatar(
+                    seed = "a",
+                    size = 48.dp,
+                    avatar = "look:wow.pink.crown.shades.chart",
+                    modifier = Modifier.testTag("look"),
+                )
+                DuaAvatar(
+                    seed = "b",
+                    size = 48.dp,
+                    avatar = "data:image/png;base64,not-a-picture",
+                    modifier = Modifier.testTag("broken"),
+                )
             }
         }
         compose.onNodeWithTag("look").assertIsDisplayed()
@@ -152,7 +165,11 @@ class AgentAvatarTest {
         assertNull(decodeAvatarPicture("data:image/png"))
         assertNull(decodeAvatarPicture("data:image/png;base64,"))
         assertNull(decodeAvatarPicture("data:image/png;base64,not-a-picture"))
-        assertNull(decodeAvatarPicture("data:image/png;base64,${Base64.encodeToString("plain text".toByteArray(), Base64.NO_WRAP)}"))
+        assertNull(
+            decodeAvatarPicture(
+                "data:image/png;base64,${Base64.encodeToString("plain text".toByteArray(), Base64.NO_WRAP)}",
+            ),
+        )
     }
 
     @Test
@@ -192,7 +209,10 @@ class AgentAvatarTest {
         assertSame(cached, cachedAvatarPicture(dataUri))
     }
 
-    private fun encodeTestPngDataUri(width: Int, height: Int): String {
+    private fun encodeTestPngDataUri(
+        width: Int,
+        height: Int,
+    ): String {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.rgb(8, 124, 69))
         val out = ByteArrayOutputStream()

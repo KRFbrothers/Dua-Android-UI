@@ -7,11 +7,11 @@ import ai.duagenai.design.nav.clearAccountLocalUiState
 import android.content.Context
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Shared coordinator that wipes all account-scoped local state on sign-out,
@@ -32,14 +32,15 @@ object SessionWiper {
         transcriptStore: ChatTranscriptStore? = null,
         chatSessions: ChatSessionEnder? = null,
         clearToken: Boolean = true,
-        ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ) = withContext(ioDispatcher) {
         val appContext = context.applicationContext ?: context
         if (clearToken) {
             runSafe { TokenStore.clearEncryptedToken(appContext, ioDispatcher) }
         }
-        val resolvedSettings = settingsStore
-            ?: appContext.appSettingsStore()
+        val resolvedSettings =
+            settingsStore
+                ?: appContext.appSettingsStore()
         runSafe { resolvedSettings.clearAccountData() }
         runSafe { transcriptStore?.clearAll() }
         runSafe { chatSessions?.endAll() }
@@ -101,7 +102,10 @@ internal fun clearArtifactThumbnailCache() {
     thumbnailCache.evictAll()
 }
 
-internal fun putArtifactThumbnailForTest(key: String, bitmap: ImageBitmap) {
+internal fun putArtifactThumbnailForTest(
+    key: String,
+    bitmap: ImageBitmap,
+) {
     thumbnailCache.put(key, bitmap)
 }
 

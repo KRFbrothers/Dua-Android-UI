@@ -17,7 +17,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchPillTouchTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -26,7 +25,8 @@ class SearchPillTouchTest {
         compose.setContent { DuaGenAITheme(darkTheme = false) { SearchScreen(results = emptyList()) } }
         SearchScope.entries.forEach {
             // The plain height is the drawn 40dp pill; the touch height is the area that takes the tap.
-            compose.onNodeWithTag("global_search_scope_${it.name.lowercase()}")
+            compose
+                .onNodeWithTag("global_search_scope_${it.name.lowercase()}")
                 .performScrollTo()
                 .assertTouchHeightIsEqualTo(48.dp)
         }

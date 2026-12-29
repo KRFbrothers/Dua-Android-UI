@@ -71,9 +71,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
-import kotlinx.coroutines.launch
 
 /** The command the owner types on the computer, in the Dua helper's folder. */
 internal fun pairCommand(code: String): String = "node dua-helper.mjs pair $code"
@@ -101,7 +101,7 @@ fun ComputersScreen(
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** The shared dock; it floats over the list. */
-    bottomBar: @Composable () -> Unit = {}
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
@@ -116,12 +116,12 @@ fun ComputersScreen(
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = space.lg, vertical = space.smd),
                 horizontalArrangement = Arrangement.spacedBy(space.smd),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaMenuCircle(
                     onClick = onOpenDrawer,
                     twoLines = true,
-                    modifier = Modifier.testTag("computers_menu_button")
+                    modifier = Modifier.testTag("computers_menu_button"),
                 )
                 Text(
                     text = stringResource(R.string.dua_bar_computers),
@@ -130,13 +130,13 @@ fun ComputersScreen(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 DuaIconButton(
                     onClick = onCheckAgain,
                     contentDescription = stringResource(R.string.computers_refresh_cd),
                     enabled = uiState !is ComputersUiState.SignedOut && uiState !is ComputersUiState.Loading,
-                    modifier = Modifier.testTag("computers_refresh_button")
+                    modifier = Modifier.testTag("computers_refresh_button"),
                 ) {
                     Icon(DuaIcons.RefreshCw, contentDescription = null)
                 }
@@ -156,12 +156,16 @@ fun ComputersScreen(
                         Note(stringResource(R.string.computers_signed_out))
                         LinkText(stringResource(R.string.sign_in_title), onSignIn)
                     }
-                    ComputersUiState.Loading -> Box(
-                        Modifier.fillMaxWidth().padding(space.lg).testTag("computers_loading"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        DuaLoadingIndicator(contentDescription = stringResource(R.string.computers_loading_cd))
+
+                    ComputersUiState.Loading -> {
+                        Box(
+                            Modifier.fillMaxWidth().padding(space.lg).testTag("computers_loading"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DuaLoadingIndicator(contentDescription = stringResource(R.string.computers_loading_cd))
+                        }
                     }
+
                     is ComputersUiState.Error -> {
                         DuaStatusMessage(
                             text = uiState.message ?: stringResource(R.string.computers_load_error),
@@ -172,13 +176,16 @@ fun ComputersScreen(
                         )
                         LinkText(stringResource(R.string.computers_retry), onRetry)
                     }
-                    is ComputersUiState.Success -> ComputerList(
-                        state = uiState,
-                        onCheckAgain = onCheckAgain,
-                        onAdd = onAdd,
-                        onComputer = { pendingRemoveId = it.id },
-                        onMissing = { showMissingHelp = true },
-                    )
+
+                    is ComputersUiState.Success -> {
+                        ComputerList(
+                            state = uiState,
+                            onCheckAgain = onCheckAgain,
+                            onAdd = onAdd,
+                            onComputer = { pendingRemoveId = it.id },
+                            onMissing = { showMissingHelp = true },
+                        )
+                    }
                 }
             }
         }
@@ -190,7 +197,7 @@ fun ComputersScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(start = space.lg, end = space.lg, bottom = dockSpace)
+                .padding(start = space.lg, end = space.lg, bottom = dockSpace),
         )
     }
 
@@ -221,7 +228,9 @@ fun ComputersScreen(
         DuaAlertDialog(
             onDismissRequest = { showMissingHelp = false },
             title = { Text(stringResource(R.string.computers_missing_title)) },
-            text = { Text(stringResource(R.string.computers_missing_body), style = MaterialTheme.typography.bodyMedium) },
+            text = {
+                Text(stringResource(R.string.computers_missing_body), style = MaterialTheme.typography.bodyMedium)
+            },
             confirmButton = {
                 DuaButton(onClick = { showMissingHelp = false }) { Text(stringResource(R.string.computers_missing_ok)) }
             },
@@ -310,9 +319,10 @@ private fun ComputerList(
             modifier = Modifier.testTag("computers_card_${computer.id}"),
         )
     }
-    val checkedAt = remember(state.checkedAtMillis) {
-        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state.checkedAtMillis))
-    }
+    val checkedAt =
+        remember(state.checkedAtMillis) {
+            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(state.checkedAtMillis))
+        }
     Row(Modifier.padding(horizontal = space.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.computers_checked, checkedAt),
@@ -362,19 +372,23 @@ private fun Note(text: String) {
 
 /** A text action with a 48dp touch target. */
 @Composable
-private fun LinkText(text: String, onClick: () -> Unit) {
+private fun LinkText(
+    text: String,
+    onClick: () -> Unit,
+) {
     val sizes = LocalDuaGenAISizes.current
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
         // Dua-Duet draws its text actions in the info colour (tertiary).
         color = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier
-            .sizeIn(minHeight = sizes.touchTarget, minWidth = sizes.touchTarget)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = LocalDuaGenAISpacing.current.sm)
-            .wrapContentHeight(Alignment.CenterVertically),
+        modifier =
+            Modifier
+                .sizeIn(minHeight = sizes.touchTarget, minWidth = sizes.touchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = LocalDuaGenAISpacing.current.sm)
+                .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
@@ -421,9 +435,21 @@ private fun ComputerCard(
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xxs)) {
-                Text(title, style = DuaGenAITextStyles.cardTitle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    style = DuaGenAITextStyles.cardTitle,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (status != null) {
-                    Text(status, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (chevron) {
@@ -438,13 +464,21 @@ private fun ComputerCard(
 private fun ComputersScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
         ComputersScreen(
-            uiState = ComputersUiState.Success(
-                computers = listOf(
-                    ComputerItem("1", "Fareed's PC", "windows", online = true, folders = listOf("Dua", "Photos")),
-                    ComputerItem("2", "Old laptop", "linux", online = false, folders = emptyList()),
+            uiState =
+                ComputersUiState.Success(
+                    computers =
+                        listOf(
+                            ComputerItem(
+                                "1",
+                                "Fareed's PC",
+                                "windows",
+                                online = true,
+                                folders = listOf("Dua", "Photos"),
+                            ),
+                            ComputerItem("2", "Old laptop", "linux", online = false, folders = emptyList()),
+                        ),
+                    checkedAtMillis = 0L,
                 ),
-                checkedAtMillis = 0L,
-            ),
             pairCode = null,
             onOpenDrawer = {},
             onRetry = {},

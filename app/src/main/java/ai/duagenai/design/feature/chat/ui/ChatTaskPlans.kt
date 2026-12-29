@@ -7,7 +7,6 @@ import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.network.ApiError
-import java.util.ArrayList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.util.ArrayList
 
 /** Dua-Backend's limit for a task's prompt (`tasks.mjs`). */
 internal const val TASK_PROMPT_MAX = 4000
@@ -42,7 +42,7 @@ internal class ChatTaskPlans(
     private val sessionToken: () -> String?,
     private val currentPlanCards: () -> List<PlanCardUi>,
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
-    private val showSnackbar: (String) -> Unit
+    private val showSnackbar: (String) -> Unit,
 ) {
     /** Tasks with a Start or Cancel call in flight, so a second tap does nothing. */
     private val startingTaskIds = HashSet<String>()
@@ -71,26 +71,32 @@ internal class ChatTaskPlans(
     fun createTaskPlan(prompt: String) {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty() || !isOfficialAgent) return
-        val refused = when {
-            sessionToken() == null -> strings.signInRequired
-            trimmed.length > TASK_PROMPT_MAX -> strings.taskTooLong
-            currentPlanCards().any { it.phase == PlanCardPhase.Planning } -> strings.taskPlanBusy
-            else -> null
-        }
+        val refused =
+            when {
+                sessionToken() == null -> strings.signInRequired
+                trimmed.length > TASK_PROMPT_MAX -> strings.taskTooLong
+                currentPlanCards().any { it.phase == PlanCardPhase.Planning } -> strings.taskPlanBusy
+                else -> null
+            }
         if (refused != null) {
             if (refused.isNotEmpty()) showSnackbar(refused)
             return
         }
-        val key = java.util.UUID.randomUUID().toString()
+        val key =
+            java.util.UUID
+                .randomUUID()
+                .toString()
         updateState { state ->
             state.copy(
-                planCards = state.planCards + PlanCardUi(
-                    key = key,
-                    taskId = null,
-                    title = chatPreviewText(trimmed).ifBlank { trimmed },
-                    steps = emptyList(),
-                    phase = PlanCardPhase.Planning
-                )
+                planCards =
+                    state.planCards +
+                        PlanCardUi(
+                            key = key,
+                            taskId = null,
+                            title = chatPreviewText(trimmed).ifBlank { trimmed },
+                            steps = emptyList(),
+                            phase = PlanCardPhase.Planning,
+                        ),
             )
         }
         scope.launch {
@@ -99,10 +105,11 @@ internal class ChatTaskPlans(
                 rememberPlanId(created.id)
                 updateState { state ->
                     state.copy(
-                        planCards = state.planCards.map { card ->
-                            if (card.key == key) planCardFromTask(created, key = key) else card
-                        },
-                        taskHistory = listOf(created) + state.taskHistory.filterNot { it.id == created.id }
+                        planCards =
+                            state.planCards.map { card ->
+                                if (card.key == key) planCardFromTask(created, key = key) else card
+                            },
+                        taskHistory = listOf(created) + state.taskHistory.filterNot { it.id == created.id },
                     )
                 }
                 if (strings.taskCreated.isNotEmpty()) showSnackbar(strings.taskCreated)
@@ -110,8 +117,9 @@ internal class ChatTaskPlans(
                 throw e
             } catch (e: Exception) {
                 updateState { state -> state.copy(planCards = state.planCards.filterNot { it.key == key }) }
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
-                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                val msg =
+                    (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                        ?: strings.taskFailed.ifEmpty { strings.replyFailed }
                 showSnackbar(msg)
             }
         }
@@ -131,8 +139,9 @@ internal class ChatTaskPlans(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
-                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                val msg =
+                    (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                        ?: strings.taskFailed.ifEmpty { strings.replyFailed }
                 showSnackbar(msg)
             } finally {
                 startingTaskIds.remove(taskId)
@@ -157,8 +166,9 @@ internal class ChatTaskPlans(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
-                    ?: strings.taskFailed.ifEmpty { strings.replyFailed }
+                val msg =
+                    (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) }
+                        ?: strings.taskFailed.ifEmpty { strings.replyFailed }
                 showSnackbar(msg)
             } finally {
                 cancellingTaskIds.remove(taskId)
@@ -173,17 +183,20 @@ internal class ChatTaskPlans(
         scope.launch {
             try {
                 val semaphore = Semaphore(PLAN_CARD_RESTORE_CONCURRENCY)
-                val tasks = coroutineScope {
-                    ids.map { id ->
-                        async(ioDispatcher) {
-                            semaphore.withPermit {
-                                runCatching { tasksDataSource.fetchOne(id) }
-                                    .onFailure { if (it is CancellationException) throw it }
-                                    .getOrNull()
-                            }
-                        }
-                    }.awaitAll().filterNotNull()
-                }
+                val tasks =
+                    coroutineScope {
+                        ids
+                            .map { id ->
+                                async(ioDispatcher) {
+                                    semaphore.withPermit {
+                                        runCatching { tasksDataSource.fetchOne(id) }
+                                            .onFailure { if (it is CancellationException) throw it }
+                                            .getOrNull()
+                                    }
+                                }
+                            }.awaitAll()
+                            .filterNotNull()
+                    }
                 if (tasks.isEmpty()) return@launch
                 updateState { state -> state.copy(planCards = mergePlanCards(state.planCards, tasks)) }
             } catch (e: CancellationException) {
@@ -208,20 +221,25 @@ internal class ChatTaskPlans(
     private fun applyTaskToCards(task: DuaTask) {
         updateState { state ->
             state.copy(
-                planCards = state.planCards.map { card ->
-                    if (card.taskId == task.id) planCardFromTask(task, key = card.key) else card
-                },
-                taskHistory = state.taskHistory.map { if (it.id == task.id) task else it }
+                planCards =
+                    state.planCards.map { card ->
+                        if (card.taskId == task.id) planCardFromTask(task, key = card.key) else card
+                    },
+                taskHistory = state.taskHistory.map { if (it.id == task.id) task else it },
             )
         }
     }
 
-    private fun mergePlanCards(current: List<PlanCardUi>, tasks: List<DuaTask>): List<PlanCardUi> {
+    private fun mergePlanCards(
+        current: List<PlanCardUi>,
+        tasks: List<DuaTask>,
+    ): List<PlanCardUi> {
         val fresh = tasks.associateBy { it.id }
-        val updated = current.map { card ->
-            val task = card.taskId?.let { fresh[it] }
-            if (task == null) card else planCardFromTask(task, key = card.key)
-        }
+        val updated =
+            current.map { card ->
+                val task = card.taskId?.let { fresh[it] }
+                if (task == null) card else planCardFromTask(task, key = card.key)
+            }
         val seen = updated.mapNotNull { it.taskId }.toSet()
         return updated + tasks.filter { it.id !in seen }.map { planCardFromTask(it) }
     }

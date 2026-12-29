@@ -44,10 +44,9 @@ class SettingsViewModel(
     initialAccount: RemoteAccountDataSource? = null,
     initialClearSession: (suspend () -> Unit)? = null,
     initialIsSignedIn: (() -> Boolean)? = null,
-    private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE
+    private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE,
 ) : ViewModel(),
     SharedSettings {
-
     private val _uiState = MutableStateFlow(SettingsUiState())
     override val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
@@ -69,7 +68,7 @@ class SettingsViewModel(
                 settings = initialSettings,
                 account = initialAccount,
                 clearSession = initialClearSession,
-                isSignedIn = initialIsSignedIn
+                isSignedIn = initialIsSignedIn,
             )
         }
     }
@@ -78,18 +77,19 @@ class SettingsViewModel(
         settings: SettingsRepository? = this.settings,
         account: RemoteAccountDataSource? = this.account,
         clearSession: (suspend () -> Unit)? = this.clearSession,
-        isSignedIn: (() -> Boolean)? = null
+        isSignedIn: (() -> Boolean)? = null,
     ) {
         if (isSignedIn != null) this.isSignedIn = isSignedIn
         if (clearSession != null) this.clearSession = clearSession
         if (account != null) this.account = account
         if (sessionJob == null) {
-            sessionJob = viewModelScope.launch {
-                TokenStore.sessionKey.collect { key ->
-                    _uiState.update { it.copy(signedIn = key != null) }
-                    if (key != null) hydrateRemoteProfile()
+            sessionJob =
+                viewModelScope.launch {
+                    TokenStore.sessionKey.collect { key ->
+                        _uiState.update { it.copy(signedIn = key != null) }
+                        if (key != null) hydrateRemoteProfile()
+                    }
                 }
-            }
         }
         if (settings != null && settings !== this.settings) {
             this.settings = settings
@@ -99,26 +99,29 @@ class SettingsViewModel(
 
     private fun startCollecting(store: SettingsRepository) {
         collectJob?.cancel()
-        collectJob = viewModelScope.launch {
-            launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
-            launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
-            launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
-            launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
-            launch { store.replyLanguage.collect { v -> _uiState.update { it.copy(replyLanguage = v) } } }
-            launch { store.autoAgent.collect { v -> _uiState.update { it.copy(autoAgent = v) } } }
-            launch { store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } } }
-            launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
-            launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
-            launch { store.profileUsername.collect { v -> _uiState.update { it.copy(profileUsername = v) } } }
-            launch { store.profilePhone.collect { v -> _uiState.update { it.copy(profilePhone = v) } } }
-            launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
-            launch { store.profileLocation.collect { v -> _uiState.update { it.copy(profileLocation = v) } } }
-            launch { store.profileGender.collect { v -> _uiState.update { it.copy(profileGender = v) } } }
-            launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
-            launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
-            launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
-            launch { refreshGooglePhoto(store) }
-        }
+        collectJob =
+            viewModelScope.launch {
+                launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
+                launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
+                launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
+                launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
+                launch { store.replyLanguage.collect { v -> _uiState.update { it.copy(replyLanguage = v) } } }
+                launch { store.autoAgent.collect { v -> _uiState.update { it.copy(autoAgent = v) } } }
+                launch {
+                    store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } }
+                }
+                launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
+                launch { store.profileAbout.collect { v -> _uiState.update { it.copy(profileAbout = v) } } }
+                launch { store.profileUsername.collect { v -> _uiState.update { it.copy(profileUsername = v) } } }
+                launch { store.profilePhone.collect { v -> _uiState.update { it.copy(profilePhone = v) } } }
+                launch { store.profileLinks.collect { v -> _uiState.update { it.copy(profileLinks = v) } } }
+                launch { store.profileLocation.collect { v -> _uiState.update { it.copy(profileLocation = v) } } }
+                launch { store.profileGender.collect { v -> _uiState.update { it.copy(profileGender = v) } } }
+                launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
+                launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
+                launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
+                launch { refreshGooglePhoto(store) }
+            }
     }
 
     /**
@@ -142,10 +145,15 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) = launchWrite { it.setThemeMode(mode) }
 
-    fun setNotification(setting: NotificationSetting, enabled: Boolean) =
-        launchWrite { it.setNotification(setting, enabled) }
+    fun setNotification(
+        setting: NotificationSetting,
+        enabled: Boolean,
+    ) = launchWrite { it.setNotification(setting, enabled) }
 
-    fun setProfileName(value: String, nameSyncFailedMessage: String) {
+    fun setProfileName(
+        value: String,
+        nameSyncFailedMessage: String,
+    ) {
         viewModelScope.launch {
             val store = settings ?: return@launch
             try {
@@ -186,55 +194,82 @@ class SettingsViewModel(
         }
     }
 
-    fun setProfileAbout(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileAbout(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileAbout(value) },
         remoteWrite = { it.updateProfile(about = value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfileUsername(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileUsername(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileUsername(value) },
         remoteWrite = { it.updateProfile(username = value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfilePhone(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfilePhone(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfilePhone(value) },
         remoteWrite = { it.savePhoneNumber(value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfileLinks(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileLinks(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileLinks(value) },
         remoteWrite = { it.updateProfile(links = value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfileLocation(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileLocation(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileLocation(value) },
         remoteWrite = { it.updateProfile(location = value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfileGender(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileGender(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileGender(value) },
         remoteWrite = { it.updateProfile(gender = value) },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
-    fun setProfileTags(value: String, syncFailedMessage: String = "") = launchProfileFieldSync(
+    fun setProfileTags(
+        value: String,
+        syncFailedMessage: String = "",
+    ) = launchProfileFieldSync(
         localWrite = { it.setProfileTags(value) },
         remoteWrite = { source ->
-            val tags = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
+            val tags =
+                value
+                    .split(',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .take(8)
             source.updateProfile(tags = tags)
         },
-        syncFailedMessage = syncFailedMessage
+        syncFailedMessage = syncFailedMessage,
     )
 
     private fun launchProfileFieldSync(
         localWrite: suspend (SettingsRepository) -> Unit,
         remoteWrite: suspend (RemoteAccountDataSource) -> Unit,
-        syncFailedMessage: String
+        syncFailedMessage: String,
     ) {
         val store = settings ?: return
         viewModelScope.launch {
@@ -279,9 +314,15 @@ class SettingsViewModel(
 
     fun setAutoAgent(on: Boolean) = launchWrite { it.setAutoAgent(on) }
 
-    override fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
+    override fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    ) = launchWrite { it.setAgentMuted(agentId, on) }
 
-    override fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
+    override fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    ) = launchWrite { it.setAgentPinned(agentId, on) }
 
     override fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
 
@@ -335,7 +376,12 @@ class SettingsViewModel(
      * existing SignInDialog can show it in place. [CancellationException] is
      * always re-thrown (the previous dialog path swallowed it).
      */
-    fun resetPassword(email: String, onResult: (String?) -> Unit, sentMessage: String, failedMessage: String) {
+    fun resetPassword(
+        email: String,
+        onResult: (String?) -> Unit,
+        sentMessage: String,
+        failedMessage: String,
+    ) {
         viewModelScope.launch {
             try {
                 (account ?: RemoteAccountDataSource()).resetPassword(email)
@@ -369,9 +415,10 @@ class SettingsViewModel(
         val SETTINGS_KEY = object : CreationExtras.Key<SettingsRepository> {}
         val ACCOUNT_KEY = object : CreationExtras.Key<RemoteAccountDataSource> {}
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
 
         fun create(extras: CreationExtras): SettingsViewModel {
             val app = extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
@@ -382,19 +429,21 @@ class SettingsViewModel(
             return SettingsViewModel(
                 initialSettings = settings,
                 initialAccount = account,
-                initialClearSession = if (ctx != null) {
-                    {
-                        SessionWiper.clearLocalAccountData(
-                            context = ctx,
-                            settingsStore = settings
-                        )
-                    }
-                } else {
-                    null
-                },
+                initialClearSession =
+                    if (ctx != null) {
+                        {
+                            SessionWiper.clearLocalAccountData(
+                                context = ctx,
+                                settingsStore = settings,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 initialIsSignedIn = { TokenStore.isSignedIn },
-                writeFailedMessage = ctx?.getString(R.string.settings_save_failed)
-                    ?: DEFAULT_WRITE_FAILED_MESSAGE
+                writeFailedMessage =
+                    ctx?.getString(R.string.settings_save_failed)
+                        ?: DEFAULT_WRITE_FAILED_MESSAGE,
             )
         }
     }

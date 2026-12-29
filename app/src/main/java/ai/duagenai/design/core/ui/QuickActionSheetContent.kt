@@ -49,11 +49,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** What the quick actions sheet shows: its tiles, or what is inside the Create, Automate or Memory tile. */
-private enum class QuickActionPage(@StringRes val titleRes: Int) {
+private enum class QuickActionPage(
+    @StringRes val titleRes: Int,
+) {
     Main(R.string.quick_actions_title),
     Create(R.string.quick_actions_create),
     Automate(R.string.quick_actions_automate),
-    Memory(R.string.quick_actions_memory)
+    Memory(R.string.quick_actions_memory),
 }
 
 /**
@@ -77,7 +79,7 @@ fun QuickActionSheetContent(
     onContext: ((String) -> Unit)? = { onDismiss() },
     onAttachMemory: (() -> Unit)? = null,
     onExploreMore: () -> Unit = onDismiss,
-    onAllAutomations: () -> Unit = onDismiss
+    onAllAutomations: () -> Unit = onDismiss,
 ) {
     var page by rememberSaveable { mutableStateOf(QuickActionPage.Main) }
     val toMain = { page = QuickActionPage.Main }
@@ -86,20 +88,22 @@ fun QuickActionSheetContent(
     val pageTitle = stringResource(page.titleRes)
     Box(
         modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .semantics { paneTitle = pageTitle }
+            modifier =
+                Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .fillMaxWidth()
+                    .semantics { paneTitle = pageTitle },
         ) {
             QuickActionHandle(onDismiss)
             Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier =
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when (page) {
                     QuickActionPage.Main -> {
@@ -110,7 +114,7 @@ fun QuickActionSheetContent(
                                 onVoiceCall,
                                 Modifier.weight(1f),
                                 summary = stringResource(R.string.quick_actions_voice_call_summary),
-                                prominent = true
+                                prominent = true,
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 QuickActionTileRow {
@@ -118,13 +122,13 @@ fun QuickActionSheetContent(
                                         DuaIcons.Camera,
                                         stringResource(R.string.quick_actions_camera),
                                         onCamera,
-                                        Modifier.weight(1f)
+                                        Modifier.weight(1f),
                                     )
                                     QuickActionTile(
                                         DuaIcons.Images,
                                         stringResource(R.string.quick_actions_photos),
                                         onPhotos,
-                                        Modifier.weight(1f)
+                                        Modifier.weight(1f),
                                     )
                                 }
                                 QuickActionTileRow {
@@ -132,13 +136,13 @@ fun QuickActionSheetContent(
                                         DuaIcons.Film,
                                         stringResource(R.string.quick_actions_videos),
                                         onVideos,
-                                        Modifier.weight(1f)
+                                        Modifier.weight(1f),
                                     )
                                     QuickActionTile(
                                         DuaIcons.Paperclip,
                                         stringResource(R.string.quick_actions_upload),
                                         onUpload,
-                                        Modifier.weight(1f)
+                                        Modifier.weight(1f),
                                     )
                                 }
                             }
@@ -149,14 +153,14 @@ fun QuickActionSheetContent(
                                 stringResource(R.string.quick_actions_create),
                                 { page = QuickActionPage.Create },
                                 Modifier.weight(1f),
-                                summary = stringResource(R.string.quick_actions_create_summary)
+                                summary = stringResource(R.string.quick_actions_create_summary),
                             )
                             QuickActionTile(
                                 DuaIcons.Target,
                                 stringResource(R.string.quick_actions_automate),
                                 { page = QuickActionPage.Automate },
                                 Modifier.weight(1f),
-                                summary = stringResource(R.string.quick_actions_automate_summary)
+                                summary = stringResource(R.string.quick_actions_automate_summary),
                             )
                         }
                         QuickActionTileRow {
@@ -165,14 +169,14 @@ fun QuickActionSheetContent(
                                 stringResource(R.string.quick_actions_skills),
                                 onOpenSkills,
                                 Modifier.weight(1f),
-                                summary = stringResource(R.string.quick_actions_skills_summary)
+                                summary = stringResource(R.string.quick_actions_skills_summary),
                             )
                             QuickActionTile(
                                 DuaIcons.Link,
                                 stringResource(R.string.quick_actions_connectors),
                                 onOpenMcp,
                                 Modifier.weight(1f),
-                                summary = stringResource(R.string.quick_actions_connectors_summary)
+                                summary = stringResource(R.string.quick_actions_connectors_summary),
                             )
                         }
                         QuickActionTileRow {
@@ -182,7 +186,7 @@ fun QuickActionSheetContent(
                                     stringResource(R.string.quick_actions_memory),
                                     { page = QuickActionPage.Memory },
                                     Modifier.weight(1f),
-                                    summary = stringResource(R.string.quick_actions_memory_summary)
+                                    summary = stringResource(R.string.quick_actions_memory_summary),
                                 )
                             }
                             QuickActionTile(
@@ -190,7 +194,7 @@ fun QuickActionSheetContent(
                                 stringResource(R.string.quick_actions_voice_note),
                                 onVoiceNote,
                                 Modifier.weight(1f),
-                                summary = stringResource(R.string.quick_actions_voice_note_summary)
+                                summary = stringResource(R.string.quick_actions_voice_note_summary),
                             )
                         }
                     }
@@ -200,7 +204,7 @@ fun QuickActionSheetContent(
                             pageTitle,
                             toMain,
                             stringResource(R.string.quick_actions_explore_more),
-                            onExploreMore
+                            onExploreMore,
                         )
 
                         // Website and Slides each make one private item and have their own flag.
@@ -215,9 +219,9 @@ fun QuickActionSheetContent(
                                 QuickActionItem(DuaIcons.Presentation, R.string.quick_actions_slides, "slides")
                                     .takeIf { slides },
                                 QuickActionItem(DuaIcons.Film, R.string.quick_actions_video, "video"),
-                                QuickActionItem(DuaIcons.Code2, R.string.quick_actions_build, "build")
+                                QuickActionItem(DuaIcons.Code2, R.string.quick_actions_build, "build"),
                             ),
-                            columns = 3
+                            columns = 3,
                         ) { kind ->
                             onDismiss()
                             onOpenCreate(kind)
@@ -229,25 +233,25 @@ fun QuickActionSheetContent(
                             pageTitle,
                             toMain,
                             stringResource(R.string.quick_actions_all_automations),
-                            onAllAutomations
+                            onAllAutomations,
                         )
                         QuickActionTileGrid(
                             listOf(
                                 QuickActionItem(
                                     DuaIcons.Bell,
                                     R.string.quick_actions_meeting_reminder,
-                                    "meeting_reminder"
+                                    "meeting_reminder",
                                 ),
                                 QuickActionItem(DuaIcons.FileText, R.string.quick_actions_daily_brief, "daily_brief"),
                                 QuickActionItem(
                                     DuaIcons.Microscope,
                                     R.string.quick_actions_expert_research,
-                                    "expert_research"
+                                    "expert_research",
                                 ),
-                                QuickActionItem(DuaIcons.Target, R.string.quick_actions_drive_goal, "drive_goal")
+                                QuickActionItem(DuaIcons.Target, R.string.quick_actions_drive_goal, "drive_goal"),
                             ),
                             columns = 2,
-                            onPick = onAutomate
+                            onPick = onAutomate,
                         )
                     }
 
@@ -257,10 +261,10 @@ fun QuickActionSheetContent(
                             QuickActionTileGrid(
                                 listOf(
                                     QuickActionItem(DuaIcons.BookOpen, R.string.quick_actions_memory, "memory"),
-                                    QuickActionItem(DuaIcons.Brain, R.string.quick_actions_recall, "recall")
+                                    QuickActionItem(DuaIcons.Brain, R.string.quick_actions_recall, "recall"),
                                 ),
                                 columns = 2,
-                                onPick = onContext
+                                onPick = onContext,
                             )
                         }
                         if (onAttachMemory != null) {
@@ -268,7 +272,7 @@ fun QuickActionSheetContent(
                                 DuaIcons.Paperclip,
                                 stringResource(R.string.quick_actions_attach_memory),
                                 onAttachMemory,
-                                Modifier.fillMaxWidth()
+                                Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -283,23 +287,24 @@ fun QuickActionSheetContent(
 private fun QuickActionHandle(onDismiss: () -> Unit) {
     val closeLabel = stringResource(R.string.quick_actions_close_cd)
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(32.dp)
-            .semantics {
-                contentDescription = closeLabel
-                onClick {
-                    onDismiss()
-                    true
-                }
-            },
-        contentAlignment = Alignment.Center
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .semantics {
+                    contentDescription = closeLabel
+                    onClick {
+                        onDismiss()
+                        true
+                    }
+                },
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(width = 36.dp, height = 4.dp)
                 .clip(TeamilyShapes.capsule)
-                .background(MaterialTheme.colorScheme.outlineVariant)
+                .background(MaterialTheme.colorScheme.outlineVariant),
         )
     }
 }
@@ -310,7 +315,7 @@ private fun QuickActionPageHeader(
     title: String,
     onBack: () -> Unit,
     moreLabel: String? = null,
-    onMore: () -> Unit = {}
+    onMore: () -> Unit = {},
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
@@ -318,38 +323,40 @@ private fun QuickActionPageHeader(
                 imageVector = DuaIcons.ArrowLeft,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(22.dp),
             )
         }
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp)
-                .semantics { heading() }
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp)
+                    .semantics { heading() },
         )
         if (moreLabel != null) {
             Row(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clip(TeamilyShapes.xs)
-                    .clickable(role = Role.Button, onClick = onMore)
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(TeamilyShapes.xs)
+                        .clickable(role = Role.Button, onClick = onMore)
+                        .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = moreLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(4.dp))
                 Icon(
                     imageVector = DuaIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
@@ -357,10 +364,18 @@ private fun QuickActionPageHeader(
 }
 
 /** One tile on a page of the sheet; [key] is what its tap reports. */
-private data class QuickActionItem(val icon: ImageVector, @StringRes val labelRes: Int, val key: String)
+private data class QuickActionItem(
+    val icon: ImageVector,
+    @StringRes val labelRes: Int,
+    val key: String,
+)
 
 @Composable
-private fun QuickActionTileGrid(items: List<QuickActionItem>, columns: Int, onPick: (String) -> Unit) {
+private fun QuickActionTileGrid(
+    items: List<QuickActionItem>,
+    columns: Int,
+    onPick: (String) -> Unit,
+) {
     items.chunked(columns).forEach { rowItems ->
         QuickActionTileRow {
             rowItems.forEach { item ->
@@ -368,7 +383,7 @@ private fun QuickActionTileGrid(items: List<QuickActionItem>, columns: Int, onPi
                     item.icon,
                     stringResource(item.labelRes),
                     { onPick(item.key) },
-                    Modifier.weight(1f)
+                    Modifier.weight(1f),
                 )
             }
             repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
@@ -380,11 +395,12 @@ private fun QuickActionTileGrid(items: List<QuickActionItem>, columns: Int, onPi
 @Composable
 private fun QuickActionTileRow(content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
+        content = content,
     )
 }
 
@@ -396,25 +412,26 @@ private fun QuickActionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    prominent: Boolean = false
+    prominent: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .heightIn(min = 92.dp)
-            .clip(TeamilyShapes.segmentSingle)
-            .background(if (prominent) colors.primary else colors.surfaceContainerHigh)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(12.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .heightIn(min = 92.dp)
+                .clip(TeamilyShapes.segmentSingle)
+                .background(if (prominent) colors.primary else colors.surfaceContainerHigh)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label }
+                .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = if (prominent) colors.onPrimary else colors.primary,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(24.dp),
         )
         Column(Modifier.padding(top = 8.dp)) {
             Text(
@@ -422,7 +439,7 @@ private fun QuickActionTile(
                 style = if (prominent) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
                 color = if (prominent) colors.onPrimary else colors.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             if (summary != null) {
                 Text(
@@ -430,7 +447,7 @@ private fun QuickActionTile(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (prominent) colors.onPrimary else colors.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

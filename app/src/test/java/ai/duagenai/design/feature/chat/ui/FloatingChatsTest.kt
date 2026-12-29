@@ -46,7 +46,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
@@ -57,12 +56,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 
 /** The floating chat card: X only hides running work, Stop ends it, a tap opens the chat. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class FloatingChatsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -71,8 +70,10 @@ class FloatingChatsTest {
     private val dismissed = mutableListOf<String>()
     private var chats by mutableStateOf(emptyList<FloatingChat>())
 
-    private fun chat(id: String, status: FloatingChatStatus) =
-        FloatingChat(chatId = id, conversationId = null, title = "Title $id", status = status, text = "**Hello**")
+    private fun chat(
+        id: String,
+        status: FloatingChatStatus,
+    ) = FloatingChat(chatId = id, conversationId = null, title = "Title $id", status = status, text = "**Hello**")
 
     private fun show(vararg shown: FloatingChat) {
         chats = shown.toList()
@@ -82,7 +83,7 @@ class FloatingChatsTest {
                     chats = chats,
                     onOpen = { opened += it.chatId },
                     onStop = { stopped += it },
-                    onDismiss = { dismissed += it }
+                    onDismiss = { dismissed += it },
                 )
             }
         }
@@ -95,7 +96,8 @@ class FloatingChatsTest {
         compose.onNodeWithTag("floating_chat_card").assertDoesNotExist()
         assertEquals(emptyList<String>(), stopped + dismissed)
 
-        compose.onNodeWithContentDescription("Show floating chats: 1, Working")
+        compose
+            .onNodeWithContentDescription("Show floating chats: 1, Working")
             .assertWidthIsAtLeast(48.dp)
             .performClick()
         compose.onNodeWithTag("floating_chat_card").assertIsDisplayed()
@@ -122,8 +124,9 @@ class FloatingChatsTest {
 
     @Test
     fun `a chat saved as Dua goes by its question, and the card says what it is doing`() {
-        val dua = chat("a", FloatingChatStatus.Working)
-            .copy(title = "Dua", question = "Plan my week", progress = "Improving answer...")
+        val dua =
+            chat("a", FloatingChatStatus.Working)
+                .copy(title = "Dua", question = "Plan my week", progress = "Improving answer...")
         show(dua)
         compose.onNodeWithText("Plan my week").assertIsDisplayed()
         compose.onNodeWithText("Improving answer...").assertIsDisplayed()
@@ -158,87 +161,96 @@ class FloatingChatsTest {
     fun `floating chat streaming and home updates do not recompose NavDisplay content`() {
         val uuid = "0f8fad5b-d9cb-469f-a165-70867728950e"
         val chatId = "dua-$uuid"
-        val repo = ConversationsRepository(
-            dataSource = InMemoryConversationsDataSource(
-                seed = listOf(ConversationItem(id = uuid, title = "Weekly plan"))
+        val repo =
+            ConversationsRepository(
+                dataSource =
+                    InMemoryConversationsDataSource(
+                        seed = listOf(ConversationItem(id = uuid, title = "Weekly plan")),
+                    ),
             )
-        )
         runBlocking { repo.load() }
 
         val sessionsStore = ViewModelStore()
-        val homeViewModel = ViewModelProvider(
-            sessionsStore,
-            viewModelFactory { initializer { HomeViewModel(initialRepository = repo) } }
-        )[HomeViewModel::class.java]
-        val chatSessions = ViewModelProvider(
-            sessionsStore,
-            viewModelFactory { initializer { ChatSessions() } }
-        )[ChatSessions::class.java]
+        val homeViewModel =
+            ViewModelProvider(
+                sessionsStore,
+                viewModelFactory { initializer { HomeViewModel(initialRepository = repo) } },
+            )[HomeViewModel::class.java]
+        val chatSessions =
+            ViewModelProvider(
+                sessionsStore,
+                viewModelFactory { initializer { ChatSessions() } },
+            )[ChatSessions::class.java]
         val transcripts = ChatTranscriptStore()
         val chunks = Channel<String>(Channel.UNLIMITED)
-        val streamingSource = object : ChatDataSource {
-            override suspend fun sendMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>
-            ): String = ""
+        val streamingSource =
+            object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                ): String = ""
 
-            override suspend fun streamMessage(
-                chatId: String,
-                text: String,
-                skills: Set<String>,
-                history: List<SavedMessage>,
-                conversationId: String?,
-                onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                onAgentDone: (agentId: String?, agentName: String?) -> Unit,
-                onProgress: (ChatProgressEvent) -> Unit,
-                onApproval: (PendingAgentApproval) -> Unit,
-                agentMode: String?,
-                files: List<ChatFilePayload>,
-                onSuggestion: (AgentSuggestion) -> Unit,
-                viaApi: Boolean,
-                contextActions: List<String>,
-                onMemoryFact: (String) -> Unit,
-                onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
-                thinkingLevel: String?,
-                replyLanguage: String?
-            ): String {
-                val built = StringBuilder()
-                for (delta in chunks) {
-                    built.append(delta)
-                    onChunk(null, null, delta)
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?,
+                ): String {
+                    val built = StringBuilder()
+                    for (delta in chunks) {
+                        built.append(delta)
+                        onChunk(null, null, delta)
+                    }
+                    onAgentDone(null, null)
+                    return built.toString()
                 }
-                onAgentDone(null, null)
-                return built.toString()
-            }
 
-            override suspend fun submitAgentAction(approvalId: String, approve: Boolean): AgentActionResult =
-                AgentActionResult(status = "done", text = "Done")
-        }
+                override suspend fun submitAgentAction(
+                    approvalId: String,
+                    approve: Boolean,
+                ): AgentActionResult = AgentActionResult(status = "done", text = "Done")
+            }
 
         val chatOwner = chatSessions.open(chatId)
-        val chatVm = ViewModelProvider(
-            chatOwner.viewModelStore,
-            viewModelFactory {
-                initializer {
-                    ChatViewModel(
-                        args = ChatArgs(chatId = chatId, chatTitle = "Dua Gen AI"),
-                        transcriptStore = transcripts,
-                        strings = ChatStrings(
-                            timeout = "timeout",
-                            emptyReply = "empty",
-                            interrupted = "interrupted",
-                            replyFailed = "failed",
-                            defaultConversationTitle = "New chat"
-                        ),
-                        chatDataSource = streamingSource,
-                        ioDispatcher = Dispatchers.Main.immediate,
-                        sessionToken = { null }
-                    )
-                }
-            }
-        )["chat:$chatId", ChatViewModel::class.java]
+        val chatVm =
+            ViewModelProvider(
+                chatOwner.viewModelStore,
+                viewModelFactory {
+                    initializer {
+                        ChatViewModel(
+                            args = ChatArgs(chatId = chatId, chatTitle = "Dua Gen AI"),
+                            transcriptStore = transcripts,
+                            strings =
+                                ChatStrings(
+                                    timeout = "timeout",
+                                    emptyReply = "empty",
+                                    interrupted = "interrupted",
+                                    replyFailed = "failed",
+                                    defaultConversationTitle = "New chat",
+                                ),
+                            chatDataSource = streamingSource,
+                            ioDispatcher = Dispatchers.Main.immediate,
+                            sessionToken = { null },
+                        )
+                    }
+                },
+            )["chat:$chatId", ChatViewModel::class.java]
         chatSessions.attach(chatId, chatVm)
         chatVm.start(emptySet())
 
@@ -255,12 +267,13 @@ class FloatingChatsTest {
                             backStack = backStack,
                             modifier = Modifier.fillMaxSize(),
                             onBack = {},
-                            entryProvider = entryProvider {
-                                entry<DuaNavKey.Home> {
-                                    SideEffect { navDisplayContentRecompositions++ }
-                                    Text("NavDisplay content")
-                                }
-                            }
+                            entryProvider =
+                                entryProvider {
+                                    entry<DuaNavKey.Home> {
+                                        SideEffect { navDisplayContentRecompositions++ }
+                                        Text("NavDisplay content")
+                                    }
+                                },
                         )
                         FloatingChatsOverlay(
                             chatSessions = chatSessions,
@@ -268,7 +281,7 @@ class FloatingChatsTest {
                             mainChatId = null,
                             onOpenMainChat = {},
                             onOpenChat = { _, _ -> },
-                            modifier = Modifier.align(Alignment.BottomEnd)
+                            modifier = Modifier.align(Alignment.BottomEnd),
                         )
                     }
                 }
@@ -284,7 +297,9 @@ class FloatingChatsTest {
             compose.waitUntil(timeoutMillis = 5_000) { chatVm.uiState.value.isStreaming }
             compose.runOnIdle { chatSessions.leave(chatId) }
             compose.waitUntil(timeoutMillis = 5_000) {
-                chatSessions.floatingChats.value.singleOrNull()?.chatId == chatId
+                chatSessions.floatingChats.value
+                    .singleOrNull()
+                    ?.chatId == chatId
             }
             compose.waitForIdle()
             compose.onNodeWithText("Weekly plan").assertIsDisplayed()
@@ -295,7 +310,9 @@ class FloatingChatsTest {
             chunks.trySend("First chunk")
             compose.waitUntil(timeoutMillis = 5_000) {
                 ShadowLooper.idleMainLooper()
-                chatSessions.floatingChats.value.singleOrNull()?.text == "First chunk"
+                chatSessions.floatingChats.value
+                    .singleOrNull()
+                    ?.text == "First chunk"
             }
             compose.waitForIdle()
             compose.onNodeWithText("Thinking...").assertDoesNotExist()
@@ -306,7 +323,9 @@ class FloatingChatsTest {
             }
             compose.waitUntil(timeoutMillis = 5_000) {
                 ShadowLooper.idleMainLooper(50L, TimeUnit.MILLISECONDS)
-                chatSessions.floatingChats.value.singleOrNull()?.text == "First chunk + second chunk"
+                chatSessions.floatingChats.value
+                    .singleOrNull()
+                    ?.text == "First chunk + second chunk"
             }
             compose.waitForIdle()
             assertEquals(baselineHostBox, hostBoxRecompositions)

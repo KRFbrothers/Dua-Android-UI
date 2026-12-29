@@ -7,28 +7,32 @@ import org.junit.Test
 
 /** Rule-based suggestions for the empty Dua AI chat card: no model, only the owner's own data. */
 class RuleSuggestionsTest {
-
-    private fun task(id: String, state: DuaTaskState, at: Long, title: String = "Task $id") =
-        DuaTask(id = id, title = title, state = state, createdAtMs = at)
+    private fun task(
+        id: String,
+        state: DuaTaskState,
+        at: Long,
+        title: String = "Task $id",
+    ) = DuaTask(id = id, title = title, state = state, createdAtMs = at)
 
     @Test
     fun failedThenWaitingThenTodayActionsNewestFirst() {
-        val tasks = listOf(
-            task("old-fail", DuaTaskState.Failed, at = 1),
-            task("queued", DuaTaskState.Queued, at = 5),
-            task("new-timeout", DuaTaskState.TimedOut, at = 9),
-            task("done", DuaTaskState.Completed, at = 10),
-            task("running", DuaTaskState.Running, at = 11)
-        )
+        val tasks =
+            listOf(
+                task("old-fail", DuaTaskState.Failed, at = 1),
+                task("queued", DuaTaskState.Queued, at = 5),
+                task("new-timeout", DuaTaskState.TimedOut, at = 9),
+                task("done", DuaTaskState.Completed, at = 10),
+                task("running", DuaTaskState.Running, at = 11),
+            )
         val out = ruleSuggestions(tasks, todayActions = listOf("Call the bank"), max = 5)
         assertEquals(
             listOf(
                 RuleSuggestion(RuleSuggestionKind.RetryTask, "Task new-timeout"),
                 RuleSuggestion(RuleSuggestionKind.RetryTask, "Task old-fail"),
                 RuleSuggestion(RuleSuggestionKind.StartTask, "Task queued"),
-                RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank")
+                RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank"),
             ),
-            out
+            out,
         )
     }
 
@@ -42,28 +46,30 @@ class RuleSuggestionsTest {
 
     @Test
     fun skipsBlankAndRepeatedTitlesAndTrimsThem() {
-        val tasks = listOf(
-            task("a", DuaTaskState.Failed, at = 3, title = "  Write report  "),
-            task("b", DuaTaskState.Queued, at = 2, title = "write report"),
-            task("c", DuaTaskState.Queued, at = 1, title = "   ")
-        )
+        val tasks =
+            listOf(
+                task("a", DuaTaskState.Failed, at = 3, title = "  Write report  "),
+                task("b", DuaTaskState.Queued, at = 2, title = "write report"),
+                task("c", DuaTaskState.Queued, at = 1, title = "   "),
+            )
         val out = ruleSuggestions(tasks, todayActions = listOf("", "Write Report", "Book tickets"))
         assertEquals(
             listOf(
                 RuleSuggestion(RuleSuggestionKind.RetryTask, "Write report"),
-                RuleSuggestion(RuleSuggestionKind.TodayAction, "Book tickets")
+                RuleSuggestion(RuleSuggestionKind.TodayAction, "Book tickets"),
             ),
-            out
+            out,
         )
     }
 
     @Test
     fun nothingToSuggestGivesAnEmptyList() {
-        val tasks = listOf(
-            task("done", DuaTaskState.Completed, at = 1),
-            task("stopped", DuaTaskState.Stopped, at = 2),
-            task("running", DuaTaskState.Running, at = 3)
-        )
+        val tasks =
+            listOf(
+                task("done", DuaTaskState.Completed, at = 1),
+                task("stopped", DuaTaskState.Stopped, at = 2),
+                task("running", DuaTaskState.Running, at = 3),
+            )
         assertEquals(emptyList<RuleSuggestion>(), ruleSuggestions(tasks, todayActions = emptyList()))
         assertEquals(emptyList<RuleSuggestion>(), ruleSuggestions(tasks, listOf("Pay rent"), max = 0))
     }

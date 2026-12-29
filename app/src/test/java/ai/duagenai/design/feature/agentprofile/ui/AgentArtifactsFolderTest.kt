@@ -1,8 +1,9 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.feature.search.ui.matches
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,13 +20,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import ai.duagenai.design.feature.search.ui.matches
 
 /** The agent artifacts folder (Stitch "Space Folder Detail"): real rows, type chips, open, new. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AgentArtifactsFolderTest {
-
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
     @Before
@@ -42,7 +41,10 @@ class AgentArtifactsFolderTest {
     private val opened = mutableListOf<String>()
     private var news = 0
 
-    private fun screen(artifacts: List<ArtifactItem>?, error: String? = null) {
+    private fun screen(
+        artifacts: List<ArtifactItem>?,
+        error: String? = null,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaAgentArtifactsScreen(

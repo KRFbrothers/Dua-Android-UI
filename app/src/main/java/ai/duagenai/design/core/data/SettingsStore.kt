@@ -16,8 +16,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import java.io.File
-import java.io.InputStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +25,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.InputStream
 
 /* ============================================================================
  *  Dua Gen AI — Profile settings persistence
@@ -89,7 +89,10 @@ interface SettingsRepository {
 
     suspend fun setThemeMode(mode: ThemeMode)
 
-    suspend fun setNotification(setting: NotificationSetting, enabled: Boolean)
+    suspend fun setNotification(
+        setting: NotificationSetting,
+        enabled: Boolean,
+    )
 
     suspend fun setProfileName(value: String)
 
@@ -125,9 +128,15 @@ interface SettingsRepository {
     /** Saves whether Dua AI may choose one of the owner's agents. */
     suspend fun setAutoAgent(on: Boolean) {}
 
-    suspend fun setAgentMuted(agentId: String, on: Boolean)
+    suspend fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    )
 
-    suspend fun setAgentPinned(agentId: String, on: Boolean)
+    suspend fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    )
 
     suspend fun forgetAgent(agentId: String)
 
@@ -141,9 +150,8 @@ interface SettingsRepository {
 class SettingsStore(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val isPhotoFile: (String) -> Boolean = { File(it).isFile }
+    private val isPhotoFile: (String) -> Boolean = { File(it).isFile },
 ) : SettingsRepository {
-
     private val themeKey = stringPreferencesKey("theme_mode")
     private val photoPathKey = stringPreferencesKey("profile_photo_path")
     private val nameKey = stringPreferencesKey("profile_name")
@@ -182,9 +190,10 @@ class SettingsStore(
     private val postedNotificationIdsKey = stringSetPreferencesKey("posted_notification_ids")
 
     /** Whether the first-run tour has been seen. False on a fresh install. */
-    val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { prefs ->
-        prefs[onboardingDoneKey] == true
-    }
+    val onboardingDone: Flow<Boolean> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[onboardingDoneKey] == true
+        }
 
     /** Stores that the first-run tour was finished or skipped, so it never shows again. */
     suspend fun setOnboardingDone() {
@@ -197,10 +206,11 @@ class SettingsStore(
     }
 
     /** The saved theme mode. Unknown / missing values fall back to System. */
-    override val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->
-        val raw = prefs[themeKey]
-        ThemeMode.values().firstOrNull { it.name == raw } ?: ThemeMode.System
-    }
+    override val themeMode: Flow<ThemeMode> =
+        context.settingsDataStore.data.map { prefs ->
+            val raw = prefs[themeKey]
+            ThemeMode.values().firstOrNull { it.name == raw } ?: ThemeMode.System
+        }
 
     /**
      * The notification switches, as a map keyed by [NotificationSetting].
@@ -222,7 +232,10 @@ class SettingsStore(
     }
 
     /** Persists one notification switch. */
-    override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
+    override suspend fun setNotification(
+        setting: NotificationSetting,
+        enabled: Boolean,
+    ) {
         context.settingsDataStore.edit { prefs ->
             prefs[booleanPreferencesKey("notif_${setting.id}")] = enabled
         }
@@ -233,20 +246,23 @@ class SettingsStore(
      * has not chosen one (or has deleted it). The file itself lives under
      * [Context.getFilesDir].
      */
-    override val profilePhotoPath: Flow<String?> = context.settingsDataStore.data
-        .map { prefs -> prefs[photoPathKey]?.takeIf { it.isNotBlank() } }
-        .distinctUntilChanged()
-        .map { path -> path?.takeIf(isPhotoFile) }
-        .flowOn(ioDispatcher)
-        .distinctUntilChanged()
+    override val profilePhotoPath: Flow<String?> =
+        context.settingsDataStore.data
+            .map { prefs -> prefs[photoPathKey]?.takeIf { it.isNotBlank() } }
+            .distinctUntilChanged()
+            .map { path -> path?.takeIf(isPhotoFile) }
+            .flowOn(ioDispatcher)
+            .distinctUntilChanged()
 
-    override val profileLook: Flow<String?> = context.settingsDataStore.data.map { prefs ->
-        prefs[lookKey]?.takeIf { it.isNotBlank() }
-    }
+    override val profileLook: Flow<String?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[lookKey]?.takeIf { it.isNotBlank() }
+        }
 
-    override val googlePhotoUrl: Flow<String?> = context.settingsDataStore.data.map { prefs ->
-        prefs[googlePhotoUrlKey]?.takeIf { it.isNotBlank() }
-    }
+    override val googlePhotoUrl: Flow<String?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[googlePhotoUrlKey]?.takeIf { it.isNotBlank() }
+        }
 
     override suspend fun setGooglePhotoUrl(url: String?) {
         context.settingsDataStore.edit { prefs ->
@@ -254,9 +270,10 @@ class SettingsStore(
         }
     }
 
-    override val replyLanguage: Flow<String?> = context.settingsDataStore.data.map { prefs ->
-        prefs[replyLanguageKey]?.takeIf { it.isNotBlank() }
-    }
+    override val replyLanguage: Flow<String?> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[replyLanguageKey]?.takeIf { it.isNotBlank() }
+        }
 
     override suspend fun setReplyLanguage(value: String?) {
         context.settingsDataStore.edit { prefs ->
@@ -271,37 +288,45 @@ class SettingsStore(
     }
 
     /** User-entered profile name. Empty when it has never been set. */
-    override val profileName: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[nameKey].orEmpty()
-    }
+    override val profileName: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[nameKey].orEmpty()
+        }
 
-    override val profileAbout: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[aboutKey].orEmpty()
-    }
+    override val profileAbout: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[aboutKey].orEmpty()
+        }
 
-    override val profileUsername: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[usernameKey].orEmpty()
-    }
+    override val profileUsername: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[usernameKey].orEmpty()
+        }
 
-    override val profilePhone: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[phoneKey].orEmpty()
-    }
+    override val profilePhone: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[phoneKey].orEmpty()
+        }
 
-    override val profileLinks: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[linksKey].orEmpty()
-    }
+    override val profileLinks: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[linksKey].orEmpty()
+        }
 
-    override val profileLocation: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[locationKey].orEmpty()
-    }
+    override val profileLocation: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[locationKey].orEmpty()
+        }
 
-    override val profileGender: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[genderKey].orEmpty()
-    }
+    override val profileGender: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[genderKey].orEmpty()
+        }
 
-    override val profileTags: Flow<String> = context.settingsDataStore.data.map { prefs ->
-        prefs[tagsKey].orEmpty()
-    }
+    override val profileTags: Flow<String> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[tagsKey].orEmpty()
+        }
 
     override suspend fun setProfileName(value: String) = setProfileField(nameKey, value)
 
@@ -319,7 +344,10 @@ class SettingsStore(
 
     override suspend fun setProfileTags(value: String) = setProfileField(tagsKey, value)
 
-    private suspend fun setProfileField(key: Preferences.Key<String>, value: String) {
+    private suspend fun setProfileField(
+        key: Preferences.Key<String>,
+        value: String,
+    ) {
         context.settingsDataStore.edit { prefs ->
             val trimmed = value.trim()
             if (trimmed.isEmpty()) prefs.remove(key) else prefs[key] = trimmed
@@ -332,38 +360,41 @@ class SettingsStore(
      * and the previous photo file is deleted. The bitmap is scaled down to at
      * most [PHOTO_MAX_SIDE_PX] on its longest side first.
      */
-    override suspend fun saveProfilePhoto(bitmap: Bitmap): String = withContext(Dispatchers.IO) {
-        val version = nextPhotoVersion()
-        val dir = File(context.filesDir, PHOTO_DIR)
-        dir.mkdirs()
-        val file = File(dir, "avatar_$version.jpg")
-        val scaled = scaleToMaxSide(bitmap, PHOTO_MAX_SIDE_PX)
-        file.outputStream().use { out ->
-            scaled.compress(Bitmap.CompressFormat.JPEG, 90, out)
+    override suspend fun saveProfilePhoto(bitmap: Bitmap): String =
+        withContext(Dispatchers.IO) {
+            val version = nextPhotoVersion()
+            val dir = File(context.filesDir, PHOTO_DIR)
+            dir.mkdirs()
+            val file = File(dir, "avatar_$version.jpg")
+            val scaled = scaleToMaxSide(bitmap, PHOTO_MAX_SIDE_PX)
+            file.outputStream().use { out ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            }
+            if (scaled !== bitmap) scaled.recycle()
+            val path = file.absolutePath
+            context.settingsDataStore.edit { prefs ->
+                prefs[photoPathKey] = path
+                prefs.remove(lookKey)
+                prefs.remove(googlePhotoUrlKey)
+                prefs[photoVersionKey] = version
+            }
+            deleteOldPhotos(keep = file)
+            path
         }
-        if (scaled !== bitmap) scaled.recycle()
-        val path = file.absolutePath
-        context.settingsDataStore.edit { prefs ->
-            prefs[photoPathKey] = path
-            prefs.remove(lookKey)
-            prefs.remove(googlePhotoUrlKey)
-            prefs[photoVersionKey] = version
-        }
-        deleteOldPhotos(keep = file)
-        path
-    }
 
     /**
      * Decodes [uri] (the Photo Picker result) on the IO dispatcher, downsampled
      * to about [PHOTO_MAX_SIDE_PX], and stores it the same way as
      * [saveProfilePhoto]. Returns null if the image cannot be read.
      */
-    override suspend fun saveProfilePhotoFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
-        val bitmap = runCatching {
-            decodeSampled(PHOTO_MAX_SIDE_PX) { context.contentResolver.openInputStream(uri) }
-        }.getOrNull() ?: return@withContext null
-        saveProfilePhoto(bitmap)
-    }
+    override suspend fun saveProfilePhotoFromUri(uri: Uri): String? =
+        withContext(Dispatchers.IO) {
+            val bitmap =
+                runCatching {
+                    decodeSampled(PHOTO_MAX_SIDE_PX) { context.contentResolver.openInputStream(uri) }
+                }.getOrNull() ?: return@withContext null
+            saveProfilePhoto(bitmap)
+        }
 
     /** Deletes the saved photo file(s) and clears the stored path and version. */
     override suspend fun clearProfilePhoto() {
@@ -395,9 +426,10 @@ class SettingsStore(
      * Bumped on every photo save or clear (the save time in ms; 0 when the
      * photo was never touched). The avatar loader is keyed on it.
      */
-    override val profilePhotoVersion: Flow<Long> = context.settingsDataStore.data.map { prefs ->
-        prefs[photoVersionKey] ?: 0L
-    }
+    override val profilePhotoVersion: Flow<Long> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[photoVersionKey] ?: 0L
+        }
 
     private fun deleteOldPhotos(keep: File?) {
         File(context.filesDir, PHOTO_DIR).listFiles()?.forEach { f ->
@@ -406,27 +438,38 @@ class SettingsStore(
     }
 
     /** Agent ids whose notifications are muted (agent profile "Mute"). */
-    override val mutedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[mutedAgentsKey].orEmpty()
-    }
+    override val mutedAgents: Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[mutedAgentsKey].orEmpty()
+        }
 
     /** Agent ids pinned to top (agent profile "Pin"). */
-    override val pinnedAgents: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[pinnedAgentsKey].orEmpty()
-    }
+    override val pinnedAgents: Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[pinnedAgentsKey].orEmpty()
+        }
 
-    override suspend fun setAgentMuted(agentId: String, on: Boolean) = setInSet(mutedAgentsKey, agentId, on)
+    override suspend fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    ) = setInSet(mutedAgentsKey, agentId, on)
 
-    override suspend fun setAgentPinned(agentId: String, on: Boolean) = setInSet(pinnedAgentsKey, agentId, on)
+    override suspend fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    ) = setInSet(pinnedAgentsKey, agentId, on)
 
     /** Artifact ids the user bookmarked. Empty until they bookmark one. */
-    val bookmarkedArtifacts: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[bookmarkedArtifactsKey].orEmpty()
-    }
+    val bookmarkedArtifacts: Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[bookmarkedArtifactsKey].orEmpty()
+        }
 
     /** Adds or removes one artifact's bookmark. */
-    suspend fun setArtifactBookmarked(artifactId: String, on: Boolean) =
-        setInSet(bookmarkedArtifactsKey, artifactId, on)
+    suspend fun setArtifactBookmarked(
+        artifactId: String,
+        on: Boolean,
+    ) = setInSet(bookmarkedArtifactsKey, artifactId, on)
 
     /**
      * Artifact ids the user has already SEEN on the Space tab.
@@ -439,9 +482,10 @@ class SettingsStore(
      * Persisted, not session state: an artifact the user has not opened is
      * still unread after a restart, and one they have opened stays read.
      */
-    val seenArtifacts: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[seenArtifactsKey].orEmpty()
-    }
+    val seenArtifacts: Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[seenArtifactsKey].orEmpty()
+        }
 
     /** Marks every one of [artifactIds] as seen (the Space tab was opened). */
     suspend fun markArtifactsSeen(artifactIds: Collection<String>) {
@@ -451,19 +495,21 @@ class SettingsStore(
         }
     }
 
-    override val postedNotificationIds: Flow<Set<String>> = context.settingsDataStore.data.map { prefs ->
-        prefs[postedNotificationIdsKey].orEmpty()
-    }
+    override val postedNotificationIds: Flow<Set<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[postedNotificationIdsKey].orEmpty()
+        }
 
     override suspend fun markNotificationIdsPosted(ids: Collection<String>) {
         if (ids.isEmpty()) return
         context.settingsDataStore.edit { prefs ->
             val updated = (prefs[postedNotificationIdsKey].orEmpty() + ids)
-            prefs[postedNotificationIdsKey] = if (updated.size > MAX_POSTED_NOTIFICATION_IDS) {
-                updated.toList().takeLast(MAX_POSTED_NOTIFICATION_IDS).toSet()
-            } else {
-                updated
-            }
+            prefs[postedNotificationIdsKey] =
+                if (updated.size > MAX_POSTED_NOTIFICATION_IDS) {
+                    updated.toList().takeLast(MAX_POSTED_NOTIFICATION_IDS).toSet()
+                } else {
+                    updated
+                }
         }
     }
 
@@ -507,7 +553,11 @@ class SettingsStore(
         }
     }
 
-    private suspend fun setInSet(key: Preferences.Key<Set<String>>, id: String, on: Boolean) {
+    private suspend fun setInSet(
+        key: Preferences.Key<Set<String>>,
+        id: String,
+        on: Boolean,
+    ) {
         context.settingsDataStore.edit { prefs ->
             val now = prefs[key].orEmpty()
             prefs[key] = if (on) now + id else now - id
@@ -527,20 +577,27 @@ class SettingsStore(
          * stream twice: once for bounds, once for pixels. Call off the main
          * thread. Null when the data is not an image.
          */
-        fun decodeSampled(maxSide: Int, open: () -> InputStream?): Bitmap? {
+        fun decodeSampled(
+            maxSide: Int,
+            open: () -> InputStream?,
+        ): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             // decodeStream returns null in bounds-only mode; only the stream matters.
             val stream = open() ?: return null
             stream.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            val opts = BitmapFactory.Options().apply {
-                inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSide)
-            }
+            val opts =
+                BitmapFactory.Options().apply {
+                    inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, maxSide)
+                }
             return open()?.use { BitmapFactory.decodeStream(it, null, opts) }
         }
 
         /** [decodeSampled] for a file path; null if the file is missing. */
-        fun decodeSampledFile(path: String, maxSide: Int = PHOTO_MAX_SIDE_PX): Bitmap? {
+        fun decodeSampledFile(
+            path: String,
+            maxSide: Int = PHOTO_MAX_SIDE_PX,
+        ): Bitmap? {
             val file = File(path)
             if (!file.isFile) return null
             return runCatching { decodeSampled(maxSide) { file.inputStream() } }.getOrNull()
@@ -556,20 +613,27 @@ class SettingsStore(
         }
 
         /** Largest power-of-two sample size that keeps the longest side >= [maxSide]. */
-        fun sampleSizeFor(width: Int, height: Int, maxSide: Int): Int {
+        fun sampleSizeFor(
+            width: Int,
+            height: Int,
+            maxSide: Int,
+        ): Int {
             var sample = 1
             val longest = maxOf(width, height)
             while (longest / (sample * 2) >= maxSide) sample *= 2
             return sample
         }
 
-        private fun scaleToMaxSide(bitmap: Bitmap, maxSide: Int): Bitmap {
+        private fun scaleToMaxSide(
+            bitmap: Bitmap,
+            maxSide: Int,
+        ): Bitmap {
             val longest = maxOf(bitmap.width, bitmap.height)
             if (longest <= maxSide) return bitmap
             val ratio = maxSide.toFloat() / longest
             return bitmap.scale(
                 (bitmap.width * ratio).toInt().coerceAtLeast(1),
-                (bitmap.height * ratio).toInt().coerceAtLeast(1)
+                (bitmap.height * ratio).toInt().coerceAtLeast(1),
             )
         }
 

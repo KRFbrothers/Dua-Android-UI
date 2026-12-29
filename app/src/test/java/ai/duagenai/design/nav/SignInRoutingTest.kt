@@ -24,7 +24,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SignInRoutingTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -47,7 +46,8 @@ class SignInRoutingTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("everything_hub_signed_out_card").assertExists()
-        compose.onNodeWithTag("everything_hub_sign_in_button")
+        compose
+            .onNodeWithTag("everything_hub_sign_in_button")
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 
@@ -81,7 +81,8 @@ class SignInRoutingTest {
 
         compose.onNodeWithTag("settings_sign_in_row").assertExists()
         compose.onNodeWithTag("settings_token_login_row").assertDoesNotExist()
-        compose.onNodeWithTag("settings_sign_in_row")
+        compose
+            .onNodeWithTag("settings_sign_in_row")
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 

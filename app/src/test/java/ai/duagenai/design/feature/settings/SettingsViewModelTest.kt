@@ -13,8 +13,6 @@ import ai.duagenai.design.feature.settings.ui.SettingsUiEvent
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
 import android.graphics.Bitmap
 import android.net.Uri
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CancellationException as CE
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +35,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException as CE
 
 /**
  * Theme update, notification toggles, and safe error handling for
@@ -46,7 +46,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SettingsViewModelTest {
-
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -60,258 +59,298 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun setThemeModeUpdatesUiState() = runTest(dispatcher) {
-        val repo = FakeSettingsRepository()
-        val vm = SettingsViewModel(initialSettings = repo)
-        advanceUntilIdle()
-        assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
-        assertEquals("System default", vm.uiState.value.themeModeLabel)
+    fun setThemeModeUpdatesUiState() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+            assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
+            assertEquals("System default", vm.uiState.value.themeModeLabel)
 
-        vm.setThemeMode(ThemeMode.Dark)
-        advanceUntilIdle()
-        assertEquals(ThemeMode.Dark, vm.uiState.value.themeMode)
-        assertEquals("Dark", vm.uiState.value.themeModeLabel)
-        assertEquals(ThemeMode.Dark, repo.themeMode.value)
-    }
-
-    @Test
-    fun autoAgentIsOnUntilTheOwnerTurnsItOff() = runTest(dispatcher) {
-        val repo = FakeSettingsRepository()
-        val vm = SettingsViewModel(initialSettings = repo)
-        advanceUntilIdle()
-        assertEquals(true, vm.uiState.value.autoAgent)
-
-        vm.setAutoAgent(false)
-        advanceUntilIdle()
-        assertEquals(false, repo.autoAgent.value)
-        assertEquals(false, vm.uiState.value.autoAgent)
-    }
-
-    @Test
-    fun setNotificationTogglesTheMapAndSummary() = runTest(dispatcher) {
-        val repo = FakeSettingsRepository()
-        val vm = SettingsViewModel(initialSettings = repo)
-        advanceUntilIdle()
-        assertEquals("2 of 3 on", vm.uiState.value.notificationsLabel)
-        assertEquals(true, vm.uiState.value.notifications[NotificationSetting.Push])
-
-        vm.setNotification(NotificationSetting.Push, false)
-        advanceUntilIdle()
-        assertEquals(false, vm.uiState.value.notifications[NotificationSetting.Push])
-        assertEquals("1 of 3 on", vm.uiState.value.notificationsLabel)
-
-        vm.setNotification(NotificationSetting.WeeklySummary, true)
-        advanceUntilIdle()
-        assertEquals("2 of 3 on", vm.uiState.value.notificationsLabel)
-    }
-
-    @Test
-    fun writeErrorEmitsShowMessageAndRethrowsCancellation() = runTest(dispatcher) {
-        val repo = FakeSettingsRepository()
-        repo.failNextWrite = IllegalStateException("theme write failed")
-        val vm = SettingsViewModel(initialSettings = repo)
-        advanceUntilIdle()
-
-        val received = mutableListOf<SettingsUiEvent>()
-        val collector = backgroundScope.launch { vm.events.collect { received.add(it) } }
-        advanceUntilIdle()
-
-        vm.setThemeMode(ThemeMode.Light)
-        advanceUntilIdle()
-        assertEquals(
-            listOf(SettingsUiEvent.ShowMessage(SettingsViewModel.DEFAULT_WRITE_FAILED_MESSAGE)),
-            received
-        )
-        assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
-
-        // ApiError carries a curated userMessage, which is forwarded safely.
-        val curated = ApiError.forStatus(503, "Settings")
-        repo.failNextWrite = curated
-        vm.setThemeMode(ThemeMode.Dark)
-        advanceUntilIdle()
-        assertEquals(SettingsUiEvent.ShowMessage(curated.userMessage), received.last())
-
-        // saveProfilePhotoFromUri rethrows CancellationException instead of
-        // swallowing it or mapping it to a message.
-        repo.failPhoto = CE("cancelled photo")
-        var thrown: Throwable? = null
-        try {
-            vm.saveProfilePhotoFromUri(Uri.parse("content://test/photo"))
-        } catch (e: CE) {
-            thrown = e
+            vm.setThemeMode(ThemeMode.Dark)
+            advanceUntilIdle()
+            assertEquals(ThemeMode.Dark, vm.uiState.value.themeMode)
+            assertEquals("Dark", vm.uiState.value.themeModeLabel)
+            assertEquals(ThemeMode.Dark, repo.themeMode.value)
         }
-        assertTrue("CancellationException must be rethrown", thrown is CE)
-        collector.cancel()
-    }
 
     @Test
-    fun profileFieldsHydrateFromRemoteAndSyncOnEdit() = runTest(dispatcher) {
-        ApiConfig.overrideBaseUrl = "https://api.example"
-        val requests = mutableListOf<Triple<String, String, String?>>()
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String {
-                requests += Triple(method, url, body)
-                return when {
-                    url.endsWith("/api/account/session") -> """
+    fun autoAgentIsOnUntilTheOwnerTurnsItOff() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+            assertEquals(true, vm.uiState.value.autoAgent)
+
+            vm.setAutoAgent(false)
+            advanceUntilIdle()
+            assertEquals(false, repo.autoAgent.value)
+            assertEquals(false, vm.uiState.value.autoAgent)
+        }
+
+    @Test
+    fun setNotificationTogglesTheMapAndSummary() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+            assertEquals("2 of 3 on", vm.uiState.value.notificationsLabel)
+            assertEquals(true, vm.uiState.value.notifications[NotificationSetting.Push])
+
+            vm.setNotification(NotificationSetting.Push, false)
+            advanceUntilIdle()
+            assertEquals(false, vm.uiState.value.notifications[NotificationSetting.Push])
+            assertEquals("1 of 3 on", vm.uiState.value.notificationsLabel)
+
+            vm.setNotification(NotificationSetting.WeeklySummary, true)
+            advanceUntilIdle()
+            assertEquals("2 of 3 on", vm.uiState.value.notificationsLabel)
+        }
+
+    @Test
+    fun writeErrorEmitsShowMessageAndRethrowsCancellation() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            repo.failNextWrite = IllegalStateException("theme write failed")
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+
+            val received = mutableListOf<SettingsUiEvent>()
+            val collector = backgroundScope.launch { vm.events.collect { received.add(it) } }
+            advanceUntilIdle()
+
+            vm.setThemeMode(ThemeMode.Light)
+            advanceUntilIdle()
+            assertEquals(
+                listOf(SettingsUiEvent.ShowMessage(SettingsViewModel.DEFAULT_WRITE_FAILED_MESSAGE)),
+                received,
+            )
+            assertEquals(ThemeMode.System, vm.uiState.value.themeMode)
+
+            // ApiError carries a curated userMessage, which is forwarded safely.
+            val curated = ApiError.forStatus(503, "Settings")
+            repo.failNextWrite = curated
+            vm.setThemeMode(ThemeMode.Dark)
+            advanceUntilIdle()
+            assertEquals(SettingsUiEvent.ShowMessage(curated.userMessage), received.last())
+
+            // saveProfilePhotoFromUri rethrows CancellationException instead of
+            // swallowing it or mapping it to a message.
+            repo.failPhoto = CE("cancelled photo")
+            var thrown: Throwable? = null
+            try {
+                vm.saveProfilePhotoFromUri(Uri.parse("content://test/photo"))
+            } catch (e: CE) {
+                thrown = e
+            }
+            assertTrue("CancellationException must be rethrown", thrown is CE)
+            collector.cancel()
+        }
+
+    @Test
+    fun profileFieldsHydrateFromRemoteAndSyncOnEdit() =
+        runTest(dispatcher) {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            val requests = mutableListOf<Triple<String, String, String?>>()
+            val transport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String {
+                        requests += Triple(method, url, body)
+                        return when {
+                            url.endsWith("/api/account/session") -> {
+                                """
+                                {
+                                  "user": {
+                                    "id": "u-1",
+                                    "displayName": "Dua Friend",
+                                    "about": "Remote bio",
+                                    "username": "duafriend",
+                                    "location": "Mumbai",
+                                    "gender": "Female",
+                                    "tags": ["android", "ai"]
+                                  }
+                                }
+                                """.trimIndent()
+                            }
+
+                            url.endsWith("/api/account/profile") -> {
+                                """{"user":{"id":"u-1","location":"Pune","tags":["kotlin","ui"]}}"""
+                            }
+
+                            else -> {
+                                """{"ok":true}"""
+                            }
+                        }
+                    }
+                }
+            val remoteAccount =
+                RemoteAccountDataSource(
+                    client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
+                    ioDispatcher = dispatcher,
+                )
+            val repo = FakeSettingsRepository()
+            val vm =
+                SettingsViewModel(
+                    initialSettings = repo,
+                    initialAccount = remoteAccount,
+                    initialIsSignedIn = { true },
+                )
+            advanceUntilIdle()
+
+            vm.hydrateRemoteProfile()
+            advanceUntilIdle()
+
+            assertEquals("Mumbai", vm.uiState.value.profileLocation)
+            assertEquals("Female", vm.uiState.value.profileGender)
+            assertEquals("android, ai", vm.uiState.value.profileTags)
+
+            vm.setProfileLocation("Pune", "sync failed")
+            vm.setProfileTags("kotlin, ui", "sync failed")
+            advanceUntilIdle()
+
+            assertEquals("Pune", repo.profileLocation.value)
+            assertEquals("kotlin, ui", repo.profileTags.value)
+            assertTrue(requests.any { it.first == "PUT" && it.second.endsWith("/api/account/profile") })
+        }
+
+    @Test
+    fun deleteAccountAndResetPasswordMapRawExceptionsToFallbackAndPreserveApiError() =
+        runTest(dispatcher) {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
+            val transport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String = throw nextError
+                }
+            val remoteAccount =
+                RemoteAccountDataSource(
+                    client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
+                    ioDispatcher = dispatcher,
+                )
+            val vm =
+                SettingsViewModel(
+                    initialSettings = FakeSettingsRepository(),
+                    initialAccount = remoteAccount,
+                    initialIsSignedIn = { true },
+                )
+            advanceUntilIdle()
+
+            vm.deleteAccount("Could not delete account.")
+            val rawDeleteEvent =
+                withContext(Dispatchers.Default) {
+                    withTimeout(5_000) { vm.events.first() }
+                }
+            assertEquals(SettingsUiEvent.ShowMessage("Could not delete account."), rawDeleteEvent)
+
+            val rawResetDeferred = CompletableDeferred<String?>()
+            vm.resetPassword(
+                email = "owner@example.com",
+                onResult = { rawResetDeferred.complete(it) },
+                sentMessage = "Reset sent.",
+                failedMessage = "Password reset failed.",
+            )
+            assertEquals(
+                "Password reset failed.",
+                withContext(Dispatchers.Default) { withTimeout(5_000) { rawResetDeferred.await() } },
+            )
+
+            // Curated ApiError messages still pass through.
+            val apiError = ApiError.forStatus(401, "Account")
+            nextError = apiError
+            vm.deleteAccount("Could not delete account.")
+            val apiDeleteEvent =
+                withContext(Dispatchers.Default) {
+                    withTimeout(5_000) { vm.events.first() }
+                }
+            assertEquals(SettingsUiEvent.ShowMessage(apiError.userMessage), apiDeleteEvent)
+
+            val apiResetDeferred = CompletableDeferred<String?>()
+            vm.resetPassword(
+                email = "owner@example.com",
+                onResult = { apiResetDeferred.complete(it) },
+                sentMessage = "Reset sent.",
+                failedMessage = "Password reset failed.",
+            )
+            assertEquals(
+                apiError.userMessage,
+                withContext(Dispatchers.Default) { withTimeout(5_000) { apiResetDeferred.await() } },
+            )
+        }
+
+    @Test
+    fun hydrateRemoteProfileClearsBlankRemoteFieldsInsteadOfKeepingPriorUserData() =
+        runTest(dispatcher) {
+            ApiConfig.overrideBaseUrl = "https://api.example"
+            val transport =
+                object : HttpTransport {
+                    override fun execute(
+                        method: String,
+                        url: String,
+                        body: String?,
+                        token: String?,
+                    ): String =
+                        """
                         {
                           "user": {
-                            "id": "u-1",
-                            "displayName": "Dua Friend",
-                            "about": "Remote bio",
-                            "username": "duafriend",
-                            "location": "Mumbai",
-                            "gender": "Female",
-                            "tags": ["android", "ai"]
+                            "id": "u-2",
+                            "displayName": "User B",
+                            "about": "",
+                            "username": "",
+                            "phoneNumber": "",
+                            "links": "",
+                            "location": "",
+                            "gender": "",
+                            "tags": []
                           }
                         }
-                    """.trimIndent()
-
-                    url.endsWith("/api/account/profile") ->
-                        """{"user":{"id":"u-1","location":"Pune","tags":["kotlin","ui"]}}"""
-
-                    else -> """{"ok":true}"""
+                        """.trimIndent()
                 }
-            }
-        }
-        val remoteAccount = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
-            ioDispatcher = dispatcher
-        )
-        val repo = FakeSettingsRepository()
-        val vm = SettingsViewModel(
-            initialSettings = repo,
-            initialAccount = remoteAccount,
-            initialIsSignedIn = { true }
-        )
-        advanceUntilIdle()
-
-        vm.hydrateRemoteProfile()
-        advanceUntilIdle()
-
-        assertEquals("Mumbai", vm.uiState.value.profileLocation)
-        assertEquals("Female", vm.uiState.value.profileGender)
-        assertEquals("android, ai", vm.uiState.value.profileTags)
-
-        vm.setProfileLocation("Pune", "sync failed")
-        vm.setProfileTags("kotlin, ui", "sync failed")
-        advanceUntilIdle()
-
-        assertEquals("Pune", repo.profileLocation.value)
-        assertEquals("kotlin, ui", repo.profileTags.value)
-        assertTrue(requests.any { it.first == "PUT" && it.second.endsWith("/api/account/profile") })
-    }
-
-    @Test
-    fun deleteAccountAndResetPasswordMapRawExceptionsToFallbackAndPreserveApiError() = runTest(dispatcher) {
-        ApiConfig.overrideBaseUrl = "https://api.example"
-        var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = throw nextError
-        }
-        val remoteAccount = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, tokenProvider = { "tok" }),
-            ioDispatcher = dispatcher
-        )
-        val vm = SettingsViewModel(
-            initialSettings = FakeSettingsRepository(),
-            initialAccount = remoteAccount,
-            initialIsSignedIn = { true }
-        )
-        advanceUntilIdle()
-
-        vm.deleteAccount("Could not delete account.")
-        val rawDeleteEvent = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { vm.events.first() }
-        }
-        assertEquals(SettingsUiEvent.ShowMessage("Could not delete account."), rawDeleteEvent)
-
-        val rawResetDeferred = CompletableDeferred<String?>()
-        vm.resetPassword(
-            email = "owner@example.com",
-            onResult = { rawResetDeferred.complete(it) },
-            sentMessage = "Reset sent.",
-            failedMessage = "Password reset failed."
-        )
-        assertEquals(
-            "Password reset failed.",
-            withContext(Dispatchers.Default) { withTimeout(5_000) { rawResetDeferred.await() } }
-        )
-
-        // Curated ApiError messages still pass through.
-        val apiError = ApiError.forStatus(401, "Account")
-        nextError = apiError
-        vm.deleteAccount("Could not delete account.")
-        val apiDeleteEvent = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { vm.events.first() }
-        }
-        assertEquals(SettingsUiEvent.ShowMessage(apiError.userMessage), apiDeleteEvent)
-
-        val apiResetDeferred = CompletableDeferred<String?>()
-        vm.resetPassword(
-            email = "owner@example.com",
-            onResult = { apiResetDeferred.complete(it) },
-            sentMessage = "Reset sent.",
-            failedMessage = "Password reset failed."
-        )
-        assertEquals(
-            apiError.userMessage,
-            withContext(Dispatchers.Default) { withTimeout(5_000) { apiResetDeferred.await() } }
-        )
-    }
-
-    @Test
-    fun hydrateRemoteProfileClearsBlankRemoteFieldsInsteadOfKeepingPriorUserData() = runTest(dispatcher) {
-        ApiConfig.overrideBaseUrl = "https://api.example"
-        val transport = object : HttpTransport {
-            override fun execute(method: String, url: String, body: String?, token: String?): String = """
-                {
-                  "user": {
-                    "id": "u-2",
-                    "displayName": "User B",
-                    "about": "",
-                    "username": "",
-                    "phoneNumber": "",
-                    "links": "",
-                    "location": "",
-                    "gender": "",
-                    "tags": []
-                  }
+            val remoteAccount =
+                RemoteAccountDataSource(
+                    client = JsonHttpClient(transport = transport, tokenProvider = { "tok-b" }),
+                    ioDispatcher = dispatcher,
+                )
+            val repo =
+                FakeSettingsRepository().apply {
+                    profileName.value = "User A"
+                    profileAbout.value = "User A bio"
+                    profileUsername.value = "usera"
+                    profilePhone.value = "+15550000000"
+                    profileLinks.value = "https://user-a.example"
+                    profileLocation.value = "Delhi"
+                    profileGender.value = "Male"
+                    profileTags.value = "private, tag"
                 }
-            """.trimIndent()
-        }
-        val remoteAccount = RemoteAccountDataSource(
-            client = JsonHttpClient(transport = transport, tokenProvider = { "tok-b" }),
-            ioDispatcher = dispatcher
-        )
-        val repo = FakeSettingsRepository().apply {
-            profileName.value = "User A"
-            profileAbout.value = "User A bio"
-            profileUsername.value = "usera"
-            profilePhone.value = "+15550000000"
-            profileLinks.value = "https://user-a.example"
-            profileLocation.value = "Delhi"
-            profileGender.value = "Male"
-            profileTags.value = "private, tag"
-        }
-        val vm = SettingsViewModel(
-            initialSettings = repo,
-            initialAccount = remoteAccount,
-            initialIsSignedIn = { true }
-        )
-        advanceUntilIdle()
+            val vm =
+                SettingsViewModel(
+                    initialSettings = repo,
+                    initialAccount = remoteAccount,
+                    initialIsSignedIn = { true },
+                )
+            advanceUntilIdle()
 
-        vm.hydrateRemoteProfile()
-        advanceUntilIdle()
+            vm.hydrateRemoteProfile()
+            advanceUntilIdle()
 
-        assertEquals("User B", vm.uiState.value.profileName)
-        assertEquals("", vm.uiState.value.profileAbout)
-        assertEquals("", vm.uiState.value.profileUsername)
-        assertEquals("", vm.uiState.value.profilePhone)
-        assertEquals("", vm.uiState.value.profileLinks)
-        assertEquals("", vm.uiState.value.profileLocation)
-        assertEquals("", vm.uiState.value.profileGender)
-        assertEquals("", vm.uiState.value.profileTags)
-    }
+            assertEquals("User B", vm.uiState.value.profileName)
+            assertEquals("", vm.uiState.value.profileAbout)
+            assertEquals("", vm.uiState.value.profileUsername)
+            assertEquals("", vm.uiState.value.profilePhone)
+            assertEquals("", vm.uiState.value.profileLinks)
+            assertEquals("", vm.uiState.value.profileLocation)
+            assertEquals("", vm.uiState.value.profileGender)
+            assertEquals("", vm.uiState.value.profileTags)
+        }
 }
 
 private class FakeSettingsRepository : SettingsRepository {
@@ -347,7 +386,10 @@ private class FakeSettingsRepository : SettingsRepository {
         themeMode.value = mode
     }
 
-    override suspend fun setNotification(setting: NotificationSetting, enabled: Boolean) {
+    override suspend fun setNotification(
+        setting: NotificationSetting,
+        enabled: Boolean,
+    ) {
         throwIfNeeded()
         notifications.value = notifications.value + (setting to enabled)
     }
@@ -416,12 +458,18 @@ private class FakeSettingsRepository : SettingsRepository {
         profilePhotoPath.value = null
     }
 
-    override suspend fun setAgentMuted(agentId: String, on: Boolean) {
+    override suspend fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    ) {
         throwIfNeeded()
         mutedAgents.value = if (on) mutedAgents.value + agentId else mutedAgents.value - agentId
     }
 
-    override suspend fun setAgentPinned(agentId: String, on: Boolean) {
+    override suspend fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    ) {
         throwIfNeeded()
         pinnedAgents.value = if (on) pinnedAgents.value + agentId else pinnedAgents.value - agentId
     }

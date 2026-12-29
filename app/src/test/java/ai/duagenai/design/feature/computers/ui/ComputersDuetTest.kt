@@ -28,7 +28,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ComputersDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -48,7 +47,7 @@ class ComputersDuetTest {
                     onDismissPairCode = {},
                     onRemove = {},
                     onSignIn = {},
-                    bottomBar = { HomeBottomNav(selected = HomeTab.Computers, onSelect = {}) }
+                    bottomBar = { HomeBottomNav(selected = HomeTab.Computers, onSelect = {}) },
                 )
             }
         }
@@ -57,7 +56,13 @@ class ComputersDuetTest {
 
     @Test
     fun menuAndRefreshSitInTheTopRow() {
-        screen(ComputersUiState.Success(listOf(ComputerItem("pc1", "Desk PC", "windows", online = false, folders = emptyList())), checkedAtMillis = 0L))
+        screen(
+            ComputersUiState
+                .Success(
+                    listOf(ComputerItem("pc1", "Desk PC", "windows", online = false, folders = emptyList())),
+                    checkedAtMillis = 0L,
+                ),
+        )
         compose.onNodeWithTag("computers_card_pc1").assertExists()
         compose.onNodeWithText("Off · 0 folders").assertExists()
         compose.onNodeWithTag("computers_refresh_button").performSemanticsAction(SemanticsActions.OnClick)

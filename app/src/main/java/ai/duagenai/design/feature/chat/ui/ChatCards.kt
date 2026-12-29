@@ -22,7 +22,6 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
-import androidx.compose.ui.semantics.LiveRegionMode
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -64,6 +63,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -86,10 +86,11 @@ internal fun ChatTaskHistorySheet(
     var draft by rememberSaveable { mutableStateOf("") }
     DuaSheet(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.gutter, vertical = spacing.md)
-                .windowInsetsPadding(WindowInsets.navigationBars),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.gutter, vertical = spacing.md)
+                    .windowInsetsPadding(WindowInsets.navigationBars),
             verticalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Row(
@@ -137,36 +138,44 @@ internal fun ChatTaskHistorySheet(
                 }
             }
             when {
-                loading -> Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
-                    DuaLoadingIndicator(contentDescription = stringResource(R.string.chat_tasks_loading_cd))
+                loading -> {
+                    Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
+                        DuaLoadingIndicator(contentDescription = stringResource(R.string.chat_tasks_loading_cd))
+                    }
                 }
-                tasks.isEmpty() -> Text(
-                    text = stringResource(R.string.chat_task_history_empty),
-                    style = DuaGenAITextStyles.snippet,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = spacing.md),
-                )
-                else -> Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    tasks.take(6).forEach { task ->
-                        Surface(
-                            onClick = onOpenAllTasks,
-                            shape = TeamilyShapes.md,
-                            color = scheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
-                                Text(
-                                    text = task.title,
-                                    style = DuaGenAITextStyles.chatBody.copy(fontWeight = FontWeight.Medium),
-                                    color = scheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = taskStatusLabel(task.state),
-                                    style = DuaGenAITextStyles.meta,
-                                    color = scheme.onSurfaceVariant,
-                                )
+
+                tasks.isEmpty() -> {
+                    Text(
+                        text = stringResource(R.string.chat_task_history_empty),
+                        style = DuaGenAITextStyles.snippet,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = spacing.md),
+                    )
+                }
+
+                else -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        tasks.take(6).forEach { task ->
+                            Surface(
+                                onClick = onOpenAllTasks,
+                                shape = TeamilyShapes.md,
+                                color = scheme.surfaceContainerLow,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Column(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm)) {
+                                    Text(
+                                        text = task.title,
+                                        style = DuaGenAITextStyles.chatBody.copy(fontWeight = FontWeight.Medium),
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = taskStatusLabel(task.state),
+                                        style = DuaGenAITextStyles.meta,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -177,16 +186,17 @@ internal fun ChatTaskHistorySheet(
 }
 
 @Composable
-private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
-    when (state) {
-        DuaTaskState.Queued -> R.string.tasks_status_queued
-        DuaTaskState.Running -> R.string.tasks_status_running
-        DuaTaskState.Completed -> R.string.tasks_status_done
-        DuaTaskState.Failed -> R.string.tasks_status_failed
-        DuaTaskState.Stopped -> R.string.tasks_status_stopped
-        DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
-    },
-)
+private fun taskStatusLabel(state: DuaTaskState): String =
+    stringResource(
+        when (state) {
+            DuaTaskState.Queued -> R.string.tasks_status_queued
+            DuaTaskState.Running -> R.string.tasks_status_running
+            DuaTaskState.Completed -> R.string.tasks_status_done
+            DuaTaskState.Failed -> R.string.tasks_status_failed
+            DuaTaskState.Stopped -> R.string.tasks_status_stopped
+            DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
+        },
+    )
 
 /**
  * An empty thread, as Dua-Duet `EmptyChannelCard`: a muted 22dp card with the Clay sparkle
@@ -200,47 +210,68 @@ private fun taskStatusLabel(state: DuaTaskState): String = stringResource(
 internal fun ChatEmptyCard(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    suggestions: List<RuleSuggestion> = emptyList()
+    suggestions: List<RuleSuggestion> = emptyList(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
     val nextSteps = stringResource(R.string.chat_next_steps_prompt)
-    val starters = listOf(
-        Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
-        Triple(stringResource(R.string.chat_starter_plan_day), stringResource(R.string.chat_starter_plan_day), DuaIcons.Calendar),
-        Triple(stringResource(R.string.chat_starter_draft_reply), stringResource(R.string.chat_starter_draft_reply), DuaIcons.SquarePen),
-        Triple(stringResource(R.string.chat_starter_brainstorm), stringResource(R.string.chat_starter_brainstorm), DuaIcons.Lightbulb),
-    )
-    val ruled = suggestions.map { suggestion ->
-        when (suggestion.kind) {
-            RuleSuggestionKind.RetryTask -> Triple(
-                stringResource(R.string.chat_rule_retry_label, suggestion.title),
-                stringResource(R.string.chat_rule_retry_prompt, suggestion.title),
-                DuaIcons.RotateCcw
-            )
+    val starters =
+        listOf(
+            Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
+            Triple(
+                stringResource(R.string.chat_starter_plan_day),
+                stringResource(R.string.chat_starter_plan_day),
+                DuaIcons.Calendar,
+            ),
+            Triple(
+                stringResource(R.string.chat_starter_draft_reply),
+                stringResource(R.string.chat_starter_draft_reply),
+                DuaIcons.SquarePen,
+            ),
+            Triple(
+                stringResource(R.string.chat_starter_brainstorm),
+                stringResource(R.string.chat_starter_brainstorm),
+                DuaIcons.Lightbulb,
+            ),
+        )
+    val ruled =
+        suggestions.map { suggestion ->
+            when (suggestion.kind) {
+                RuleSuggestionKind.RetryTask -> {
+                    Triple(
+                        stringResource(R.string.chat_rule_retry_label, suggestion.title),
+                        stringResource(R.string.chat_rule_retry_prompt, suggestion.title),
+                        DuaIcons.RotateCcw,
+                    )
+                }
 
-            RuleSuggestionKind.StartTask -> Triple(
-                stringResource(R.string.chat_rule_start_label, suggestion.title),
-                stringResource(R.string.chat_rule_start_prompt, suggestion.title),
-                DuaIcons.Play
-            )
+                RuleSuggestionKind.StartTask -> {
+                    Triple(
+                        stringResource(R.string.chat_rule_start_label, suggestion.title),
+                        stringResource(R.string.chat_rule_start_prompt, suggestion.title),
+                        DuaIcons.Play,
+                    )
+                }
 
-            RuleSuggestionKind.TodayAction -> Triple(
-                stringResource(R.string.chat_rule_today_label, suggestion.title),
-                stringResource(R.string.chat_rule_today_prompt, suggestion.title),
-                DuaIcons.ListChecks
-            )
+                RuleSuggestionKind.TodayAction -> {
+                    Triple(
+                        stringResource(R.string.chat_rule_today_label, suggestion.title),
+                        stringResource(R.string.chat_rule_today_prompt, suggestion.title),
+                        DuaIcons.ListChecks,
+                    )
+                }
+            }
         }
-    }
     val prompts = ruled.ifEmpty { starters }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("chat_empty_card"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("chat_empty_card"),
     ) {
         Column(
             modifier = Modifier.padding(spacing.s20),
@@ -278,24 +309,31 @@ internal fun ChatEmptyCard(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(sizes.strokeThin, palette.border),
-                        modifier = Modifier
-                            .heightIn(min = sizes.touchTarget)
-                            .testTag("chat_empty_prompt_$index"),
+                        modifier =
+                            Modifier
+                                .heightIn(min = sizes.touchTarget)
+                                .testTag("chat_empty_prompt_$index"),
                     ) {
                         Row(
-                            modifier = Modifier
-                                .heightIn(min = sizes.touchTarget)
-                                .padding(horizontal = spacing.s14),
+                            modifier =
+                                Modifier
+                                    .heightIn(min = sizes.touchTarget)
+                                    .padding(horizontal = spacing.s14),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                         ) {
-                            Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(16.dp))
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                tint = palette.accentText,
+                                modifier = Modifier.size(16.dp),
+                            )
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -322,10 +360,11 @@ internal fun AgentSuggestionCard(
         shape = TeamilyShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier
-            .widthIn(max = 320.dp)
-            .heightIn(min = 48.dp)
-            .semantics { contentDescription = label },
+        modifier =
+            modifier
+                .widthIn(max = 320.dp)
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = label },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -374,10 +413,11 @@ internal fun SpaceSavedCards(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
-        modifier = modifier
-            .widthIn(max = 320.dp)
-            .fillMaxWidth()
-            .testTag("chat_space_saved"),
+        modifier =
+            modifier
+                .widthIn(max = 320.dp)
+                .fillMaxWidth()
+                .testTag("chat_space_saved"),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         saves.forEach { saved -> SpaceSavedCard(saved = saved, onOpen = onOpen) }
@@ -398,37 +438,40 @@ internal fun ChatContextHeader(
     val scheme = MaterialTheme.colorScheme
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
-    val kind = stringResource(
-        when (canvas.kind) {
-            "code" -> R.string.chat_context_kind_code
-            "website", "html" -> R.string.chat_context_kind_website
-            "slides" -> R.string.chat_context_kind_slides
-            "document" -> R.string.chat_context_kind_document
-            else -> R.string.chat_space_card_artifact
-        },
-    )
+    val kind =
+        stringResource(
+            when (canvas.kind) {
+                "code" -> R.string.chat_context_kind_code
+                "website", "html" -> R.string.chat_context_kind_website
+                "slides" -> R.string.chat_context_kind_slides
+                "document" -> R.string.chat_context_kind_document
+                else -> R.string.chat_space_card_artifact
+            },
+        )
     val title = canvas.title.ifBlank { stringResource(R.string.chat_space_card_artifact) }
-    val statusLabel = stringResource(
-        when (status) {
-            ChatContextStatus.Working -> R.string.chat_context_status_working
-            ChatContextStatus.NeedsInput -> R.string.chat_context_status_needs_input
-            ChatContextStatus.Ready -> R.string.chat_context_status_ready
-        },
-    )
+    val statusLabel =
+        stringResource(
+            when (status) {
+                ChatContextStatus.Working -> R.string.chat_context_status_working
+                ChatContextStatus.NeedsInput -> R.string.chat_context_status_needs_input
+                ChatContextStatus.Ready -> R.string.chat_context_status_ready
+            },
+        )
     val line = stringResource(R.string.chat_context_header, kind, title, statusLabel)
     val openCd = stringResource(R.string.chat_space_card_open_cd, line)
     Surface(
         shape = CircleShape,
         color = scheme.surfaceContainerLow,
         border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, palette.border),
-        modifier = modifier
-            .padding(horizontal = spacing.homeGutter, vertical = spacing.xs)
-            .fillMaxWidth()
-            .minTouchTarget()
-            .clip(CircleShape)
-            .then(if (onOpen != null) Modifier.clickable(role = Role.Button) { onOpen(canvas) } else Modifier)
-            .semantics(mergeDescendants = true) { contentDescription = openCd }
-            .testTag("chat_context_header"),
+        modifier =
+            modifier
+                .padding(horizontal = spacing.homeGutter, vertical = spacing.xs)
+                .fillMaxWidth()
+                .minTouchTarget()
+                .clip(CircleShape)
+                .then(if (onOpen != null) Modifier.clickable(role = Role.Button) { onOpen(canvas) } else Modifier)
+                .semantics(mergeDescendants = true) { contentDescription = openCd }
+                .testTag("chat_context_header"),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -436,10 +479,11 @@ internal fun ChatContextHeader(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         ) {
             Box(
-                modifier = Modifier
-                    .size(spacing.sm)
-                    .clip(CircleShape)
-                    .background(if (status == ChatContextStatus.NeedsInput) palette.warning else scheme.primary),
+                modifier =
+                    Modifier
+                        .size(spacing.sm)
+                        .clip(CircleShape)
+                        .background(if (status == ChatContextStatus.NeedsInput) palette.warning else scheme.primary),
             )
             Text(
                 text = line,
@@ -460,36 +504,43 @@ internal fun ChatContextHeader(
 }
 
 @Composable
-private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) -> Unit)?) {
+private fun SpaceSavedCard(
+    saved: SpaceSavedEvent,
+    onOpen: ((SpaceSavedEvent) -> Unit)?,
+) {
     val scheme = MaterialTheme.colorScheme
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
     val artifact = saved.target == SpaceSavedEvent.Target.Artifact
-    val title = saved.title.ifBlank {
-        stringResource(if (artifact) R.string.chat_space_card_artifact else R.string.chat_space_card_memory)
-    }
-    val subtitle = stringResource(
-        if (artifact) R.string.chat_space_saved_artifact else R.string.chat_space_saved_memory,
-    )
+    val title =
+        saved.title.ifBlank {
+            stringResource(if (artifact) R.string.chat_space_card_artifact else R.string.chat_space_card_memory)
+        }
+    val subtitle =
+        stringResource(
+            if (artifact) R.string.chat_space_saved_artifact else R.string.chat_space_saved_memory,
+        )
     val openCd = stringResource(R.string.chat_space_card_open_cd, title)
-    val icon = when {
-        !artifact -> DuaIcons.Brain
-        saved.kind == "code" -> DuaIcons.Code2
-        saved.kind == "website" || saved.kind == "html" -> DuaIcons.Globe
-        saved.kind == "slides" -> DuaIcons.Presentation
-        else -> DuaIcons.FileText
-    }
+    val icon =
+        when {
+            !artifact -> DuaIcons.Brain
+            saved.kind == "code" -> DuaIcons.Code2
+            saved.kind == "website" || saved.kind == "html" -> DuaIcons.Globe
+            saved.kind == "slides" -> DuaIcons.Presentation
+            else -> DuaIcons.FileText
+        }
     Surface(
         onClick = { onOpen?.invoke(saved) },
         enabled = onOpen != null,
         shape = TeamilyShapes.card,
         color = scheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .testTag("chat_space_card_${saved.id}")
-            .semantics(mergeDescendants = true) { contentDescription = openCd },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("chat_space_card_${saved.id}")
+                .semantics(mergeDescendants = true) { contentDescription = openCd },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
@@ -497,10 +548,11 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
             horizontalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(TeamilyShapes.card)
-                    .background(palette.accentSoft),
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(TeamilyShapes.card)
+                        .background(palette.accentSoft),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = palette.accentText, modifier = Modifier.size(22.dp))
@@ -538,12 +590,17 @@ private fun SpaceSavedCard(saved: SpaceSavedEvent, onOpen: ((SpaceSavedEvent) ->
  * A tap sends that text as the user's next message.
  */
 @Composable
-internal fun QuickReplyChips(replies: List<String>, onReply: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun QuickReplyChips(
+    replies: List<String>,
+    onReply: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = LocalDuaGenAISpacing.current
     FlowRow(
-        modifier = modifier
-            .widthIn(max = 320.dp)
-            .testTag("chat_quick_replies"),
+        modifier =
+            modifier
+                .widthIn(max = 320.dp)
+                .testTag("chat_quick_replies"),
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
@@ -568,23 +625,25 @@ internal fun PlanCard(
     val scheme = MaterialTheme.colorScheme
     val planCd = stringResource(R.string.plan_card_cd)
     val steps = visiblePlanSteps(card.steps)
-    val statusRes = when (card.phase) {
-        PlanCardPhase.Planning -> R.string.plan_card_planning
-        PlanCardPhase.Ready -> if (steps.isEmpty()) R.string.plan_card_no_steps else null
-        PlanCardPhase.Running -> R.string.plan_card_running
-        PlanCardPhase.Done -> R.string.tasks_status_done
-        PlanCardPhase.Failed -> R.string.tasks_status_failed
-        PlanCardPhase.Cancelled -> R.string.plan_card_cancelled
-    }
+    val statusRes =
+        when (card.phase) {
+            PlanCardPhase.Planning -> R.string.plan_card_planning
+            PlanCardPhase.Ready -> if (steps.isEmpty()) R.string.plan_card_no_steps else null
+            PlanCardPhase.Running -> R.string.plan_card_running
+            PlanCardPhase.Done -> R.string.tasks_status_done
+            PlanCardPhase.Failed -> R.string.tasks_status_failed
+            PlanCardPhase.Cancelled -> R.string.plan_card_cancelled
+        }
     Surface(
         shape = TeamilyShapes.card,
         color = scheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier
-            .widthIn(max = 320.dp)
-            .fillMaxWidth()
-            .testTag("plan_card")
-            .semantics { contentDescription = planCd },
+        modifier =
+            modifier
+                .widthIn(max = 320.dp)
+                .fillMaxWidth()
+                .testTag("plan_card")
+                .semantics { contentDescription = planCd },
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -629,19 +688,21 @@ internal fun PlanCard(
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
                         onClick = onCancel,
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .heightIn(min = 48.dp)
-                            .testTag("plan_card_cancel"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("plan_card_cancel"),
                     ) {
                         Text(text = stringResource(R.string.tasks_action_cancel), style = DuaGenAITextStyles.button)
                     }
                     DuaButton(
                         onClick = onStart,
-                        modifier = Modifier
-                            .minTouchTarget()
-                            .heightIn(min = 48.dp)
-                            .testTag("plan_card_start"),
+                        modifier =
+                            Modifier
+                                .minTouchTarget()
+                                .heightIn(min = 48.dp)
+                                .testTag("plan_card_start"),
                     ) {
                         Text(text = stringResource(R.string.tasks_action_start), style = DuaGenAITextStyles.button)
                     }
@@ -668,9 +729,10 @@ internal fun MemoryFactCard(
         shape = TeamilyShapes.card,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier
-            .widthIn(max = 320.dp)
-            .testTag("chat_memory_fact"),
+        modifier =
+            modifier
+                .widthIn(max = 320.dp)
+                .testTag("chat_memory_fact"),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -694,18 +756,20 @@ internal fun MemoryFactCard(
                     variant = DuaButtonVariant.Outline,
                     onClick = onDismiss,
                     enabled = !saving,
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .heightIn(min = 48.dp),
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp),
                 ) {
                     Text(text = stringResource(R.string.chat_memory_not_now), style = DuaGenAITextStyles.button)
                 }
                 DuaButton(
                     onClick = onSave,
                     enabled = !saving,
-                    modifier = Modifier
-                        .minTouchTarget()
-                        .heightIn(min = 48.dp),
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp),
                 ) {
                     Text(text = stringResource(R.string.chat_memory_save), style = DuaGenAITextStyles.button)
                 }
@@ -768,7 +832,11 @@ internal fun LazyListScope.chatTrailingItems(
             AgentSuggestionCard(
                 suggestion = suggestion,
                 onClick = {
-                    val question = uiState.messages.lastOrNull { it.who == SavedMessage.USER }?.text.orEmpty()
+                    val question =
+                        uiState.messages
+                            .lastOrNull { it.who == SavedMessage.USER }
+                            ?.text
+                            .orEmpty()
                     draftState.edit { replace(0, length, agentMentionDraft(suggestion, question)) }
                 },
             )
@@ -847,59 +915,84 @@ internal fun ChatThreadSheetsHost(
         val targetIndex = messages.indexOf(actionMessage)
         // The sheet holds the reply as it was when More was tapped. While that reply is still being
         // written it cannot be saved or made a task; once it is done, its whole text is used.
-        val isReply = actionMessage.who == SavedMessage.AGENT && actionMessage.text.isNotBlank() && actionMessage.text != AGENT_REPLY
+        val isReply =
+            actionMessage.who == SavedMessage.AGENT && actionMessage.text.isNotBlank() &&
+                actionMessage.text != AGENT_REPLY
         val current = currentActionMessage(uiState, actionMessage)
         val stillWriting = isActionMessageStillWriting(uiState, current)
         val replyText = current?.text ?: actionMessage.text
         MessageActionsSheet(
             msg = actionMessage,
-            isPinned = actionMessage.pinned || (!actionMessage.serverId.isNullOrBlank() && uiState.pinnedMessages.any { it.serverId == actionMessage.serverId }),
+            isPinned =
+                actionMessage.pinned ||
+                    (
+                        !actionMessage.serverId.isNullOrBlank() &&
+                            uiState.pinnedMessages.any { it.serverId == actionMessage.serverId }
+                    ),
             pinBusy = !actionMessage.serverId.isNullOrBlank() && actionMessage.serverId in uiState.pinBusyIds,
             onDismiss = onDismissActionMessage,
             onCopy = {
                 onCopyMessages(listOf(actionMessage))
                 onDismissActionMessage()
             },
-            onTogglePin = if (!actionMessage.serverId.isNullOrBlank()) {
-                {
-                    onTogglePinMessage(actionMessage, pinFailedMsg)
-                    onDismissActionMessage()
-                }
-            } else null,
+            onTogglePin =
+                if (!actionMessage.serverId.isNullOrBlank()) {
+                    {
+                        onTogglePinMessage(actionMessage, pinFailedMsg)
+                        onDismissActionMessage()
+                    }
+                } else {
+                    null
+                },
             rating = actionMessage.serverId?.let { uiState.feedbackRatings[it] },
             feedbackBusy = !actionMessage.serverId.isNullOrBlank() && actionMessage.serverId in uiState.feedbackBusyIds,
-            onFeedback = if (
-                actionMessage.who == SavedMessage.AGENT && !actionMessage.serverId.isNullOrBlank() && actionMessage.text != AGENT_REPLY
-            ) { rating ->
-                onRateFeedback(actionMessage, rating)
-                onDismissActionMessage()
-            } else null,
+            onFeedback =
+                if (
+                    actionMessage.who == SavedMessage.AGENT && !actionMessage.serverId.isNullOrBlank() &&
+                    actionMessage.text != AGENT_REPLY
+                ) {
+                    { rating ->
+                        onRateFeedback(actionMessage, rating)
+                        onDismissActionMessage()
+                    }
+                } else {
+                    null
+                },
             onSaveToSpace = {
                 onSaveMessagesToSpace(listOf(actionMessage), savedToSpaceMsg, saveSpaceFailedMsg)
                 onDismissActionMessage()
             },
-            onSaveToMemory = if (isReply && !stillWriting) {
-                {
-                    onDismissActionMessage()
-                    onSaveMessageToMemory(replyText)
-                }
-            } else null,
-            onCreateTask = if (uiState.isOfficialAgent && isReply && !stillWriting) {
-                {
-                    onDismissActionMessage()
-                    onStartNewTask(replyText)
-                }
-            } else null,
+            onSaveToMemory =
+                if (isReply && !stillWriting) {
+                    {
+                        onDismissActionMessage()
+                        onSaveMessageToMemory(replyText)
+                    }
+                } else {
+                    null
+                },
+            onCreateTask =
+                if (uiState.isOfficialAgent && isReply && !stillWriting) {
+                    {
+                        onDismissActionMessage()
+                        onStartNewTask(replyText)
+                    }
+                } else {
+                    null
+                },
             onForward = {
                 onDismissActionMessage()
                 onOpenForwardPicker(listOf(actionMessage))
             },
-            onSelect = if (targetIndex >= 0) {
-                {
-                    onSelectMessageIndex(targetIndex)
-                    onDismissActionMessage()
-                }
-            } else null,
+            onSelect =
+                if (targetIndex >= 0) {
+                    {
+                        onSelectMessageIndex(targetIndex)
+                        onDismissActionMessage()
+                    }
+                } else {
+                    null
+                },
             onDelete = {
                 pendingDeleteMessage = actionMessage
                 onDismissActionMessage()
@@ -944,14 +1037,16 @@ internal fun ChatThreadSheetsHost(
     }
 
     pendingDeleteMessage?.let { msg ->
-        val preview = msg.text.trim().replace(Regex("\\s+"), " ").let { normalized ->
-            if (normalized.length > 80) normalized.take(80).trimEnd() + "\u2026" else normalized
-        }
-        val bodyText = if (preview.isEmpty()) {
-            stringResource(R.string.chat_delete_msg_body_empty)
-        } else {
-            stringResource(R.string.chat_delete_msg_body, preview)
-        }
+        val preview =
+            msg.text.trim().replace(Regex("\\s+"), " ").let { normalized ->
+                if (normalized.length > 80) normalized.take(80).trimEnd() + "\u2026" else normalized
+            }
+        val bodyText =
+            if (preview.isEmpty()) {
+                stringResource(R.string.chat_delete_msg_body_empty)
+            } else {
+                stringResource(R.string.chat_delete_msg_body, preview)
+            }
         DuaAlertDialog(
             onDismissRequest = { pendingDeleteMessage = null },
             title = { Text(stringResource(R.string.chat_delete_msg_title)) },
@@ -963,7 +1058,7 @@ internal fun ChatThreadSheetsHost(
                         pendingDeleteMessage = null
                         onDeleteMessage(msg, deleteFailedMsg)
                     },
-                    modifier = Modifier.testTag("chat_delete_msg_confirm")
+                    modifier = Modifier.testTag("chat_delete_msg_confirm"),
                 ) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -972,20 +1067,26 @@ internal fun ChatThreadSheetsHost(
                 DuaButton(
                     variant = DuaButtonVariant.Outline,
                     onClick = { pendingDeleteMessage = null },
-                    modifier = Modifier.testTag("chat_delete_msg_cancel")
+                    modifier = Modifier.testTag("chat_delete_msg_cancel"),
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            }
+            },
         )
     }
 }
 
-private fun currentActionMessage(uiState: ChatUiState, target: SavedMessage): SavedMessage? =
+private fun currentActionMessage(
+    uiState: ChatUiState,
+    target: SavedMessage,
+): SavedMessage? =
     uiState.streamingMessage?.takeIf { it.localId == target.localId }
         ?: uiState.messages.firstOrNull { it.localId == target.localId }
 
-private fun isActionMessageStillWriting(uiState: ChatUiState, current: SavedMessage?): Boolean {
+private fun isActionMessageStillWriting(
+    uiState: ChatUiState,
+    current: SavedMessage?,
+): Boolean {
     if (!uiState.isStreaming) return false
     if (current == null) return true
     val streaming = uiState.streamingMessage

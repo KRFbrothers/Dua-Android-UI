@@ -1,11 +1,11 @@
 package ai.duagenai.design.core.network
 
-import java.io.IOException
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /**
  * Verifies that [Throwable.safeUserMessage], [ApiError.forStatus], and
@@ -13,7 +13,6 @@ import org.junit.Test
  * numbers to user-facing text.
  */
 class SafeErrorMapperTest {
-
     @Test
     fun safeUserMessageReturnsApiErrorUserMessage() {
         val error = ApiError.forStatus(503, "Tasks")
@@ -66,8 +65,9 @@ class SafeErrorMapperTest {
         val transport = HttpTransport { _, _, _, _ -> throw HttpStatusException(502, "Bad Gateway") }
         val client = JsonHttpClient(transport = transport, label = "Tasks request")
 
-        val thrown = runCatching { client.request("GET", "https://api.example/v1/tasks") }
-            .exceptionOrNull()
+        val thrown =
+            runCatching { client.request("GET", "https://api.example/v1/tasks") }
+                .exceptionOrNull()
 
         assertTrue(thrown is IllegalStateException)
         val message = thrown?.message.orEmpty()

@@ -12,7 +12,6 @@ import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.MemoryRepository
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
@@ -39,7 +38,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import java.util.ArrayList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +55,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.ArrayList
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /**
  * The chat thread's business logic: sending, streaming, Stop, Retry, history
@@ -88,7 +88,7 @@ class ChatViewModel(
     private val remoteChat: () -> ChatDataSource = { RemoteChatDataSource() },
     private val remoteConversations: () -> ConversationsDataSource = { RemoteConversationsDataSource() },
     private val fetchRemoteSkills: suspend (
-        agentId: String?
+        agentId: String?,
     ) -> List<SkillItem> = { RemoteSkillsDataSource().fetch(it) },
     /** Saves one confirmed memory fact (`POST /api/memories`); tests inject a fake. */
     private val saveMemory: suspend (fact: String) -> Unit = { RemoteMemoryDataSource().add(memoryItemFromFact(it)) },
@@ -100,9 +100,8 @@ class ChatViewModel(
     private val artifactsDataSource: ArtifactsDataSource? = null,
     private val memoryRepository: MemoryRepository? = null,
     private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
-    private val conversationsRepository: ConversationsRepository? = null
+    private val conversationsRepository: ConversationsRepository? = null,
 ) : ViewModel() {
-
     private val chatId = args.chatId
     private var mentionAgents: List<AgentItem> = emptyList()
 
@@ -134,24 +133,30 @@ class ChatViewModel(
     private val isNewThread: Boolean
         get() = startedNew && savedConversationId == null
 
-    private val _uiState = MutableStateFlow(
-        ChatUiState(
-            chatId = chatId,
-            chatTitle = args.chatTitle,
-            isGroup = args.isGroup,
-            messages = transcriptStore.threads.value[chatId] ?: initialSeed,
-            selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
-            selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
-            replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
-            contextChips = transcriptStore.draftFor(chatId).contextChips
-                .ifEmpty { saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty() },
-            attachmentThumbnails = transcriptStore.draftFor(chatId)
-                .let { thumbnailsOf(it.pendingAttachments, it.contextChips) },
-            failedPrompt = saved[KEY_RETRY],
-            errorMessage = saved[KEY_ERROR],
-            isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation
+    private val _uiState =
+        MutableStateFlow(
+            ChatUiState(
+                chatId = chatId,
+                chatTitle = args.chatTitle,
+                isGroup = args.isGroup,
+                messages = transcriptStore.threads.value[chatId] ?: initialSeed,
+                selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
+                selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
+                replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
+                contextChips =
+                    transcriptStore
+                        .draftFor(chatId)
+                        .contextChips
+                        .ifEmpty { saved.get<ArrayList<String>>(KEY_CHIPS)?.toList().orEmpty() },
+                attachmentThumbnails =
+                    transcriptStore
+                        .draftFor(chatId)
+                        .let { thumbnailsOf(it.pendingAttachments, it.contextChips) },
+                failedPrompt = saved[KEY_RETRY],
+                errorMessage = saved[KEY_ERROR],
+                isOfficialAgent = isOfficialAgentThread(chatId) || args.isDuaAiConversation,
+            ),
         )
-    )
 
     /** The thread's state. The route collects it with `collectAsStateWithLifecycle`. */
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
@@ -169,210 +174,221 @@ class ChatViewModel(
     var onConversationSaved: (() -> Unit)? = null
 
     /** Dua AI task history, plan creation, start/cancel, and card restoration. */
-    private val taskPlans = ChatTaskPlans(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        chatId = chatId,
-        isOfficialAgent = isOfficialAgent,
-        tasksDataSource = tasksDataSource,
-        transcriptStore = transcriptStore,
-        saved = saved,
-        strings = strings,
-        sessionToken = sessionToken,
-        currentPlanCards = { _uiState.value.planCards },
-        updateState = { transform -> _uiState.update(transform) },
-        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) }
-    )
+    private val taskPlans =
+        ChatTaskPlans(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            chatId = chatId,
+            isOfficialAgent = isOfficialAgent,
+            tasksDataSource = tasksDataSource,
+            transcriptStore = transcriptStore,
+            saved = saved,
+            strings = strings,
+            sessionToken = sessionToken,
+            currentPlanCards = { _uiState.value.planCards },
+            updateState = { transform -> _uiState.update(transform) },
+            showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+        )
 
     /** Voice note upload, transcription, metadata caching, and playback resolution. */
-    private val voiceNotes = ChatVoiceNotes(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        filesDataSource = filesDataSource,
-        strings = strings,
-        sessionToken = sessionToken,
-        isStreaming = { _uiState.value.isStreaming },
-        isVoiceNoteUploading = { _uiState.value.voiceNoteUploading },
-        isTranscribing = { path -> path in _uiState.value.transcribingAudioPaths },
-        updateState = { transform -> _uiState.update(transform) },
-        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
-        onLaunchVoiceReply = { turnText, skills, userAudioPath ->
-            replyRunner.launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
-        }
-    )
+    private val voiceNotes =
+        ChatVoiceNotes(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            filesDataSource = filesDataSource,
+            strings = strings,
+            sessionToken = sessionToken,
+            isStreaming = { _uiState.value.isStreaming },
+            isVoiceNoteUploading = { _uiState.value.voiceNoteUploading },
+            isTranscribing = { path -> path in _uiState.value.transcribingAudioPaths },
+            updateState = { transform -> _uiState.update(transform) },
+            showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+            onLaunchVoiceReply = { turnText, skills, userAudioPath ->
+                replyRunner.launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
+            },
+        )
 
     /** Per-message and thread actions: feedback, pin, clear, delete, save to Space, and forward. */
-    private val messageActions = ChatMessageActions(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        chatId = chatId,
-        chatTitle = chatTitle,
-        isOfficialAgent = isOfficialAgent,
-        transcriptStore = transcriptStore,
-        filesDataSource = filesDataSource,
-        artifactsDataSource = artifactsDataSource,
-        strings = strings,
-        sessionToken = sessionToken,
-        conversations = ::conversations,
-        activeServerConversationId = ::activeServerConversationId,
-        lookupDuaAiConversation = { historySync.duaAiConversation(create = false) },
-        currentState = { _uiState.value },
-        updateState = { transform -> _uiState.update(transform) },
-        syncMessages = ::syncMessages,
-        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
-        onCancelRealtimeWork = {
-            historySync.cancelRealtimeWork()
-        },
-        onResetClearedThread = {
-            // Stop a reply still streaming, so it cannot write into the cleared thread.
-            streamBuffer.reset()
-            streamingDraft.discardStreamingDraft(markCleared = true)
-            replyRunner.cancelReplyJob()
-            setStreaming(false)
-            historySync.cancelBackfill()
-            composerDraft.clearPending()
-            composerDraft.setChips(emptyList())
-        }
-    )
+    private val messageActions =
+        ChatMessageActions(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            chatId = chatId,
+            chatTitle = chatTitle,
+            isOfficialAgent = isOfficialAgent,
+            transcriptStore = transcriptStore,
+            filesDataSource = filesDataSource,
+            artifactsDataSource = artifactsDataSource,
+            strings = strings,
+            sessionToken = sessionToken,
+            conversations = ::conversations,
+            activeServerConversationId = ::activeServerConversationId,
+            lookupDuaAiConversation = { historySync.duaAiConversation(create = false) },
+            currentState = { _uiState.value },
+            updateState = { transform -> _uiState.update(transform) },
+            syncMessages = ::syncMessages,
+            showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+            onCancelRealtimeWork = {
+                historySync.cancelRealtimeWork()
+            },
+            onResetClearedThread = {
+                // Stop a reply still streaming, so it cannot write into the cleared thread.
+                streamBuffer.reset()
+                streamingDraft.discardStreamingDraft(markCleared = true)
+                replyRunner.cancelReplyJob()
+                setStreaming(false)
+                historySync.cancelBackfill()
+                composerDraft.clearPending()
+                composerDraft.setChips(emptyList())
+            },
+        )
 
     /** Memory-card saving/dismissing, Space save chips, and composer memory attachment. */
-    private val chatMemory = ChatMemory(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        saveMemory = saveMemory,
-        memoryRepository = memoryRepository,
-        strings = strings,
-        sessionToken = sessionToken,
-        currentState = { _uiState.value },
-        updateState = { transform -> _uiState.update(transform) },
-        showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) }
-    )
+    private val chatMemory =
+        ChatMemory(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            saveMemory = saveMemory,
+            memoryRepository = memoryRepository,
+            strings = strings,
+            sessionToken = sessionToken,
+            currentState = { _uiState.value },
+            updateState = { transform -> _uiState.update(transform) },
+            showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+        )
 
     private var started = false
 
     private fun conversations(): ConversationsDataSource = conversationsSource ?: remoteConversations()
 
     /** The composer's staged file/media attachments and context chips. */
-    private val composerDraft = ChatComposerDraft(
-        chatId = chatId,
-        transcriptStore = transcriptStore,
-        saved = saved,
-        currentState = { _uiState.value },
-        updateState = { transform -> _uiState.update(transform) }
-    )
+    private val composerDraft =
+        ChatComposerDraft(
+            chatId = chatId,
+            transcriptStore = transcriptStore,
+            saved = saved,
+            currentState = { _uiState.value },
+            updateState = { transform -> _uiState.update(transform) },
+        )
 
     /** History loading, the thread's server conversation, the post-stream backfill, and realtime refreshes. */
-    private val historySync = ChatHistorySync(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        chatId = chatId,
-        transcriptStore = transcriptStore,
-        strings = strings,
-        chatDataSource = chatDataSource,
-        conversationsSource = conversationsSource,
-        conversationsRepository = conversationsRepository,
-        sessionToken = sessionToken,
-        conversations = ::conversations,
-        isOfficialAgent = { isOfficialAgent },
-        isNewThread = { isNewThread },
-        chatTitle = { chatTitle },
-        savedConversationId = { savedConversationId },
-        setSavedConversationId = { savedConversationId = it },
-        onConversationSaved = { onConversationSaved?.invoke() },
-        activeServerConversationId = ::activeServerConversationId,
-        currentState = { _uiState.value },
-        updateState = { transform -> _uiState.update(transform) },
-        syncMessages = ::syncMessages
-    )
+    private val historySync =
+        ChatHistorySync(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            chatId = chatId,
+            transcriptStore = transcriptStore,
+            strings = strings,
+            chatDataSource = chatDataSource,
+            conversationsSource = conversationsSource,
+            conversationsRepository = conversationsRepository,
+            sessionToken = sessionToken,
+            conversations = ::conversations,
+            isOfficialAgent = { isOfficialAgent },
+            isNewThread = { isNewThread },
+            chatTitle = { chatTitle },
+            savedConversationId = { savedConversationId },
+            setSavedConversationId = { savedConversationId = it },
+            onConversationSaved = { onConversationSaved?.invoke() },
+            activeServerConversationId = ::activeServerConversationId,
+            currentState = { _uiState.value },
+            updateState = { transform -> _uiState.update(transform) },
+            syncMessages = ::syncMessages,
+        )
 
     /** The reply being streamed into this thread, held outside the transcript until it is committed. */
-    private val streamingDraft = ChatStreamingDraft(
-        chatId = chatId,
-        transcriptStore = transcriptStore,
-        fallbackMessages = { initialSeed },
-        updateState = { transform -> _uiState.update(transform) },
-        currentStreamingMessage = { _uiState.value.streamingMessage },
-        syncMessages = ::syncMessages
-    )
+    private val streamingDraft =
+        ChatStreamingDraft(
+            chatId = chatId,
+            transcriptStore = transcriptStore,
+            fallbackMessages = { initialSeed },
+            updateState = { transform -> _uiState.update(transform) },
+            currentStreamingMessage = { _uiState.value.streamingMessage },
+            syncMessages = ::syncMessages,
+        )
 
     /** Coalesces and flushes live SSE text and thought-summary deltas in strict order. */
-    private val streamBuffer = ChatStreamBuffer(
-        scope = viewModelScope,
-        isStreaming = { _uiState.value.isStreaming },
-        liveCardText = { _uiState.value.liveCardText },
-        onStartReplyBubble = { bufferedLive ->
-            var thoughts = ""
-            _uiState.update { state ->
-                val combinedThinking = if (bufferedLive.isEmpty()) {
-                    state.liveThinking
-                } else {
-                    state.liveThinking + bufferedLive
+    private val streamBuffer =
+        ChatStreamBuffer(
+            scope = viewModelScope,
+            isStreaming = { _uiState.value.isStreaming },
+            liveCardText = { _uiState.value.liveCardText },
+            onStartReplyBubble = { bufferedLive ->
+                var thoughts = ""
+                _uiState.update { state ->
+                    val combinedThinking =
+                        if (bufferedLive.isEmpty()) {
+                            state.liveThinking
+                        } else {
+                            state.liveThinking + bufferedLive
+                        }
+                    thoughts = thoughtCardText(state.liveSteps, combinedThinking)
+                    state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
                 }
-                thoughts = thoughtCardText(state.liveSteps, combinedThinking)
-                state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
-            }
-            thoughts
-        },
-        onFlushLiveThinking = { chunk ->
-            _uiState.update { state ->
-                if (state.isStreaming && !isReplyBubbleStarted()) {
-                    state.copy(liveThinking = state.liveThinking + chunk)
-                } else {
-                    state
+                thoughts
+            },
+            onFlushLiveThinking = { chunk ->
+                _uiState.update { state ->
+                    if (state.isStreaming && !isReplyBubbleStarted()) {
+                        state.copy(liveThinking = state.liveThinking + chunk)
+                    } else {
+                        state
+                    }
                 }
-            }
-        },
-        onFlushText = streamingDraft::onFlushText,
-        onFlushReplyThinking = streamingDraft::onFlushReplyThinking,
-        onTranscriptUpdated = streamingDraft::publishStreamingDraft
-    )
+            },
+            onFlushText = streamingDraft::onFlushText,
+            onFlushReplyThinking = streamingDraft::onFlushReplyThinking,
+            onTranscriptUpdated = streamingDraft::publishStreamingDraft,
+        )
 
     private fun isReplyBubbleStarted(): Boolean = streamBuffer.replyBubbleStarted
 
     /** One reply turn: sending, streaming, progress, failures, and the post-stream backfill. */
-    private val replyRunner = ChatReplyRunner(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        chatId = chatId,
-        transcriptStore = transcriptStore,
-        strings = strings,
-        chatDataSource = chatDataSource,
-        conversationsSource = conversationsSource,
-        sessionToken = sessionToken,
-        remoteChat = remoteChat,
-        liveUpdateHandler = liveUpdateHandler,
-        uiState = _uiState,
-        isOfficialAgent = { isOfficialAgent },
-        mentionAgents = { mentionAgents },
-        chatTitle = { chatTitle },
-        conversationId = { conversationId },
-        savedConversationId = { savedConversationId },
-        streamBuffer = streamBuffer,
-        streamingDraft = streamingDraft,
-        historySync = historySync,
-        addSpaceSave = chatMemory::addSpaceSave,
-        sendEvent = { event -> _events.trySend(event) },
-        setChips = composerDraft::setChips,
-        setFailure = ::setFailure,
-        setStreaming = ::setStreaming,
-        syncMessages = ::syncMessages
-    )
+    private val replyRunner =
+        ChatReplyRunner(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            chatId = chatId,
+            transcriptStore = transcriptStore,
+            strings = strings,
+            chatDataSource = chatDataSource,
+            conversationsSource = conversationsSource,
+            sessionToken = sessionToken,
+            remoteChat = remoteChat,
+            liveUpdateHandler = liveUpdateHandler,
+            uiState = _uiState,
+            isOfficialAgent = { isOfficialAgent },
+            mentionAgents = { mentionAgents },
+            chatTitle = { chatTitle },
+            conversationId = { conversationId },
+            savedConversationId = { savedConversationId },
+            streamBuffer = streamBuffer,
+            streamingDraft = streamingDraft,
+            historySync = historySync,
+            addSpaceSave = chatMemory::addSpaceSave,
+            sendEvent = { event -> _events.trySend(event) },
+            setChips = composerDraft::setChips,
+            setFailure = ::setFailure,
+            setStreaming = ::setStreaming,
+            syncMessages = ::syncMessages,
+        )
 
     /** Agent action approvals, the MCP connectors sheet's server list, and Enhance Prompt. */
-    private val promptTools = ChatPromptTools(
-        scope = viewModelScope,
-        ioDispatcher = ioDispatcher,
-        strings = strings,
-        chatDataSource = chatDataSource,
-        remoteChat = remoteChat,
-        sessionToken = sessionToken,
-        fetchConnectors = fetchConnectors,
-        memoryRepository = memoryRepository,
-        enhancePromptFn = enhancePromptFn,
-        currentState = { _uiState.value },
-        updateState = { transform -> _uiState.update(transform) },
-        sendEvent = { event -> _events.trySend(event) }
-    )
+    private val promptTools =
+        ChatPromptTools(
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            strings = strings,
+            chatDataSource = chatDataSource,
+            remoteChat = remoteChat,
+            sessionToken = sessionToken,
+            fetchConnectors = fetchConnectors,
+            memoryRepository = memoryRepository,
+            enhancePromptFn = enhancePromptFn,
+            currentState = { _uiState.value },
+            updateState = { transform -> _uiState.update(transform) },
+            sendEvent = { event -> _events.trySend(event) },
+        )
 
     init {
         // Mirror the store: a write from elsewhere (the agent profile's "Clear
@@ -394,8 +410,9 @@ class ChatViewModel(
         viewModelScope.launch {
             transcriptStore.threadClearEvents.collect { clearedId ->
                 val clearedConversation = serverConversationId(clearedId)
-                val isThisThread = clearedId == chatId ||
-                    (clearedConversation != null && clearedConversation == activeServerConversationId())
+                val isThisThread =
+                    clearedId == chatId ||
+                        (clearedConversation != null && clearedConversation == activeServerConversationId())
                 if (isThisThread && (_uiState.value.isStreaming || _uiState.value.streamingMessage != null)) {
                     streamBuffer.reset()
                     streamingDraft.discardStreamingDraft(markCleared = true)
@@ -407,9 +424,11 @@ class ChatViewModel(
         if (memoryRepository != null) {
             viewModelScope.launch {
                 memoryRepository.state.collect { memState ->
-                    val list = (memState as? MemoryLoadState.Loaded)?.memories
-                        ?.filterNot { it.isGeneratedPage }
-                        .orEmpty()
+                    val list =
+                        (memState as? MemoryLoadState.Loaded)
+                            ?.memories
+                            ?.filterNot { it.isGeneratedPage }
+                            .orEmpty()
                     _uiState.update { it.copy(availableMemories = list) }
                 }
             }
@@ -424,7 +443,10 @@ class ChatViewModel(
      * saved thread's history; and fetch the Skills sheet's remote list.
      * Runs once per ViewModel, so a rotation does not repeat it.
      */
-    fun start(skills: Set<String>, hasDynamicSkills: Boolean = false) {
+    fun start(
+        skills: Set<String>,
+        hasDynamicSkills: Boolean = false,
+    ) {
         if (started) return
         started = true
         transcriptStore.ensure(chatId, initialSeed)
@@ -433,11 +455,18 @@ class ChatViewModel(
         if (sessionToken() != null && !hasDynamicSkills) {
             viewModelScope.launch {
                 try {
-                    val fetched = withContext(ioDispatcher) {
-                        fetchRemoteSkills(
-                            if (isOfficialAgentThread(chatId) || isNewDuaChatId(chatId)) OFFICIAL_AGENT_ID else null
-                        )
-                    }
+                    val fetched =
+                        withContext(ioDispatcher) {
+                            fetchRemoteSkills(
+                                if (isOfficialAgentThread(chatId) ||
+                                    isNewDuaChatId(chatId)
+                                ) {
+                                    OFFICIAL_AGENT_ID
+                                } else {
+                                    null
+                                },
+                            )
+                        }
                     _uiState.update { it.copy(remoteSkills = fetched) }
                 } catch (e: CancellationException) {
                     throw e
@@ -464,24 +493,29 @@ class ChatViewModel(
      * Returns false, doing nothing, when both text and attachments are empty or
      * while a reply is pending; the caller clears the draft only on true.
      */
-    fun send(text: String, skills: Set<String>): Boolean {
+    fun send(
+        text: String,
+        skills: Set<String>,
+    ): Boolean {
         if (_uiState.value.isStreaming) return false
         val trimmed = text.trim()
         val activeAttachments = composerDraft.activeAttachments(_uiState.value.contextChips)
         if (trimmed.isEmpty() && activeAttachments.isEmpty()) return false
         val attachmentBlocks = activeAttachments.joinToString("\n\n") { it.promptBlock }
-        val combined = when {
-            attachmentBlocks.isEmpty() -> trimmed
-            trimmed.isEmpty() -> attachmentBlocks
-            else -> "$attachmentBlocks\n\n$trimmed"
-        }
+        val combined =
+            when {
+                attachmentBlocks.isEmpty() -> trimmed
+                trimmed.isEmpty() -> attachmentBlocks
+                else -> "$attachmentBlocks\n\n$trimmed"
+            }
         composerDraft.clearPending()
         val chips = _uiState.value.contextChips
         transcriptStore.clearDraft(chatId)
-        val actions = buildList {
-            if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
-            if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
-        }
+        val actions =
+            buildList {
+                if (strings.memoryChip.isNotEmpty() && strings.memoryChip in chips) add(CONTEXT_ACTION_REMEMBER)
+                if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
+            }
         val memoryBlock = formatAttachedMemories(_uiState.value.attachedMemories)
         replyRunner.launchReply(
             combined,
@@ -489,7 +523,7 @@ class ChatViewModel(
             skills = skills,
             files = activeAttachments.mapNotNull { it.file },
             contextActions = actions,
-            memory = memoryBlock
+            memory = memoryBlock,
         )
         return true
     }
@@ -508,7 +542,7 @@ class ChatViewModel(
             files = replyRunner.lastTurnFiles,
             contextActions = replyRunner.lastTurnActions,
             memory = replyRunner.lastTurnMemory,
-            replacing = replyRunner.lastTurnReplacing
+            replacing = replyRunner.lastTurnReplacing,
         )
     }
 
@@ -526,7 +560,10 @@ class ChatViewModel(
     }
 
     /** Runs outside [viewModelScope]: Stop on a chat's card closes this ViewModel right after [onStop]. */
-    private fun stopOnServer(conversationId: String, runId: String) {
+    private fun stopOnServer(
+        conversationId: String,
+        runId: String,
+    ) {
         val source = conversations()
         CoroutineScope(ioDispatcher).launch {
             try {
@@ -550,7 +587,7 @@ class ChatViewModel(
                 listOfNotNull(
                     voiceNotes.activeJob,
                     replyRunner.replyJob,
-                    historySync.postStreamBackfillJob
+                    historySync.postStreamBackfillJob,
                 ).firstOrNull {
                     it.isActive
                 }
@@ -564,7 +601,10 @@ class ChatViewModel(
     }
 
     /** Submits an owner Approve or Reject decision for a pending Agent approval card. */
-    fun reviewApproval(approvalId: String, approve: Boolean) = promptTools.reviewApproval(approvalId, approve)
+    fun reviewApproval(
+        approvalId: String,
+        approve: Boolean,
+    ) = promptTools.reviewApproval(approvalId, approve)
 
     /** The MCP sheet opened (or Retry tapped): loads configured server names and tracks explicit load states. */
     fun loadConnectors() = promptTools.loadConnectors()
@@ -632,7 +672,7 @@ class ChatViewModel(
         emptyMsg: String,
         failedMsg: String,
         appliedMsg: String,
-        onApply: (String) -> Unit
+        onApply: (String) -> Unit,
     ) = promptTools.enhancePrompt(draft, emptyMsg, failedMsg, appliedMsg, onApply)
 
     /** Queues a snackbar; the route shows it once. */
@@ -644,7 +684,12 @@ class ChatViewModel(
      * Refreshes the caller-owned fields that may change while the thread is
      * open (the nav host learns `isDuaAiConversation` once History loads).
      */
-    fun updateArgs(chatTitle: String, isGroup: Boolean, isDuaAiConversation: Boolean, conversationId: String?) {
+    fun updateArgs(
+        chatTitle: String,
+        isGroup: Boolean,
+        isDuaAiConversation: Boolean,
+        conversationId: String?,
+    ) {
         this.chatTitle = chatTitle
         this.isDuaAiConversation = isDuaAiConversation
         this.conversationId = conversationId
@@ -652,7 +697,7 @@ class ChatViewModel(
             it.copy(
                 chatTitle = chatTitle,
                 isGroup = isGroup,
-                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaAiConversation
+                isOfficialAgent = isOfficialAgentThread(chatId) || isDuaAiConversation,
             )
         }
     }
@@ -669,7 +714,10 @@ class ChatViewModel(
         _uiState.update { if (it.messages === messages) it else it.copy(messages = messages) }
     }
 
-    private fun setFailure(errorMessage: String?, failedPrompt: String?) {
+    private fun setFailure(
+        errorMessage: String?,
+        failedPrompt: String?,
+    ) {
         saved[KEY_ERROR] = errorMessage
         transcriptStore.setFailed(chatId, errorMessage != null)
         saved[KEY_RETRY] = failedPrompt
@@ -690,22 +738,32 @@ class ChatViewModel(
                     isStreaming = value,
                     progressStatus = nextProgress,
                     liveThinking = nextThinking,
-                    liveSteps = nextSteps
+                    liveSteps = nextSteps,
                 )
             }
         }
     }
 
-    fun submitFeedback(message: SavedMessage, targetRating: String) =
-        messageActions.submitFeedback(message, targetRating)
+    fun submitFeedback(
+        message: SavedMessage,
+        targetRating: String,
+    ) = messageActions.submitFeedback(message, targetRating)
 
     /** Marks a reply as regenerated (`POST /api/messages/:id/feedback`) and resends the preceding prompt; the new reply takes its place. */
-    fun regenerateReply(message: SavedMessage, skills: Set<String>) {
+    fun regenerateReply(
+        message: SavedMessage,
+        skills: Set<String>,
+    ) {
         if (_uiState.value.isStreaming) return
         val msgs = _uiState.value.messages
         val msgIndex = msgs.indexOf(message)
-        val prompt = msgs.take(if (msgIndex >= 0) msgIndex else msgs.size)
-            .lastOrNull { it.who == SavedMessage.USER }?.text?.trim().orEmpty()
+        val prompt =
+            msgs
+                .take(if (msgIndex >= 0) msgIndex else msgs.size)
+                .lastOrNull { it.who == SavedMessage.USER }
+                ?.text
+                ?.trim()
+                .orEmpty()
         if (prompt.isEmpty()) return
         val messageId = message.serverId?.takeIf { it.isNotBlank() }
         if (messageId != null && sessionToken() != null) {
@@ -721,7 +779,7 @@ class ChatViewModel(
             skills = skills,
             files = replyRunner.lastTurnFiles,
             contextActions = replyRunner.lastTurnActions,
-            replacing = message
+            replacing = message,
         )
     }
 
@@ -749,12 +807,14 @@ class ChatViewModel(
         fileName: String,
         bytes: ByteArray,
         skills: Set<String>,
-        transcribeFailedMsg: String
+        transcribeFailedMsg: String,
     ): Boolean = voiceNotes.sendVoiceNote(localPath, fileName, bytes, skills, transcribeFailedMsg)
 
     /** Calls `POST /api/files/transcribe` for a previously recorded voice note. */
-    fun transcribeVoiceNote(audioPath: String, failedMessage: String) =
-        voiceNotes.transcribeVoiceNote(audioPath, failedMessage)
+    fun transcribeVoiceNote(
+        audioPath: String,
+        failedMessage: String,
+    ) = voiceNotes.transcribeVoiceNote(audioPath, failedMessage)
 
     /** Resolves a local file path or a remote signed audio URL for MediaPlayer playback. */
     suspend fun resolvePlayableAudioSource(audioPath: String): String? =
@@ -767,17 +827,26 @@ class ChatViewModel(
     fun refreshFromRealtime(targetConversationId: String?) = historySync.refreshFromRealtime(targetConversationId)
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
-    fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) = messageActions.togglePinMessage(msg, pinFailedMsg)
+    fun togglePinMessage(
+        msg: SavedMessage,
+        pinFailedMsg: String,
+    ) = messageActions.togglePinMessage(msg, pinFailedMsg)
 
     /** Clears all messages in this thread (and on the server when signed in with a conversation ID). */
     fun clearChatHistory(clearFailedMsg: String = "") = messageActions.clearChatHistory(clearFailedMsg)
 
     /** Deletes a message from this conversation (`DELETE /api/conversations/:id/messages/:msgId`). */
-    fun deleteMessage(msg: SavedMessage, deleteFailedMsg: String) = messageActions.deleteMessage(msg, deleteFailedMsg)
+    fun deleteMessage(
+        msg: SavedMessage,
+        deleteFailedMsg: String,
+    ) = messageActions.deleteMessage(msg, deleteFailedMsg)
 
     /** Saves one or more messages into Space as a document artifact (`POST /api/artifacts`). */
-    fun saveMessagesToSpace(msgs: List<SavedMessage>, savedMsg: String, failedMsg: String) =
-        messageActions.saveMessagesToSpace(msgs, savedMsg, failedMsg)
+    fun saveMessagesToSpace(
+        msgs: List<SavedMessage>,
+        savedMsg: String,
+        failedMsg: String,
+    ) = messageActions.saveMessagesToSpace(msgs, savedMsg, failedMsg)
 
     /** Loads target conversations for the Forward picker (`GET /api/conversations`). */
     fun loadForwardTargets() = messageActions.loadForwardTargets()
@@ -788,7 +857,7 @@ class ChatViewModel(
         msgs: List<SavedMessage>,
         sentMsg: String,
         failedMsg: String,
-        oneByOne: Boolean = false
+        oneByOne: Boolean = false,
     ) = messageActions.forwardMessages(targetConversationId, msgs, sentMsg, failedMsg, oneByOne)
 
     companion object {
@@ -828,26 +897,28 @@ class ChatViewModel(
          * `AppContainer.viewModelFactory` and by [Factory].
          */
         fun create(extras: CreationExtras): ChatViewModel {
-            val savedState = try {
-                extras.createSavedStateHandle()
-            } catch (_: IllegalArgumentException) {
-                // A host without a SavedStateRegistryOwner (a preview harness).
-                null
-            } catch (_: IllegalStateException) {
-                null
-            }
+            val savedState =
+                try {
+                    extras.createSavedStateHandle()
+                } catch (_: IllegalArgumentException) {
+                    // A host without a SavedStateRegistryOwner (a preview harness).
+                    null
+                } catch (_: IllegalStateException) {
+                    null
+                }
             return ChatViewModel(
                 args = requireNotNull(extras[ARGS_KEY]) { "ChatViewModel needs ARGS_KEY" },
-                transcriptStore = requireNotNull(extras[TRANSCRIPT_STORE_KEY]) {
-                    "ChatViewModel needs TRANSCRIPT_STORE_KEY"
-                },
+                transcriptStore =
+                    requireNotNull(extras[TRANSCRIPT_STORE_KEY]) {
+                        "ChatViewModel needs TRANSCRIPT_STORE_KEY"
+                    },
                 strings = requireNotNull(extras[STRINGS_KEY]) { "ChatViewModel needs STRINGS_KEY" },
                 chatDataSource = extras[CHAT_DATA_SOURCE_KEY],
                 conversationsSource = extras[CONVERSATIONS_SOURCE_KEY],
                 savedState = savedState,
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
                 memoryRepository = extras[MEMORY_REPOSITORY_KEY],
-                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY]
+                conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY],
             )
         }
 
@@ -855,8 +926,9 @@ class ChatViewModel(
          * Fallback factory for hosts without `DuaGenAIApplication` (`@Preview`,
          * a test harness Application). Same construction as the container's.
          */
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { create(this) }
-        }
+        val Factory: ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { create(this) }
+            }
     }
 }

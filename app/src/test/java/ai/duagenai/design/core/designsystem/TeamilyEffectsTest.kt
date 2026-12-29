@@ -39,7 +39,6 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class TeamilyEffectsTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -86,7 +85,7 @@ class TeamilyEffectsTest {
 
         assertTrue(
             "ContentObserver must unregister when leaving composition",
-            Shadows.shadowOf(resolver).getContentObservers(uri).isEmpty()
+            Shadows.shadowOf(resolver).getContentObservers(uri).isEmpty(),
         )
     }
 
@@ -102,10 +101,11 @@ class TeamilyEffectsTest {
         compose.setContent {
             scope = rememberCoroutineScope()
             Box(
-                modifier = Modifier
-                    .size(100.dp)
-                    .teamilyPressScale(interactionSource = interactionSource)
-                    .onGloballyPositioned { coords -> widthPx = coords.boundsInRoot().width }
+                modifier =
+                    Modifier
+                        .size(100.dp)
+                        .teamilyPressScale(interactionSource = interactionSource)
+                        .onGloballyPositioned { coords -> widthPx = coords.boundsInRoot().width },
             )
         }
         compose.waitForIdle()
@@ -131,7 +131,7 @@ class TeamilyEffectsTest {
                 DuaAnimatedVisibility(
                     visible = visible,
                     enter = fadeIn(tween(500)),
-                    exit = fadeOut(tween(500))
+                    exit = fadeOut(tween(500)),
                 ) {
                     Text("COLUMN_ITEM")
                 }
@@ -139,7 +139,7 @@ class TeamilyEffectsTest {
                     DuaAnimatedVisibility(
                         visible = visible,
                         enter = fadeIn(tween(500)),
-                        exit = fadeOut(tween(500))
+                        exit = fadeOut(tween(500)),
                     ) {
                         Text("ROW_ITEM")
                     }
@@ -148,7 +148,7 @@ class TeamilyEffectsTest {
                     ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
                         visible = visible,
                         enter = fadeIn(tween(500)),
-                        exit = fadeOut(tween(500))
+                        exit = fadeOut(tween(500)),
                     ) {
                         Text("BOX_ITEM")
                     }
@@ -189,7 +189,7 @@ class TeamilyEffectsTest {
                 DuaAnimatedVisibility(
                     visible = visible,
                     enter = fadeIn(tween(500)),
-                    exit = fadeOut(tween(500))
+                    exit = fadeOut(tween(500)),
                 ) {
                     Text("COLUMN_ITEM")
                 }
@@ -197,7 +197,7 @@ class TeamilyEffectsTest {
                     DuaAnimatedVisibility(
                         visible = visible,
                         enter = fadeIn(tween(500)),
-                        exit = fadeOut(tween(500))
+                        exit = fadeOut(tween(500)),
                     ) {
                         Text("ROW_ITEM")
                     }
@@ -206,7 +206,7 @@ class TeamilyEffectsTest {
                     ai.duagenai.design.core.designsystem.DuaAnimatedVisibility(
                         visible = visible,
                         enter = fadeIn(tween(500)),
-                        exit = fadeOut(tween(500))
+                        exit = fadeOut(tween(500)),
                     ) {
                         Text("BOX_ITEM")
                     }

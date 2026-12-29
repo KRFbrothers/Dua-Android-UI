@@ -1,9 +1,6 @@
 package ai.duagenai.design.core.ui
 
-import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
-import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
 import ai.duagenai.design.core.data.ConversationsUiState
-import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -17,6 +14,9 @@ import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.TeamCreateRequest
 import kotlinx.coroutines.flow.StateFlow
+import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
+import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
+import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /** Cross-feature read-only slice of Settings state. */
 interface SharedSettingsState {
@@ -35,9 +35,15 @@ interface SharedSettings {
 
     fun setReplyLanguage(language: String?)
 
-    fun setAgentMuted(agentId: String, on: Boolean)
+    fun setAgentMuted(
+        agentId: String,
+        on: Boolean,
+    )
 
-    fun setAgentPinned(agentId: String, on: Boolean)
+    fun setAgentPinned(
+        agentId: String,
+        on: Boolean,
+    )
 
     fun forgetAgent(agentId: String)
 }
@@ -97,9 +103,17 @@ interface SharedMemory {
 
     fun setTopic(topic: String?)
 
-    fun openPage(id: String, markReadFailed: String = "")
+    fun openPage(
+        id: String,
+        markReadFailed: String = "",
+    )
 
-    fun editPageBody(id: String, changedMessage: String, edit: (MemoryItem) -> String?, onFinished: (String?) -> Unit)
+    fun editPageBody(
+        id: String,
+        changedMessage: String,
+        edit: (MemoryItem) -> String?,
+        onFinished: (String?) -> Unit,
+    )
 }
 
 /** Cross-feature read-only slice of Agents state. */
@@ -141,13 +155,24 @@ interface SharedAgents {
 
     fun loadAllTriggers()
 
-    fun openScheduleForChannel(channelId: String, title: String)
+    fun openScheduleForChannel(
+        channelId: String,
+        title: String,
+    )
 
     fun clearScheduleDraft()
 
-    fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean)
+    fun saveTrigger(
+        existing: AgentTriggerItem?,
+        cron: String,
+        prompt: String,
+        enabled: Boolean,
+    )
 
-    fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean)
+    fun setTriggerEnabled(
+        trigger: AgentTriggerItem,
+        enabled: Boolean,
+    )
 
     fun runTrigger(trigger: AgentTriggerItem)
 

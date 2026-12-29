@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 /** Everything the Edit agent route owns, produced only by [AgentSettingsViewModel]. */
 data class AgentSettingsUiState(
     /** True while a save runs, so Save cannot be tapped twice. */
-    val saving: Boolean = false
+    val saving: Boolean = false,
 )
 
 /**
@@ -29,7 +29,6 @@ data class AgentSettingsUiState(
  * `rememberSaveable`. The route passes the save call in.
  */
 class AgentSettingsViewModel : ViewModel() {
-
     private val _uiState = MutableStateFlow(AgentSettingsUiState())
     val uiState: StateFlow<AgentSettingsUiState> = _uiState.asStateFlow()
 
@@ -44,18 +43,19 @@ class AgentSettingsViewModel : ViewModel() {
         avatar: String?,
         scope: CoroutineScope,
         save: suspend (name: String, description: String, avatar: String?) -> Boolean,
-        onSaved: (Boolean) -> Unit
+        onSaved: (Boolean) -> Unit,
     ) {
         if (_uiState.value.saving) return
         _uiState.update { it.copy(saving = true) }
         scope.launch {
-            val ok = try {
-                save(name, description, avatar)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
+            val ok =
+                try {
+                    save(name, description, avatar)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
             _uiState.update { it.copy(saving = false) }
             onSaved(ok)
         }
@@ -63,9 +63,10 @@ class AgentSettingsViewModel : ViewModel() {
 
     companion object {
         /** Built inside the feature, so `core/di/AppContainer.kt` gains no import of `feature/agentprofile`. */
-        fun factory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AgentSettingsViewModel() }
-        }
+        fun factory(): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { AgentSettingsViewModel() }
+            }
     }
 }
 
@@ -79,7 +80,7 @@ fun AgentSettingsRoute(
     avatar: String?,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true }
+    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -94,6 +95,6 @@ fun AgentSettingsRoute(
         saving = state.saving,
         onSaveRequested = { name, about, picked, save, onSaved ->
             viewModel.save(name, about, picked, scope, save, onSaved)
-        }
+        },
     )
 }

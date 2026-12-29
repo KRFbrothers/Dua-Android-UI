@@ -22,7 +22,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
     navigator: DuaNavigator,
     agentsViewModel: SharedAgents,
     homeViewModel: SharedConversations,
-    artifactsViewModel: SharedArtifacts
+    artifactsViewModel: SharedArtifacts,
 ) {
     entry<DuaNavKey.ProfileList> { key ->
         when (key.kind) {
@@ -35,18 +35,21 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
                 )
             }
+
             ProfileListKinds.AGENTS -> {
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
                     title = stringResource(R.string.search_scope_agents),
-                    rows = profileAgentRows(
-                        agents = agentsState.agents,
-                        fallbackSubtitle = stringResource(R.string.profile_agent_fallback_subtitle),
-                    ),
+                    rows =
+                        profileAgentRows(
+                            agents = agentsState.agents,
+                            fallbackSubtitle = stringResource(R.string.profile_agent_fallback_subtitle),
+                        ),
                     onBack = navigator::popBack,
                     onOpenRow = { row -> navigator.openChat(row.id, row.title) },
                 )
             }
+
             else -> {
                 val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(

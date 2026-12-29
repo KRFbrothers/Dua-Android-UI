@@ -43,12 +43,14 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1400dp-xxhdpi")
 class FontScaleLayoutTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Composable
-    private fun ScaledTheme(fontScale: Float, content: @Composable () -> Unit) {
+    private fun ScaledTheme(
+        fontScale: Float,
+        content: @Composable () -> Unit,
+    ) {
         val base = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density = base.density, fontScale = fontScale),
@@ -59,7 +61,12 @@ class FontScaleLayoutTest {
         }
     }
 
-    private fun assertApprox(expected: Dp, actual: Dp, label: String, tolerance: Dp = 1.dp) {
+    private fun assertApprox(
+        expected: Dp,
+        actual: Dp,
+        label: String,
+        tolerance: Dp = 1.dp,
+    ) {
         val diff = kotlin.math.abs((actual - expected).value)
         assertTrue(
             "$label expected ~$expected (±$tolerance) but was $actual",
@@ -67,7 +74,11 @@ class FontScaleLayoutTest {
         )
     }
 
-    private fun assertContainedVertically(outer: DpRect, inner: DpRect, label: String) {
+    private fun assertContainedVertically(
+        outer: DpRect,
+        inner: DpRect,
+        label: String,
+    ) {
         assertTrue(
             "$label top (${inner.top}) clipped above container top (${outer.top})",
             inner.top >= outer.top - 0.5.dp,
@@ -78,7 +89,11 @@ class FontScaleLayoutTest {
         )
     }
 
-    private fun assertStackedWithoutOverlap(upper: DpRect, lower: DpRect, label: String) {
+    private fun assertStackedWithoutOverlap(
+        upper: DpRect,
+        lower: DpRect,
+        label: String,
+    ) {
         assertTrue(
             "$label overlapped: upper.bottom (${upper.bottom}) > lower.top (${lower.top})",
             upper.bottom <= lower.top + 0.5.dp,
@@ -117,10 +132,11 @@ class FontScaleLayoutTest {
     // 2. DuaSegmentedControl
     @Test
     fun duaSegmentedControl_keeps48dpAtDefaultAndExpandsAt200Percent() {
-        val segments = listOf(
-            DuaSegment(label = "Active", testTag = "seg_active"),
-            DuaSegment(label = "Completed", testTag = "seg_completed"),
-        )
+        val segments =
+            listOf(
+                DuaSegment(label = "Active", testTag = "seg_active"),
+                DuaSegment(label = "Completed", testTag = "seg_completed"),
+            )
         var scale by mutableFloatStateOf(1.0f)
         compose.setContent {
             Box(Modifier.width(240.dp)) {
@@ -249,7 +265,10 @@ class FontScaleLayoutTest {
         val email200 = compose.onNodeWithTag("login_email_button").getUnclippedBoundsInRoot()
         val googleLabel = compose.onNodeWithText(googleText, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val emailLabel = compose.onNodeWithText(emailText, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("Google login button should expand > 52.dp at 2.0f, was ${google200.height}", google200.height > 52.dp)
+        assertTrue(
+            "Google login button should expand > 52.dp at 2.0f, was ${google200.height}",
+            google200.height > 52.dp,
+        )
         assertTrue("Email login button should expand > 52.dp at 2.0f, was ${email200.height}", email200.height > 52.dp)
         assertContainedVertically(google200, googleLabel, "Google login button label")
         assertContainedVertically(email200, emailLabel, "Email login button label")
@@ -271,9 +290,21 @@ class FontScaleLayoutTest {
         }
         compose.waitForIdle()
 
-        assertApprox(48.dp, compose.onNodeWithTag("new_channel_change_icon_button").getUnclippedBoundsInRoot().height, "Change Icon at 1.0f")
-        assertApprox(48.dp, compose.onNodeWithTag("new_channel_cancel_button").getUnclippedBoundsInRoot().height, "Cancel at 1.0f")
-        assertApprox(48.dp, compose.onNodeWithTag("new_channel_create_button").getUnclippedBoundsInRoot().height, "Create at 1.0f")
+        assertApprox(
+            48.dp,
+            compose.onNodeWithTag("new_channel_change_icon_button").getUnclippedBoundsInRoot().height,
+            "Change Icon at 1.0f",
+        )
+        assertApprox(
+            48.dp,
+            compose.onNodeWithTag("new_channel_cancel_button").getUnclippedBoundsInRoot().height,
+            "Cancel at 1.0f",
+        )
+        assertApprox(
+            48.dp,
+            compose.onNodeWithTag("new_channel_create_button").getUnclippedBoundsInRoot().height,
+            "Create at 1.0f",
+        )
 
         scale = 2.0f
         compose.waitForIdle()
@@ -286,7 +317,10 @@ class FontScaleLayoutTest {
         val cancelLabel = compose.onNodeWithText(cancelText, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val createLabel = compose.onNodeWithText(createText, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-        assertTrue("Change Icon button must remain >= 48.dp at 2.0f, was ${changeBtn.height}", changeBtn.height >= 48.dp)
+        assertTrue(
+            "Change Icon button must remain >= 48.dp at 2.0f, was ${changeBtn.height}",
+            changeBtn.height >= 48.dp,
+        )
         assertTrue("Cancel button must remain >= 48.dp at 2.0f, was ${cancelBtn.height}", cancelBtn.height >= 48.dp)
         assertTrue("Create button must remain >= 48.dp at 2.0f, was ${createBtn.height}", createBtn.height >= 48.dp)
 
@@ -323,7 +357,8 @@ class FontScaleLayoutTest {
 
         val row200 = compose.onNodeWithTag("conversation_row").getUnclippedBoundsInRoot()
         val title200 = compose.onNodeWithText("Quarterly planning", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val subtitle200 = compose.onNodeWithText("Summary of action items", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val subtitle200 =
+            compose.onNodeWithText("Summary of action items", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("ConversationRow should expand > 54.dp at 2.0f, was ${row200.height}", row200.height > 54.dp)
         assertStackedWithoutOverlap(title200, subtitle200, "ConversationRow title vs subtitle")
         assertContainedVertically(row200, title200, "ConversationRow title")
@@ -366,7 +401,8 @@ class FontScaleLayoutTest {
         val urlBounds = compose.onNodeWithText(urlText, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val shareBounds = compose.onNodeWithText(shareText, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val editBounds = compose.onNodeWithText(editText, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val viewProfileBounds = compose.onNodeWithText(viewProfileText, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val viewProfileBounds =
+            compose.onNodeWithText(viewProfileText, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
         assertTrue("Agent Overview card should expand > 208.dp at 2.0f, was ${card200.height}", card200.height > 208.dp)
         assertStackedWithoutOverlap(idBounds, nameBounds, "Overview ID vs Name")

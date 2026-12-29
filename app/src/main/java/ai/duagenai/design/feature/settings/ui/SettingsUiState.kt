@@ -37,7 +37,11 @@ data class SettingsUiState(
 
 /** One-time snackbar or toast. Never replayed on rotation. */
 sealed interface SettingsUiEvent {
-    data class ShowMessage(val message: String) : SettingsUiEvent
+    data class ShowMessage(
+        val message: String,
+    ) : SettingsUiEvent
+
     data object SignedOut : SettingsUiEvent
+
     data object AccountDeleted : SettingsUiEvent
 }

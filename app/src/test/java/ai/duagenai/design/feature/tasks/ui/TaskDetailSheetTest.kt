@@ -20,14 +20,16 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskDetailSheetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val calls = mutableListOf<Pair<String, DuaTaskAction>>()
 
     /** Opens [task] from its row, or by request when the default filter hides the row (a finished task). */
-    private fun open(task: DuaTask, byRequest: Boolean = false) {
+    private fun open(
+        task: DuaTask,
+        byRequest: Boolean = false,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksRoute(

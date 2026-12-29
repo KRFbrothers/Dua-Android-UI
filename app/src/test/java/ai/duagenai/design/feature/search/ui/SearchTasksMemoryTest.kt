@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchTasksMemoryTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -30,11 +29,18 @@ class SearchTasksMemoryTest {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SearchScreen(
-                    results = listOf(
-                        SearchResult("c1", SearchKind.Chat, "Weekly sync", "Chat"),
-                        SearchResult("t1", SearchKind.Task, "Weekly report", "Failed · Mail timed out", taskState = DuaTaskState.Failed),
-                        SearchResult("m1", SearchKind.Memory, "Weekly gym plan", "Mon, Wed, Fri"),
-                    ),
+                    results =
+                        listOf(
+                            SearchResult("c1", SearchKind.Chat, "Weekly sync", "Chat"),
+                            SearchResult(
+                                "t1",
+                                SearchKind.Task,
+                                "Weekly report",
+                                "Failed · Mail timed out",
+                                taskState = DuaTaskState.Failed,
+                            ),
+                            SearchResult("m1", SearchKind.Memory, "Weekly gym plan", "Mon, Wed, Fri"),
+                        ),
                     onOpen = { opened += it },
                 )
             }

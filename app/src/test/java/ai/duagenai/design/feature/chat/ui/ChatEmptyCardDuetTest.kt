@@ -24,7 +24,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatEmptyCardDuetTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -67,11 +66,12 @@ class ChatEmptyCardDuetTest {
                     uiState = ChatUiState(chatId = "dua-empty", chatTitle = "Dua Gen AI"),
                     draftState = draft,
                     snackbarHostState = SnackbarHostState(),
-                    ruleSuggestions = listOf(
-                        RuleSuggestion(RuleSuggestionKind.RetryTask, "Weekly report"),
-                        RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank")
-                    ),
-                    onSend = { sentText = draft.text.toString() }
+                    ruleSuggestions =
+                        listOf(
+                            RuleSuggestion(RuleSuggestionKind.RetryTask, "Weekly report"),
+                            RuleSuggestion(RuleSuggestionKind.TodayAction, "Call the bank"),
+                        ),
+                    onSend = { sentText = draft.text.toString() },
                 )
             }
         }
@@ -111,7 +111,8 @@ class ChatEmptyCardDuetTest {
         compose.onNodeWithTag("chat_history_loading").assertDoesNotExist()
         compose.onNodeWithTag("chat_empty_card").assertDoesNotExist()
         compose.onNodeWithText("This chat could not load.", useUnmergedTree = true).assertExists()
-        compose.onNodeWithContentDescription("Retry loading this chat")
+        compose
+            .onNodeWithContentDescription("Retry loading this chat")
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, retries)

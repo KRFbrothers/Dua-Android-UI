@@ -20,14 +20,16 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SearchLoadTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var retries = 0
     private val chat = SearchResult("c1", SearchKind.Chat, "Weekly sync", "Chat")
 
-    private fun search(load: ListLoad, text: String) {
+    private fun search(
+        load: ListLoad,
+        text: String,
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 SearchScreen(results = listOf(chat), load = load, onRetry = { retries++ })

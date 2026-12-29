@@ -47,11 +47,12 @@ class QuickSkillsViewModel : ViewModel() {
         installedJob?.cancel()
         nextOffset = null
         _uiState.value = QuickSkillsUiState()
-        installedJob = viewModelScope.launch {
-            repository.state.collect { state ->
-                _uiState.update { it.copy(installed = (state as? SkillsUiState.Loaded)?.skills) }
+        installedJob =
+            viewModelScope.launch {
+                repository.state.collect { state ->
+                    _uiState.update { it.copy(installed = (state as? SkillsUiState.Loaded)?.skills) }
+                }
             }
-        }
         if (isOpen) loadAll(repository)
     }
 
@@ -76,10 +77,11 @@ class QuickSkillsViewModel : ViewModel() {
         if (value == _uiState.value.query) return
         _uiState.update { it.copy(query = value) }
         searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            delay(SKILL_SEARCH_DEBOUNCE_MS)
-            reload()
-        }
+        searchJob =
+            viewModelScope.launch {
+                delay(SKILL_SEARCH_DEBOUNCE_MS)
+                reload()
+            }
     }
 
     /** Loads page one for the current query, dropping any older request. */
@@ -89,24 +91,25 @@ class QuickSkillsViewModel : ViewModel() {
         _uiState.update {
             it.copy(loading = true, loadingMore = false, error = null, moreError = null, toggleError = null)
         }
-        loadJob = viewModelScope.launch {
-            try {
-                val page = repo.fetchCatalog(_uiState.value.query, CATEGORY, offset = 0)
-                nextOffset = nextCatalogOffset(page.skills.size, page.total, page.skills.size, CATALOG_PAGE_SIZE)
-                _uiState.update {
-                    it.copy(items = page.skills, total = page.total, hasMore = nextOffset != null, loading = false)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A dropped request that fails later throws its own error here, not a cancellation.
-                ensureActive()
-                nextOffset = null
-                _uiState.update {
-                    it.copy(items = emptyList(), total = 0, hasMore = false, loading = false, error = loadError(e))
+        loadJob =
+            viewModelScope.launch {
+                try {
+                    val page = repo.fetchCatalog(_uiState.value.query, CATEGORY, offset = 0)
+                    nextOffset = nextCatalogOffset(page.skills.size, page.total, page.skills.size, CATALOG_PAGE_SIZE)
+                    _uiState.update {
+                        it.copy(items = page.skills, total = page.total, hasMore = nextOffset != null, loading = false)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A dropped request that fails later throws its own error here, not a cancellation.
+                    ensureActive()
+                    nextOffset = null
+                    _uiState.update {
+                        it.copy(items = emptyList(), total = 0, hasMore = false, loading = false, error = loadError(e))
+                    }
                 }
             }
-        }
     }
 
     /** Appends the next page, once, if there is one. */
@@ -115,23 +118,24 @@ class QuickSkillsViewModel : ViewModel() {
         val offset = nextOffset ?: return
         if (_uiState.value.loading || _uiState.value.loadingMore) return
         _uiState.update { it.copy(loadingMore = true, moreError = null) }
-        loadJob = viewModelScope.launch {
-            try {
-                val page = repo.fetchCatalog(_uiState.value.query, CATEGORY, offset = offset)
-                val shown = _uiState.value.items
-                val known = shown.mapTo(HashSet()) { it.slug }
-                val items = shown + page.skills.filterNot { it.slug in known }
-                nextOffset = nextCatalogOffset(items.size, page.total, page.skills.size, CATALOG_PAGE_SIZE)
-                _uiState.update {
-                    it.copy(items = items, total = page.total, hasMore = nextOffset != null, loadingMore = false)
+        loadJob =
+            viewModelScope.launch {
+                try {
+                    val page = repo.fetchCatalog(_uiState.value.query, CATEGORY, offset = offset)
+                    val shown = _uiState.value.items
+                    val known = shown.mapTo(HashSet()) { it.slug }
+                    val items = shown + page.skills.filterNot { it.slug in known }
+                    nextOffset = nextCatalogOffset(items.size, page.total, page.skills.size, CATALOG_PAGE_SIZE)
+                    _uiState.update {
+                        it.copy(items = items, total = page.total, hasMore = nextOffset != null, loadingMore = false)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ensureActive()
+                    _uiState.update { it.copy(loadingMore = false, moreError = loadError(e)) }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ensureActive()
-                _uiState.update { it.copy(loadingMore = false, moreError = loadError(e)) }
             }
-        }
     }
 
     /** The Add / ✓ Added pill: off, back on, or a fresh install. */
@@ -146,11 +150,15 @@ class QuickSkillsViewModel : ViewModel() {
             _uiState.update { state ->
                 val done = state.copy(busySlugs = state.busySlugs - slug)
                 when (result) {
-                    is WriteResult.Success -> done.copy(
-                        items = done.items.map { if (it.slug == slug) it.copy(installed = true) else it }
-                    )
+                    is WriteResult.Success -> {
+                        done.copy(
+                            items = done.items.map { if (it.slug == slug) it.copy(installed = true) else it },
+                        )
+                    }
 
-                    is WriteResult.Failure -> done.copy(toggleError = UiText.DynamicString(result.message))
+                    is WriteResult.Failure -> {
+                        done.copy(toggleError = UiText.DynamicString(result.message))
+                    }
                 }
             }
         }
@@ -161,11 +169,12 @@ class QuickSkillsViewModel : ViewModel() {
         reload()
     }
 
-    private fun loadError(e: Exception): UiText = if (e is ApiError) {
-        UiText.DynamicString(e.userMessage)
-    } else {
-        UiText.StringResource(R.string.skill_library_load_failed)
-    }
+    private fun loadError(e: Exception): UiText =
+        if (e is ApiError) {
+            UiText.DynamicString(e.userMessage)
+        } else {
+            UiText.StringResource(R.string.skill_library_load_failed)
+        }
 
     private companion object {
         /** The sheet has no category chips: "all" sends no filter. */

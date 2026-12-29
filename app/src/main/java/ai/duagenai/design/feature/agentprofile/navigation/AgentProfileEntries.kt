@@ -10,18 +10,18 @@ import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
-import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
-import ai.duagenai.design.feature.agentprofile.ui.AgentProfileMessages
-import ai.duagenai.design.feature.agentprofile.ui.AgentProfileRoute
-import ai.duagenai.design.feature.agentprofile.ui.AgentProfileViewModel
-import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
-import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
-import ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent
 import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.core.ui.SharedSettings
+import ai.duagenai.design.core.ui.rememberUrlOpener
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileMessages
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileRoute
+import ai.duagenai.design.feature.agentprofile.ui.AgentProfileViewModel
+import ai.duagenai.design.feature.agentprofile.ui.AgentWorkspaceDestination
+import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
+import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
+import ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
@@ -45,7 +45,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     artifactsViewModel: SharedArtifacts,
     settingsViewModel: SharedSettings,
     agentsRepository: AgentsRepository,
-    conversationsRepository: ConversationsRepository
+    conversationsRepository: ConversationsRepository,
 ) {
     entry<DuaNavKey.AgentProfile> { key ->
         val id = key.agentId
@@ -71,15 +71,16 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             agentId = id,
             resolvedAgentId = resolvedAgentId,
             agentName = name,
-            messages = AgentProfileMessages(
-                instructionsLoadFailed = instructionsLoadFailed,
-                triggersLoadFailed = triggersLoadFailed,
-                triggerRunSuccess = triggerRunSuccess,
-                triggerRunFailed = triggerRunFailed,
-                historyCleared = historyCleared,
-                clearHistoryFailed = clearHistoryFailed,
-                deleteAgentFailed = deleteAgentFailed
-            ),
+            messages =
+                AgentProfileMessages(
+                    instructionsLoadFailed = instructionsLoadFailed,
+                    triggersLoadFailed = triggersLoadFailed,
+                    triggerRunSuccess = triggerRunSuccess,
+                    triggerRunFailed = triggerRunFailed,
+                    historyCleared = historyCleared,
+                    clearHistoryFailed = clearHistoryFailed,
+                    deleteAgentFailed = deleteAgentFailed,
+                ),
             signedIn = { TokenStore.token != null },
             fetchInstructions = agentsRepository::fetchInstructions,
             fetchTriggers = agentsRepository::fetchTriggers,
@@ -90,7 +91,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                     agentId = id,
                     resolvedAgentId = resolvedAgentId,
                     conversationsRepository = conversationsRepository,
-                    transcriptStore = transcriptStore
+                    transcriptStore = transcriptStore,
                 )
             },
             deleteAgent = {
@@ -99,7 +100,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
                     agentsRepository = agentsRepository,
                     transcriptStore = transcriptStore,
                     forgetAgent = settingsViewModel::forgetAgent,
-                    popToHome = navigator::popToHome
+                    popToHome = navigator::popToHome,
                 )
             },
             actionScope = scope,
@@ -110,11 +111,12 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             skillsList = remoteSkills.orEmpty().filter { it.enabled },
             replyLanguage = settingsState.replyLanguage,
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
-            canDelete = !isOfficialAgentThread(id) &&
-                (
-                    matchedAgent?.let {
-                        !it.isOfficial && !isOfficialAgentId(it.id) && it.editable
-                    } ?: isUserMadeAgent(id)
+            canDelete =
+                !isOfficialAgentThread(id) &&
+                    (
+                        matchedAgent?.let {
+                            !it.isOfficial && !isOfficialAgentId(it.id) && it.editable
+                        } ?: isUserMadeAgent(id)
                     ),
             avatar = matchedAgent?.avatar,
             canEditLook = matchedAgent?.editable == true,
@@ -123,7 +125,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onOpenOverview = { navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW)) },
             onOpenVoiceCall = { navigator.navigate(DuaNavKey.VoiceLive) },
             onAddSkill = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
-            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) }
+            onOpenSettings = { navigator.navigate(DuaNavKey.AgentSettings(id, name)) },
         )
     }
     entry<DuaNavKey.AgentWorkspace> { key ->
@@ -137,13 +139,15 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
         val artifactsLoad = artifactsState.loadState
         val urlOpener = rememberUrlOpener()
         val newArtifactPrompt = stringResource(R.string.agent_artifacts_new_prompt)
-        val filteredArtifacts = remember(artifactsLoad, owner) {
-            (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner }
-        }
+        val filteredArtifacts =
+            remember(artifactsLoad, owner) {
+                (artifactsLoad as? ArtifactsUiState.Loaded)?.artifacts?.filter { it.agentId == owner }
+            }
         // Only this agent's own chats, on the hub and on Overview.
-        val ownConversations = remember(homeState.conversations, owner) {
-            homeState.conversations.filter { it.agentId == owner }
-        }
+        val ownConversations =
+            remember(homeState.conversations, owner) {
+                homeState.conversations.filter { it.agentId == owner }
+            }
         DuaAgentWorkspaceScreen(
             conversations = ownConversations,
             onOpenConversation = { chatId, title -> navigator.openChat(chatId, title) },
@@ -151,11 +155,12 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             agentName = name,
             tab = key.tab,
             onBack = navigator::popBack,
-            onOpenSettings = if (agent?.editable == true) {
-                { navigator.navigate(DuaNavKey.AgentSettings(id, name)) }
-            } else {
-                null
-            },
+            onOpenSettings =
+                if (agent?.editable == true) {
+                    { navigator.navigate(DuaNavKey.AgentSettings(id, name)) }
+                } else {
+                    null
+                },
             avatar = agent?.avatar,
             artifacts = filteredArtifacts,
             artifactsLoadError = (artifactsLoad as? ArtifactsUiState.Error)?.message,
@@ -169,16 +174,19 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             },
             onOpen = { dest ->
                 when (dest) {
-                    AgentWorkspaceDestination.Overview ->
+                    AgentWorkspaceDestination.Overview -> {
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.OVERVIEW))
+                    }
 
-                    AgentWorkspaceDestination.Artifacts ->
+                    AgentWorkspaceDestination.Artifacts -> {
                         navigator.navigate(DuaNavKey.AgentWorkspace(id, name, WorkspaceTabs.ARTIFACTS))
+                    }
 
-                    AgentWorkspaceDestination.NextActions ->
+                    AgentWorkspaceDestination.NextActions -> {
                         navigator.navigate(DuaNavKey.NextActions(id, name))
+                    }
                 }
-            }
+            },
         )
     }
     entry<DuaNavKey.AgentSettings> { key ->
@@ -194,9 +202,9 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             onSave = { name, description, avatar ->
                 agent != null &&
                     agentsRepository.update(
-                        agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar)
+                        agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar),
                     ) is WriteResult.Success
-            }
+            },
         )
     }
 }
@@ -210,16 +218,17 @@ internal suspend fun clearAgentHistory(
     agentId: String,
     resolvedAgentId: String,
     conversationsRepository: ConversationsRepository,
-    transcriptStore: ChatTranscriptStore
+    transcriptStore: ChatTranscriptStore,
 ) {
     val list = conversationsRepository.filter(null)
-    val matching = list.filter { conv ->
-        if (isOfficialAgentId(resolvedAgentId)) {
-            isOfficialAgentId(conv.agentId)
-        } else {
-            conv.agentId == agentId
+    val matching =
+        list.filter { conv ->
+            if (isOfficialAgentId(resolvedAgentId)) {
+                isOfficialAgentId(conv.agentId)
+            } else {
+                conv.agentId == agentId
+            }
         }
-    }
     matching.forEach { conv ->
         conversationsRepository.clearMessages(conv.id)
     }
@@ -239,7 +248,7 @@ internal suspend fun deleteAgent(
     agentsRepository: AgentsRepository,
     transcriptStore: ChatTranscriptStore,
     forgetAgent: (String) -> Unit,
-    popToHome: () -> Unit
+    popToHome: () -> Unit,
 ): WriteResult {
     val result = agentsRepository.delete(agentId)
     if (result is WriteResult.Success) {

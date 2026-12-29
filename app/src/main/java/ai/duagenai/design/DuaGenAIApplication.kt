@@ -36,7 +36,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * and WorkManager scheduling stay in `MainActivity`.
  */
 class DuaGenAIApplication : Application() {
-
     lateinit var container: AppContainer
 
     private val startedActivities = AtomicInteger(0)
@@ -60,7 +59,10 @@ class DuaGenAIApplication : Application() {
         DuaNotificationManager.ensureChannels(this)
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
-                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+                override fun onActivityCreated(
+                    activity: Activity,
+                    savedInstanceState: Bundle?,
+                ) = Unit
 
                 override fun onActivityStarted(activity: Activity) {
                     startedActivities.incrementAndGet()
@@ -74,10 +76,13 @@ class DuaGenAIApplication : Application() {
                     startedActivities.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
                 }
 
-                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+                override fun onActivitySaveInstanceState(
+                    activity: Activity,
+                    outState: Bundle,
+                ) = Unit
 
                 override fun onActivityDestroyed(activity: Activity) = Unit
-            }
+            },
         )
     }
 
@@ -97,22 +102,23 @@ class DuaGenAIApplication : Application() {
  * ChatTranscriptStore gets app-private SharedPreferences draft persistence; ChatViewModel reads its
  * thread (and any test seam) from CreationExtras, see ChatViewModel.create.
  */
-internal fun appViewModelFactory(appContext: Context): ViewModelProvider.Factory = viewModelFactory {
-    // One initializer per ViewModel. ChatTranscriptStore gets app-private
-    // SharedPreferences draft persistence; ChatViewModel reads its thread
-    // (and any test seam) from CreationExtras, see ChatViewModel.create.
-    initializer {
-        ChatTranscriptStore(
-            draftPersistence = SharedPreferencesChatDraftPersistence(appContext)
-        )
+internal fun appViewModelFactory(appContext: Context): ViewModelProvider.Factory =
+    viewModelFactory {
+        // One initializer per ViewModel. ChatTranscriptStore gets app-private
+        // SharedPreferences draft persistence; ChatViewModel reads its thread
+        // (and any test seam) from CreationExtras, see ChatViewModel.create.
+        initializer {
+            ChatTranscriptStore(
+                draftPersistence = SharedPreferencesChatDraftPersistence(appContext),
+            )
+        }
+        initializer { ChatViewModel.create(this) }
+        initializer { HomeViewModel.create(this) }
+        initializer { AgentsViewModel.create(this) }
+        initializer { MemoryViewModel.create(this) }
+        initializer { ArtifactsViewModel.create(this) }
+        initializer { SettingsViewModel.create(this) }
+        initializer { ComputersViewModel.create(this) }
+        initializer { CreateStudioViewModel.create(this) }
+        initializer { AppShellViewModel.create() }
     }
-    initializer { ChatViewModel.create(this) }
-    initializer { HomeViewModel.create(this) }
-    initializer { AgentsViewModel.create(this) }
-    initializer { MemoryViewModel.create(this) }
-    initializer { ArtifactsViewModel.create(this) }
-    initializer { SettingsViewModel.create(this) }
-    initializer { ComputersViewModel.create(this) }
-    initializer { CreateStudioViewModel.create(this) }
-    initializer { AppShellViewModel.create() }
-}

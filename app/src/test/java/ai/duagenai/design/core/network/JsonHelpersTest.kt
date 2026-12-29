@@ -1,13 +1,5 @@
 package ai.duagenai.design.core.network
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 import ai.duagenai.design.core.data.parseAgentCatalogPage
 import ai.duagenai.design.core.data.parseCatalogPage
 import ai.duagenai.design.core.data.parseInstructions
@@ -16,16 +8,24 @@ import ai.duagenai.design.core.data.parseSingleSkill
 import ai.duagenai.design.core.data.parseSingleTrigger
 import ai.duagenai.design.core.data.parseSkills
 import ai.duagenai.design.core.data.parseTriggers
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class JsonHelpersTest {
-
     @Test
     fun `optNonBlankString handles missing, json null, literal null, blank, and untrimmed text`() {
-        val obj = JSONObject(
-            """{"nullVal":null,"literalNull":"null","empty":"","spaces":"   ","padded":"  hi  ","ok":"value"}""",
-        )
+        val obj =
+            JSONObject(
+                """{"nullVal":null,"literalNull":"null","empty":"","spaces":"   ","padded":"  hi  ","ok":"value"}""",
+            )
         assertNull(obj.optNonBlankString("missing"))
         assertNull(obj.optNonBlankString("nullVal"))
         assertNull(obj.optNonBlankString("literalNull"))
@@ -37,9 +37,10 @@ class JsonHelpersTest {
 
     @Test
     fun `optNonBlankOrEmpty falls back to empty string for null or blank`() {
-        val obj = JSONObject(
-            """{"nullVal":null,"literalNull":"null","spaces":"   ","padded":"  hi  ","ok":"value"}""",
-        )
+        val obj =
+            JSONObject(
+                """{"nullVal":null,"literalNull":"null","spaces":"   ","padded":"  hi  ","ok":"value"}""",
+            )
         assertEquals("", obj.optNonBlankOrEmpty("missing"))
         assertEquals("", obj.optNonBlankOrEmpty("nullVal"))
         assertEquals("", obj.optNonBlankOrEmpty("literalNull"))
@@ -50,9 +51,10 @@ class JsonHelpersTest {
 
     @Test
     fun `optTrimmedString trims whitespace and rejects json null, literal null, and padded null`() {
-        val obj = JSONObject(
-            """{"nullVal":null,"literalNull":"null","paddedNull":"  null  ","spaces":" \t\n ","padded":"  hi  ","ok":"value"}""",
-        )
+        val obj =
+            JSONObject(
+                """{"nullVal":null,"literalNull":"null","paddedNull":"  null  ","spaces":" \t\n ","padded":"  hi  ","ok":"value"}""",
+            )
         assertNull(obj.optTrimmedString("missing"))
         assertNull(obj.optTrimmedString("nullVal"))
         assertNull(obj.optTrimmedString("literalNull"))

@@ -22,7 +22,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskOpenRequestTest {
-
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -46,7 +45,9 @@ class TaskOpenRequestTest {
     @Test
     fun aRequestedTaskOpensItsSheetEvenWhenTheFilterHidesIt() {
         TaskOpenRequest.request("done")
-        screen(listOf(DuaTask(id = "done", title = "Send the invoice", state = DuaTaskState.Completed, createdAtMs = 1)))
+        screen(
+            listOf(DuaTask(id = "done", title = "Send the invoice", state = DuaTaskState.Completed, createdAtMs = 1)),
+        )
         compose.onNodeWithTag("task_detail_view_sheet").assertExists()
         compose.onNodeWithText("Send the invoice").assertExists()
         assertNull(TaskOpenRequest.taskId.value)

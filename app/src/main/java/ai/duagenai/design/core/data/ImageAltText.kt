@@ -12,11 +12,14 @@ import ai.duagenai.design.core.model.ImageAlt
  */
 
 object ImageAltText {
-
     /** Longest description we will announce, before the ellipsis. */
     const val MAX_CHARS = 200
 
-    fun resolve(serverAlt: String?, prompt: String?, title: String?): ImageAlt {
+    fun resolve(
+        serverAlt: String?,
+        prompt: String?,
+        title: String?,
+    ): ImageAlt {
         clean(serverAlt)?.let { return ImageAlt(AltSource.SERVER, it) }
         clean(prompt)?.let { return ImageAlt(AltSource.PROMPT, it) }
         clean(title)?.let { return ImageAlt(AltSource.TITLE, it) }
@@ -29,22 +32,29 @@ object ImageAltText {
      */
     fun clean(raw: String?): String? {
         if (raw == null) return null
-        val flat = buildString(raw.length) {
-            var pendingSpace = false
-            for (ch in raw) {
-                when {
-                    ch.isWhitespace() -> if (isNotEmpty()) pendingSpace = true
-                    ch.isISOControl() -> Unit
-                    else -> {
-                        if (pendingSpace) {
-                            append(' ')
-                            pendingSpace = false
+        val flat =
+            buildString(raw.length) {
+                var pendingSpace = false
+                for (ch in raw) {
+                    when {
+                        ch.isWhitespace() -> {
+                            if (isNotEmpty()) pendingSpace = true
                         }
-                        append(ch)
+
+                        ch.isISOControl() -> {
+                            Unit
+                        }
+
+                        else -> {
+                            if (pendingSpace) {
+                                append(' ')
+                                pendingSpace = false
+                            }
+                            append(ch)
+                        }
                     }
                 }
-            }
-        }.trim()
+            }.trim()
         if (flat.isEmpty() || flat.equals("null", ignoreCase = true)) return null
         if (flat.length <= MAX_CHARS) return flat
 

@@ -66,7 +66,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun Modifier.teamilyPressScale(
     interactionSource: InteractionSource,
     reduceMotion: Boolean = rememberReduceMotion(),
-    targetScale: Float = 0.98f
+    targetScale: Float = 0.98f,
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
     val target = if (pressed && !reduceMotion) targetScale else 1f
@@ -74,7 +74,7 @@ fun Modifier.teamilyPressScale(
     val scale by animateFloatAsState(
         targetValue = target,
         animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
-        label = "teamilyPressScale"
+        label = "teamilyPressScale",
     )
     return this.graphicsLayer {
         scaleX = scale
@@ -92,30 +92,33 @@ fun Modifier.teamilyPressScale(
 @Composable
 fun DemoBadge(modifier: Modifier = Modifier) {
     androidx.compose.material3.Text(
-        text = androidx.compose.ui.res.stringResource(ai.duagenai.design.R.string.demo_label),
+        text =
+            androidx.compose.ui.res
+                .stringResource(ai.duagenai.design.R.string.demo_label),
         style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .border(
-                width = 1.dp,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant,
-                shape = TeamilyShapes.capsule
-            )
-            .padding(horizontal = 6.dp, vertical = 1.dp)
+        modifier =
+            modifier
+                .border(
+                    width = 1.dp,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant,
+                    shape = TeamilyShapes.capsule,
+                ).padding(horizontal = 6.dp, vertical = 1.dp),
     )
 }
 
-private fun readReduceMotion(context: Context): Boolean = try {
-    Settings.Global.getFloat(
-        context.contentResolver,
-        Settings.Global.ANIMATOR_DURATION_SCALE,
-        1f
-    ) == 0f
-} catch (_: Throwable) {
-    false
-}
+private fun readReduceMotion(context: Context): Boolean =
+    try {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    } catch (_: Throwable) {
+        false
+    }
 
 /**
  * True when the user has asked the system to reduce motion.
@@ -139,11 +142,12 @@ fun rememberReduceMotion(): Boolean {
     DisposableEffect(context) {
         val resolver = context.contentResolver
         val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reduceMotion = readReduceMotion(context)
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reduceMotion = readReduceMotion(context)
+                }
             }
-        }
         reduceMotion = readReduceMotion(context)
         if (uri != null && resolver != null) {
             resolver.registerContentObserver(uri, false, observer)
@@ -170,7 +174,7 @@ fun DuaAnimatedVisibility(
     exit: ExitTransition = shrinkOut() + fadeOut(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -178,7 +182,7 @@ fun DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content
+        content = content,
     )
 }
 
@@ -194,7 +198,7 @@ fun ColumnScope.DuaAnimatedVisibility(
     exit: ExitTransition = fadeOut() + shrinkVertically(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -202,7 +206,7 @@ fun ColumnScope.DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content
+        content = content,
     )
 }
 
@@ -218,7 +222,7 @@ fun RowScope.DuaAnimatedVisibility(
     exit: ExitTransition = fadeOut() + shrinkHorizontally(),
     reduceMotion: Boolean = rememberReduceMotion(),
     label: String = "DuaAnimatedVisibility",
-    content: @Composable AnimatedVisibilityScope.() -> Unit
+    content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -226,7 +230,7 @@ fun RowScope.DuaAnimatedVisibility(
         enter = if (reduceMotion) EnterTransition.None else enter,
         exit = if (reduceMotion) ExitTransition.None else exit,
         label = label,
-        content = content
+        content = content,
     )
 }
 
@@ -240,16 +244,19 @@ fun RowScope.DuaAnimatedVisibility(
 @Composable
 fun Modifier.frostedChromeShadow(
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
-    elevation: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.chromeShadow
+    elevation: androidx.compose.ui.unit.Dp = LocalDuaGenAISizes.current.chromeShadow,
 ): Modifier {
-    val dark = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val dark =
+        androidx.compose.material3.MaterialTheme.colorScheme.background
+            .luminance() < 0.5f
     val tint = if (dark) DuagenAIChromeShadowDark else DuagenAIChromeShadowLight
-    return this.shadow(
-        elevation = elevation,
-        shape = shape,
-        ambientColor = tint,
-        spotColor = tint
-    ).background(androidx.compose.material3.MaterialTheme.colorScheme.background, shape)
+    return this
+        .shadow(
+            elevation = elevation,
+            shape = shape,
+            ambientColor = tint,
+            spotColor = tint,
+        ).background(androidx.compose.material3.MaterialTheme.colorScheme.background, shape)
 }
 
 /**
@@ -263,22 +270,25 @@ val LocalGlassSource = compositionLocalOf<HazeState?> { null }
  * when reduced transparency or high contrast is preferred, and [TeamilyPalette.bgGlassSafe]
  * otherwise so secondary text keeps WCAG AA contrast over scrolled content.
  */
-internal fun frostedGlassFill(palette: TeamilyPalette, highContrast: Boolean): Color =
-    if (highContrast) palette.bgGlassA11y else palette.bgGlassSafe
+internal fun frostedGlassFill(
+    palette: TeamilyPalette,
+    highContrast: Boolean,
+): Color = if (highContrast) palette.bgGlassA11y else palette.bgGlassSafe
 
 @Composable
 private fun rememberPreferOpaqueGlass(): Boolean {
     val reduceMotion = rememberReduceMotion()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val highTextContrast = androidx.compose.runtime.remember(context) {
-        runCatching {
-            android.provider.Settings.Secure.getInt(
-                context.contentResolver,
-                "high_text_contrast_enabled",
-                0
-            ) == 1
-        }.getOrDefault(false)
-    }
+    val highTextContrast =
+        androidx.compose.runtime.remember(context) {
+            runCatching {
+                android.provider.Settings.Secure.getInt(
+                    context.contentResolver,
+                    "high_text_contrast_enabled",
+                    0,
+                ) == 1
+            }.getOrDefault(false)
+        }
     return reduceMotion || highTextContrast
 }
 
@@ -306,20 +316,23 @@ fun glassRim(preferOpaqueGlass: Boolean = rememberPreferOpaqueGlass()): BorderSt
  */
 @Composable
 fun Modifier.frostedGlass(
-    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
 ): Modifier {
     val preferOpaqueGlass = rememberPreferOpaqueGlass()
     val fill = frostedGlassFill(teamilyPalette(), preferOpaqueGlass)
     val rim = glassRim(preferOpaqueGlass)
     val source = LocalGlassSource.current ?: return this.background(fill, shape).border(rim, shape)
-    return this.clip(shape).hazeEffect(
-        state = source,
-        style = HazeStyle(
-            backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
-            tint = HazeTint(fill),
-            blurRadius = LocalDuaGenAISizes.current.glassBlur,
-            noiseFactor = 0f,
-            fallbackTint = HazeTint(fill)
-        )
-    ).border(rim, shape)
+    return this
+        .clip(shape)
+        .hazeEffect(
+            state = source,
+            style =
+                HazeStyle(
+                    backgroundColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+                    tint = HazeTint(fill),
+                    blurRadius = LocalDuaGenAISizes.current.glassBlur,
+                    noiseFactor = 0f,
+                    fallbackTint = HazeTint(fill),
+                ),
+        ).border(rim, shape)
 }
