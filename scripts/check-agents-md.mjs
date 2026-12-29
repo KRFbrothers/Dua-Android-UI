@@ -656,6 +656,45 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
+claim("1", "pr-checks.yml and agents-md-check.yml isolate non-base PR edits in concurrency and job guards", () => {
+  const workflows = [
+    {
+      path: ".github/workflows/pr-checks.yml",
+      jobs: ["changes", "unit-tests", "r8-release", "kotlin-style", "pr-checks-gate"],
+    },
+    {
+      path: ".github/workflows/agents-md-check.yml",
+      jobs: ["claims", "secret-scan"],
+    },
+  ];
+  const problems = [];
+  for (const wf of workflows) {
+    const src = read(wf.path);
+    const concMatch = src.match(/^concurrency:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
+    const conc = concMatch ? concMatch[1] : "";
+    const isolatesEdit =
+      conc.includes("github.event.action == 'edited'") &&
+      conc.includes("github.event.changes.base == null") &&
+      conc.includes("github.run_id") &&
+      /cancel-in-progress:\s*true/.test(conc);
+    if (!isolatesEdit) {
+      problems.push(`${wf.path}: concurrency does not isolate non-base edits`);
+    }
+    for (const jobName of wf.jobs) {
+      const jobRe = new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m");
+      const jobMatch = src.match(jobRe);
+      const jobBody = jobMatch ? jobMatch[1] : "";
+      if (!/^\s+if:[^\r\n]*github\.event\.changes\.base != null/m.test(jobBody)) {
+        problems.push(`${wf.path}: job ${jobName} missing base-change if guard`);
+      }
+    }
+  }
+  return {
+    ok: problems.length === 0,
+    expected: "both workflows isolate non-base edited runs in concurrency and guard all jobs with github.event.changes.base != null",
+    actual: problems.length === 0 ? "all present" : problems.join("; "),
+  };
+});
 claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
@@ -822,6 +861,38 @@ claim("3", "SDK package install failure is not swallowed", () => {
     ok: bad.length === 0,
     expected: "neither workflow swallows the platform install",
     actual: bad.length ? bad.join(", ") : "clean",
+  };
+});
+claim("3", "pr-checks.yml and debug-apk-release.yml run SHA-pinned gradle/actions/wrapper-validation before gradlew", () => {
+  const extractJob = (src, jobName) => {
+    const match = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    return match ? match[1] : "";
+  };
+  const pinnedRe = /uses:\s*gradle\/actions\/wrapper-validation@[0-9a-f]{40}\b/;
+  const hasPinnedBefore = (job, marker) => {
+    const valIdx = job.search(pinnedRe);
+    const markerIdx = job.indexOf(marker);
+    return valIdx >= 0 && markerIdx >= 0 && valIdx < markerIdx;
+  };
+  const prSrc = read(".github/workflows/pr-checks.yml");
+  const relSrc = read(".github/workflows/debug-apk-release.yml");
+  const checks = {
+    "pr-checks.unit-tests": hasPinnedBefore(extractJob(prSrc, "unit-tests"), "./gradlew"),
+    "pr-checks.r8-release": hasPinnedBefore(extractJob(prSrc, "r8-release"), "./gradlew"),
+    "release.test": hasPinnedBefore(extractJob(relSrc, "test"), "./gradlew"),
+    "release.build-and-publish.keystore": hasPinnedBefore(
+      extractJob(relSrc, "build-and-publish"),
+      "DUA_DEBUG_KEYSTORE_B64",
+    ),
+    "release.build-and-publish.gradlew": hasPinnedBefore(extractJob(relSrc, "build-and-publish"), "./gradlew"),
+  };
+  const failed = Object.entries(checks)
+    .filter(([, ok]) => !ok)
+    .map(([name]) => name);
+  return {
+    ok: failed.length === 0,
+    expected: "SHA-pinned gradle/actions/wrapper-validation before ./gradlew in all Gradle jobs (and before keystore restore)",
+    actual: failed.length ? `failed: ${failed.join(", ")}` : "all Gradle jobs validated",
   };
 });
 claim("4", "debug-apk-release.yml fails fast when DUA_DEBUG_KEYSTORE_B64 is missing or decodes empty", () => {
