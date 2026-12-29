@@ -62,13 +62,13 @@ When neither is present, `assembleRelease` and `bundleRelease` fail on the `chec
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | `./gradlew :app:testDebugUnitTest`, `:app:lintDebug` and `:app:minifyReleaseWithR8`, `contents: read` |
-| `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | `node scripts/check-agents-md.mjs`, checks the claims in `AGENTS.md` and the `docs/` files it points at |
-| `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Builds the debug APK and publishes a GitHub Release tagged `debug-apk-<run_number>` |
+| `.github/workflows/pr-checks.yml` | `pull_request` to `main` | Runs `changes` path filtering, `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`, `:app:minifyReleaseWithR8`, standalone `kotlin-style` (`ktlint`), and `PR checks gate` with `contents: read` |
+| `.github/workflows/agents-md-check.yml` | `pull_request` to `main`, `push` to `main` | Runs `AGENTS.md claims` (`node scripts/check-agents-md.mjs`) and Gitleaks `Secret scan` with `contents: read` |
+| `.github/workflows/debug-apk-release.yml` | `push` to `main`, `workflow_dispatch` | Runs the read-only `test` job (release guard and `:app:testDebugUnitTest`), then builds debug and `perf` APKs, writes `SHA256SUMS.txt`, signs provenance via `actions/attest-build-provenance`, and publishes a GitHub Release tagged `debug-apk-<run_number>` |
 
-A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` is protected on GitHub: changes come only through a pull request, and `AGENTS.md claims` must pass. `PR checks` is not a required check, because it does not run on a pull request that changes only Markdown. `debug-apk-release.yml` also starts with a release guard: it publishes only when the commit is the merge of a pull request.
+A pull request is tested before merge, and the APK build and the release happen only after a push to `main`. `main` is protected on GitHub: changes come only through a pull request, and `AGENTS.md claims` must pass. `pr-checks.yml` runs `changes` on every pull request and always reports `PR checks gate`, while skipping Gradle and `ktlint` jobs on Markdown-only changes (`PR checks gate` is not yet required in `main` branch protection). `debug-apk-release.yml` also starts with a release guard in its `test` job: it publishes only when the commit is the merge of a pull request.
 
-`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug` against `app/lint-baseline.xml`, which records the warnings that existed when lint was turned on, so a PR fails only on a new lint issue.
+`pr-checks.yml` deliberately does not run `assembleDebug` (the expensive half). It runs `lintDebug` against `app/lint-baseline.xml` and `ktlint` against `ktlint-baseline.xml`, which record the warnings that existed when each check was turned on, so a PR fails only on a new issue.
 
 ## Contributing
 

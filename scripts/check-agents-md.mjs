@@ -898,6 +898,148 @@ claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
   };
 });
 
+claim("3", "AGENTS.md documents standalone ktlint, .githooks, Secret scan, Kotlin style, and PR checks gate", () => {
+  const agents = read("AGENTS.md");
+  const prChecks = read(".github/workflows/pr-checks.yml");
+  const agentsCheck = read(".github/workflows/agents-md-check.yml");
+  const preCommit = read(".githooks/pre-commit");
+
+  const ktlintCmd = 'ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt"';
+  const hooksCmd = "git config core.hooksPath .githooks";
+
+  const requiredInRepo = [
+    ["pr-checks.yml ktlint command", prChecks.includes(ktlintCmd)],
+    ["pr-checks.yml Kotlin style job", /^\s+name:\s*Kotlin style\s*$/m.test(prChecks)],
+    ["pr-checks.yml PR checks gate job", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
+    ["agents-md-check.yml Secret scan job", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    [".githooks/pre-commit opt-in command", preCommit.includes(hooksCmd)],
+  ];
+  const repoMissing = requiredInRepo.filter(([, present]) => !present).map(([label]) => label);
+
+  const requiredInAgents = [
+    ktlintCmd,
+    hooksCmd,
+    ".githooks",
+    "Secret scan",
+    "Kotlin style",
+    "PR checks gate",
+  ];
+  const docMissing = requiredInAgents.filter((needle) => !agents.includes(needle));
+
+  const safeSectionMatch = agents.match(/## 3\. Commands[\s\S]*?```bash\r?\n([\s\S]*?)```/);
+  const safeHasGradlew = Boolean(safeSectionMatch && safeSectionMatch[1].includes("./gradlew"));
+
+  const ok = repoMissing.length === 0 && docMissing.length === 0 && !safeHasGradlew;
+  return {
+    ok,
+    expected: "AGENTS.md documents ktlint, .githooks, Secret scan, Kotlin style, and PR checks gate in sync with CI and without ./gradlew in safe commands",
+    actual: ok
+      ? "holds"
+      : [
+          repoMissing.length ? `repo missing: ${repoMissing.join(", ")}` : "",
+          docMissing.length ? `AGENTS.md missing: ${docMissing.join(", ")}` : "",
+          safeHasGradlew ? "safe commands block contains ./gradlew" : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+  };
+});
+
+claim("3", "README.md CI summary matches workflow jobs and release outputs without stale Markdown-only skip claim", () => {
+  const readme = read("README.md");
+  const prChecks = read(".github/workflows/pr-checks.yml");
+  const agentsCheck = read(".github/workflows/agents-md-check.yml");
+  const releaseWf = read(".github/workflows/debug-apk-release.yml");
+
+  const repoChecks = [
+    ["pr-checks.yml changes job", /^\s{2}changes:\s*$/m.test(prChecks)],
+    ["pr-checks.yml kotlin-style job", /^\s{2}kotlin-style:\s*$/m.test(prChecks)],
+    ["pr-checks.yml PR checks gate", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
+    ["agents-md-check.yml Secret scan", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    ["debug-apk-release.yml test job", /^\s{2}test:\s*$/m.test(releaseWf)],
+    ["debug-apk-release.yml assemblePerf", releaseWf.includes(":app:assemblePerf")],
+    ["debug-apk-release.yml SHA256SUMS.txt", releaseWf.includes("SHA256SUMS.txt")],
+    ["debug-apk-release.yml attest-build-provenance", releaseWf.includes("actions/attest-build-provenance")],
+  ];
+  const repoMissing = repoChecks.filter(([, present]) => !present).map(([label]) => label);
+
+  const readmeChecks = [
+    ["changes", readme.includes("`changes`")],
+    ["kotlin-style", readme.includes("`kotlin-style`")],
+    ["PR checks gate", readme.includes("`PR checks gate`")],
+    ["ktlint", readme.includes("`ktlint`")],
+    ["Secret scan", readme.includes("`Secret scan`")],
+    ["test job", readme.includes("`test` job")],
+    ["perf APK", readme.includes("`perf` APK") || readme.includes("`perf` APKs")],
+    ["SHA256SUMS.txt", readme.includes("`SHA256SUMS.txt`")],
+    ["actions/attest-build-provenance", readme.includes("`actions/attest-build-provenance`")],
+  ];
+  const docMissing = readmeChecks.filter(([, present]) => !present).map(([label]) => label);
+
+  const hasStaleSkipClaim = /does not run on a pull request that changes only Markdown/i.test(readme);
+  const ok = repoMissing.length === 0 && docMissing.length === 0 && !hasStaleSkipClaim;
+  return {
+    ok,
+    expected: "README.md lists current CI jobs and release outputs and omits the stale Markdown-only skip claim",
+    actual: ok
+      ? "holds"
+      : [
+          repoMissing.length ? `repo missing: ${repoMissing.join(", ")}` : "",
+          docMissing.length ? `README.md missing: ${docMissing.join(", ")}` : "",
+          hasStaleSkipClaim ? "stale Markdown-only skip claim still present" : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+  };
+});
+
+claim("3", "docs/BUILD.md matches .editorconfig, gradle.properties, local non-Gradle checks, and pr-checks ktlint summary", () => {
+  const buildDoc = read("docs/BUILD.md");
+  const editorConfig = read(".editorconfig");
+  const gradleProps = read("gradle.properties");
+
+  const editorStyleMatch = editorConfig.match(/^\s*ktlint_code_style\s*=\s*(\S+)/m);
+  const gradleStyleMatch = gradleProps.match(/^\s*kotlin\.code\.style\s*=\s*(\S+)/m);
+  const editorStyle = editorStyleMatch ? editorStyleMatch[1] : null;
+  const gradleStyle = gradleStyleMatch ? gradleStyleMatch[1] : null;
+
+  const issues = [];
+  if (!editorStyle) issues.push(".editorconfig missing ktlint_code_style");
+  if (!gradleStyle) issues.push("gradle.properties missing kotlin.code.style");
+
+  if (editorStyle && !buildDoc.includes(`ktlint_code_style = ${editorStyle}`)) {
+    issues.push(`docs/BUILD.md missing ktlint_code_style = ${editorStyle}`);
+  }
+  if (gradleStyle && !buildDoc.includes(`kotlin.code.style=${gradleStyle}`)) {
+    issues.push(`docs/BUILD.md missing kotlin.code.style=${gradleStyle}`);
+  }
+  if (editorStyle && gradleStyle && editorStyle !== gradleStyle && /aligned with `kotlin\.code\.style=/i.test(buildDoc)) {
+    issues.push("docs/BUILD.md falsely claims .editorconfig aligns with gradle.properties kotlin.code.style");
+  }
+
+  const requiredLocalChecks = [
+    "node scripts/check-agents-md.mjs",
+    'ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt"',
+    ".githooks/pre-commit",
+  ];
+  for (const needle of requiredLocalChecks) {
+    if (!buildDoc.includes(needle)) issues.push(`docs/BUILD.md missing ${needle}`);
+  }
+
+  const notInRepoStart = buildDoc.indexOf("## Not in this repository");
+  const notInRepoSection = notInRepoStart >= 0 ? buildDoc.slice(notInRepoStart, buildDoc.indexOf("\n## ", notInRepoStart + 1)) : "";
+  if (!notInRepoSection.includes("ktlint")) {
+    issues.push("docs/BUILD.md Not in this repository section missing ktlint in pr-checks.yml summary");
+  }
+
+  const ok = issues.length === 0;
+  return {
+    ok,
+    expected: "docs/BUILD.md matches .editorconfig and gradle.properties style settings, lists local non-Gradle checks, and includes ktlint in pr-checks.yml summary",
+    actual: ok ? "holds" : issues.join("; "),
+  };
+});
+
 // ---------------------------------------------------------------------------
 // Section 6: Rules
 // ---------------------------------------------------------------------------
