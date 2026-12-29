@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.skills.ui
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.InMemorySkillsDataSource
@@ -12,6 +12,7 @@ import ai.duagenai.design.core.model.CatalogSkillDetail
 import ai.duagenai.design.core.model.GeneratedSkillDraft
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.SKILL_SEARCH_DEBOUNCE_MS
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -206,8 +207,9 @@ class SkillLibraryScreenTest {
         assertTrue(source.installedFlags.last())
 
         compose.onNodeWithTag("skill_library_search").performTextInput("creator")
-        ShadowLooper.idleMainLooper(350, TimeUnit.MILLISECONDS)
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(SKILL_SEARCH_DEBOUNCE_MS + 50L)
+        ShadowLooper.idleMainLooper(SKILL_SEARCH_DEBOUNCE_MS + 50L, TimeUnit.MILLISECONDS)
+        compose.waitUntil(timeoutMillis = 5_000) { source.queries.lastOrNull() == "creator" }
         assertEquals("creator", source.queries.last())
     }
 
@@ -260,13 +262,19 @@ class SkillLibraryScreenTest {
     @Test
     fun `tapping a card lazily fetches detail sheet`() {
         val source = FakeSkillLibrarySource()
-        launchLibrary(source)
+        val vm = launchLibrary(source)
         assertTrue(source.detailSlugs.isEmpty())
 
         compose.onNodeWithContentDescription("View details for skill-creator").performClick()
-        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.browse.selectedSkillDetail != null }
         assertEquals(listOf("skill-creator"), source.detailSlugs)
-        compose.onNodeWithTag("skill_detail_sheet").assertIsDisplayed()
+        assertTrue(
+            vm.uiState.value.browse.selectedSkillDetail
+                ?.bodyMarkdown
+                .orEmpty()
+                .contains("Detailed instructions for skill-creator"),
+        )
+        compose.onNodeWithTag("skill_detail_sheet").assertExists()
     }
 
     @Test

@@ -36,10 +36,10 @@ Features, 137 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 3 in `feature/make/`: Make.
 - 6 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
-- 11 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
+- 13 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
 - 3 in `feature/login/`: sign-in.
 - 1 in `feature/onboarding/`: onboarding.
-- Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 3 in `feature/skills/`.
+- Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 1 in `feature/skills/`.
 
 ## Dock and tabs
 

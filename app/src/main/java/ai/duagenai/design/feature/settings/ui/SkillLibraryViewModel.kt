@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.skills.ui
+package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.SKILLS_CATALOG_PAGE_SIZE

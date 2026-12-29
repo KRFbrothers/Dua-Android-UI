@@ -6,7 +6,7 @@ import ai.duagenai.design.feature.settings.ui.AppearanceRoute
 import ai.duagenai.design.feature.settings.ui.NotificationsRoute
 import ai.duagenai.design.feature.settings.ui.RuntimesScreen
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
-import ai.duagenai.design.feature.skills.ui.SkillLibraryRoute
+import ai.duagenai.design.feature.settings.ui.SkillLibraryRoute
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
