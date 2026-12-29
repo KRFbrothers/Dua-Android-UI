@@ -561,12 +561,12 @@ claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-sty
   const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
   const hasGuard = job.includes("github.event.changes.base != null");
   const hasChecksum = /sha256sum\s+-c/.test(job);
-  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"\s+"\*\*\/\*\.kts"/.test(job);
   const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
   const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
   return {
     ok,
-    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt and **/*.kts, no Android SDK or Gradle",
     actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
   };
 });
@@ -1102,6 +1102,41 @@ claim("3", "docs/BUILD.md documents the CI Gradle cache exclusion and lifecycle 
     actual: missing.length ? `missing ${missing.join(", ")}` : "all documented",
   };
 });
+claim("4", "debug-apk-release.yml fails fast when DUA_DEBUG_KEYSTORE_B64 is missing or decodes empty", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const stepMatch = src.match(/- name: Restore the fixed debug signing key[\s\S]*?(?=\n\s+- name:|\n\s+# |\n\w|$)/);
+  const step = stepMatch ? stepMatch[0] : "";
+  const noWarningFallback = !step.includes("::warning::") && !/\bexit\s+0\b/.test(step);
+  const failsOnMissing = /\[ -z "\$\{DEBUG_KEYSTORE_B64\}" \]/.test(step) && step.includes("::error::") && /\bexit\s+1\b/.test(step);
+  const checksNonEmpty = /\[ ! -s "\$\{KEYSTORE\}" \]/.test(step);
+  const ok = Boolean(step) && noWarningFallback && failsOnMissing && checksNonEmpty;
+  return {
+    ok,
+    expected: "fail-fast error + exit 1 on missing secret and non-empty decoded keystore check",
+    actual: ok
+      ? "enforced"
+      : `step=${Boolean(step)} noWarningFallback=${noWarningFallback} failsOnMissing=${failsOnMissing} checksNonEmpty=${checksNonEmpty}`,
+  };
+});
+claim("4", "debug-apk-release.yml enforces strict apksigner verify and matching signing certificates", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const checksExecutable = /\[ ! -x "\$\{APKSIGNER\}" \]/.test(src);
+  const verifyLines = src
+    .split(/\r?\n/)
+    .filter((l) => /apksigner["']?\s+verify\b/i.test(l) || /\$\{APKSIGNER\}["']?\s+verify\b/.test(l));
+  const noMaskedVerify = verifyLines.length >= 2 && verifyLines.every((l) => !l.includes("|| true"));
+  const noUnknownFallback = !src.includes("CERT_SHA256:-unknown") && !src.includes("PERF_CERT_SHA256:-unknown");
+  const validatesHex = /\^\[0-9a-fA-F\]\{64\}\$/.test(src);
+  const comparesCerts = src.includes("${CERT_SHA256,,}") && src.includes("${PERF_CERT_SHA256,,}");
+  const ok = checksExecutable && noMaskedVerify && noUnknownFallback && validatesHex && comparesCerts;
+  return {
+    ok,
+    expected: "executable apksigner check, unmasked verify calls, no unknown fallback, 64-hex validation, and cert comparison",
+    actual: ok
+      ? "enforced"
+      : `checksExecutable=${checksExecutable} noMaskedVerify=${noMaskedVerify} noUnknownFallback=${noUnknownFallback} validatesHex=${validatesHex} comparesCerts=${comparesCerts}`,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed
@@ -1166,13 +1201,21 @@ claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
   if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
   const src = read(".githooks/pre-commit");
   const runsCheck = src.includes("node scripts/check-agents-md.mjs");
+  const runsKtlint =
+    src.includes("git diff --cached --name-only --diff-filter=ACMR") &&
+    src.includes("ktlint --baseline=ktlint-baseline.xml") &&
+    src.includes("*.kt") &&
+    src.includes("*.kts");
   const runsGitleaks = src.includes("gitleaks protect --staged --redact");
   const noGradlew = !src.includes("./gradlew");
-  const ok = runsCheck && runsGitleaks && noGradlew;
+  const ok = runsCheck && runsKtlint && runsGitleaks && noGradlew;
   return {
     ok,
-    expected: "runs check-agents-md.mjs and gitleaks protect --staged --redact, without ./gradlew",
-    actual: ok ? "holds" : `check=${runsCheck} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+    expected:
+      "runs check-agents-md.mjs, staged ktlint --baseline=ktlint-baseline.xml (.kt/.kts), and gitleaks protect --staged --redact, without ./gradlew",
+    actual: ok
+      ? "holds"
+      : `check=${runsCheck} ktlint=${runsKtlint} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
   };
 });
 
