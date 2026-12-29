@@ -47,8 +47,8 @@ class SearchViewModel : ViewModel() {
 
     init {
         viewModelScope.launch {
-            snapshotFlow { chatSearch.conversations to chatSearch.load }.collect { (conversations, load) ->
-                _uiState.update { it.copy(remoteConversations = conversations, remoteLoad = load) }
+            snapshotFlow { chatSearch.conversations to chatSearch.load }.collect { snapshot ->
+                _uiState.update { it.copy(remoteConversations = snapshot.first, remoteLoad = snapshot.second) }
             }
         }
     }
