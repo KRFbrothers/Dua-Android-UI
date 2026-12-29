@@ -19,7 +19,7 @@ import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryViewModel
-import ai.duagenai.design.feature.tasks.ui.taskStateLabel
+import ai.duagenai.design.core.ui.taskStateLabel
 import ai.duagenai.design.feature.search.ui.SearchCommand
 import ai.duagenai.design.feature.search.ui.SearchKind
 import ai.duagenai.design.feature.search.ui.SearchResult

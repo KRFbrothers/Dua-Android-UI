@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.chat.ui
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.REPLY_CHART_LANGUAGE

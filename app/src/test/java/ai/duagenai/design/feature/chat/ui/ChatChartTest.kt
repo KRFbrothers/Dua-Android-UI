@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.common.ReplyChartPoint
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.parseReplyChart

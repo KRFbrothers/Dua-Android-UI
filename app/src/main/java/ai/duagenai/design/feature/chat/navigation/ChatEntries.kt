@@ -24,7 +24,7 @@ import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.chat.ui.ChatSessions
-import ai.duagenai.design.feature.chat.ui.LocalOpenChannel
+import ai.duagenai.design.core.ui.LocalOpenChannel
 import ai.duagenai.design.feature.chat.ui.ruleSuggestions
 import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel

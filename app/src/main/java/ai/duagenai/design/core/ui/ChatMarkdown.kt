@@ -1,4 +1,4 @@
-package ai.duagenai.design.feature.chat.ui
+package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.MARKDOWN_FENCE
@@ -12,12 +12,6 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
-import ai.duagenai.design.core.ui.DuaDivider
-import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.MinTouchTarget
-import ai.duagenai.design.core.ui.UrlOpener
-import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.core.ui.rememberUrlOpener
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
