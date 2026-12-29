@@ -67,25 +67,26 @@ Kotlin with Compose Material 3 and Navigation 3, `minSdk` 24, `compileSdk` 37, J
 Safe to run here:
 
 ```bash
-node scripts/check-agents-md.mjs      # checks this file and docs/ against the code, takes seconds
-ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts"  # Kotlin style check (ktlint 2.0.0, no Gradle)
-git status --short && git diff        # read both before every commit
-gh pr checks <number>                 # result of the checks on GitHub
-gh run view <run-id> --log-failed     # why a check failed
+node scripts/check-agents-md.mjs                                   # checks this file and docs/ against the code, takes seconds
+ktlint --baseline=ktlint-baseline.xml "app/src/**/*.kt" "**/*.kts" # standalone Kotlin style check (ktlint 2.0.0, no Gradle, 6.18)
+git config core.hooksPath .githooks                                # opt-in local pre-commit hook (check-agents-md + ktlint + gitleaks, no Gradle)
+git status --short && git diff                                     # read both before every commit
+gh pr checks <number>                                              # result of the checks on GitHub
+gh run view <run-id> --log-failed                                  # why a check failed
 ```
 
 GitHub Actions only, never on the owner's machine (6.18): `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:minifyReleaseWithR8`, `:app:assembleDebug`. Push a branch and open a draft PR to run them.
 
 ## 4. What must never be committed
 
-Keystores, `keystore.properties`, `signing.properties`, `google-services.json`, `.env` files, tokens and keys. Anyone can read what is pushed, PR text and screenshots included. Read `git diff --cached` line by line before a push. A committed secret is reported and rotated, never quietly deleted in a later commit.
+Keystores, `keystore.properties`, `signing.properties`, `google-services.json`, `.env` files, tokens and keys. Anyone can read what is pushed, PR text and screenshots included. Read `git diff --cached` line by line before a push. CI runs `Secret scan` (Gitleaks in `.github/workflows/agents-md-check.yml`) on every PR and push to `main`; enable `.githooks/pre-commit` (`git config core.hooksPath .githooks`) for local staged scans. A committed secret is reported and rotated, never quietly deleted in a later commit.
 
 ## 5. Branch and PR
 
 - Branch from `main` as `feat/<topic>`, `fix/<topic>`, `chore/<topic>` or `docs/<topic>`. One topic per PR, opened as a draft.
 - Commit titles are plain sentences in the imperative: "Show Quick Skills failures instead of hiding them".
 - The PR body has the 3 to 6 line Hinglish summary of 6.5.
-- `main` is protected on GitHub since 23 Dec 2026, for the owner too: changes come only through a PR, and `AGENTS.md claims` must pass. GitHub does not require `PR checks`, so read that result yourself before a merge. Never change the protection without an explicit owner yes. A merge to `main` publishes an APK release.
+- `main` is protected on GitHub since 23 Dec 2026, for the owner too: changes come only through a PR, and `AGENTS.md claims` must pass. GitHub does not yet require `Secret scan` or `PR checks gate` (which covers unit tests, lint, R8, and `Kotlin style`), so read those results yourself before a merge. Never change the protection without an explicit owner yes. A merge to `main` publishes an APK release.
 
 ## 6. Rules
 
@@ -143,6 +144,6 @@ These are contracts with `KRFbrothers/Dua-Backend`. Do not change one without th
 
 - [ ] The behaviour works, the existing file was edited in place, and no unrelated file changed.
 - [ ] `node scripts/check-agents-md.mjs` passes, and `docs/` matches what you changed.
-- [ ] GitHub Actions `PR checks` is green on the PR's head commit, or the exact error is reported.
+- [ ] GitHub Actions `PR checks gate` (unit tests, lint, R8, `Kotlin style`), `AGENTS.md claims`, and `Secret scan` are green on the PR's head commit, or the exact error is reported.
 - [ ] No hardcoded colour or string, no touch target under 48dp, no secret in the diff.
 - [ ] Every limitation is named, with the check you could not run.
