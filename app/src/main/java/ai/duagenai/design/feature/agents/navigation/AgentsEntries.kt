@@ -1,7 +1,8 @@
 package ai.duagenai.design.feature.agents.navigation
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.nav.DuaNavKey
@@ -19,6 +20,7 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
     openSignIn: () -> Unit,
     agentsViewModel: AgentsViewModel,
     conversationsRepository: ConversationsRepository,
+    teamsPane: @Composable (query: String, contentPadding: PaddingValues) -> Unit,
 ) {
     entry<DuaNavKey.Agents> {
         AgentsRoute(
@@ -36,14 +38,7 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
                 navigator.navigate(DuaNavKey.AgentWorkspace(agentId, name, WorkspaceTabs.HUB))
             },
             onScheduleNavigate = { navigator.navigate(DuaNavKey.Schedule) },
-            teamsPane = { query, padding ->
-                AgentTeamsPane(
-                    viewModel = agentsViewModel,
-                    query = query,
-                    contentPadding = padding,
-                    onOpenChat = { chatId, title -> navigator.openChat(chatId, title) }
-                )
-            },
+            teamsPane = teamsPane,
         )
     }
 }

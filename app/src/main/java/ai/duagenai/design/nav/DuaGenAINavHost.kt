@@ -1,5 +1,7 @@
 package ai.duagenai.design.nav
 
+import ai.duagenai.design.feature.agentcatalog.ui.AgentTeamsPane
+import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.SessionWiper
@@ -619,7 +621,15 @@ fun DuaGenAINavHost(
                                         scope = scope,
                                         openSignIn = openSignIn,
                                         agentsViewModel = agentsViewModel,
-                                        conversationsRepository = conversationsRepository
+                                        conversationsRepository = conversationsRepository,
+                                        teamsPane = { query, padding ->
+                                            AgentTeamsPane(
+                                                viewModel = agentsViewModel,
+                                                query = query,
+                                                onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+                                                contentPadding = padding,
+                                            )
+                                        },
                                     )
                                     artifactsEntries(
                                         navigator = navigator,
@@ -706,7 +716,14 @@ fun DuaGenAINavHost(
                                         artifactsViewModel = artifactsViewModel,
                                         settingsViewModel = settingsViewModel,
                                         accountDataSource = accountDataSource,
-                                        nameSyncFailedText = nameSyncFailedText
+                                        nameSyncFailedText = nameSyncFailedText,
+                                        embeddedLogin = { onBack, onAuthenticated ->
+                                            LoginRoute(
+                                                accountDataSource = accountDataSource,
+                                                onBack = onBack,
+                                                onAuthenticated = onAuthenticated,
+                                            )
+                                        },
                                     )
                                     loginEntries(
                                         navigator = navigator

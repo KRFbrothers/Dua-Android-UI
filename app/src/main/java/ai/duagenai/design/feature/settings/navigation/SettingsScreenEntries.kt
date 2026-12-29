@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.settings.navigation
 
+import androidx.compose.runtime.Composable
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
@@ -28,6 +29,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> },
 ) {
     entry<DuaNavKey.Settings> {
         SettingsRoute(
@@ -40,6 +42,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             onOpenSkills = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onOpenAppearance = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE)) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
+            embeddedLogin = embeddedLogin,
         )
     }
     entry<DuaNavKey.Profile> {
