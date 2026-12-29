@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -326,12 +327,14 @@ data class AgentModeOption(
 
 /**
  * The agent-mode sheet (Teamily's Auto / Instant / Agentic picker): one 48dp+
- * radio row per [options] entry, [selected] checked. A tap selects and closes.
+ * radio segment per [options] entry, [selected] checked, and the selected
+ * option's summary below. A tap selects and closes.
  *
  * When [thinkingOptions] is not empty, a second "Thinking level" radio group
  * sits under the mode list (zip Low / Medium / High, plus Automatic). A tap
  * on a level keeps the sheet open so the mode can still be changed in the
- * same open.
+ * same open. When [onSelectReadingMode] is set, a Reading Mode group follows
+ * and also keeps the sheet open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -343,6 +346,8 @@ fun ComposerAgentModeSheet(
     thinkingOptions: List<AgentModeOption> = emptyList(),
     selectedThinkingLevel: String? = null,
     onSelectThinkingLevel: (String?) -> Unit = {},
+    readingMode: ReadingMode = ReadingMode.Default,
+    onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     DuaSheet(
@@ -355,7 +360,7 @@ fun ComposerAgentModeSheet(
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         SheetColumn(title = stringResource(R.string.chat_agent_mode_cd)) {
-            AgentModeOptionRows(options = options, selected = selected, onSelect = onSelect)
+            AgentModeOptionSegments(options = options, selected = selected, onSelect = onSelect)
             if (thinkingOptions.isNotEmpty()) {
                 Row(
                     modifier =
@@ -381,12 +386,79 @@ fun ComposerAgentModeSheet(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                AgentModeOptionRows(
+                AgentModeOptionSegments(
                     options = thinkingOptions,
                     selected = selectedThinkingLevel.orEmpty(),
                     onSelect = { id -> onSelectThinkingLevel(id.takeIf { it.isNotEmpty() }) },
                 )
             }
+            if (onSelectReadingMode != null) {
+                val modes = ReadingMode.entries
+                Text(
+                    text = stringResource(R.string.appearance_reading_mode),
+                    style = DuaGenAITextStyles.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier
+                            .padding(
+                                start = spacing.gutter,
+                                end = spacing.gutter,
+                                top = spacing.lg,
+                                bottom = spacing.xs,
+                            ).semantics { heading() },
+                )
+                DuaSegmentedControl(
+                    segments =
+                        modes.map { mode ->
+                            DuaSegment(
+                                label =
+                                    stringResource(
+                                        when (mode) {
+                                            ReadingMode.Compact -> R.string.appearance_reading_compact
+                                            ReadingMode.Balanced -> R.string.appearance_reading_balanced
+                                            ReadingMode.Calm -> R.string.appearance_reading_calm
+                                        },
+                                    ),
+                            )
+                        },
+                    selectedIndex = modes.indexOf(readingMode),
+                    onSelect = { index -> onSelectReadingMode(modes[index]) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
+                    role = Role.RadioButton,
+                )
+            }
+        }
+    }
+}
+
+/** One selectable radio group of [AgentModeOption] segments, with the selected option's summary below. */
+@Composable
+private fun AgentModeOptionSegments(
+    options: List<AgentModeOption>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val selectedIndex = options.indexOfFirst { it.id == selected }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        DuaSegmentedControl(
+            segments = options.map { DuaSegment(label = it.label) },
+            selectedIndex = selectedIndex,
+            onSelect = { index -> onSelect(options[index].id) },
+            modifier = Modifier.fillMaxWidth(),
+            role = Role.RadioButton,
+            compactLabelPadding = options.size >= 4,
+        )
+        val summary = options.getOrNull(selectedIndex)?.summary
+        if (!summary.isNullOrEmpty()) {
+            Text(
+                text = summary,
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

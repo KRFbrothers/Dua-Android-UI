@@ -148,7 +148,7 @@ class SettingsViewModel(
     fun setThemeMode(mode: ThemeMode) = launchWrite { it.setThemeMode(mode) }
 
     /** Appearance > Reading Mode: how dense chat text reads. */
-    fun setReadingMode(mode: ReadingMode) = launchWrite { it.setReadingMode(mode) }
+    override fun setReadingMode(mode: ReadingMode) = launchWrite { it.setReadingMode(mode) }
 
     fun setNotification(
         setting: NotificationSetting,

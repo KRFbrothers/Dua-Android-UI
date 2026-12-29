@@ -92,6 +92,7 @@ fun ChatRoute(
     highlightText: String? = null,
     /** Appearance > Reading Mode: chat body text size and vertical spacing. */
     readingMode: ReadingMode = ReadingMode.Default,
+    onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Rule-based suggestions for the empty chat card; the caller fills them only for Dua AI chats. */
@@ -357,6 +358,7 @@ fun ChatRoute(
             },
         highlightText = highlightText,
         readingMode = readingMode,
+        onSelectReadingMode = onSelectReadingMode,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,
         onStartPlan = viewModel::startTask,

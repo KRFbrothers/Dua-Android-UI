@@ -403,6 +403,8 @@ fun ChatScreen(
     highlightText: String? = null,
     /** Appearance > Reading Mode: chat body text size and vertical spacing. */
     readingMode: ReadingMode = ReadingMode.Default,
+    /** Changes the saved Reading Mode from the agent-mode sheet; null hides that choice. */
+    onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
     onStartPlan: (String) -> Unit = {},
@@ -1213,6 +1215,8 @@ fun ChatScreen(
         onSelectMode = onSelectMode,
         onSelectThinkingLevel = onSelectThinkingLevel,
         onShowComingSoon = showComingSoon,
+        readingMode = readingMode,
+        onSelectReadingMode = onSelectReadingMode,
     )
 
     ChatThreadSheetsHost(

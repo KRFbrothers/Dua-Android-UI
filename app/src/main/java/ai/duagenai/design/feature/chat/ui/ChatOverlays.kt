@@ -10,6 +10,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.ui.AgentModeOption
@@ -905,6 +906,8 @@ internal fun ChatComposerSheetsHost(
     onSelectMode: (String) -> Unit,
     onSelectThinkingLevel: (String?) -> Unit,
     onShowComingSoon: () -> Unit,
+    readingMode: ReadingMode = ReadingMode.Default,
+    onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
 ) {
     val automatePrompts =
         mapOf(
@@ -1049,6 +1052,8 @@ internal fun ChatComposerSheetsHost(
                 thinkingOptions = thinkingLevelOptions,
                 selectedThinkingLevel = uiState.selectedThinkingLevel,
                 onSelectThinkingLevel = onSelectThinkingLevel,
+                readingMode = readingMode,
+                onSelectReadingMode = onSelectReadingMode,
             )
         }
 
