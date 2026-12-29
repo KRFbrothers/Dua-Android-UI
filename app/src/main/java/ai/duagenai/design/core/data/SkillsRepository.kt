@@ -444,7 +444,7 @@ class RemoteSkillsDataSource(
 
     override suspend fun importSkillFromGitHub(url: String): SkillItem? =
         withContext(Dispatchers.IO) {
-            val payload = JSONObject().put("url", url.trim()).toString()
+            val payload = JSONObject().put("github_url", url.trim()).toString()
             val body =
                 client.requestOrThrow(
                     "POST",
