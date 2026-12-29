@@ -59,3 +59,10 @@ data class CatalogPage(
     val hasMore: Boolean = nextCatalogOffset(offset + skills.size, total, skills.size, limit) != null,
     val nextOffset: Int? = nextCatalogOffset(offset + skills.size, total, skills.size, limit),
 )
+
+/** Draft returned by `POST /api/skills/generate` (`{ skill: { title, summary, body } }`). */
+data class GeneratedSkillDraft(
+    val title: String,
+    val summary: String = "",
+    val body: String = "",
+)

@@ -4,6 +4,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.CatalogSkillDetail
+import ai.duagenai.design.core.model.GeneratedSkillDraft
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -18,6 +19,28 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+
+sealed interface SkillImportResult {
+    data class Success(
+        val skill: SkillItem? = null,
+    ) : SkillImportResult
+
+    data object NotAvailable : SkillImportResult
+
+    data class Failure(
+        val message: String,
+    ) : SkillImportResult
+}
+
+sealed interface SkillGenerateResult {
+    data class Success(
+        val draft: GeneratedSkillDraft,
+    ) : SkillGenerateResult
+
+    data class Failure(
+        val message: String,
+    ) : SkillGenerateResult
+}
 
 sealed interface SkillsUiState {
     object Loading : SkillsUiState
@@ -64,6 +87,24 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
     /** Copies a catalog entry into the caller's own skills (`POST /api/skills/install`). */
     suspend fun installSkill(slug: String): SkillItem =
         throw ApiError(status = 503, retryable = true, userMessage = "The skill catalog is not available right now.")
+
+    /** Generates a skill draft from a description (`POST /api/skills/generate`). */
+    suspend fun generateSkill(
+        description: String,
+        title: String = "",
+    ): GeneratedSkillDraft =
+        throw ApiError(status = 503, retryable = true, userMessage = "Skill generation is not available right now.")
+
+    /** Imports a skill from a GitHub repository URL (`POST /api/skills/import`). */
+    suspend fun importSkillFromGitHub(url: String): SkillItem? =
+        throw ApiError(status = 501, retryable = false, userMessage = "Skill import is not available yet.")
+
+    /** Imports a skill from a `.zip` or `.skill` package (`POST /api/skills/import`). */
+    suspend fun importSkillPackage(
+        fileName: String,
+        contentBase64: String,
+        mimeType: String,
+    ): SkillItem? = throw ApiError(status = 501, retryable = false, userMessage = "Skill import is not available yet.")
 }
 
 /** Shared default catalog page size used by the agent catalog. The server caps `limit` at 50. */
@@ -379,6 +420,82 @@ class RemoteSkillsDataSource(
                 client.requestOrThrow("POST", ApiConfig.url("/api/skills/install"), payload, label = "Install skill")
             parseSingleSkill(body)?.takeIf { it.id.isNotBlank() } ?: SkillItem(id = slug, title = slug)
         }
+
+    override suspend fun generateSkill(
+        description: String,
+        title: String,
+    ): GeneratedSkillDraft =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        if (title.isNotBlank()) put("title", title.trim())
+                        put("description", description.trim())
+                    }.toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/skills/generate"),
+                    payload,
+                    label = "Generate skill",
+                )
+            parseGeneratedSkillDraft(body)
+        }
+
+    override suspend fun importSkillFromGitHub(url: String): SkillItem? =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().put("github_url", url.trim()).toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/skills/import"),
+                    payload,
+                    label = "Import skill",
+                )
+            parseSingleSkill(body)?.takeIf { it.id.isNotBlank() }
+        }
+
+    override suspend fun importSkillPackage(
+        fileName: String,
+        contentBase64: String,
+        mimeType: String,
+    ): SkillItem? =
+        withContext(Dispatchers.IO) {
+            val payload =
+                JSONObject()
+                    .apply {
+                        put("filename", fileName)
+                        put("mime_type", mimeType)
+                        put("content_base64", contentBase64)
+                    }.toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/skills/import"),
+                    payload,
+                    label = "Import skill",
+                )
+            parseSingleSkill(body)?.takeIf { it.id.isNotBlank() }
+        }
+}
+
+/** Parses `POST /api/skills/generate` (`{ skill: { title, summary, body } }`). */
+fun parseGeneratedSkillDraft(body: String): GeneratedSkillDraft {
+    val root =
+        try {
+            JSONObject(body.trim())
+        } catch (_: Exception) {
+            throw ApiError.forMalformedResponse("Generated skill")
+        }
+    val obj = root.optJSONObject("skill") ?: root
+    val title =
+        obj.optNonBlankString("title") ?: obj.optNonBlankString("name")
+            ?: throw ApiError.forMalformedResponse("Generated skill")
+    return GeneratedSkillDraft(
+        title = title,
+        summary = obj.optNonBlankString("summary") ?: obj.optNonBlankOrEmpty("description"),
+        body = obj.optNonBlankString("body") ?: obj.optNonBlankOrEmpty("body_markdown"),
+    )
 }
 
 fun parseSkills(body: String): List<SkillItem> {
@@ -495,6 +612,59 @@ class SkillsRepository(
         skill: SkillItem,
         enabled: Boolean,
     ): WriteResult = update(skill.copy(enabled = enabled))
+
+    /** Generates a skill draft via `POST /api/skills/generate`. */
+    suspend fun generateSkill(
+        description: String,
+        title: String = "",
+    ): SkillGenerateResult =
+        try {
+            SkillGenerateResult.Success(skillsSource.generateSkill(description = description, title = title))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SkillGenerateResult.Failure((e as? ApiError)?.userMessage ?: "Could not generate skill.")
+        }
+
+    /** Imports a skill from a GitHub repository URL via `POST /api/skills/import`. */
+    suspend fun importFromGitHub(url: String): SkillImportResult =
+        try {
+            val skill = skillsSource.importSkillFromGitHub(url)
+            skill?.let(::upsertLoaded)
+            SkillImportResult.Success(skill)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            if (e.status == 404 || e.status == 501) {
+                SkillImportResult.NotAvailable
+            } else {
+                SkillImportResult.Failure(e.userMessage)
+            }
+        } catch (_: Exception) {
+            SkillImportResult.Failure("Could not import skill.")
+        }
+
+    /** Imports a skill package (`.zip` / `.skill`) via `POST /api/skills/import`. */
+    suspend fun importPackage(
+        fileName: String,
+        contentBase64: String,
+        mimeType: String,
+    ): SkillImportResult =
+        try {
+            val skill = skillsSource.importSkillPackage(fileName, contentBase64, mimeType)
+            skill?.let(::upsertLoaded)
+            SkillImportResult.Success(skill)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            if (e.status == 404 || e.status == 501) {
+                SkillImportResult.NotAvailable
+            } else {
+                SkillImportResult.Failure(e.userMessage)
+            }
+        } catch (_: Exception) {
+            SkillImportResult.Failure("Could not import skill.")
+        }
 
     private fun upsertLoaded(skill: SkillItem) {
         val current = (state.value as? SkillsUiState.Loaded)?.skills

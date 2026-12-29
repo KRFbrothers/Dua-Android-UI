@@ -255,7 +255,7 @@ fun QuickSkillsSheet(
 }
 
 @Composable
-private fun CatalogFilterRow(
+internal fun CatalogFilterRow(
     categories: List<String>,
     selectedCategory: String,
     installedOnly: Boolean,
@@ -292,7 +292,7 @@ private fun CatalogFilterRow(
 }
 
 @Composable
-private fun skillCategoryLabel(category: String): String =
+internal fun skillCategoryLabel(category: String): String =
     when (category.lowercase(Locale.US)) {
         "all" -> stringResource(R.string.skill_catalog_category_all)
         "productivity" -> stringResource(R.string.skill_catalog_category_productivity)
@@ -306,7 +306,7 @@ private fun skillCategoryLabel(category: String): String =
         else -> category.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.US) else it.toString() }
     }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(
+internal fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(
     state: QuickSkillsUiState,
     onRetry: () -> Unit,
 ) {
@@ -318,13 +318,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.catalogStatusItems(
 }
 
 @Composable
-private fun QuickSkillRow(
+internal fun QuickSkillRow(
     skill: CatalogSkill,
     added: Boolean,
     busy: Boolean,
     readOnly: Boolean,
     onSelect: () -> Unit,
     onToggle: () -> Unit,
+    maxDescriptionLines: Int = 2,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val openCd = stringResource(R.string.skill_detail_open_cd, skill.slug)
@@ -363,7 +364,7 @@ private fun QuickSkillRow(
                         text = skill.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = maxDescriptionLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -382,7 +383,7 @@ private fun QuickSkillRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SkillDetailSheet(
+internal fun SkillDetailSheet(
     slug: String,
     detail: CatalogSkillDetail?,
     loading: Boolean,

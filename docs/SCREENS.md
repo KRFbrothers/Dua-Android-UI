@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-247 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+249 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,7 +18,7 @@ Shared code:
 - 39 in `core/ui/`: composables that more than one feature uses.
 - 6 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 135 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 137 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 26 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
@@ -36,7 +36,7 @@ Features, 135 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 3 in `feature/make/`: Make.
 - 6 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
-- 11 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
+- 13 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
 - 3 in `feature/login/`: sign-in.
 - 1 in `feature/onboarding/`: onboarding.
 - Stubs that go straight back: 1 in `feature/code/`, 1 in `feature/avatar/`, 1 in `feature/skills/`.
