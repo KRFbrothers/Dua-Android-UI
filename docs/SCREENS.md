@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-232 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+233 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,7 +18,7 @@ Shared code:
 - 34 in `core/ui/`: composables that more than one feature uses.
 - 6 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 130 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 131 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
@@ -29,7 +29,7 @@ Features, 130 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 2 in `feature/agentcatalog/`: the Agent Teams templates.
 - 9 in `feature/agentprofile/`: an agent's profile, workspace and Edit agent.
 - 3 in `feature/create/`: Create Agent.
-- 2 in `feature/schedule/`: Schedule.
+- 3 in `feature/schedule/`: Schedule.
 - 2 in `feature/search/`: Global search.
 - 3 in `feature/notifications/`: the notifications inbox.
 - 6 in `feature/computers/`: Computers.
