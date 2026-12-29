@@ -178,7 +178,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ai.duagenai.design"
+        applicationId = "ai.krfbrothers.dua"
         minSdk = 24
         targetSdk = 36
         // Bumped by hand on every release. Android refuses to install an update

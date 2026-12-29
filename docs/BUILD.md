@@ -4,7 +4,7 @@ How the app is built, tested, signed and released. `AGENTS.md` is the rulebook a
 
 ## The project
 
-Dua Gen AI is one Gradle module, `:app`, in Kotlin and Jetpack Compose (`rootProject.name = "DuaGenAI"` in `settings.gradle.kts`). The Gradle root is the repo root; there is no `android/` directory. `applicationId` and `namespace` are `ai.duagenai.design`. The app is a UI client for two backends, the Node API and the Python engine; both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen. `README.md` is a real README: what the repo is, requirements, build and test commands, how to point the app at another backend, release signing, what CI runs, and a layout table. The old `documents/M3-design_v01/` design archive was removed (git history keeps it); `app/src/main/java` is the only source.
+Dua Gen AI is one Gradle module, `:app`, in Kotlin and Jetpack Compose (`rootProject.name = "DuaGenAI"` in `settings.gradle.kts`). The Gradle root is the repo root; there is no `android/` directory. `applicationId` is `ai.krfbrothers.dua` and `namespace` is `ai.duagenai.design`. The app is a UI client for two backends, the Node API and the Python engine; both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen. `README.md` is a real README: what the repo is, requirements, build and test commands, how to point the app at another backend, release signing, what CI runs, and a layout table. The old `documents/M3-design_v01/` design archive was removed (git history keeps it); `app/src/main/java` is the only source.
 
 ## Versions and Gradle
 
