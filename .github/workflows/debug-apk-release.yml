@@ -160,6 +160,52 @@ jobs:
       - name: Build the debug and perf APKs
         run: ./gradlew :app:assembleDebug :app:assemblePerf --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
+      - name: Check APKs for 16 KB page-size alignment
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$sdk" || ! -d "$sdk/build-tools" ]]; then
+            echo "::error::Android SDK build-tools not found via ANDROID_HOME or ANDROID_SDK_ROOT."
+            exit 1
+          fi
+          build_tools="$(ls -1 "$sdk/build-tools" | sort -V | tail -1)"
+          zipalign="$sdk/build-tools/$build_tools/zipalign"
+          if [[ ! -x "$zipalign" ]]; then
+            echo "::error::zipalign not found at $zipalign"
+            exit 1
+          fi
+
+          failed=0
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          summary="### 16 KB APK alignment (build-tools $build_tools)"
+          summary+=$'\n'
+          shopt -s nullglob
+          for variant in debug perf; do
+            dir="app/build/outputs/apk/$variant"
+            apks=("$dir"/*.apk "$dir"/*/*.apk)
+            if (( ${#apks[@]} == 0 )); then
+              echo "::error::No APK found in $dir"
+              summary+=$'\n'"- FAIL: no APK found in $dir"
+              failed=1
+            fi
+            for apk in "${apks[@]}"; do
+              if "$zipalign" -c -P 16 -v 4 "$apk" > "$log" 2>&1; then
+                result="PASS"
+              else
+                result="FAIL"
+                failed=1
+                echo "::error::16 KB alignment check failed for $apk"
+                grep -vE ' \(OK( - compressed)?\)$' "$log" || true
+              fi
+              summary+=$'\n'"- $result: $apk"
+            done
+          done
+          printf '%s\n' "$summary" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+
       # Informational only: reads the signed APKs, never the signing key.
       - name: Report signing fingerprints for Android Developer Console
         continue-on-error: true
