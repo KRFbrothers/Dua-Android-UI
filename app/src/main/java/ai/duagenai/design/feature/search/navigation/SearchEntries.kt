@@ -60,19 +60,25 @@ internal class RemoteChatSearch(
     private var job: Job? = null
     private var query = ""
 
+    /** Told after every change to [conversations] or [load], so a ViewModel can copy them into its state. */
+    var onChange: (() -> Unit)? = null
+
     fun search(text: String) {
         job?.cancel()
         query = text.trim()
         if (query.isEmpty()) {
             load = ListLoad.Loaded
+            onChange?.invoke()
             return
         }
         load = ListLoad.Loading
+        onChange?.invoke()
         job = scope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             try {
                 conversations = fetch(query)
                 load = ListLoad.Loaded
+                onChange?.invoke()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -80,6 +86,7 @@ internal class RemoteChatSearch(
                 ensureActive()
                 val error = e as? ApiError
                 load = ListLoad.Failed(error?.userMessage.orEmpty(), error?.retryable ?: true)
+                onChange?.invoke()
             }
         }
     }

@@ -7,7 +7,6 @@ import ai.duagenai.design.feature.search.navigation.RemoteChatSearch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /** Everything the Search route owns, produced only by [SearchViewModel]. */
 data class SearchUiState(
@@ -46,9 +44,9 @@ class SearchViewModel : ViewModel() {
     private val chatSearch = RemoteChatSearch(viewModelScope) { fetch(it) }
 
     init {
-        viewModelScope.launch {
-            snapshotFlow { chatSearch.conversations to chatSearch.load }.collect { snapshot ->
-                _uiState.update { it.copy(remoteConversations = snapshot.first, remoteLoad = snapshot.second) }
+        chatSearch.onChange = {
+            _uiState.update {
+                it.copy(remoteConversations = chatSearch.conversations, remoteLoad = chatSearch.load)
             }
         }
     }
