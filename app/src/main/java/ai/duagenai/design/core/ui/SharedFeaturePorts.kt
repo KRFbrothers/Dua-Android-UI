@@ -61,6 +61,7 @@ interface SharedArtifactsState {
     val artifacts: List<ArtifactItem>
     val searchQuery: String
     val activeFilterCount: Int
+    val hasUnreadSpace: Boolean
 }
 
 /** Cross-feature port to the app-scoped Artifacts ViewModel. */

@@ -21,6 +21,7 @@ import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.ui.ChatBar
 import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
