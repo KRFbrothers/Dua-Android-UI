@@ -10,9 +10,11 @@ import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.feature.notifications.ui.NotificationsInboxScreen
+import ai.duagenai.design.feature.notifications.ui.NotificationsRoute
+import ai.duagenai.design.feature.notifications.ui.NotificationsViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
@@ -26,7 +28,10 @@ internal fun EntryProviderScope<NavKey>.notificationsEntries(
 ) {
     entry<DuaNavKey.NotificationInbox> {
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-        NotificationsInboxScreen(
+        val notificationsViewModel: NotificationsViewModel =
+            viewModel(factory = NotificationsViewModel.factory())
+        NotificationsRoute(
+            viewModel = notificationsViewModel,
             load = accountDataSource::fetchNotifications,
             markRead = accountDataSource::markNotificationRead,
             onBack = navigator::popBack,
