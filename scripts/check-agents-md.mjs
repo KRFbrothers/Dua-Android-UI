@@ -824,6 +824,38 @@ claim("3", "SDK package install failure is not swallowed", () => {
     actual: bad.length ? bad.join(", ") : "clean",
   };
 });
+claim("3", "pr-checks.yml and debug-apk-release.yml run SHA-pinned gradle/actions/wrapper-validation before gradlew", () => {
+  const extractJob = (src, jobName) => {
+    const match = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    return match ? match[1] : "";
+  };
+  const pinnedRe = /uses:\s*gradle\/actions\/wrapper-validation@[0-9a-f]{40}\b/;
+  const hasPinnedBefore = (job, marker) => {
+    const valIdx = job.search(pinnedRe);
+    const markerIdx = job.indexOf(marker);
+    return valIdx >= 0 && markerIdx >= 0 && valIdx < markerIdx;
+  };
+  const prSrc = read(".github/workflows/pr-checks.yml");
+  const relSrc = read(".github/workflows/debug-apk-release.yml");
+  const checks = {
+    "pr-checks.unit-tests": hasPinnedBefore(extractJob(prSrc, "unit-tests"), "./gradlew"),
+    "pr-checks.r8-release": hasPinnedBefore(extractJob(prSrc, "r8-release"), "./gradlew"),
+    "release.test": hasPinnedBefore(extractJob(relSrc, "test"), "./gradlew"),
+    "release.build-and-publish.keystore": hasPinnedBefore(
+      extractJob(relSrc, "build-and-publish"),
+      "DUA_DEBUG_KEYSTORE_B64",
+    ),
+    "release.build-and-publish.gradlew": hasPinnedBefore(extractJob(relSrc, "build-and-publish"), "./gradlew"),
+  };
+  const failed = Object.entries(checks)
+    .filter(([, ok]) => !ok)
+    .map(([name]) => name);
+  return {
+    ok: failed.length === 0,
+    expected: "SHA-pinned gradle/actions/wrapper-validation before ./gradlew in all Gradle jobs (and before keystore restore)",
+    actual: failed.length ? `failed: ${failed.join(", ")}` : "all Gradle jobs validated",
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed
