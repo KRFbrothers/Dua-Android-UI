@@ -3716,6 +3716,112 @@ class ChatViewModelTest {
             empty.delete()
         }
     }
-}
 
-private const val STOP_CHAT = "0f8fad5b-d9cb-469f-a165-70867728950e"
+    @Test
+    fun `skill progress events transition Searching to Loading and clear on done or cancel`() =
+        runTest(dispatcher) {
+            val searchingGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val loadingGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val doneGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val source = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onProgress(ChatProgressEvent("skills", "Dua: Searching skills…", "active"))
+                    searchingGate.await()
+                    onProgress(ChatProgressEvent("skills", "Dua: Loading skill…", "active"))
+                    loadingGate.await()
+                    onProgress(ChatProgressEvent("skills", "Dua: done", "done"))
+                    doneGate.await()
+                    onChunk(null, null, "Skill ready.")
+                    onAgentDone(null, null)
+                    return "Skill ready."
+                }
+            }
+            val vm = viewModel(source = source)
+            vm.send("Use skill-creator", emptySet())
+            runCurrent()
+            assertEquals(SkillProgressState.Searching, vm.uiState.value.skillProgress)
+
+            searchingGate.complete(Unit)
+            runCurrent()
+            assertEquals(SkillProgressState.Loading, vm.uiState.value.skillProgress)
+
+            loadingGate.complete(Unit)
+            runCurrent()
+            assertNull(vm.uiState.value.skillProgress)
+
+            doneGate.complete(Unit)
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.skillProgress)
+
+            // Stop cancellation also clears an active skill progress state.
+            val cancelGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val cancelSource = object : ChatDataSource {
+                override suspend fun sendMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>
+                ): String = ""
+
+                override suspend fun streamMessage(
+                    chatId: String,
+                    text: String,
+                    skills: Set<String>,
+                    history: List<SavedMessage>,
+                    conversationId: String?,
+                    onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+                    onProgress: (ChatProgressEvent) -> Unit,
+                    onApproval: (PendingAgentApproval) -> Unit,
+                    agentMode: String?,
+                    files: List<ChatFilePayload>,
+                    onSuggestion: (AgentSuggestion) -> Unit,
+                    viaApi: Boolean,
+                    contextActions: List<String>,
+                    onMemoryFact: (String) -> Unit,
+                    onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+                    thinkingLevel: String?,
+                    replyLanguage: String?
+                ): String {
+                    onProgress(ChatProgressEvent("skills", "Dua: Searching skills…", "active"))
+                    cancelGate.await()
+                    return ""
+                }
+            }
+            val vmCancel = viewModel(source = cancelSource)
+            vmCancel.send("Use skill-creator", emptySet())
+            runCurrent()
+            assertEquals(SkillProgressState.Searching, vmCancel.uiState.value.skillProgress)
+
+            vmCancel.stopStreaming()
+            advanceUntilIdle()
+            assertFalse(vmCancel.uiState.value.isStreaming)
+            assertNull(vmCancel.uiState.value.skillProgress)
+        }
+}

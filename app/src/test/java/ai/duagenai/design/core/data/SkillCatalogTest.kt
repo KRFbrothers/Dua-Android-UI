@@ -155,4 +155,84 @@ class SkillCatalogTest {
         assertFalse(JSONObject(put.body!!).getBoolean("enabled"))
         assertFalse((repo.state.value as SkillsUiState.Loaded).skills.first().enabled)
     }
+
+    @Test
+    fun `parseCatalogPage parses 3-level items metadata and installed filter path`() = runBlocking {
+        val json = """
+            {
+              "items": [
+                {
+                  "slug": "skill-creator",
+                  "name": "Skill Creator",
+                  "description": "Create new Dua skills",
+                  "category": "development",
+                  "tags": ["skills", "meta"],
+                  "allowed_tools": ["search_skills", "load_skill"],
+                  "current_version": "1.0.0",
+                  "is_official": true,
+                  "is_installed": true,
+                  "is_pinned": true,
+                  "pinned_version": "1.0.0"
+                }
+              ],
+              "total": 35,
+              "limit": 20,
+              "offset": 0,
+              "has_more": true,
+              "next_offset": 20,
+              "categories": ["productivity", "development", "automation"]
+            }
+        """.trimIndent()
+        val page = parseCatalogPage(json)
+        assertEquals(1, page.skills.size)
+        assertTrue(page.hasMore)
+        assertEquals(20, page.nextOffset)
+        val item = page.skills.first()
+        assertEquals("skill-creator", item.slug)
+        assertEquals("Skill Creator", item.name)
+        assertEquals("1.0.0", item.currentVersion)
+        assertTrue(item.isOfficial)
+        assertTrue(item.isInstalled)
+        assertTrue(item.isPinned)
+        assertEquals("1.0.0", item.pinnedVersion)
+        assertEquals(listOf("skills", "meta"), item.tags)
+        assertEquals(listOf("search_skills", "load_skill"), item.allowedTools)
+        assertEquals(
+            "/api/skills/catalog?q=creator&category=development&limit=20&offset=0&installed=true",
+            catalogPath("creator", "development", 20, 0, installed = true),
+        )
+    }
+
+    @Test
+    fun `remote fetchCatalogDetail calls GET catalog slug and parses body_markdown`() = runBlocking {
+        val detailJson = """
+            {
+              "skill": {
+                "slug": "skill-creator",
+                "name": "Skill Creator",
+                "description": "Guided skill authoring",
+                "category": "development",
+                "tags": ["authoring"],
+                "allowed_tools": ["search_skills"],
+                "current_version": "1.0.0",
+                "version": "1.0.0",
+                "is_official": true,
+                "is_installed": false,
+                "body_markdown": "# Skill Creator\nFollow the interview flow."
+              }
+            }
+        """.trimIndent()
+        val server = FakeServer { call ->
+            when {
+                call.method == "GET" && call.url.endsWith("/api/skills/catalog/skill-creator") -> detailJson
+                else -> error("unexpected ${call.method} ${call.url}")
+            }
+        }
+        val source = RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+        val detail = source.fetchCatalogDetail("skill-creator")
+        assertEquals("skill-creator", detail.skill.slug)
+        assertEquals("1.0.0", detail.version)
+        assertEquals(listOf("search_skills"), detail.skill.allowedTools)
+        assertTrue(detail.bodyMarkdown.contains("Follow the interview flow."))
+    }
 }

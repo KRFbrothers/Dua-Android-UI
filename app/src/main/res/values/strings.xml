@@ -918,6 +918,24 @@
     <string name="skill_library_empty">No skills found.</string>
     <string name="skill_library_retry">Retry</string>
     <string name="skill_library_load_failed">Could not load skills.</string>
+    <string name="skill_catalog_filter_installed">Installed</string>
+    <string name="skill_catalog_category_all">All</string>
+    <string name="skill_catalog_category_productivity">Productivity</string>
+    <string name="skill_catalog_category_development">Development</string>
+    <string name="skill_catalog_category_creative">Creative</string>
+    <string name="skill_catalog_category_business">Business</string>
+    <string name="skill_catalog_category_document">Document</string>
+    <string name="skill_catalog_category_communication">Communication</string>
+    <string name="skill_catalog_category_research">Research</string>
+    <string name="skill_catalog_category_automation">Automation</string>
+    <string name="skill_detail_official_badge">Official</string>
+    <string name="skill_detail_version">v%1$s</string>
+    <string name="skill_detail_allowed_tools">Allowed tools</string>
+    <string name="skill_detail_instructions">Instructions</string>
+    <string name="skill_detail_load_failed">Could not load skill details.</string>
+    <string name="skill_detail_open_cd">View details for %1$s</string>
+    <string name="chat_skill_searching">Searching skills…</string>
+    <string name="chat_skill_loading">Loading skill…</string>
     <!-- Agent catalog (GET /api/agents/catalog) -->
     <string name="agent_catalog_retry">Retry</string>
     <!-- Agent teams (Teams view of the agent catalog) -->
