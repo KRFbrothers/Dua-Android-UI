@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.tasks.ui
 
-import ai.duagenai.design.feature.chat.ui.ChatMarkdown
+import ai.duagenai.design.core.ui.TaskStateGlyph
+import ai.duagenai.design.core.ui.taskStateLabel
+import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.R

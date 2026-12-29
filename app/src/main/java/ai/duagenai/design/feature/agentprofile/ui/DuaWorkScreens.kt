@@ -126,28 +126,6 @@ internal fun rememberAgentColors(): AgentColors {
 // Per-agent identity — every agent reuses these screens with its id + name
 // ---------------------------------------------------------------------------
 
-/**
- * Built-in agent threads. Groups, people and Dua threads are NOT agents, so
- * they keep the plain chat header. The legacy curated chat ids stay mapped
- * even though nothing lists them any more: a thread opened by one (an old
- * link, a test) keeps the agent header it always had.
- */
-internal val BUILT_IN_AGENT_IDS: Set<String> = setOf(
-    AGENT_CHAT_ID,
-    OFFICIAL_AGENT_ID,
-    "chat_webpage_developer",
-    "chat_slides_assistant",
-    "chat_market_research",
-    "chat_accounting_assistant",
-)
-
-/** True for an agent's thread (built-in or user-made). */
-fun isAgentChatId(chatId: String): Boolean =
-    chatId.startsWith(MADE_AGENT_PREFIX) || chatId in BUILT_IN_AGENT_IDS
-
-/** Whether [chatId] is a group the user created (New Group), not an agent. */
-fun isGroupChatId(chatId: String): Boolean = chatId.startsWith(GROUP_CHAT_PREFIX)
-
 /** Only agents the user made can be deleted; built-in agents cannot. */
 fun isUserMadeAgent(agentId: String): Boolean = agentId.startsWith(MADE_AGENT_PREFIX)
 

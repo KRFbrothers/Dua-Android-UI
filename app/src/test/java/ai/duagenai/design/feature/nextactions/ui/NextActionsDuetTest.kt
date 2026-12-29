@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.nextactions.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.sampleNextActions
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOff

@@ -3,7 +3,7 @@
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
 import ai.duagenai.design.core.ui.SpaceNewItemRequest
 import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.DuaSheet
@@ -102,14 +102,12 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.ScrollableCentered
 import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.SpaceShell
-import ai.duagenai.design.feature.agentprofile.ui.matches
 
 /* ============================================================================
  *  Memory — M3 components used:

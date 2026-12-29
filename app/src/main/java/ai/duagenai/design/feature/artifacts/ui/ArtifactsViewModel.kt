@@ -1,19 +1,18 @@
 package ai.duagenai.design.feature.artifacts.ui
 
-import kotlinx.coroutines.CancellationException
-
-import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.core.model.ArtifactListQuery
-import ai.duagenai.design.core.model.ArtifactVersionItem
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState as ArtifactsLoadState
-import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.artifactTypeAndKindFromMime
-import ai.duagenai.design.core.common.Handle
-import ai.duagenai.design.core.common.savedStateOrNull
+import ai.duagenai.design.core.model.ArtifactItem
+import ai.duagenai.design.core.model.ArtifactListQuery
+import ai.duagenai.design.core.model.ArtifactVersionItem
+import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.ui.SharedArtifacts
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -21,9 +20,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +45,8 @@ class ArtifactsViewModel(
     private val settings: SettingsStore? = null,
     savedState: SavedStateHandle? = null,
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
-) : ViewModel() {
+) : ViewModel(),
+    SharedArtifacts {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -62,7 +63,7 @@ class ArtifactsViewModel(
             } ?: ArtifactSourceFilter.All,
         ),
     )
-    val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ArtifactsUiEvent>(Channel.BUFFERED)
     val events: Flow<ArtifactsUiEvent> = _events.receiveAsFlow()
@@ -136,7 +137,7 @@ class ArtifactsViewModel(
     }
 
     /** Requests that the existing Space viewer open [id] after it is loaded. */
-    fun requestOpenArtifact(id: String) {
+    override fun requestOpenArtifact(id: String) {
         bound?.requestOpen(id)
     }
 
@@ -217,7 +218,7 @@ class ArtifactsViewModel(
         viewModelScope.launch { repo.refresh() }
     }
 
-    fun retry() {
+    override fun retry() {
         val repo = bound ?: return
         viewModelScope.launch { repo.load() }
     }

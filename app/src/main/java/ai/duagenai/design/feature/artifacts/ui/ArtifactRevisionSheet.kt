@@ -11,7 +11,7 @@ import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaTextField
 import android.webkit.WebView
 import androidx.compose.ui.viewinterop.AndroidView
-import ai.duagenai.design.feature.chat.ui.ChatMarkdown
+import ai.duagenai.design.core.ui.ChatMarkdown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow

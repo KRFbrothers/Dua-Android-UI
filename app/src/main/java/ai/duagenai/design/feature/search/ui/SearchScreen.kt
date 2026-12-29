@@ -19,7 +19,7 @@ import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
 import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.feature.tasks.ui.TaskStateGlyph
+import ai.duagenai.design.core.ui.TaskStateGlyph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

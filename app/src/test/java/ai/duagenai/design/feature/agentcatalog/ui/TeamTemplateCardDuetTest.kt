@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.agentcatalog.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
-import ai.duagenai.design.feature.agents.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.AgentTeamsState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled

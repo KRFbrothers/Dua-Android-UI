@@ -1,12 +1,12 @@
 package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.me.ui.profileAgentRows
-import ai.duagenai.design.feature.me.ui.profileArtifactRows
-import ai.duagenai.design.feature.me.ui.profileChatRows
+import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.model.profileArtifactRows
+import ai.duagenai.design.core.model.profileChatRows
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
+import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.feature.settings.ui.ProfileRoute
 import ai.duagenai.design.feature.settings.ui.SettingsRoute
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
@@ -14,6 +14,7 @@ import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
 import ai.duagenai.design.nav.SettingsSections
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -22,12 +23,13 @@ import androidx.navigation3.runtime.NavKey
 /** Registers the settingsScreen entries (moved unchanged from SettingsEntries.kt). */
 internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     navigator: DuaNavigator,
-    agentsViewModel: AgentsViewModel,
-    homeViewModel: HomeViewModel,
-    artifactsViewModel: ArtifactsViewModel,
+    agentsViewModel: SharedAgents,
+    homeViewModel: SharedConversations,
+    artifactsViewModel: SharedArtifacts,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,
+    embeddedLogin: @Composable (onBack: () -> Unit, onAuthenticated: () -> Unit) -> Unit = { _, _ -> }
 ) {
     entry<DuaNavKey.Settings> {
         SettingsRoute(
@@ -40,6 +42,7 @@ internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
             onOpenSkills = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.SKILLS)) },
             onOpenAppearance = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.APPEARANCE)) },
             onOpenNotifications = { navigator.navigate(DuaNavKey.SettingsSection(SettingsSections.NOTIFICATIONS)) },
+            embeddedLogin = embeddedLogin
         )
     }
     entry<DuaNavKey.Profile> {

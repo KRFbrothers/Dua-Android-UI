@@ -4,23 +4,23 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-239 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+247 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
-- 11 in `core/common/`: helpers without UI, `DuaFeatures.kt` and `TabViewModelSupport.kt`.
+- 12 in `core/common/`: helpers without UI, `DuaFeatures.kt` and `TabViewModelSupport.kt`.
 - 17 in `core/data/`: repositories and API clients.
 - 7 in `core/designsystem/`: colours, type, shapes. The only place for a colour value (6.12).
 - 1 in `core/di/`: `AppContainer.kt`, dependencies wired by hand, no Hilt or Koin.
-- 16 in `core/model/`: data classes.
+- 20 in `core/model/`: data classes.
 - 4 in `core/network/`: HTTP, connectivity monitoring (`NetworkMonitor.kt`), and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
-- 34 in `core/ui/`: composables that more than one feature uses.
+- 39 in `core/ui/`: composables that more than one feature uses.
 - 6 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 137 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 135 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
-- 28 in `feature/chat/`: the chat thread.
+- 26 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
@@ -83,9 +83,9 @@ While a reply streams, `TypingBubble` is Duet `StreamingAssistantCard` (a small 
 
 A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and lines are 24sp apart (`DuaGenAITextStyles.chatReply`).
 
-The "Sources:" list that the server adds at the end of a web reply shows as chips with the number and the page's name (`splitReplySources` and `ReplySources` in `feature/chat/ui/ChatMarkdown.kt`, owner decision 27 Dec 2026); a tap opens the page. A list that is still arriving, or that has a link that is not https, stays as text. The saved message and Copy keep the full links.
+The "Sources:" list that the server adds at the end of a web reply shows as chips with the number and the page's name (`splitReplySources` and `ReplySources` in `core/ui/ChatMarkdown.kt`, owner decision 27 Dec 2026); a tap opens the page. A list that is still arriving, or that has a link that is not https, stays as text. The saved message and Copy keep the full links.
 
-A chart in a reply is a fenced `dua-chart` block of JSON (`type` bar or line, `title`, `unit`, `points`), so it stays in the saved message (owner decision 24 Dec 2026). Every Dua AI engine turn sends `replyCharts: true` (`buildChatPayload`), `parseReplyChart` in `core/common/ReplyChart.kt` reads it and `ChatFence` in `feature/chat/ui/ChatChart.kt` draws the card: 2 to 12 points, one series. A negative number or more than 12 points shows as a table, a chart still being written as "Chart not complete yet", and JSON the app cannot read as a code block. Copy gives plain lines ("Mon: ₹400") and a chat row shows only the chart's title.
+A chart in a reply is a fenced `dua-chart` block of JSON (`type` bar or line, `title`, `unit`, `points`), so it stays in the saved message (owner decision 24 Dec 2026). Every Dua AI engine turn sends `replyCharts: true` (`buildChatPayload`), `parseReplyChart` in `core/common/ReplyChart.kt` reads it and `ChatFence` in `core/ui/ChatChart.kt` draws the card: 2 to 12 points, one series. A negative number or more than 12 points shows as a table, a chart still being written as "Chart not complete yet", and JSON the app cannot read as a code block. Copy gives plain lines ("Mon: ₹400") and a chat row shows only the chart's title.
 
 Under a reply, `MessageFeedbackBar` is Duet's action row: plain muted icons in 48dp targets (`ChatActionPill`, no circle and no text, so the reply stays the focus; owner decision 23 Dec 2026). The latest reply has Copy (a tick once copied), Helpful, Not helpful, Regenerate and More; an older one only More (`ChatMoreAction`), at the end of the agent's name row or under the reply when it has no name row, which shows the pin on a pinned reply and whose menu (`MessageActionsSheet`) also has Copy, Helpful, Not helpful, Save to Memory (a long or formatted reply is kept as written on the memory's page, and the Memory list reloads) and (in Dua Gen AI threads) Create task (up to 4,000 characters, one plan at a time; a refusal says why; the thread scrolls to the new plan card); neither shows for a reply still being written. At the right end of the latest reply's row, `AnsweredByLabel` says what wrote it: "Normal" (grey, one plain model call), "Agent" or "2 sub-agents" (accent; a tap opens the names in `SubAgentNames`); owner decision 27 Dec 2026. It comes only from the server's `answered_by` event (`AnsweredBySink`, Dua-Backend `API_CONTRACT.md` "Who answered") and is kept in memory like the thought summary, so a failed or stopped reply, an older server and a chat loaded again from the server show no label. Regenerate keeps the old reply until the new text starts, then the new one takes its place; the server keeps both rows, so a chat loaded again from the server shows both.
 

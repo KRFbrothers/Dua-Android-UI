@@ -27,6 +27,8 @@ import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.taskStateIcon
+import ai.duagenai.design.core.ui.taskStateLabel
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -932,39 +934,6 @@ private fun TasksTopBar(userName: String, onBack: () -> Unit, onOpenSearch: () -
 }
 
 /** A task state's icon, shared by the task rows and the filter chips. */
-internal fun taskStateIcon(state: DuaTaskState): ImageVector = when (state) {
-    DuaTaskState.Queued -> DuaIcons.Circle
-    DuaTaskState.Running -> DuaIcons.RefreshCw
-    DuaTaskState.Completed -> DuaIcons.CheckCircle2
-    DuaTaskState.Failed -> DuaIcons.AlertCircle
-    DuaTaskState.Stopped -> DuaIcons.Ban
-    DuaTaskState.TimedOut -> DuaIcons.AlertCircle
-}
-
-/** A task state's name ("Queued", "Done"...). */
-@Composable
-internal fun taskStateLabel(state: DuaTaskState): String = stringResource(
-    when (state) {
-        DuaTaskState.Queued -> R.string.tasks_status_queued
-        DuaTaskState.Running -> R.string.tasks_status_running
-        DuaTaskState.Completed -> R.string.tasks_status_done
-        DuaTaskState.Failed -> R.string.tasks_status_failed
-        DuaTaskState.Stopped -> R.string.tasks_status_stopped
-        DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
-    }
-)
-
-/** Dua-Duet `TaskStatusGlyph`: the state's icon at chip size, read out by the label beside it. */
-@Composable
-internal fun TaskStateGlyph(state: DuaTaskState) {
-    Icon(
-        taskStateIcon(state),
-        contentDescription = null,
-        tint = teamilyPalette().accentText,
-        modifier = Modifier.size(LocalDuaGenAISizes.current.iconChevron)
-    )
-}
-
 private const val PREVIEW_NOW_MS = 1_766_350_000_000L
 
 private val previewTasks = listOf(

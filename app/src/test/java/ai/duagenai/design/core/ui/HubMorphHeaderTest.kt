@@ -6,9 +6,9 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
-import ai.duagenai.design.feature.home.ui.HomeTab
 import ai.duagenai.design.feature.home.ui.HubTasksLoad
 import ai.duagenai.design.feature.home.ui.hubCollapseRange
 import androidx.activity.ComponentActivity

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.model.NextAction
 import ai.duagenai.design.core.ui.ListLoad
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect

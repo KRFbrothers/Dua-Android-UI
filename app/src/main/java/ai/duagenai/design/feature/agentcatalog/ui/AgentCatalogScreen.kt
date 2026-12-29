@@ -16,8 +16,8 @@ import ai.duagenai.design.core.ui.DuaProfileCard
 import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
-import ai.duagenai.design.feature.agents.ui.AgentTeamsState
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.SharedAgents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +101,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 /* ============================================================================
  *  Agent Teams templates and Create Agent. The ready-made agent catalog
  *  screen was removed (owner, 19 Dec 2026, Dua-Duet audit); Create Agent and
- *  the Agent Teams sub-tab stay. Loading and Create run in [AgentsViewModel].
+ *  the Agent Teams sub-tab stay. Loading and Create run in [SharedAgents].
  * ==========================================================================*/
 
 /**
@@ -515,7 +515,7 @@ private fun TeamAgentStack(template: TeamTemplate) {
  */
 @Composable
 fun AgentTeamsPane(
-    viewModel: AgentsViewModel,
+    viewModel: SharedAgents,
     query: String,
     onOpenChat: (chatId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,

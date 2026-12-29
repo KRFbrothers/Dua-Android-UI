@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.model.HomeTab
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

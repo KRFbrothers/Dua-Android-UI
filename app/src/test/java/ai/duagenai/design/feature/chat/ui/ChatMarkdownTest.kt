@@ -2,8 +2,18 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.ui.ChatBlock
+import ai.duagenai.design.core.ui.ChatBlockCache
+import ai.duagenai.design.core.ui.ChatMarkdown
+import ai.duagenai.design.core.ui.ChatTextPart
+import ai.duagenai.design.core.ui.LocalOpenCanvas
+import ai.duagenai.design.core.ui.LocalOpenChannel
+import ai.duagenai.design.core.ui.ReplySource
 import ai.duagenai.design.core.ui.UrlLauncher
 import ai.duagenai.design.core.ui.UrlOpener
+import ai.duagenai.design.core.ui.chatTextParts
+import ai.duagenai.design.core.ui.parseChatBlocks
+import ai.duagenai.design.core.ui.splitReplySources
 import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.selection.SelectionContainer

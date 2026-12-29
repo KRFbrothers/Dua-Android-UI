@@ -27,6 +27,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.LocalMainChatChrome
+import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.compose.foundation.background

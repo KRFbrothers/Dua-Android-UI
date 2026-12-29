@@ -96,12 +96,10 @@ import ai.duagenai.design.core.ui.DuaSegment
 import ai.duagenai.design.core.ui.DuaSegmentedControl
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
-import ai.duagenai.design.feature.search.ui.matches
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.ui.ScrollableCentered
 import ai.duagenai.design.core.ui.SpaceListSkeleton
 import ai.duagenai.design.core.ui.SpaceShell
-import ai.duagenai.design.feature.agentprofile.ui.matches
 import ai.duagenai.design.core.ui.SpacePagingFooter
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.data.ArtifactsUiState

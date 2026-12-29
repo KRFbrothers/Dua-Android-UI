@@ -1,11 +1,14 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.common.Handle
+import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.AgentsRepository
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.SharedConversations
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -23,8 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import ai.duagenai.design.core.common.Handle
-import ai.duagenai.design.core.common.savedStateOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -39,7 +40,8 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     initialRepository: ConversationsRepository? = null,
     savedState: SavedStateHandle? = null,
-) : ViewModel() {
+) : ViewModel(),
+    SharedConversations {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -53,7 +55,7 @@ class HomeViewModel(
             } ?: HomeFilter.All,
         ),
     )
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<String>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -200,7 +202,7 @@ class HomeViewModel(
         if (agents != null) viewModelScope.launch { agents.refresh() }
     }
 
-    fun retry() {
+    override fun retry() {
         val repo = bound ?: return
         viewModelScope.launch { repo.load() }
     }

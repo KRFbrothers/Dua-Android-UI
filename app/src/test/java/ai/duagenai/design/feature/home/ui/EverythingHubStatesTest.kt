@@ -8,6 +8,7 @@ import ai.duagenai.design.core.designsystem.TeamilyLightPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.ui.hubTaskStatus
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue

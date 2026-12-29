@@ -8,8 +8,8 @@ import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.ui.ChatBar
-import ai.duagenai.design.feature.voice.ui.AudioNotePlayer
-import ai.duagenai.design.feature.voice.ui.AudioNoteRecorder
+import ai.duagenai.design.core.common.AudioNotePlayer
+import ai.duagenai.design.core.common.AudioNoteRecorder
 import android.Manifest
 import android.content.Context
 import android.os.Looper

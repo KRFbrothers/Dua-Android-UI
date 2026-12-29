@@ -7,7 +7,7 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.NotificationItem
-import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.notifications.ui.NotificationsRoute
@@ -22,7 +22,7 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.notificationsEntries(
     accountDataSource: RemoteAccountDataSource,
     navigator: DuaNavigator,
-    homeViewModel: HomeViewModel,
+    homeViewModel: SharedConversations,
     /** The nav host's scope: a row's read call must finish after the tap leaves the inbox. */
     scope: CoroutineScope,
 ) {

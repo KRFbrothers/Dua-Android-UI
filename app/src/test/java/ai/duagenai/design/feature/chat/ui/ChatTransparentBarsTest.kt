@@ -48,7 +48,7 @@ import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
-import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.homeDockTag
 
 /** Messages scroll behind the chat's glass bars, dimmed there by a soft fade, and come to rest clear of them. */

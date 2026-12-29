@@ -27,10 +27,10 @@ import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.feature.agents.ui.AgentsSort
-import ai.duagenai.design.feature.agents.ui.AutomationsNotice
-import ai.duagenai.design.feature.agents.ui.AgentsTab
+import ai.duagenai.design.core.model.AutomationsNotice
+import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.agents.ui.ScheduleChannel
+import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeFilter

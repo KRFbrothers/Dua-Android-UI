@@ -1298,9 +1298,10 @@ claim("9", "NotificationsScreen uses the notification permission hook", () => {
 
 claim("6.19", "HomeTab is the owner's five destinations and chat Explore more opens the Agents tab", () => {
   const home = read("app/src/main/java/ai/duagenai/design/feature/home/ui/HomeScreen.kt");
+  const homeTabSrc = read("app/src/main/java/ai/duagenai/design/core/model/HomeTab.kt");
   const agentHome = read("app/src/main/java/ai/duagenai/design/feature/home/ui/AgentHomeList.kt");
-  const enumStart = home.indexOf("enum class HomeTab");
-  const enumBody = enumStart >= 0 ? home.slice(enumStart, home.indexOf("\n}", enumStart)) : "";
+  const enumStart = homeTabSrc.indexOf("enum class HomeTab");
+  const enumBody = enumStart >= 0 ? homeTabSrc.slice(enumStart, homeTabSrc.indexOf("\n}", enumStart)) : "";
   const tabs = [...enumBody.matchAll(/^\s{4}(\w+)\(R\.string\./gm)].map((m) => m[1]);
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt");
   const agents = readRules();
@@ -1703,7 +1704,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatScreen.kt");
   const bubbles = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatBubbles.kt");
   const cards = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatCards.kt");
-  const markdown = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatMarkdown.kt");
+  const markdown = read("app/src/main/java/ai/duagenai/design/core/ui/ChatMarkdown.kt");
   const overlays = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatOverlays.kt");
   const agents = readRules();
   const user = bubbles.slice(bubbles.indexOf("internal fun UserBubble("), bubbles.indexOf("internal fun ChatMessageRow("));

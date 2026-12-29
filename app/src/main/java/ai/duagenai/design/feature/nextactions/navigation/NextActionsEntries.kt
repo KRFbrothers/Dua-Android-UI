@@ -4,12 +4,12 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.NEXT_ACTIONS_MEMORY_ID
 import ai.duagenai.design.core.data.MemoryUiState
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.feature.nextactions.ui.NextActionsRoute
 import ai.duagenai.design.feature.nextactions.ui.NextActionsViewModel
 import ai.duagenai.design.feature.nextactions.ui.isServerFiltered
-import ai.duagenai.design.feature.nextactions.ui.nextActionBodyWithDone
-import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
+import ai.duagenai.design.core.model.nextActionBodyWithDone
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
 import ai.duagenai.design.feature.nextactions.ui.nextActionsLoad
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
@@ -22,10 +22,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the NextActions entry: the Next actions page Dua keeps in memory, read from [memoryViewModel]. */
-internal fun EntryProviderScope<NavKey>.nextActionsEntries(
-    navigator: DuaNavigator,
-    memoryViewModel: MemoryViewModel,
-) {
+internal fun EntryProviderScope<NavKey>.nextActionsEntries(navigator: DuaNavigator, memoryViewModel: SharedMemory) {
     entry<DuaNavKey.NextActions> {
         val changedMessage = stringResource(R.string.next_actions_changed)
         val addPrompt = stringResource(R.string.next_actions_add_prompt)

@@ -1,9 +1,10 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.ui.SharedConversationsState
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 
@@ -60,10 +61,10 @@ internal fun conversationRenameTitle(input: String, current: String): String? {
 @Immutable
 data class HomeUiState(
     val mode: HomeMode = HomeMode.Dua,
-    val conversationsState: ConversationsUiState = ConversationsUiState.Loading,
-    val conversations: List<ConversationItem> = emptyList(),
+    override val conversationsState: ConversationsUiState = ConversationsUiState.Loading,
+    override val conversations: List<ConversationItem> = emptyList(),
     val searchQuery: String = "",
     val filter: HomeFilter = HomeFilter.All,
     val visibleConversations: List<ConversationItem> = emptyList(),
     val isRefreshing: Boolean = false,
-)
+) : SharedConversationsState

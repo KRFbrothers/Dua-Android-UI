@@ -4,6 +4,9 @@ import ai.duagenai.design.core.common.artifactTime
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.model.profileArtifactRows
+import ai.duagenai.design.core.model.profileChatRows
 import java.util.Date
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
