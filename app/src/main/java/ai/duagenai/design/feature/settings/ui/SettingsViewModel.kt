@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.DuaGenAIApplication
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.GoogleSignIn
@@ -44,10 +45,10 @@ class SettingsViewModel(
     initialClearSession: (suspend () -> Unit)? = null,
     initialIsSignedIn: (() -> Boolean)? = null,
     private val writeFailedMessage: String = DEFAULT_WRITE_FAILED_MESSAGE
-) : ViewModel() {
+) : ViewModel(), SharedSettings {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
-    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<SettingsUiEvent>(Channel.BUFFERED)
     val events: Flow<SettingsUiEvent> = _events.receiveAsFlow()
@@ -273,15 +274,15 @@ class SettingsViewModel(
 
     fun clearProfilePhoto() = launchWrite { it.clearProfilePhoto() }
 
-    fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
+    override fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
 
     fun setAutoAgent(on: Boolean) = launchWrite { it.setAutoAgent(on) }
 
-    fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
+    override fun setAgentMuted(agentId: String, on: Boolean) = launchWrite { it.setAgentMuted(agentId, on) }
 
-    fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
+    override fun setAgentPinned(agentId: String, on: Boolean) = launchWrite { it.setAgentPinned(agentId, on) }
 
-    fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
+    override fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
 
     /**
      * Confirm-and-sign-out: the server is called first, the token is cleared

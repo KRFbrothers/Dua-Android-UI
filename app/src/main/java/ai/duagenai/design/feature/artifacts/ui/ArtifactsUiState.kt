@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.ui.SharedArtifactsState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.PagingState
@@ -14,11 +15,11 @@ import androidx.compose.runtime.Immutable
  */
 @Immutable
 data class ArtifactsUiState(
-    val loadState: ArtifactsLoadState = ArtifactsLoadState.Loading,
-    val artifacts: List<ArtifactItem> = emptyList(),
+    override val loadState: ArtifactsLoadState = ArtifactsLoadState.Loading,
+    override val artifacts: List<ArtifactItem> = emptyList(),
     val visibleArtifacts: List<ArtifactItem> = emptyList(),
     val isRefreshing: Boolean = false,
-    val searchQuery: String = "",
+    override val searchQuery: String = "",
     val filter: ArtifactFilter = ArtifactFilter.All,
     val viewMode: ArtifactViewMode = ArtifactViewMode.List,
     /** Bookmarked ids shown on the rows: server `saved` plus device bookmarks. */
@@ -36,9 +37,9 @@ data class ArtifactsUiState(
     val paging: PagingState = PagingState(),
     /** An artifact to open in the existing viewer once it is in [artifacts]. */
     val openArtifactId: String? = null,
-) {
+) : SharedArtifactsState {
     /** How many filters are on, for the badge on the filter button. */
-    val activeFilterCount: Int
+    override val activeFilterCount: Int
         get() = (if (filter != ArtifactFilter.All) 1 else 0) + (if (sourceFilter != ArtifactSourceFilter.All) 1 else 0)
 }
 

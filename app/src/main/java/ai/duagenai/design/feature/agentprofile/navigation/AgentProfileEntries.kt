@@ -18,10 +18,10 @@ import ai.duagenai.design.feature.agentprofile.ui.AgentProfileViewModel
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentWorkspaceScreen
 import ai.duagenai.design.feature.agentprofile.ui.isUserMadeAgent
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
+import ai.duagenai.design.core.ui.SharedConversations
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.SettingsSections
@@ -40,10 +40,10 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
     transcriptStore: ChatTranscriptStore,
-    homeViewModel: HomeViewModel,
-    agentsViewModel: AgentsViewModel,
-    artifactsViewModel: ArtifactsViewModel,
-    settingsViewModel: SettingsViewModel,
+    homeViewModel: SharedConversations,
+    agentsViewModel: SharedAgents,
+    artifactsViewModel: SharedArtifacts,
+    settingsViewModel: SharedSettings,
     agentsRepository: AgentsRepository,
     conversationsRepository: ConversationsRepository
 ) {

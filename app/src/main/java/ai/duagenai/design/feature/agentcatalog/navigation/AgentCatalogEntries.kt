@@ -8,7 +8,7 @@ import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.canCreateTeamAgents
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.model.newMadeAgentId
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 internal fun EntryProviderScope<NavKey>.agentCatalogEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
-    agentsViewModel: AgentsViewModel,
+    agentsViewModel: SharedAgents,
     agentsRepository: AgentsRepository,
 ) {
     // The agent catalog screen was removed (owner, 19 Dec 2026, Dua-Duet audit). The key stays so

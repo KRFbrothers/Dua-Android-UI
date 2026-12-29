@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.ui.SharedMemoryState
 import ai.duagenai.design.R
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryVersion
@@ -18,14 +19,14 @@ import androidx.compose.runtime.Immutable
  */
 @Immutable
 data class MemoryUiState(
-    val loadState: MemoryLoadState = MemoryLoadState.Loading,
-    val memories: List<MemoryItem> = emptyList(),
+    override val loadState: MemoryLoadState = MemoryLoadState.Loading,
+    override val memories: List<MemoryItem> = emptyList(),
     val visibleMemories: List<MemoryItem> = emptyList(),
-    val isRefreshing: Boolean = false,
-    val searchQuery: String = "",
+    override val isRefreshing: Boolean = false,
+    override val searchQuery: String = "",
     val category: MemoryCategory = MemoryCategory.All,
     /** The topic chip that is on, or null for every topic. */
-    val topic: String? = null,
+    override val topic: String? = null,
     val tag: String? = null,
     val availableTags: List<String> = emptyList(),
     val sortByUpdates: Boolean = false,
@@ -49,15 +50,15 @@ data class MemoryUiState(
     /** True while a restore runs, so Restore cannot be tapped twice. */
     val restoring: Boolean = false,
     /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
-    val paging: PagingState = PagingState(),
+    override val paging: PagingState = PagingState(),
     /** Unread memories, for the Memory header and the Space toggle badge. */
-    val unreadCount: Int = 0,
-) {
+    override val unreadCount: Int = 0,
+) : SharedMemoryState {
     /** The Profile page the reorganize pass wrote, or null before the first pass. */
     val profilePage: MemoryItem? get() = memories.firstOrNull { it.id == PROFILE_MEMORY_ID }
 
     /** The Next actions page the reorganize pass wrote, or null before the first pass. */
-    val nextActionsPage: MemoryItem? get() = memories.firstOrNull { it.id == NEXT_ACTIONS_MEMORY_ID }
+    override val nextActionsPage: MemoryItem? get() = memories.firstOrNull { it.id == NEXT_ACTIONS_MEMORY_ID }
 
     /** The overview count: every memory except the two generated pages. */
     val pageCount: Int get() = memories.count { !it.isGeneratedPage }

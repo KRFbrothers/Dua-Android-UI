@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.me.navigation
 
 import ai.duagenai.design.feature.me.ui.PublicProfileScreen
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue
@@ -11,7 +11,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /** Registers the me entries (moved unchanged from MainTabEntries.kt). */
-internal fun EntryProviderScope<NavKey>.meEntries(navigator: DuaNavigator, settingsViewModel: SettingsViewModel) {
+internal fun EntryProviderScope<NavKey>.meEntries(navigator: DuaNavigator, settingsViewModel: SharedSettings) {
     entry<DuaNavKey.Me> {
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         PublicProfileScreen(

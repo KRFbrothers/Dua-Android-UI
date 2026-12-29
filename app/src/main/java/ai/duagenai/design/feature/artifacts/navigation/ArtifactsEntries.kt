@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.artifacts.navigation
 
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsRoute
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.Composable
@@ -16,7 +16,7 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.artifactsEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit,
-    memoryViewModel: MemoryViewModel,
+    memoryViewModel: SharedMemory,
     artifactsViewModel: ArtifactsViewModel,
     openDrawer: () -> Unit = {},
     openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) }

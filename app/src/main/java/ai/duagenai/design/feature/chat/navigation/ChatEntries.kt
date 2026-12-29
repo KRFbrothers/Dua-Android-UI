@@ -20,18 +20,18 @@ import ai.duagenai.design.core.ui.channelArtifacts
 import ai.duagenai.design.core.common.isAgentChatId
 import ai.duagenai.design.core.common.isGroupChatId
 import ai.duagenai.design.core.model.AgentsTab
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.feature.chat.ui.ChatRoute
 import ai.duagenai.design.feature.chat.ui.ChatSessions
 import ai.duagenai.design.core.ui.LocalOpenChannel
 import ai.duagenai.design.feature.chat.ui.ruleSuggestions
 import ai.duagenai.design.core.model.HomeTab
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.core.ui.SharedConversations
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.core.model.NextActionDue
 import ai.duagenai.design.core.model.nextActionsFromMemoryBody
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.WorkspaceTabs
@@ -66,11 +66,11 @@ internal fun ChatThread(
     enabledSkillsState: MutableState<String>,
     transcriptStore: ChatTranscriptStore,
     chatSessions: ChatSessions,
-    homeViewModel: HomeViewModel,
-    agentsViewModel: AgentsViewModel,
-    settingsViewModel: SettingsViewModel,
-    artifactsViewModel: ArtifactsViewModel,
-    memoryViewModel: MemoryViewModel,
+    homeViewModel: SharedConversations,
+    agentsViewModel: SharedAgents,
+    settingsViewModel: SharedSettings,
+    artifactsViewModel: SharedArtifacts,
+    memoryViewModel: SharedMemory,
     conversationsRepository: ConversationsRepository,
     skillsRepository: SkillsRepository,
     chatChannelsRepository: ChatChannelsRepository,

@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.voice.navigation
 
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.ChatTranscriptStore
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.feature.voice.ui.VoiceLiveRoute
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
@@ -15,7 +15,7 @@ import androidx.navigation3.runtime.NavKey
 /** Registers the voice entries (moved unchanged from AgentEntries.kt). */
 internal fun EntryProviderScope<NavKey>.voiceEntries(
     navigator: DuaNavigator,
-    settingsViewModel: SettingsViewModel,
+    settingsViewModel: SharedSettings,
     transcriptStore: ChatTranscriptStore
 ) {
     entry<DuaNavKey.VoiceLive> {

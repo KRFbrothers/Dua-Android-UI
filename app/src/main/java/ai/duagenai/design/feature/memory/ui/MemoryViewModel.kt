@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.memory.ui
 
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryListQuery
 import ai.duagenai.design.core.model.MemoryReorganizeResult
@@ -37,7 +38,7 @@ import kotlinx.coroutines.sync.withLock
 class MemoryViewModel(
     initialRepository: MemoryRepository? = null,
     savedState: SavedStateHandle? = null,
-) : ViewModel() {
+) : ViewModel(), SharedMemory {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -52,7 +53,7 @@ class MemoryViewModel(
             openPageId = saved.get<String>(KEY_PAGE),
         ),
     )
-    val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<MemoryUiEvent>(Channel.BUFFERED)
     val events: Flow<MemoryUiEvent> = _events.receiveAsFlow()
@@ -125,7 +126,7 @@ class MemoryViewModel(
         }
     }
 
-    fun setQuery(query: String) {
+    override fun setQuery(query: String) {
         saved[KEY_QUERY] = query
         _uiState.update {
             it.copy(
@@ -143,7 +144,7 @@ class MemoryViewModel(
     }
 
     /** The inline retry row under the loaded rows. */
-    fun retryLoadMore() {
+    override fun retryLoadMore() {
         val repo = bound ?: return
         viewModelScope.launch { repo.retryNextPage() }
     }
@@ -205,7 +206,7 @@ class MemoryViewModel(
      * reloads page 1 with `?topic=`, so the list (and Load more) covers every
      * memory of that topic, not only the rows already loaded.
      */
-    fun setTopic(topic: String?) {
+    override fun setTopic(topic: String?) {
         saved[KEY_TOPIC] = topic
         _uiState.update {
             it.copy(
@@ -239,7 +240,7 @@ class MemoryViewModel(
     }
 
     /** Opens the page editor for [id]; [markReadFailed] is the snackbar if marking it read fails. */
-    fun openPage(id: String, markReadFailed: String = "") {
+    override fun openPage(id: String, markReadFailed: String) {
         saved[KEY_PAGE] = id
         _uiState.update { it.copy(openPageId = id) }
         markRead(id, markReadFailed)
@@ -322,7 +323,7 @@ class MemoryViewModel(
      * one after another, so two quick ticks both stay. [onFinished] gets null once saved, else the
      * reason: [changedMessage] or the server's.
      */
-    fun editPageBody(id: String, changedMessage: String, edit: (MemoryItem) -> String?, onFinished: (String?) -> Unit) {
+    override fun editPageBody(id: String, changedMessage: String, edit: (MemoryItem) -> String?, onFinished: (String?) -> Unit) {
         val repo = bound ?: return onFinished(changedMessage)
         viewModelScope.launch {
             val error = pageEdits.withLock {
@@ -369,7 +370,7 @@ class MemoryViewModel(
         }
     }
 
-    fun retry() {
+    override fun retry() {
         val repo = bound ?: return
         viewModelScope.launch {
             repo.load()

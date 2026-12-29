@@ -11,3 +11,6 @@ fun visibleAgentsTabs(): List<AgentsTab> =
 
 /** What the schedules pane last did, shown as a short line until the next action. */
 enum class AutomationsNotice { Saved, Deleted, Ran }
+
+/** A chat channel the Schedule screen is scoped to: its conversation [id] and [title]. */
+data class ScheduleChannel(val id: String, val title: String)

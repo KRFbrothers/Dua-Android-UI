@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.data.ConversationsRepository
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     initialRepository: ConversationsRepository? = null,
     savedState: SavedStateHandle? = null,
-) : ViewModel() {
+) : ViewModel(), SharedConversations {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -53,7 +54,7 @@ class HomeViewModel(
             } ?: HomeFilter.All,
         ),
     )
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<String>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -200,7 +201,7 @@ class HomeViewModel(
         if (agents != null) viewModelScope.launch { agents.refresh() }
     }
 
-    fun retry() {
+    override fun retry() {
         val repo = bound ?: return
         viewModelScope.launch { repo.load() }
     }

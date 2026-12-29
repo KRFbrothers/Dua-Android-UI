@@ -2,7 +2,7 @@ package ai.duagenai.design.feature.nextactions.ui
 
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.listLoad
-import ai.duagenai.design.feature.memory.ui.MemoryUiState
+import ai.duagenai.design.core.ui.SharedMemoryState
 
 /**
  * Where the Next Actions list stands. It is a page inside the loaded memories, so a missing page
@@ -10,7 +10,7 @@ import ai.duagenai.design.feature.memory.ui.MemoryUiState
  * pages to load, it is [partialText] with Retry instead.
  */
 internal fun nextActionsLoad(
-    memory: MemoryUiState,
+    memory: SharedMemoryState,
     signedIn: Boolean,
     signInText: String,
     partialText: String,
@@ -28,5 +28,5 @@ internal fun nextActionsLoad(
 }
 
 /** True when a memory search (2 letters or more) or a topic chip narrows the loaded memories. */
-internal val MemoryUiState.isServerFiltered: Boolean
+internal val SharedMemoryState.isServerFiltered: Boolean
     get() = searchQuery.trim().length >= 2 || topic != null

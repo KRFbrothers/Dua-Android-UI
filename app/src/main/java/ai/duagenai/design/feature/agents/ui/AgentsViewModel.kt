@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.ui.AgentTeamsState
 import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.visibleAgentsTabs
@@ -58,7 +60,7 @@ class AgentsViewModel(
     initialSkills: SkillsRepository? = null,
     savedState: SavedStateHandle? = null,
     private val workflowsSource: RemoteWorkflowsDataSource = RemoteWorkflowsDataSource()
-) : ViewModel() {
+) : ViewModel(), SharedAgents {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -74,7 +76,7 @@ class AgentsViewModel(
             readyMade = ReadyMadeAgentsState(showing = saved.get<Boolean>(KEY_READY_MADE) ?: false)
         )
     )
-    val uiState: StateFlow<AgentsUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<AgentsUiState> = _uiState.asStateFlow()
 
     private var boundAgents: AgentsRepository? = null
     private var boundSkills: SkillsRepository? = null
@@ -345,7 +347,7 @@ class AgentsViewModel(
     }
 
     /** Loads the team templates. A list already on screen stays until the new one is here. */
-    fun loadTeams() {
+    override fun loadTeams() {
         val repo = boundAgents ?: return
         teamsJob?.cancel()
         _uiState.update { it.copy(teams = it.teams.copy(error = null)) }
@@ -364,7 +366,7 @@ class AgentsViewModel(
     }
 
     /** Makes a team. It runs here, not in the screen, so turning the phone does not cut it off. */
-    fun createTeam(request: TeamCreateRequest) {
+    override fun createTeam(request: TeamCreateRequest) {
         val repo = boundAgents ?: return
         if (_uiState.value.teams.creating) return
         _uiState.update { it.copy(teams = it.teams.copy(creating = true, createError = null, created = null)) }
@@ -385,10 +387,10 @@ class AgentsViewModel(
     }
 
     /** The screen has taken [AgentTeamsState.created]. */
-    fun teamTaken() = _uiState.update { it.copy(teams = it.teams.copy(created = null)) }
+    override fun teamTaken() = _uiState.update { it.copy(teams = it.teams.copy(created = null)) }
 
     /** The screen has shown [AgentTeamsState.createError], or opened Create again. */
-    fun teamErrorShown() = _uiState.update { it.copy(teams = it.teams.copy(createError = null)) }
+    override fun teamErrorShown() = _uiState.update { it.copy(teams = it.teams.copy(createError = null)) }
 
     fun bindSkills(repository: SkillsRepository) {
         if (repository === boundSkills) return
@@ -406,7 +408,7 @@ class AgentsViewModel(
         }
     }
 
-    fun selectTab(tab: AgentsTab) {
+    override fun selectTab(tab: AgentsTab) {
         saved[KEY_TAB] = tab.name
         _uiState.update { it.copy(selectedTab = tab) }
     }
@@ -497,7 +499,7 @@ class AgentsViewModel(
      * Opens the Schedule screen for one chat channel (from Channel info): only its schedules show, and a
      * new schedule is Dua AI's with the channel's conversation, so the run posts its result in that chat.
      */
-    fun openScheduleForChannel(channelId: String, title: String) {
+    override fun openScheduleForChannel(channelId: String, title: String) {
         _uiState.update {
             it.copy(
                 scheduleAgentId = OFFICIAL_AGENT_ID,
@@ -508,7 +510,7 @@ class AgentsViewModel(
         ensureSchedulesLoaded()
     }
 
-    fun clearScheduleDraft() {
+    override fun clearScheduleDraft() {
         _uiState.update { it.copy(scheduleDraft = null) }
     }
 
@@ -528,7 +530,7 @@ class AgentsViewModel(
      * Loads every agent's schedules once per roster, including Dua AI even when
      * the roster has not listed it yet. A later call with the same ids does nothing.
      */
-    fun ensureSchedulesLoaded() {
+    override fun ensureSchedulesLoaded() {
         val ids = scheduleIds()
         if (schedulePendingIds == ids) return
         if (scheduleLoadIds == ids && _uiState.value.allTriggers != null) return
@@ -536,7 +538,7 @@ class AgentsViewModel(
     }
 
     /** Loads every agent's schedules for "My Automations" and the Schedule screen. */
-    fun loadAllTriggers() {
+    override fun loadAllTriggers() {
         loadAllTriggers(scheduleIds())
     }
 
@@ -687,7 +689,7 @@ class AgentsViewModel(
     }
 
     /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
-    fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) {
+    override fun saveTrigger(existing: AgentTriggerItem?, cron: String, prompt: String, enabled: Boolean) {
         // A channel's schedule is Dua AI's and carries the channel's conversation.
         val channelId = _uiState.value.scheduleChannel?.id
         val agentId = existing?.agentId
@@ -743,7 +745,7 @@ class AgentsViewModel(
         }
 
     /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
-    fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
+    override fun setTriggerEnabled(trigger: AgentTriggerItem, enabled: Boolean) =
         triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) {
                 repo,
                 agentId,
@@ -767,7 +769,7 @@ class AgentsViewModel(
         }
 
     /** Runs [trigger] now and shows its new last-run time. */
-    fun runTrigger(trigger: AgentTriggerItem) =
+    override fun runTrigger(trigger: AgentTriggerItem) =
         triggerOp(trigger.agentId, AutomationsNotice.Ran, R.string.automations_schedule_run_failed) {
                 repo,
                 agentId,
@@ -777,7 +779,7 @@ class AgentsViewModel(
             list.map { if (it.id == trigger.id) ran else it }
         }
 
-    fun deleteTrigger(trigger: AgentTriggerItem) =
+    override fun deleteTrigger(trigger: AgentTriggerItem) =
         triggerOp(trigger.agentId, AutomationsNotice.Deleted, R.string.automations_schedule_delete_failed) {
                 repo,
                 agentId,
@@ -841,7 +843,7 @@ class AgentsViewModel(
         if (_uiState.value.readyMade.showing) loadReadyMade()
     }
 
-    fun retry() {
+    override fun retry() {
         val agents = boundAgents
         val skills = boundSkills
         if (agents != null) viewModelScope.launch { agents.load() }
@@ -849,7 +851,7 @@ class AgentsViewModel(
     }
 
     /** Settings > Skills Retry: loads the skills again and leaves the agent list alone. */
-    fun retrySkills() {
+    override fun retrySkills() {
         val skills = boundSkills ?: return
         viewModelScope.launch { skills.load() }
     }

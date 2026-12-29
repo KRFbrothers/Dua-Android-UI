@@ -9,16 +9,16 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.memory.ui.MemoryViewModel
+import ai.duagenai.design.core.ui.SharedConversations
+import ai.duagenai.design.core.ui.SharedMemory
 import ai.duagenai.design.core.ui.taskStateLabel
 import ai.duagenai.design.feature.search.ui.SearchCommand
 import ai.duagenai.design.feature.search.ui.SearchKind
@@ -162,10 +162,10 @@ internal fun chatResults(
 internal fun EntryProviderScope<NavKey>.searchEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
-    homeViewModel: HomeViewModel,
-    agentsViewModel: AgentsViewModel,
-    artifactsViewModel: ArtifactsViewModel,
-    memoryViewModel: MemoryViewModel,
+    homeViewModel: SharedConversations,
+    agentsViewModel: SharedAgents,
+    artifactsViewModel: SharedArtifacts,
+    memoryViewModel: SharedMemory,
     conversationsRepository: ConversationsRepository,
     transcriptStore: ChatTranscriptStore?,
 ) {

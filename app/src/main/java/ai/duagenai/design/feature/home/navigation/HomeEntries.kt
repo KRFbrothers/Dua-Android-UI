@@ -8,7 +8,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
 import ai.duagenai.design.feature.home.ui.HomeMode
@@ -17,7 +17,7 @@ import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.home.ui.HubTasksLoad
 import ai.duagenai.design.feature.home.ui.MainChatLoad
-import ai.duagenai.design.feature.settings.ui.SettingsViewModel
+import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
@@ -111,8 +111,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     mainChatLoad: () -> MainChatLoad,
     onRetryMainChat: () -> Unit,
     homeViewModel: HomeViewModel,
-    artifactsViewModel: ArtifactsViewModel,
-    settingsViewModel: SettingsViewModel,
+    artifactsViewModel: SharedArtifacts,
+    settingsViewModel: SharedSettings,
     onConversationDeleted: (String) -> Unit
 ) {
     entry<DuaNavKey.Home> {

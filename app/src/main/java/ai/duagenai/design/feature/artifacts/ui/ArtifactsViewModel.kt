@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.artifacts.ui
 
+import ai.duagenai.design.core.ui.SharedArtifacts
 import kotlinx.coroutines.CancellationException
 
 import ai.duagenai.design.core.model.ArtifactItem
@@ -45,7 +46,7 @@ class ArtifactsViewModel(
     private val settings: SettingsStore? = null,
     savedState: SavedStateHandle? = null,
     private val filesDataSource: RemoteFilesDataSource = RemoteFilesDataSource(),
-) : ViewModel() {
+) : ViewModel(), SharedArtifacts {
 
     private val saved = Handle(savedState)
     private val _uiState = MutableStateFlow(
@@ -62,7 +63,7 @@ class ArtifactsViewModel(
             } ?: ArtifactSourceFilter.All,
         ),
     )
-    val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
+    override val uiState: StateFlow<ArtifactsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ArtifactsUiEvent>(Channel.BUFFERED)
     val events: Flow<ArtifactsUiEvent> = _events.receiveAsFlow()
@@ -136,7 +137,7 @@ class ArtifactsViewModel(
     }
 
     /** Requests that the existing Space viewer open [id] after it is loaded. */
-    fun requestOpenArtifact(id: String) {
+    override fun requestOpenArtifact(id: String) {
         bound?.requestOpen(id)
     }
 
@@ -217,7 +218,7 @@ class ArtifactsViewModel(
         viewModelScope.launch { repo.refresh() }
     }
 
-    fun retry() {
+    override fun retry() {
         val repo = bound ?: return
         viewModelScope.launch { repo.load() }
     }

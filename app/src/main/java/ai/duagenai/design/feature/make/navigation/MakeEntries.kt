@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.make.navigation
 import ai.duagenai.design.R
 import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.rememberUrlOpener
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
+import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.feature.make.ui.DuaMakeScreen
 import ai.duagenai.design.feature.make.ui.MakeTemplates
 import ai.duagenai.design.nav.DuaNavKey
@@ -17,7 +17,7 @@ import androidx.navigation3.runtime.NavKey
 /** Registers the Make entry (moved unchanged from `nav/MainTabEntries.kt`). */
 internal fun EntryProviderScope<NavKey>.makeEntries(
     navigator: DuaNavigator,
-    artifactsViewModel: ArtifactsViewModel,
+    artifactsViewModel: SharedArtifacts,
 ) {
     entry<DuaNavKey.Make> {
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()

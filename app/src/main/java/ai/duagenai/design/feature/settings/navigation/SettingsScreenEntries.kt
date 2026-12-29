@@ -2,9 +2,9 @@ package ai.duagenai.design.feature.settings.navigation
 
 import androidx.compose.runtime.Composable
 import ai.duagenai.design.core.data.RemoteAccountDataSource
-import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.home.ui.HomeViewModel
+import ai.duagenai.design.core.ui.SharedArtifacts
+import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.SharedConversations
 import ai.duagenai.design.core.model.profileAgentRows
 import ai.duagenai.design.core.model.profileArtifactRows
 import ai.duagenai.design.core.model.profileChatRows
@@ -23,9 +23,9 @@ import androidx.navigation3.runtime.NavKey
 /** Registers the settingsScreen entries (moved unchanged from SettingsEntries.kt). */
 internal fun EntryProviderScope<NavKey>.settingsScreenEntries(
     navigator: DuaNavigator,
-    agentsViewModel: AgentsViewModel,
-    homeViewModel: HomeViewModel,
-    artifactsViewModel: ArtifactsViewModel,
+    agentsViewModel: SharedAgents,
+    homeViewModel: SharedConversations,
+    artifactsViewModel: SharedArtifacts,
     settingsViewModel: SettingsViewModel,
     accountDataSource: RemoteAccountDataSource,
     nameSyncFailedText: String,

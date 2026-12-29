@@ -3,7 +3,7 @@ package ai.duagenai.design.feature.settings.navigation
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.listLoad
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.feature.settings.ui.AppearanceRoute
 import ai.duagenai.design.feature.settings.ui.NotificationsRoute
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 /** Registers the settingsSections entries (moved unchanged from SettingsEntries.kt). */
 internal fun EntryProviderScope<NavKey>.settingsSectionsEntries(
     navigator: DuaNavigator,
-    agentsViewModel: AgentsViewModel,
+    agentsViewModel: SharedAgents,
     settingsViewModel: SettingsViewModel,
     skillsRepository: SkillsRepository,
     enabledSkillsState: MutableState<String>,
