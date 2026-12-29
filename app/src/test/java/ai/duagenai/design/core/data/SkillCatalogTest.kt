@@ -2,6 +2,7 @@ package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -276,5 +277,56 @@ class SkillCatalogTest {
             assertEquals("1.0.0", detail.version)
             assertEquals(listOf("search_skills"), detail.skill.allowedTools)
             assertTrue(detail.bodyMarkdown.contains("Follow the interview flow."))
+        }
+
+    @Test
+    fun `remote generateSkill calls POST skills generate and parses draft`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    assertEquals("POST", call.method)
+                    assertTrue(call.url.endsWith("/api/skills/generate"))
+                    val req = JSONObject(call.body ?: "{}")
+                    assertEquals("Summarize weekly standups", req.getString("description"))
+                    """
+                    {
+                      "skill": {
+                        "title": "Standup Summarizer",
+                        "summary": "Turns raw standup notes into crisp bullets",
+                        "body": "# Standup Summarizer\nGroup updates by owner."
+                      }
+                    }
+                    """.trimIndent()
+                }
+            val source = RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+            val draft = source.generateSkill(description = "Summarize weekly standups")
+            assertEquals("Standup Summarizer", draft.title)
+            assertEquals("Turns raw standup notes into crisp bullets", draft.summary)
+            assertTrue(draft.body.contains("Group updates by owner."))
+        }
+
+    @Test
+    fun `repository importFromGitHub and importPackage return NotAvailable on 404 or 501`() =
+        runBlocking {
+            val notFoundSource =
+                object : SkillsDataSource by InMemorySkillsDataSource(seed = emptyList()) {
+                    override suspend fun importSkillFromGitHub(url: String) =
+                        throw ApiError(status = 404, retryable = false, userMessage = "Not found")
+
+                    override suspend fun importSkillPackage(
+                        fileName: String,
+                        contentBase64: String,
+                        mimeType: String,
+                    ) = throw ApiError(status = 501, retryable = false, userMessage = "Not implemented")
+                }
+            val repo = SkillsRepository(notFoundSource)
+            assertEquals(
+                SkillImportResult.NotAvailable,
+                repo.importFromGitHub("https://github.com/owner/repo"),
+            )
+            assertEquals(
+                SkillImportResult.NotAvailable,
+                repo.importPackage("my.skill", "UEs=", "application/zip"),
+            )
         }
 }
