@@ -824,6 +824,81 @@ claim("3", "SDK package install failure is not swallowed", () => {
     actual: bad.length ? bad.join(", ") : "clean",
   };
 });
+claim("3", "pr-checks.yml configures read-only setup-gradle with high-churn cache exclusions", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const requiredExcludes = ["caches/build-cache-1", "caches/*/transforms", "caches/transforms-*"];
+  const jobs = ["unit-tests", "r8-release"];
+  const failures = [];
+  for (const jobName of jobs) {
+    const m = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    const body = m
+      ? m[1]
+          .split(/\r?\n/)
+          .filter((l) => !/^\s*#/.test(l))
+          .join("\n")
+      : "";
+    const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(body);
+    const hasReadOnly = /^\s+cache-read-only:\s*true\s*$/m.test(body);
+    const hasExcludesKey = /^\s+gradle-home-cache-excludes:\s*\|/m.test(body);
+    const missingExcludes = requiredExcludes.filter((p) => !body.includes(p));
+    if (!hasSetupGradle || !hasReadOnly || !hasExcludesKey || missingExcludes.length > 0) {
+      failures.push(
+        `${jobName}(setupGradle=${hasSetupGradle}, readOnly=${hasReadOnly}, excludesKey=${hasExcludesKey}, missing=${missingExcludes.join("|") || "none"})`,
+      );
+    }
+  }
+  return {
+    ok: failures.length === 0,
+    expected: "unit-tests and r8-release set cache-read-only: true and exclude build-cache-1 and transforms",
+    actual: failures.length ? failures.join("; ") : "both configured",
+  };
+});
+claim("3", "debug-apk-release.yml configures setup-gradle cache-cleanup: on-success and high-churn cache exclusions", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const requiredExcludes = ["caches/build-cache-1", "caches/*/transforms", "caches/transforms-*"];
+  const jobs = ["test", "build-and-publish"];
+  const failures = [];
+  for (const jobName of jobs) {
+    const m = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    const body = m
+      ? m[1]
+          .split(/\r?\n/)
+          .filter((l) => !/^\s*#/.test(l))
+          .join("\n")
+      : "";
+    const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(body);
+    const hasCleanup = /^\s+cache-cleanup:\s*on-success\s*$/m.test(body);
+    const hasExcludesKey = /^\s+gradle-home-cache-excludes:\s*\|/m.test(body);
+    const missingExcludes = requiredExcludes.filter((p) => !body.includes(p));
+    if (!hasSetupGradle || !hasCleanup || !hasExcludesKey || missingExcludes.length > 0) {
+      failures.push(
+        `${jobName}(setupGradle=${hasSetupGradle}, cleanup=${hasCleanup}, excludesKey=${hasExcludesKey}, missing=${missingExcludes.join("|") || "none"})`,
+      );
+    }
+  }
+  return {
+    ok: failures.length === 0,
+    expected: "test and build-and-publish set cache-cleanup: on-success and exclude build-cache-1 and transforms",
+    actual: failures.length ? failures.join("; ") : "both configured",
+  };
+});
+claim("3", "docs/BUILD.md documents the CI Gradle cache exclusion and lifecycle policy", () => {
+  const doc = read("docs/BUILD.md");
+  const needed = [
+    "gradle-home-cache-excludes",
+    "caches/build-cache-1",
+    "caches/*/transforms",
+    "caches/transforms-*",
+    "cache-read-only: true",
+    "cache-cleanup: on-success",
+  ];
+  const missing = needed.filter((token) => !doc.includes(token));
+  return {
+    ok: missing.length === 0,
+    expected: "all Gradle cache exclusion and lifecycle settings documented in docs/BUILD.md",
+    actual: missing.length ? `missing ${missing.join(", ")}` : "all documented",
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed

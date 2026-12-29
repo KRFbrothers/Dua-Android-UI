@@ -92,9 +92,17 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
-      # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
+      # Caches the Gradle 9.9.3 distribution and dependency jars between runs,
+      # excluding high-churn build cache and transform directories so shared
+      # caches stay below GitHub's 10 GB quota.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-cleanup: on-success
+          gradle-home-cache-excludes: |
+            caches/build-cache-1
+            caches/*/transforms
+            caches/transforms-*
 
       # The exec bit on gradlew has been dropped by direct pushes twice
       # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
@@ -148,9 +156,17 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
-      # Caches the Gradle 9.9.3 distribution and dependency jars between runs.
+      # Caches the Gradle 9.9.3 distribution and dependency jars between runs,
+      # excluding high-churn build cache and transform directories so shared
+      # caches stay below GitHub's 10 GB quota.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-cleanup: on-success
+          gradle-home-cache-excludes: |
+            caches/build-cache-1
+            caches/*/transforms
+            caches/transforms-*
 
       # The exec bit on gradlew has been dropped by direct pushes twice
       # (1b1ea0a, bbbbbdc); this guard keeps CI working if it happens again.
