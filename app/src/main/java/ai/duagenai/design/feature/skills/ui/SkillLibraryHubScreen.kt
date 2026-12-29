@@ -411,8 +411,8 @@ private fun SkillLibraryBrowseTab(
 
     Column(modifier = Modifier.fillMaxSize()) {
         DuaSearchField(
-            value = state.query,
-            onValueChange = onQueryChange,
+            query = state.query,
+            onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.skill_library_search_hint),
             modifier =
                 Modifier
@@ -514,7 +514,7 @@ private fun SkillLibraryUploadTab(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.xl),
+                        .padding(horizontal = spacing.lg, vertical = spacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {

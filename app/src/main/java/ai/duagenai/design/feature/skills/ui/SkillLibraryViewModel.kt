@@ -587,7 +587,7 @@ class SkillLibraryViewModel : ViewModel() {
 
     companion object {
         private const val ALL_CATEGORY = "all"
-        private val GITHUB_REPO_PATTERN = Regex("^https://github\.com/[^/\s]+/[^/\s]+/?$")
+        private val GITHUB_REPO_PATTERN = Regex("""^https://github\.com/[^/\s]+/[^/\s]+/?$""")
         private val NON_SLUG_CHARS = Regex("[^a-z0-9]+")
 
         internal fun isValidGitHubRepoUrl(url: String): Boolean = GITHUB_REPO_PATTERN.matches(url.trim())
