@@ -9,7 +9,6 @@ import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.core.data.ArtifactsUiState
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.core.data.TaskAttention
@@ -25,14 +24,14 @@ import ai.duagenai.design.feature.search.ui.SearchCommand
 import ai.duagenai.design.feature.search.ui.SearchKind
 import ai.duagenai.design.feature.search.ui.SearchResult
 import ai.duagenai.design.feature.search.ui.SearchScope
-import ai.duagenai.design.feature.search.ui.SearchScreen
+import ai.duagenai.design.feature.search.ui.SearchRoute
+import ai.duagenai.design.feature.search.ui.SearchViewModel
 import ai.duagenai.design.feature.search.ui.searchScopes
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -176,8 +175,9 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
         val markReadFailed = stringResource(R.string.memory_mark_read_failed)
         val memoryMeta = stringResource(R.string.search_meta_memory)
         val threads = transcriptStore?.threads?.collectAsStateWithLifecycle()?.value.orEmpty()
-        val chatSearch = remember(conversationsRepository) { RemoteChatSearch(scope, conversationsRepository::filter) }
-        val remoteConversations = chatSearch.conversations
+        val searchViewModel: SearchViewModel = viewModel(factory = SearchViewModel.factory())
+        val searchState by searchViewModel.uiState.collectAsStateWithLifecycle()
+        val remoteConversations = searchState.remoteConversations
         val conversations = remember(homeState.conversations, remoteConversations) {
             val seen = homeState.conversations.mapTo(HashSet()) { it.id }
             homeState.conversations + remoteConversations.filter { it.id !in seen }
@@ -230,20 +230,18 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                 }
         }
         val urlOpener = rememberUrlOpener()
-        SearchScreen(
+        SearchRoute(
+            viewModel = searchViewModel,
             results = results,
+            fetch = conversationsRepository::filter,
             onBack = navigator::popBack,
-            onQueryChange = { q ->
-                // Signed out there is no server to search.
-                chatSearch.search(if (TokenStore.token != null) q else "")
-            },
             load = searchLoad(
                 listOf(
                     homeState.conversationsState.listLoad(),
                     agentsState.loadState.listLoad(),
                     artifactsState.loadState.listLoad(),
                     memoryState.loadState.listLoad(),
-                    chatSearch.load,
+                    searchState.remoteLoad,
                 ),
                 failedText = stringResource(R.string.search_load_failed),
             ),
@@ -252,7 +250,9 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                 if (agentsState.loadState.listLoad() is ListLoad.Failed) agentsViewModel.retry()
                 if (artifactsState.loadState.listLoad() is ListLoad.Failed) artifactsViewModel.retry()
                 if (memoryState.loadState.listLoad() is ListLoad.Failed) memoryViewModel.retry()
-                if (chatSearch.load is ListLoad.Failed) chatSearch.retry()
+                if (searchState.remoteLoad is ListLoad.Failed) {
+                    searchViewModel.retry(conversationsRepository::filter)
+                }
             },
             onSignIn = { navigator.navigate(DuaNavKey.Login) },
             onCommand = { command ->
