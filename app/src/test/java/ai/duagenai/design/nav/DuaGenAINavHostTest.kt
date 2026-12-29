@@ -5772,7 +5772,7 @@ class DuaGenAINavHostTest {
         val lines = linesOf(migrated)
         assertEquals(
             listOf("made_agent_0", "made_agent_1", "made_agent_2"),
-            lines.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) }
+            lines.mapIndexed { i, l -> ai.duagenai.design.core.model.madeAgentId(l, i) }
         )
         assertEquals(listOf("Old One", "Old Two", "Old Three"), lines.map { madeAgentName(it) })
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(lines[1])))
@@ -5782,13 +5782,13 @@ class DuaGenAINavHostTest {
         val after = linesOf(ai.duagenai.design.core.model.withoutMadeAgent(legacy, "made_agent_1"))
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
-            after.mapIndexed { i, l -> ai.duagenai.design.feature.me.ui.madeAgentId(l, i) }
+            after.mapIndexed { i, l -> ai.duagenai.design.core.model.madeAgentId(l, i) }
         )
         // New lines get a fresh id that can never look like a legacy index.
         val fresh = madeAgentLine("New", AgentSilhouette.Star.name, AgentSwatch.Pink.name)
-        val id = ai.duagenai.design.feature.me.ui.madeAgentId(fresh, 0)
+        val id = ai.duagenai.design.core.model.madeAgentId(fresh, 0)
         assertTrue(id.startsWith("made_agent_u"))
-        assertTrue(id != ai.duagenai.design.feature.me.ui.madeAgentId(madeAgentLine("New", "", ""), 0))
+        assertTrue(id != ai.duagenai.design.core.model.madeAgentId(madeAgentLine("New", "", ""), 0))
     }
 
     /** An agent name with & ? / + survives the route encoding into its profile title. */
