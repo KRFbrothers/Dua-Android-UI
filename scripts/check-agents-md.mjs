@@ -388,7 +388,7 @@ claim("1", "the HOME, AGENTS, MEMORY and ARTIFACTS destinations render their Rou
 });
 
 claim("1", "AppContainer registers the four tab ViewModels", () => {
-  const src = read("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt");
+  const src = read("app/src/main/java/ai/duagenai/design/DuaGenAIApplication.kt");
   const ok = src.includes("initializer { HomeViewModel.create(this) }") &&
     src.includes("initializer { AgentsViewModel.create(this) }") &&
     src.includes("initializer { MemoryViewModel.create(this) }") &&
@@ -440,7 +440,7 @@ claim("1", "the SETTINGS, PROFILE, APPEARANCE and NOTIFICATIONS destinations ren
 });
 
 claim("1", "AppContainer registers SettingsViewModel", () =>
-  has("app/src/main/java/ai/duagenai/design/core/di/AppContainer.kt", "initializer { SettingsViewModel.create(this) }"),
+  has("app/src/main/java/ai/duagenai/design/DuaGenAIApplication.kt", "initializer { SettingsViewModel.create(this) }"),
 );
 
 claim("1", "SettingsViewModel exposes StateFlow<SettingsUiState> and a Channel-backed event flow", () => {

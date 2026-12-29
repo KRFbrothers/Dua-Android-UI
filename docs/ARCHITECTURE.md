@@ -139,7 +139,7 @@ sequenceDiagram
 | (root) | 1 | `DuaGenAIApplication.kt`: starts the app and owns the `AppContainer`. |
 | `core/designsystem/` | 7 | Dua Warm tokens: colours (`Color.kt`, `TeamilyTokens.kt`), theme (`DuaGenAITheme.kt`), Lato and JetBrains Mono type (`TeamilyTypography.kt`), shapes, effects, bot art. |
 | `core/ui/` | 12 | Shared composables: chat bar, composer sheets, `DuaControls.kt` (chip, icon button, search field, switch), top bar, sidebar drawer, touch targets, haptics, URL opener, and `DuaFeatures.kt` (the hide/show flags). |
-| `core/di/` | 1 | `AppContainer.kt`: the hand-made DI container and the ViewModel factory. |
+| `core/di/` | 1 | `AppContainer.kt`: the hand-made DI container. Its `viewModelFactory` comes from `appViewModelFactory` in `DuaGenAIApplication.kt`. |
 | `core/notifications/` | 2 | System notifications and the background sync worker. |
 | `data/` | 17 | Everything that talks to the backend or stores data: HTTP client, API config, session/token, settings, and one or more data sources per area. |
 | `duaavatar/` | 2 | Avatar editor screen and monogram drawing. |
@@ -161,7 +161,7 @@ sequenceDiagram
 
 **Repositories.** `BaseRemoteRepository<T, S>` (`data/BaseRemoteRepository.kt`) is a shared base: it keeps the list in a `StateFlow`, loads, refreshes and does optimistic add/update/delete. Conversations, Agents, Skills, Memory and Space use it, each with a `Remote…` and an `InMemory…` data source (the in-memory one is used signed-out and in tests).
 
-**DI.** `DefaultAppContainer` creates `SettingsStore`, the notification manager, the account data source and the five repositories (rebuilt when the session token changes). Its `viewModelFactory` has one `initializer` per ViewModel. `DuaGenAINavHost` reads the container and, when there is none (`@Preview`, some tests), builds the repositories itself.
+**DI.** `DefaultAppContainer` creates `SettingsStore`, the notification manager, the account data source and the five repositories (rebuilt when the session token changes). Its `viewModelFactory` returns the app's one ViewModel factory, `appViewModelFactory` in `DuaGenAIApplication.kt` (root package), which has one `initializer` per ViewModel; it lives there because `core/` must not import `feature/`. `DuaGenAINavHost` reads the container and, when there is none (`@Preview`, some tests), builds the repositories itself.
 
 **Navigation.** `DuaNavKey` is one `@Serializable sealed interface` in `nav/DuaNavKeys.kt` (32 keys). `rememberNavBackStack` saves the back stack, so the key class names are part of saved state, and `app/proguard-rules.pro` keeps `ai.duagenai.design.nav.DuaNavKey` by that exact name. `DuaNavigator` holds the helpers (`navigate`, `popBack`, `openChat`, `navigateToTab` …). Every `entry<DuaNavKey.X>` block lives in one of the three `nav/*Entries.kt` files.
 
@@ -174,7 +174,7 @@ sequenceDiagram
 3. **Three ways to say "loading / done / failed".** Sealed `Loading / Loaded / Error` (`ConversationsUiState`, `AgentsUiState` … in `data/`), a private `TasksLoad` in `screens/DuaTasksScreen.kt`, and a nullable list plus an `error` string (`NotificationsInboxScreen`). None of them is called `Success`.
 4. **Same class name twice.** `AgentsUiState`, `MemoryUiState` and `ArtifactsUiState` each exist once in `data/` (the sealed load state) and once in `feature/…/` (the screen state). They are different classes with the same short name.
 5. **Data sources are created in many places.** In `AppContainer`, in the `DuaGenAINavHost` fallback, inside nav entries (`RemoteTasksDataSource`, `RemoteBriefDataSource`, `RemoteImagineApi`, `RemoteBuildApi`, `RemoteFilesDataSource`), inside ViewModels (`ChatViewModel`, and `SettingsViewModel` builds `RemoteAccountDataSource` in several functions) and inside screens (`SettingsScreen.kt`, and `LiveFlows.kt` builds `RuntimeProbe` and `McpToolDiscovery`).
-6. **ViewModel creation is not in one place.** Six ViewModels are in `AppContainer.viewModelFactory`; `VoiceLiveViewModel` is made inside `VoiceLiveRoute` with `viewModel { VoiceLiveViewModel.create(context) }`. Each ViewModel also has its own `Factory`.
+6. **ViewModel creation is not in one place.** Six ViewModels are in the app's ViewModel factory (`appViewModelFactory` in `DuaGenAIApplication.kt`, handed out by `AppContainer.viewModelFactory`); `VoiceLiveViewModel` is made inside `VoiceLiveRoute` with `viewModel { VoiceLiveViewModel.create(context) }`. Each ViewModel also has its own `Factory`.
 7. **Not every HTTP call goes through `JsonHttpClient`.** `RuntimeProbe.kt`, `McpToolDiscovery.kt`, `ImagineClient.kt` and `GoogleSignIn.kt` also use `HttpURLConnection` directly (some of these call other hosts, so this is not always wrong).
 8. **Several error types.** `ApiError` and `HttpStatusException` (`JsonHttpClient.kt`), `WriteResult.Failure`, `ChatReplyException`, `LiveSocketException`, `GoogleSignInException`, and plain `String` messages in UI state.
 9. **Very big files that hold many features.** `data/BaseRemoteRepository.kt` (2,876 lines: conversations, agents, catalog, teams, skills, tasks, brief, workflows, account, notifications), `screens/DuaWorkScreens.kt` (agent profile, workspace, settings, new group, connect app …), `screens/LiveFlows.kt` (Me, profile lists, settings directory, connectors, runtimes, language, channels, Create), `screens/ChatScreen.kt` (chat and the Voice Live screen), `screens/SettingsScreen.kt` (settings and login).
@@ -239,7 +239,7 @@ ai/duagenai/design/
 2. `core/*` never imports `feature/*`.
 3. Only `core/network` builds HTTP requests to the Dua backend. Only `ApiConfig` knows the base URLs.
 4. One `entry<DuaNavKey.X>` per key, inside its feature's `navigation/` file. `DuaGenAINavHost` calls each feature's entry function.
-5. Every ViewModel is registered in `AppContainer.viewModelFactory`.
+5. Every ViewModel is registered in the app's ViewModel factory (`appViewModelFactory` in `DuaGenAIApplication.kt`), not in `core/di/AppContainer.kt`, so `core/` does not import `feature/`.
 6. Hidden features keep working through `DuaFeatures`. A hidden feature is moved like any other; it stays hidden and is not deleted.
 
 ---

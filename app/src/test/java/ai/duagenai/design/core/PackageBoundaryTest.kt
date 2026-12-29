@@ -109,21 +109,7 @@ class PackageBoundaryTest {
         val FEATURE_IMPORT = Regex("""^\s*import\s+(ai\.duagenai\.design\.feature\.([A-Za-z_][A-Za-z0-9_]*)\S*)""")
 
         /** Known `core/` imports of a feature. Remove an entry when its import is removed; never add one. */
-        val CORE_TO_FEATURE_BASELINE = setOf(
-            "core/auth/SessionWiper.kt -> ai.duagenai.design.feature.artifacts.ui.clearArtifactThumbnailCache",
-            "core/auth/SessionWiper.kt -> ai.duagenai.design.feature.chat.ui.CAMERA_CAPTURE_DIR",
-            "core/auth/SessionWiper.kt -> ai.duagenai.design.feature.chat.ui.ChatSessions",
-            "core/auth/SessionWiper.kt -> ai.duagenai.design.feature.chat.ui.clearSentPhotos",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.agents.ui.AgentsViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.chat.ui.ChatViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.computers.ui.ComputersViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.create.ui.CreateStudioViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.home.ui.HomeViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.memory.ui.MemoryViewModel",
-            "core/di/AppContainer.kt -> ai.duagenai.design.feature.settings.ui.SettingsViewModel",
-            "core/ui/ComposerSheets.kt -> ai.duagenai.design.feature.chat.ui.ChatReplyLanguages"
-        )
+        val CORE_TO_FEATURE_BASELINE = emptySet<String>()
 
         /** Known `feature/<A>` imports of another `feature/<B>`. Remove an entry when its import is removed; never add one. */
         val CROSS_FEATURE_BASELINE = setOf(

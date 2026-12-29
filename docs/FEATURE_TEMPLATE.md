@@ -23,7 +23,7 @@ feature/example/
 Also edit (do not copy):
 nav/DuaNavKeys.kt                    add the key
 nav/DuaGenAINavHost.kt               create the ViewModel, call exampleEntries(...)
-core/di/AppContainer.kt              add initializer { ExampleViewModel.create(this) }
+DuaGenAIApplication.kt               add initializer { ExampleViewModel.create(this) } to appViewModelFactory
 app/src/main/res/values/strings.xml  every text the screen shows
 app/src/test/java/ai/duagenai/design/feature/example/   tests
 ```
@@ -292,7 +292,7 @@ internal fun EntryProviderScope<NavKey>.exampleEntries(
 // nav/DuaNavKeys.kt, inside sealed interface DuaNavKey (keys always stay in this file)
 @Serializable data object Example : DuaNavKey
 
-// core/di/AppContainer.kt, inside viewModelFactory { ... }
+// DuaGenAIApplication.kt, inside appViewModelFactory's viewModelFactory { ... } (not core/di/AppContainer.kt: core must not import feature)
 initializer { ExampleViewModel.create(this) }
 
 // nav/DuaGenAINavHost.kt, next to the other ViewModels
@@ -334,7 +334,7 @@ Structure
 - [ ] Files are in `feature/<name>/ui`, `data` and `navigation` as above. Shared code is in `core/`, not copied.
 - [ ] The feature does not import another feature's `ui` or `data`.
 - [ ] The nav key is in `nav/DuaNavKeys.kt`; the `entry<…>` block is in `feature/<name>/navigation/`.
-- [ ] The ViewModel is registered in `AppContainer.viewModelFactory`.
+- [ ] The ViewModel is registered in `appViewModelFactory` (`DuaGenAIApplication.kt`).
 
 State and data
 - [ ] `<Name>UiState` has `Loading`, `Success` and `Error`; empty data is `Success` with an empty list.

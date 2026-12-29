@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.auth.CAMERA_CAPTURE_DIR
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.model.AgentItem

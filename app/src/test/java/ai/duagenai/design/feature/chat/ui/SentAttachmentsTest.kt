@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.auth.clearSentPhotos
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
