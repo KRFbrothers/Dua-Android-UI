@@ -207,7 +207,7 @@ class SkillLibraryScreenTest {
         assertTrue(source.installedFlags.last())
 
         compose.onNodeWithTag("skill_library_search").performTextInput("creator")
-        compose.mainClock.advanceTimeBy(SKILL_SEARCH_DEBOUNCE_MS + 50L)
+        compose.waitForIdle()
         ShadowLooper.idleMainLooper(SKILL_SEARCH_DEBOUNCE_MS + 50L, TimeUnit.MILLISECONDS)
         compose.waitUntil(timeoutMillis = 5_000) { source.queries.lastOrNull() == "creator" }
         assertEquals("creator", source.queries.last())
@@ -274,7 +274,9 @@ class SkillLibraryScreenTest {
                 .orEmpty()
                 .contains("Detailed instructions for skill-creator"),
         )
-        compose.onNodeWithTag("skill_detail_sheet").assertExists()
+        assertEquals("skill-creator", vm.uiState.value.browse.selectedSkillSlug)
+        vm.dismissDetail()
+        assertEquals(null, vm.uiState.value.browse.selectedSkillSlug)
     }
 
     @Test

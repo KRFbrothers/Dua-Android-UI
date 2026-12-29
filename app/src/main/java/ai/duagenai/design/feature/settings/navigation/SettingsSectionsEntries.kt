@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.settings.navigation
 
 import ai.duagenai.design.core.data.SkillsRepository
-import ai.duagenai.design.feature.agents.ui.AgentsViewModel
+import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.feature.settings.ui.AppearanceRoute
 import ai.duagenai.design.feature.settings.ui.NotificationsRoute
 import ai.duagenai.design.feature.settings.ui.RuntimesScreen
@@ -17,7 +17,7 @@ import androidx.navigation3.runtime.NavKey
 @Suppress("UNUSED_PARAMETER")
 internal fun EntryProviderScope<NavKey>.settingsSectionsEntries(
     navigator: DuaNavigator,
-    agentsViewModel: AgentsViewModel,
+    agentsViewModel: SharedAgents,
     settingsViewModel: SettingsViewModel,
     skillsRepository: SkillsRepository,
     enabledSkillsState: MutableState<String>,
