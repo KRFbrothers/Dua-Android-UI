@@ -265,7 +265,7 @@ class SkillLibraryScreenTest {
         val vm = launchLibrary(source)
         assertTrue(source.detailSlugs.isEmpty())
 
-        compose.onNodeWithContentDescription("View details for skill-creator").performClick()
+        compose.onNodeWithText("skill-creator").performClick()
         compose.waitUntil(timeoutMillis = 5_000) { vm.uiState.value.browse.selectedSkillDetail != null }
         assertEquals(listOf("skill-creator"), source.detailSlugs)
         assertTrue(
