@@ -253,8 +253,7 @@ class QuickSkillsSheetTest {
                 query: String,
                 category: String?,
                 limit: Int,
-                offset: Int,
-                installed: Boolean
+                offset: Int
             ): CatalogPage = if (offset == 0) {
                 CatalogPage(
                     skills = listOf(
