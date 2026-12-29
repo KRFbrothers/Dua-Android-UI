@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
 import ai.duagenai.design.core.ui.SharedSettingsState
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Immutable
 @Immutable
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.System,
+    override val readingMode: ReadingMode = ReadingMode.Default,
     val notifications: Map<NotificationSetting, Boolean> = defaultNotificationState,
     override val profilePhotoPath: String? = null,
     val profilePhotoVersion: Long = 0L,

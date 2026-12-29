@@ -8,6 +8,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.SharedSettings
@@ -102,6 +103,7 @@ class SettingsViewModel(
         collectJob =
             viewModelScope.launch {
                 launch { store.themeMode.collect { v -> _uiState.update { it.copy(themeMode = v) } } }
+                launch { store.readingMode.collect { v -> _uiState.update { it.copy(readingMode = v) } } }
                 launch { store.notifications.collect { v -> _uiState.update { it.copy(notifications = v) } } }
                 launch { store.profilePhotoPath.collect { v -> _uiState.update { it.copy(profilePhotoPath = v) } } }
                 launch { store.profileLook.collect { v -> _uiState.update { it.copy(profileLook = v) } } }
@@ -144,6 +146,9 @@ class SettingsViewModel(
     }
 
     fun setThemeMode(mode: ThemeMode) = launchWrite { it.setThemeMode(mode) }
+
+    /** Appearance > Reading Mode: how dense chat text reads. */
+    fun setReadingMode(mode: ReadingMode) = launchWrite { it.setReadingMode(mode) }
 
     fun setNotification(
         setting: NotificationSetting,

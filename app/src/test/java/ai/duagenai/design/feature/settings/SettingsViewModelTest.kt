@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.settings
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
 import ai.duagenai.design.core.network.ApiConfig
@@ -72,6 +73,20 @@ class SettingsViewModelTest {
             assertEquals(ThemeMode.Dark, vm.uiState.value.themeMode)
             assertEquals("Dark", vm.uiState.value.themeModeLabel)
             assertEquals(ThemeMode.Dark, repo.themeMode.value)
+        }
+
+    @Test
+    fun readingModeDefaultsToBalancedAndFollowsTheStore() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+            assertEquals(ReadingMode.Balanced, vm.uiState.value.readingMode)
+
+            vm.setReadingMode(ReadingMode.Compact)
+            advanceUntilIdle()
+            assertEquals(ReadingMode.Compact, repo.readingMode.value)
+            assertEquals(ReadingMode.Compact, vm.uiState.value.readingMode)
         }
 
     @Test
@@ -359,6 +374,7 @@ private class FakeSettingsRepository : SettingsRepository {
     val writes = AtomicInteger(0)
 
     override val themeMode = MutableStateFlow(ThemeMode.System)
+    override val readingMode = MutableStateFlow(ReadingMode.Default)
     override val notifications = MutableStateFlow(defaultNotificationState)
     override val autoAgent = MutableStateFlow(true)
     override val profilePhotoPath = MutableStateFlow<String?>(null)
@@ -384,6 +400,11 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setThemeMode(mode: ThemeMode) {
         throwIfNeeded()
         themeMode.value = mode
+    }
+
+    override suspend fun setReadingMode(mode: ReadingMode) {
+        throwIfNeeded()
+        readingMode.value = mode
     }
 
     override suspend fun setNotification(

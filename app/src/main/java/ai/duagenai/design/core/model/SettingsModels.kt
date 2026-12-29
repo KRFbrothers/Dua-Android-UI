@@ -15,6 +15,29 @@ enum class ThemeMode(
 }
 
 /**
+ * How dense chat text reads, in the order the Appearance screen lists them.
+ *
+ * [Balanced] is the chat as it is today. [Compact] tightens line height and
+ * spacing for scanning code and builder replies; [Calm] loosens both and grows
+ * the body a little for long reading. The sizes live in
+ * `ReadingModeMetrics` (`core/designsystem/DuaGenAITheme.kt`).
+ */
+enum class ReadingMode {
+    Compact,
+    Balanced,
+    Calm,
+    ;
+
+    companion object {
+        /** The mode a fresh install, or an unknown stored value, reads as. */
+        val Default = Balanced
+
+        /** The stored name, or [Default] when it is missing or unknown. */
+        fun fromStored(raw: String?): ReadingMode = entries.firstOrNull { it.name == raw } ?: Default
+    }
+}
+
+/**
  * The three notification switches, in the order the product model lists them.
  *
  * [id] is the stable key the host persists against; [label] is what the row

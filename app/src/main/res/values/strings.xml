@@ -489,6 +489,16 @@
     <string name="create_navigation_only">Nothing is generated here. This screen is only for navigation.</string>
     <string name="appearance_title">Appearance</string>
     <string name="appearance_system_hint">System default follows your device\'s light / dark setting.</string>
+    <string name="appearance_preview_title">Preview</string>
+    <string name="appearance_preview_cd">Chat preview</string>
+    <string name="appearance_preview_reply_before">Here is a short reply. Inline code like </string>
+    <string name="appearance_preview_reply_code">npm run build</string>
+    <string name="appearance_preview_reply_after"> keeps its own font, and the lines follow your reading mode.</string>
+    <string name="appearance_preview_user">Looks good, thanks!</string>
+    <string name="appearance_reading_mode">Reading Mode</string>
+    <string name="appearance_reading_compact">Compact</string>
+    <string name="appearance_reading_balanced">Balanced</string>
+    <string name="appearance_reading_calm">Calm</string>
     <string name="notifications_title">Notifications</string>
     <string name="home_tap_to_open">Tap to open chat</string>
     <string name="home_last_message_failed">Last message failed. Tap to retry.</string>
