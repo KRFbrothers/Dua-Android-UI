@@ -251,30 +251,30 @@ class QuickSkillsSheetTest {
         val source = object : SkillsDataSource by InMemorySkillsDataSource() {
             override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage =
                 if (offset == 0) {
-                CatalogPage(
-                    skills = listOf(
-                        CatalogSkill("alpha", "Alpha", "First", "development", "1.0.0"),
-                        CatalogSkill("beta", "Beta", "Second", "development", "1.0.0")
-                    ),
-                    total = 3,
-                    limit = limit,
-                    offset = 0,
-                    hasMore = true,
-                    nextOffset = 2
-                )
-            } else {
-                CatalogPage(
-                    skills = listOf(
-                        CatalogSkill("beta", "Beta", "Duplicate", "development", "1.0.0"),
-                        CatalogSkill("gamma", "Gamma", "Third", "development", "1.0.0")
-                    ),
-                    total = 3,
-                    limit = limit,
-                    offset = 2,
-                    hasMore = false,
-                    nextOffset = null
-                )
-            }
+                    CatalogPage(
+                        skills = listOf(
+                            CatalogSkill("alpha", "Alpha", "First", "development", "1.0.0"),
+                            CatalogSkill("beta", "Beta", "Second", "development", "1.0.0")
+                        ),
+                        total = 3,
+                        limit = limit,
+                        offset = 0,
+                        hasMore = true,
+                        nextOffset = 2
+                    )
+                } else {
+                    CatalogPage(
+                        skills = listOf(
+                            CatalogSkill("beta", "Beta", "Duplicate", "development", "1.0.0"),
+                            CatalogSkill("gamma", "Gamma", "Third", "development", "1.0.0")
+                        ),
+                        total = 3,
+                        limit = limit,
+                        offset = 2,
+                        hasMore = false,
+                        nextOffset = null
+                    )
+                }
         }
         val vm = viewModelOf(source)
         vm.open()
