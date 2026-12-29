@@ -681,7 +681,7 @@ internal fun CodeBlock(
             DuaDivider()
             Text(
                 text = block.text,
-                style = readingBody.merge(TeamilyMonoStyle),
+                style = body.merge(TeamilyMonoStyle),
                 color = ink,
                 softWrap = false,
                 modifier =
