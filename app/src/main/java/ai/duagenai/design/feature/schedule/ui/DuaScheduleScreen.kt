@@ -1,8 +1,6 @@
 package ai.duagenai.design.feature.schedule.ui
 
-import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import android.util.Log
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,10 +49,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,8 +63,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
@@ -471,110 +465,6 @@ private fun ScheduleTriggerCard(
             )
         }
     }
-}
-
-/**
- * Signed out ([load] null and no shared list): no saved rows. New schedule shows the notice instead of saving.
- *
- * Signed in with [load]: a switch calls [setEnabled] and puts the row back if the server says no.
- * Signed in with [sharedTriggers]: the same list Home and Automations read, so a change shows everywhere.
- * Create, edit, delete and Run now run when [onSave] is set.
- */
-@Composable
-fun DuaScheduleRoute(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    load: (suspend () -> List<AgentTriggerItem>)? = null,
-    setEnabled: (suspend (AgentTriggerItem, Boolean) -> AgentTriggerItem)? = null,
-    onNewSchedule: (() -> Unit)? = null,
-    sharedTriggers: List<AgentTriggerItem>? = null,
-    sharedLoading: Boolean = false,
-    sharedError: String? = null,
-    onSetEnabled: ((AgentTriggerItem, Boolean) -> Unit)? = null,
-    onSave: ((AgentTriggerItem?, String, String, Boolean) -> Unit)? = null,
-    onRun: ((AgentTriggerItem) -> Unit)? = null,
-    onDelete: ((AgentTriggerItem) -> Unit)? = null,
-    busy: Boolean = false,
-    draftPrompt: String? = null,
-    onDraftConsumed: () -> Unit = {},
-    onRetryShared: () -> Unit = {},
-    banner: String? = null,
-) {
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val notice = stringResource(R.string.schedule_demo_notice)
-    val loadError = stringResource(R.string.schedule_load_error)
-    val toggleError = stringResource(R.string.schedule_toggle_error)
-    val show: (String) -> Unit = { message ->
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(message)
-        }
-    }
-    var state by remember { mutableStateOf<ScheduleLoad>(if (load == null) ScheduleLoad.Demo else ScheduleLoad.Loading) }
-    var reloads by remember { mutableIntStateOf(0) }
-    val shared = sharedTriggers
-    val errorText = sharedError
-    val sharedMode = shared != null || sharedLoading || !errorText.isNullOrBlank()
-    if (load != null && !sharedMode) {
-        LaunchedEffect(reloads) {
-            state = ScheduleLoad.Loading
-            state = try {
-                ScheduleLoad.Loaded(load())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d("DuaScheduleScreen", "Failed to load schedules", e)
-                ScheduleLoad.Failed(e.safeUserMessage(loadError))
-            }
-        }
-    }
-    fun replace(trigger: AgentTriggerItem) {
-        val current = state as? ScheduleLoad.Loaded ?: return
-        state = ScheduleLoad.Loaded(current.triggers.map { if (it.id == trigger.id) trigger else it })
-    }
-    val shown = when {
-        !sharedMode -> state
-        shared != null -> ScheduleLoad.Loaded(shared)
-        !errorText.isNullOrBlank() -> ScheduleLoad.Failed(errorText)
-        else -> ScheduleLoad.Loading
-    }
-    DuaScheduleScreen(
-        onBack = onBack,
-        onNewSchedule = { onNewSchedule?.invoke() ?: show(notice) },
-        modifier = modifier,
-        snackbar = snackbar,
-        load = shown,
-        onToggleTrigger = { trigger, on ->
-            if (sharedMode) {
-                onSetEnabled?.invoke(trigger, on)
-            } else {
-                val save = setEnabled
-                if (save != null) {
-                    replace(trigger.copy(enabled = on))
-                    scope.launch {
-                        try {
-                            replace(save(trigger, on))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.d("DuaScheduleScreen", "Failed to update schedule", e)
-                            replace(trigger)
-                            show(e.safeUserMessage(toggleError))
-                        }
-                    }
-                }
-            }
-        },
-        onRetry = { if (sharedMode) onRetryShared() else reloads++ },
-        onSave = onSave,
-        onRun = onRun,
-        onDelete = onDelete,
-        busy = busy,
-        draftPrompt = draftPrompt,
-        onDraftConsumed = onDraftConsumed,
-        message = banner,
-    )
 }
 
 @Preview(showBackground = true)

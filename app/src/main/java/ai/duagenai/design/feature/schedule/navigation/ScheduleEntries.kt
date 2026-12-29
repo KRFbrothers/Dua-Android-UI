@@ -4,14 +4,17 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.agents.ui.AutomationsNotice
-import ai.duagenai.design.feature.schedule.ui.DuaScheduleRoute
+import ai.duagenai.design.feature.schedule.ui.ScheduleRoute
+import ai.duagenai.design.feature.schedule.ui.ScheduleViewModel
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
@@ -46,7 +49,13 @@ internal fun EntryProviderScope<NavKey>.scheduleEntries(
             AutomationsNotice.Ran -> stringResource(R.string.automation_notice_ran)
             null -> channel?.let { stringResource(R.string.schedule_channel_banner, it.title) }
         }
-        DuaScheduleRoute(
+        val scheduleViewModel: ScheduleViewModel = viewModel(factory = ScheduleViewModel.factory())
+        remember(scheduleViewModel) {
+            scheduleViewModel.prepareInitial(loadEnabled = false)
+            scheduleViewModel
+        }
+        ScheduleRoute(
+            viewModel = scheduleViewModel,
             onBack = navigator::popBack,
             sharedTriggers = if (signedIn) shown else null,
             sharedLoading = signedIn && shown == null && agentsState.allTriggersError == null,
