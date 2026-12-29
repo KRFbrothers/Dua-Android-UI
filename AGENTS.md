@@ -64,10 +64,12 @@ Kotlin with Compose Material 3 and Navigation 3, `minSdk` 24, `compileSdk` 37, J
 
 ## 3. Commands
 
-Safe to run here:
+Safe to run here (no Gradle or Android SDK needed):
 
 ```bash
 node scripts/check-agents-md.mjs      # checks this file and docs/ against the code, takes seconds
+ktlint "app/src/**/*.kt"              # checks Kotlin style without Gradle (matches CI kotlin-style)
+ktlint --format "app/src/**/*.kt"     # auto-formats Kotlin sources to match .editorconfig (ktlint_official)
 git status --short && git diff        # read both before every commit
 gh pr checks <number>                 # result of the checks on GitHub
 gh run view <run-id> --log-failed     # why a check failed

@@ -536,7 +536,7 @@ claim("1", ".editorconfig exists with Kotlin and Compose ktlint rules", () => {
   }
   const src = read(".editorconfig");
   const required = [
-    "ktlint_code_style = android_studio",
+    "ktlint_code_style = ktlint_official",
     "max_line_length = 120",
     "ktlint_function_naming_ignore_when_annotated_with = Composable",
   ];
@@ -547,9 +547,15 @@ claim("1", ".editorconfig exists with Kotlin and Compose ktlint rules", () => {
     actual: missing.length === 0 ? "all present" : `missing: ${missing.join(", ")}`,
   };
 });
-claim("1", "ktlint-baseline.xml exists for the kotlin-style step", () =>
-  present("ktlint-baseline.xml"),
-);
+claim("1", "ktlint-baseline.xml is removed and .git-blame-ignore-revs exists", () => {
+  const baselineAbsent = !exists("ktlint-baseline.xml");
+  const blameIgnorePresent = exists(".git-blame-ignore-revs");
+  return {
+    ok: baselineAbsent && blameIgnorePresent,
+    expected: "ktlint-baseline.xml absent, .git-blame-ignore-revs present",
+    actual: `baseline=${baselineAbsent ? "absent" : "present"} blameIgnore=${blameIgnorePresent ? "present" : "missing"}`,
+  };
+});
 claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-style job", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const start = src.search(/^  kotlin-style:\s*$/m);
@@ -561,12 +567,12 @@ claim("1", "pr-checks.yml runs standalone checksum-verified ktlint in kotlin-sty
   const job = nextJob >= 0 ? src.slice(start, start + 1 + nextJob) : src.slice(start);
   const hasGuard = job.includes("github.event.changes.base != null");
   const hasChecksum = /sha256sum\s+-c/.test(job);
-  const hasKtlintRun = /ktlint\s+--baseline=ktlint-baseline\.xml\s+"app\/src\/\*\*\/\*\.kt"/.test(job);
+  const hasKtlintRun = /ktlint\s+"app\/src\/\*\*\/\*\.kt"/.test(job) && !/--baseline/.test(job);
   const noSdkOrGradle = !/setup-android|setup-gradle|gradlew/.test(job);
   const ok = hasGuard && hasChecksum && hasKtlintRun && noSdkOrGradle;
   return {
     ok,
-    expected: "base-change guard, sha256sum -c, ktlint --baseline=ktlint-baseline.xml over app/src/**/*.kt, no Android SDK or Gradle",
+    expected: "base-change guard, sha256sum -c, baseline-free ktlint over app/src/**/*.kt, no Android SDK or Gradle",
     actual: `guard=${hasGuard} checksum=${hasChecksum} ktlint=${hasKtlintRun} noSdkOrGradle=${noSdkOrGradle}`,
   };
 });
@@ -1544,7 +1550,7 @@ claim("1", "Global search has the Dua-Duet sheet header and scope pills", () => 
   const screen = read("app/src/main/java/ai/duagenai/design/feature/search/ui/SearchScreen.kt");
   const agents = readRules();
   const ok = screen.includes("private fun SearchSheetHeader(") && screen.includes("private fun SearchScopePills(")
-    && screen.includes("SearchSheetHeader(matches =") && !screen.includes("SecondaryScrollableTabRow")
+    && /SearchSheetHeader\(\s*matches =/.test(screen) && !screen.includes("SecondaryScrollableTabRow")
     && !screen.includes("DuaIconButton(onClick = onBack")
     && agents.includes("is being moved to Dua-Duet `GlobalSearchSheet` one PR at a time");
   return {
@@ -1660,7 +1666,7 @@ claim("1", "A memory page has the Dua-Duet detail header and updated strip", () 
   const agents = readRules();
   const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
     && !page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
-    && page.includes("if (readOnly) MemoryReadOnlyBody(memory)") && page.includes("internal fun memoryPageSections(")
+    && /if \(readOnly\)\s*(?:\{\s*)?MemoryReadOnlyBody\(memory\)/.test(page) && page.includes("internal fun memoryPageSections(")
     && agents.includes("follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`)")
     && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens`");
   return {
@@ -1726,7 +1732,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agent.includes("ChatMoreAction(")
     && cards.includes("internal fun ChatEmptyCard(") && !cards.includes("private fun ChatStarterChips(") && !chat.includes("private fun ChatStarterChips(")
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
-    && chat.includes("uiState.isLoadingHistory -> ListLoadingState(") && chat.includes("uiState.historyLoadFailed -> ListErrorState(")
+    && /uiState\.isLoadingHistory ->\s*(?:\{\s*)?ListLoadingState\(/.test(chat) && /uiState\.historyLoadFailed ->\s*(?:\{\s*)?ListErrorState\(/.test(chat)
     && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)")
     && read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatHistorySync.kt").includes("transcriptStore.addMissedMessages(chatId, enriched)")
     && agents.includes("came after its last one (`addMissedMessages`)")
