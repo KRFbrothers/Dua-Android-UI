@@ -506,10 +506,32 @@ claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.to
 claim("1", "no app/schemas/", () => absent("app/schemas"));
 claim("1", "no supabase/", () => absent("supabase"));
 claim("1", "no webpages/", () => absent("webpages"));
-claim("1", "no Dependabot config", () => {
-  const a = exists(".github/dependabot.yml");
-  const b = exists(".github/dependabot.yaml");
-  return { ok: !a && !b, expected: "no .github/dependabot.yml or .yaml", actual: a || b ? "present" : "absent" };
+claim("1", ".github/dependabot.yml configures weekly grouped updates for github-actions only", () => {
+  if (!exists(".github/dependabot.yml")) {
+    return { ok: false, expected: ".github/dependabot.yml present", actual: "missing" };
+  }
+  const src = read(".github/dependabot.yml");
+  const code = src
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
+  const hasVersion2 = /^\s*version:\s*2\s*$/m.test(code);
+  const ecosystems = [...code.matchAll(/^\s*-?\s*package-ecosystem:\s*["']?([^"'\s#]+)["']?/gm)].map((m) => m[1]);
+  const onlyGithubActions = ecosystems.length === 1 && ecosystems[0] === "github-actions";
+  const hasRootDir = /^\s*directory:\s*["']?\/["']?\s*$/m.test(code);
+  const hasWeekly = /^\s*interval:\s*["']?weekly["']?\s*$/m.test(code);
+  const hasGroups =
+    /^\s*groups:\s*$/m.test(code) &&
+    /^\s*patterns:\s*$/m.test(code) &&
+    /^\s*-\s*["']?\*["']?\s*$/m.test(code);
+  const ok = hasVersion2 && onlyGithubActions && hasRootDir && hasWeekly && hasGroups;
+  return {
+    ok,
+    expected: 'version: 2, package-ecosystem: "github-actions" only, directory: "/", weekly schedule, grouped "*" pattern',
+    actual: ok
+      ? "present"
+      : `version2=${hasVersion2}, ecosystems=[${ecosystems.join(",")}], rootDir=${hasRootDir}, weekly=${hasWeekly}, groups=${hasGroups}`,
+  };
 });
 
 claim("1", "no Room, no KSP, no KAPT, no MigrationTest", () => {
@@ -752,17 +774,34 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
-  const src = read(".github/workflows/debug-apk-release.yml");
-  const usesLines = src
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => /^-?\s*uses:\s*/.test(l));
-  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+claim("3", "all three workflows pin every uses: action to a 40-char commit SHA", () => {
+  const workflows = [
+    ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+    ".github/workflows/debug-apk-release.yml",
+  ];
+  const unpinned = [];
+  let total = 0;
+  for (const wf of workflows) {
+    const usesLines = read(wf)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => /^-?\s*uses:\s*/.test(l));
+    if (usesLines.length === 0) {
+      unpinned.push(`${wf}: no uses: lines found`);
+      continue;
+    }
+    total += usesLines.length;
+    for (const line of usesLines) {
+      if (!/@[0-9a-f]{40}\b/.test(line)) {
+        unpinned.push(`${wf}: ${line}`);
+      }
+    }
+  }
   return {
-    ok: usesLines.length > 0 && unpinned.length === 0,
-    expected: "all uses: lines pinned to a 40-char commit SHA",
-    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+    ok: total > 0 && unpinned.length === 0,
+    expected: "all uses: lines across pr-checks.yml, agents-md-check.yml, and debug-apk-release.yml pinned to a 40-char commit SHA",
+    actual: unpinned.length ? unpinned.join("; ") : `${total} pinned across ${workflows.length} workflows`,
   };
 });
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
