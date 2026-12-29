@@ -656,6 +656,45 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
+claim("1", "pr-checks.yml and agents-md-check.yml isolate non-base PR edits in concurrency and job guards", () => {
+  const workflows = [
+    {
+      path: ".github/workflows/pr-checks.yml",
+      jobs: ["changes", "unit-tests", "r8-release", "kotlin-style", "pr-checks-gate"],
+    },
+    {
+      path: ".github/workflows/agents-md-check.yml",
+      jobs: ["claims", "secret-scan"],
+    },
+  ];
+  const problems = [];
+  for (const wf of workflows) {
+    const src = read(wf.path);
+    const concMatch = src.match(/^concurrency:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
+    const conc = concMatch ? concMatch[1] : "";
+    const isolatesEdit =
+      conc.includes("github.event.action == 'edited'") &&
+      conc.includes("github.event.changes.base == null") &&
+      conc.includes("github.run_id") &&
+      /cancel-in-progress:\s*true/.test(conc);
+    if (!isolatesEdit) {
+      problems.push(`${wf.path}: concurrency does not isolate non-base edits`);
+    }
+    for (const jobName of wf.jobs) {
+      const jobRe = new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m");
+      const jobMatch = src.match(jobRe);
+      const jobBody = jobMatch ? jobMatch[1] : "";
+      if (!/^\s+if:[^\r\n]*github\.event\.changes\.base != null/m.test(jobBody)) {
+        problems.push(`${wf.path}: job ${jobName} missing base-change if guard`);
+      }
+    }
+  }
+  return {
+    ok: problems.length === 0,
+    expected: "both workflows isolate non-base edited runs in concurrency and guard all jobs with github.event.changes.base != null",
+    actual: problems.length === 0 ? "all present" : problems.join("; "),
+  };
+});
 claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
