@@ -656,6 +656,45 @@ claim("1", "pr-checks.yml also runs when a PR is retargeted to main (edited)", (
   const ok = /types:\s*\[[^\]]*\bedited\b[^\]]*\]/.test(src) && src.includes("github.event.changes.base != null");
   return { ok, expected: "types include edited, base-change guard", actual: ok ? "present" : "missing" };
 });
+claim("1", "pr-checks.yml and agents-md-check.yml isolate non-base PR edits in concurrency and job guards", () => {
+  const workflows = [
+    {
+      path: ".github/workflows/pr-checks.yml",
+      jobs: ["changes", "unit-tests", "r8-release", "kotlin-style", "pr-checks-gate"],
+    },
+    {
+      path: ".github/workflows/agents-md-check.yml",
+      jobs: ["claims", "secret-scan"],
+    },
+  ];
+  const problems = [];
+  for (const wf of workflows) {
+    const src = read(wf.path);
+    const concMatch = src.match(/^concurrency:\r?\n((?:  [^\r\n]+\r?\n?)+)/m);
+    const conc = concMatch ? concMatch[1] : "";
+    const isolatesEdit =
+      conc.includes("github.event.action == 'edited'") &&
+      conc.includes("github.event.changes.base == null") &&
+      conc.includes("github.run_id") &&
+      /cancel-in-progress:\s*true/.test(conc);
+    if (!isolatesEdit) {
+      problems.push(`${wf.path}: concurrency does not isolate non-base edits`);
+    }
+    for (const jobName of wf.jobs) {
+      const jobRe = new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m");
+      const jobMatch = src.match(jobRe);
+      const jobBody = jobMatch ? jobMatch[1] : "";
+      if (!/^\s+if:[^\r\n]*github\.event\.changes\.base != null/m.test(jobBody)) {
+        problems.push(`${wf.path}: job ${jobName} missing base-change if guard`);
+      }
+    }
+  }
+  return {
+    ok: problems.length === 0,
+    expected: "both workflows isolate non-base edited runs in concurrency and guard all jobs with github.event.changes.base != null",
+    actual: problems.length === 0 ? "all present" : problems.join("; "),
+  };
+});
 claim("1", "pr-checks.yml omits paths-ignore and defines PR checks gate", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const code = src.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
@@ -752,17 +791,67 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
-  const src = read(".github/workflows/debug-apk-release.yml");
-  const usesLines = src
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => /^-?\s*uses:\s*/.test(l));
-  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+claim("3", "workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const externalUses = [];
+  const invalidLocal = [];
+  for (const file of files) {
+    const usesLines = read(file)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => /^-?\s*uses:\s*/.test(l));
+    for (const line of usesLines) {
+      const localMatch = line.match(/^-?\s*uses:\s*(\.\/\.github\/actions\/[^\s#]+)/);
+      if (localMatch) {
+        const localDir = localMatch[1].replace(/^\.\//, "");
+        if (!exists(`${localDir}/action.yml`) && !exists(`${localDir}/action.yaml`)) {
+          invalidLocal.push(`${file}: ${line}`);
+        }
+        continue;
+      }
+      externalUses.push({ file, line });
+    }
+  }
+  const unpinned = externalUses.filter(({ line }) => !/@[0-9a-f]{40}\b/.test(line));
   return {
-    ok: usesLines.length > 0 && unpinned.length === 0,
-    expected: "all uses: lines pinned to a 40-char commit SHA",
-    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+    ok: externalUses.length > 0 && unpinned.length === 0 && invalidLocal.length === 0,
+    expected: "all external uses: lines pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
+    actual:
+      unpinned.length || invalidLocal.length
+        ? [...unpinned.map((u) => `${u.file}: ${u.line}`), ...invalidLocal].join("; ")
+        : `${externalUses.length} external pinned`,
+  };
+});
+claim("3", "pr-checks.yml and debug-apk-release.yml share .github/actions/setup-android-gradle and use --max-workers=2 with CI heap limits", () => {
+  const actionPath = ".github/actions/setup-android-gradle/action.yml";
+  const hasAction = exists(actionPath);
+  const files = [".github/workflows/pr-checks.yml", ".github/workflows/debug-apk-release.yml"];
+  const usesSharedAction = files.every((f) => read(f).includes("uses: ./.github/actions/setup-android-gradle"));
+  const gradleLines = files.flatMap((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.includes("./gradlew ")),
+  );
+  const validGradleLines =
+    gradleLines.length === 4 &&
+    gradleLines.every(
+      (l) =>
+        l.includes("--max-workers=2") &&
+        l.includes('-Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"') &&
+        l.includes('-Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"'),
+    );
+  const ok = hasAction && usesSharedAction && validGradleLines;
+  return {
+    ok,
+    expected: "shared setup-android-gradle action and 4 CI Gradle invocations with --max-workers=2 and bounded CI heap flags",
+    actual: ok
+      ? "present"
+      : `hasAction=${hasAction}, usesSharedAction=${usesSharedAction}, gradleLines=${gradleLines.length}, validGradleLines=${validGradleLines}`,
   };
 });
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
@@ -774,6 +863,59 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml ignores non-app paths on push while keeping workflow_dispatch unfiltered", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const pushMatch = src.match(/^  push:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const pushBlock = pushMatch ? pushMatch[1] : "";
+  const dispatchMatch = src.match(/^  workflow_dispatch:\s*([^\r\n]*)\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const dispatchBody = dispatchMatch ? dispatchMatch[2] : "";
+  const requiredIgnored = [
+    "**/*.md",
+    "docs/**",
+    "scripts/**",
+    ".githooks/**",
+    ".editorconfig",
+    "ktlint-baseline.xml",
+    ".gitleaks.toml",
+    ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+  ];
+  const pathsIgnoreMatch = pushBlock.match(/^    paths-ignore:\r?\n((?:      -\s*[^\r\n]+\r?\n?)+)/m);
+  const ignored = pathsIgnoreMatch
+    ? pathsIgnoreMatch[1]
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/^-\s*/, "").replace(/^["']|["']$/g, ""))
+        .filter(Boolean)
+    : [];
+  const missing = requiredIgnored.filter((p) => !ignored.includes(p));
+  const dispatchUnfiltered = Boolean(dispatchMatch) && !/paths(?:-ignore)?:/.test(dispatchBody);
+  const ok = missing.length === 0 && dispatchUnfiltered;
+  return {
+    ok,
+    expected: "all 9 non-app paths in on.push.paths-ignore and unfiltered workflow_dispatch",
+    actual: ok ? `${ignored.length} ignored paths, unfiltered workflow_dispatch` : `missing=[${missing.join(", ")}] dispatchUnfiltered=${dispatchUnfiltered}`,
+  };
+});
+claim("3", "debug-apk-release.yml uses job-level concurrency to cancel superseded tests without interrupting publish", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const noWorkflowConcurrency = !/^concurrency:/m.test(src);
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const publishJob = publishMatch ? publishMatch[1] : "";
+  const testOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-test-\$\{\{\s*github\.ref\s*\}\}/m.test(testJob) &&
+    /^\s+cancel-in-progress:\s*true\b/m.test(testJob);
+  const publishOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-publish-\$\{\{\s*github\.ref\s*\}\}/m.test(publishJob) &&
+    /^\s+cancel-in-progress:\s*false\b/m.test(publishJob);
+  const ok = noWorkflowConcurrency && testOk && publishOk;
+  return {
+    ok,
+    expected: "no workflow-level concurrency; test cancels in-progress; build-and-publish does not",
+    actual: ok ? "present" : `noWorkflowConcurrency=${noWorkflowConcurrency} testOk=${testOk} publishOk=${publishOk}`,
+  };
 });
 claim("4", "the CI debug APK is signed with the fixed keystore from DUA_DEBUG_KEYSTORE_B64", () => {
   const wf = read(".github/workflows/debug-apk-release.yml");
@@ -816,12 +958,87 @@ claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or conne
 });
 claim("3", "pr-checks.yml has contents: read", () => has(".github/workflows/pr-checks.yml", "contents: read"));
 claim("3", "SDK package install failure is not swallowed", () => {
-  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => read(f).includes('build-tools;37.0.0" || true'));
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const bad = files.filter((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .some((line) => /\bsdkmanager\b/.test(line) && !line.includes("--licenses") && /\|\|\s*true\b/.test(line)),
+  );
   return {
     ok: bad.length === 0,
-    expected: "neither workflow swallows the platform install",
+    expected: "neither workflows nor .github/actions swallow SDK package installs",
     actual: bad.length ? bad.join(", ") : "clean",
+  };
+});
+claim("3", "pr-checks.yml and debug-apk-release.yml run SHA-pinned gradle/actions/wrapper-validation before gradlew", () => {
+  const extractJob = (src, jobName) => {
+    const match = src.match(new RegExp(`^  ${jobName}:\\r?\\n([\\s\\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\\s\\S]))`, "m"));
+    return match ? match[1] : "";
+  };
+  const pinnedRe = /uses:\s*gradle\/actions\/wrapper-validation@[0-9a-f]{40}\b/;
+  const hasPinnedBefore = (job, marker) => {
+    const valIdx = job.search(pinnedRe);
+    const markerIdx = job.indexOf(marker);
+    return valIdx >= 0 && markerIdx >= 0 && valIdx < markerIdx;
+  };
+  const prSrc = read(".github/workflows/pr-checks.yml");
+  const relSrc = read(".github/workflows/debug-apk-release.yml");
+  const checks = {
+    "pr-checks.unit-tests": hasPinnedBefore(extractJob(prSrc, "unit-tests"), "./gradlew"),
+    "pr-checks.r8-release": hasPinnedBefore(extractJob(prSrc, "r8-release"), "./gradlew"),
+    "release.test": hasPinnedBefore(extractJob(relSrc, "test"), "./gradlew"),
+    "release.build-and-publish.keystore": hasPinnedBefore(
+      extractJob(relSrc, "build-and-publish"),
+      "DUA_DEBUG_KEYSTORE_B64",
+    ),
+    "release.build-and-publish.gradlew": hasPinnedBefore(extractJob(relSrc, "build-and-publish"), "./gradlew"),
+  };
+  const failed = Object.entries(checks)
+    .filter(([, ok]) => !ok)
+    .map(([name]) => name);
+  return {
+    ok: failed.length === 0,
+    expected: "SHA-pinned gradle/actions/wrapper-validation before ./gradlew in all Gradle jobs (and before keystore restore)",
+    actual: failed.length ? `failed: ${failed.join(", ")}` : "all Gradle jobs validated",
+  };
+});
+claim("4", "debug-apk-release.yml fails fast when DUA_DEBUG_KEYSTORE_B64 is missing or decodes empty", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const stepMatch = src.match(/- name: Restore the fixed debug signing key[\s\S]*?(?=\n\s+- name:|\n\s+# |\n\w|$)/);
+  const step = stepMatch ? stepMatch[0] : "";
+  const noWarningFallback = !step.includes("::warning::") && !/\bexit\s+0\b/.test(step);
+  const failsOnMissing = /\[ -z "\$\{DEBUG_KEYSTORE_B64\}" \]/.test(step) && step.includes("::error::") && /\bexit\s+1\b/.test(step);
+  const checksNonEmpty = /\[ ! -s "\$\{KEYSTORE\}" \]/.test(step);
+  const ok = Boolean(step) && noWarningFallback && failsOnMissing && checksNonEmpty;
+  return {
+    ok,
+    expected: "fail-fast error + exit 1 on missing secret and non-empty decoded keystore check",
+    actual: ok
+      ? "enforced"
+      : `step=${Boolean(step)} noWarningFallback=${noWarningFallback} failsOnMissing=${failsOnMissing} checksNonEmpty=${checksNonEmpty}`,
+  };
+});
+claim("4", "debug-apk-release.yml enforces strict apksigner verify and matching signing certificates", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const checksExecutable = /\[ ! -x "\$\{APKSIGNER\}" \]/.test(src);
+  const verifyLines = src
+    .split(/\r?\n/)
+    .filter((l) => /apksigner["']?\s+verify\b/i.test(l) || /\$\{APKSIGNER\}["']?\s+verify\b/.test(l));
+  const noMaskedVerify = verifyLines.length >= 2 && verifyLines.every((l) => !l.includes("|| true"));
+  const noUnknownFallback = !src.includes("CERT_SHA256:-unknown") && !src.includes("PERF_CERT_SHA256:-unknown");
+  const validatesHex = /\^\[0-9a-fA-F\]\{64\}\$/.test(src);
+  const comparesCerts = src.includes("${CERT_SHA256,,}") && src.includes("${PERF_CERT_SHA256,,}");
+  const ok = checksExecutable && noMaskedVerify && noUnknownFallback && validatesHex && comparesCerts;
+  return {
+    ok,
+    expected: "executable apksigner check, unmasked verify calls, no unknown fallback, 64-hex validation, and cert comparison",
+    actual: ok
+      ? "enforced"
+      : `checksExecutable=${checksExecutable} noMaskedVerify=${noMaskedVerify} noUnknownFallback=${noUnknownFallback} validatesHex=${validatesHex} comparesCerts=${comparesCerts}`,
   };
 });
 
@@ -888,22 +1105,21 @@ claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
   if (!exists(".githooks/pre-commit")) return { ok: false, expected: ".githooks/pre-commit present", actual: "missing" };
   const src = read(".githooks/pre-commit");
   const runsCheck = src.includes("node scripts/check-agents-md.mjs");
-  const runsGitleaks = src.includes("gitleaks protect --staged --redact");
-  const queriesStagedKt =
-    src.includes("git diff --cached --name-only") &&
-    src.includes("--diff-filter=ACMR") &&
+  const runsKtlint =
+    src.includes("git diff --cached --name-only --diff-filter=ACMR") &&
+    src.includes("ktlint --baseline=ktlint-baseline.xml") &&
     src.includes("*.kt") &&
     src.includes("*.kts");
-  const runsKtlint = src.includes("ktlint --baseline=ktlint-baseline.xml");
+  const runsGitleaks = src.includes("gitleaks protect --staged --redact");
   const noGradlew = !src.includes("./gradlew");
-  const ok = runsCheck && runsGitleaks && queriesStagedKt && runsKtlint && noGradlew;
+  const ok = runsCheck && runsKtlint && runsGitleaks && noGradlew;
   return {
     ok,
     expected:
-      "runs check-agents-md.mjs, gitleaks protect --staged --redact, and staged ktlint --baseline=ktlint-baseline.xml over .kt/.kts without ./gradlew",
+      "runs check-agents-md.mjs, staged ktlint --baseline=ktlint-baseline.xml (.kt/.kts), and gitleaks protect --staged --redact, without ./gradlew",
     actual: ok
       ? "holds"
-      : `check=${runsCheck} gitleaks=${runsGitleaks} stagedKt=${queriesStagedKt} ktlint=${runsKtlint} noGradlew=${noGradlew}`,
+      : `check=${runsCheck} ktlint=${runsKtlint} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
   };
 });
 
