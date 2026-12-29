@@ -824,6 +824,41 @@ claim("3", "SDK package install failure is not swallowed", () => {
     actual: bad.length ? bad.join(", ") : "clean",
   };
 });
+claim("4", "debug-apk-release.yml fails fast when DUA_DEBUG_KEYSTORE_B64 is missing or decodes empty", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const stepMatch = src.match(/- name: Restore the fixed debug signing key[\s\S]*?(?=\n\s+- name:|\n\s+# |\n\w|$)/);
+  const step = stepMatch ? stepMatch[0] : "";
+  const noWarningFallback = !step.includes("::warning::") && !/\bexit\s+0\b/.test(step);
+  const failsOnMissing = /\[ -z "\$\{DEBUG_KEYSTORE_B64\}" \]/.test(step) && step.includes("::error::") && /\bexit\s+1\b/.test(step);
+  const checksNonEmpty = /\[ ! -s "\$\{KEYSTORE\}" \]/.test(step);
+  const ok = Boolean(step) && noWarningFallback && failsOnMissing && checksNonEmpty;
+  return {
+    ok,
+    expected: "fail-fast error + exit 1 on missing secret and non-empty decoded keystore check",
+    actual: ok
+      ? "enforced"
+      : `step=${Boolean(step)} noWarningFallback=${noWarningFallback} failsOnMissing=${failsOnMissing} checksNonEmpty=${checksNonEmpty}`,
+  };
+});
+claim("4", "debug-apk-release.yml enforces strict apksigner verify and matching signing certificates", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const checksExecutable = /\[ ! -x "\$\{APKSIGNER\}" \]/.test(src);
+  const verifyLines = src
+    .split(/\r?\n/)
+    .filter((l) => /apksigner["']?\s+verify\b/i.test(l) || /\$\{APKSIGNER\}["']?\s+verify\b/.test(l));
+  const noMaskedVerify = verifyLines.length >= 2 && verifyLines.every((l) => !l.includes("|| true"));
+  const noUnknownFallback = !src.includes("CERT_SHA256:-unknown") && !src.includes("PERF_CERT_SHA256:-unknown");
+  const validatesHex = /\^\[0-9a-fA-F\]\{64\}\$/.test(src);
+  const comparesCerts = src.includes("${CERT_SHA256,,}") && src.includes("${PERF_CERT_SHA256,,}");
+  const ok = checksExecutable && noMaskedVerify && noUnknownFallback && validatesHex && comparesCerts;
+  return {
+    ok,
+    expected: "executable apksigner check, unmasked verify calls, no unknown fallback, 64-hex validation, and cert comparison",
+    actual: ok
+      ? "enforced"
+      : `checksExecutable=${checksExecutable} noMaskedVerify=${noMaskedVerify} noUnknownFallback=${noUnknownFallback} validatesHex=${validatesHex} comparesCerts=${comparesCerts}`,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Section 4: What must never be committed
