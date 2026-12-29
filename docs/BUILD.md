@@ -25,7 +25,7 @@ Run from the repo root. The unit test and lint lines below are what CI runs; the
 ./gradlew :app:connectedDebugAndroidTest  # needs a device, CI does not run it
 ```
 
-Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBaseUrlDebug` or `DUA_API_BASE_URL`, same pattern for the engine, per `apiBaseUrlFor` in `app/build.gradle.kts`. The unit test steps of `pr-checks.yml` and `debug-apk-release.yml` set `DUA_API_BASE_URL` and `DUA_ENGINE_BASE_URL` to a closed local port, so no test reaches the live services; the APK build job does not set them.
+Point the app elsewhere without editing source: `-PduaApiBaseUrl`, `-PduaApiBaseUrlDebug` or `DUA_API_BASE_URL`, same pattern for the engine, per `apiBaseUrlFor` in `app/build.gradle.kts`. `:app:testDebugUnitTest` isolates backend URLs automatically in both local and CI runs by passing `dua.test.apiBaseUrl` and `dua.test.engineBaseUrl` set to `https://127.0.0.1:9` as test JVM system properties (overridable via `-PduaTestApiBaseUrl` / `DUA_TEST_API_BASE_URL` and `-PduaTestEngineBaseUrl` / `DUA_TEST_ENGINE_BASE_URL`), so `BuildConfig` stays identical across test and APK build jobs.
 
 `FACT:` the release workflow is `debug-apk-release.yml`, name `Debug APK Release`. It sets workflow-level `permissions` to `contents: read` and splits into two jobs: a read-only `test` job (`contents: read`, `pull-requests: read`) that runs the release guard and `./gradlew :app:testDebugUnitTest`, followed by `build-and-publish` (`needs: test`, `contents: write`) that restores the debug keystore, runs `./gradlew :app:assembleDebug :app:assemblePerf`, verifies signing certificates, generates `SHA256SUMS.txt` and GitHub build provenance attestations (`actions/attest-build-provenance` with job-level `id-token: write` and `attestations: write`), and publishes a release tagged `debug-apk-<run_number>` with both debug and perf APKs plus `SHA256SUMS.txt` while refusing to overwrite an existing tag. Both Gradle invocations use `--no-daemon --max-workers=1`, a 2 GB Kotlin daemon, and `--stacktrace`. It never runs `lintDebug`, `assembleRelease` or `connectedDebugAndroidTest`, and has no secret scan and no audit. `FACT:` its SDK step installs `platforms;android-37.0` and `build-tools;37.0.0` and fails the job if the install fails. The license pipe still ends with `|| true` because `yes` gets a broken pipe after `sdkmanager` exits.
 
@@ -61,7 +61,7 @@ Release signing: `signingConfigs` creates a `release` config from `keystore.prop
 
 ## Tests
 
-One 6326-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 37. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
+One 6391-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 37. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
 
 ## Open items
 

@@ -39,6 +39,8 @@ The engine follows the same pattern with `duaEngineBaseUrl*` and `DUA_ENGINE_BAS
 DUA_API_BASE_URL=https://staging.example ./gradlew :app:assembleRelease
 ```
 
+`:app:testDebugUnitTest` isolates backend URLs automatically in both local and CI runs by passing `dua.test.apiBaseUrl` and `dua.test.engineBaseUrl` set to `https://127.0.0.1:9` as test JVM system properties, keeping `BuildConfig` unchanged. To override them for live integration testing, pass `-PduaTestApiBaseUrl` / `DUA_TEST_API_BASE_URL` or `-PduaTestEngineBaseUrl` / `DUA_TEST_ENGINE_BASE_URL`.
+
 ## Release signing
 
 A release build must be signed with the same key as the build already installed, or Android refuses to install it as an update. The key is never in this repository: `.gitignore` blocks `*.jks`, `*.keystore`, `keystore.properties` and `signing.properties`.

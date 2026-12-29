@@ -370,8 +370,29 @@ val copyRobolectricAndroidAll = tasks.register<Copy>("copyRobolectricAndroidAll"
     )
 }
 
+/**
+ * Closed local port passed to JVM unit tests as `dua.test.apiBaseUrl` and
+ * `dua.test.engineBaseUrl` so unmocked HTTP calls refuse immediately in both
+ * local and CI runs without altering `BuildConfig` compile inputs.
+ */
+val defaultTestOfflineUrl = "https://127.0.0.1:9"
+
+fun testBaseUrlFor(propertyName: String, envName: String): String {
+    val candidates = listOf(
+        providers.gradleProperty(propertyName).orNull,
+        providers.environmentVariable(envName).orNull,
+    )
+    return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()?.trimEnd('/')
+        ?: defaultTestOfflineUrl
+}
+
+val testApiBaseUrl = testBaseUrlFor("duaTestApiBaseUrl", "DUA_TEST_API_BASE_URL")
+val testEngineBaseUrl = testBaseUrlFor("duaTestEngineBaseUrl", "DUA_TEST_ENGINE_BASE_URL")
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     dependsOn(copyRobolectricAndroidAll)
+    systemProperty("dua.test.apiBaseUrl", testApiBaseUrl)
+    systemProperty("dua.test.engineBaseUrl", testEngineBaseUrl)
 }
 
 /* ============================================================================
