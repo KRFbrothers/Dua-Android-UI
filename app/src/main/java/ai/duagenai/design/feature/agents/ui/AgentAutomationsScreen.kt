@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import androidx.compose.ui.semantics.LiveRegionMode

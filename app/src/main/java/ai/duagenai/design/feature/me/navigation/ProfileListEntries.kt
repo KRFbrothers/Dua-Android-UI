@@ -5,9 +5,9 @@ import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.me.ui.ProfileListScreen
-import ai.duagenai.design.feature.me.ui.profileAgentRows
-import ai.duagenai.design.feature.me.ui.profileArtifactRows
-import ai.duagenai.design.feature.me.ui.profileChatRows
+import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.model.profileArtifactRows
+import ai.duagenai.design.core.model.profileChatRows
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds

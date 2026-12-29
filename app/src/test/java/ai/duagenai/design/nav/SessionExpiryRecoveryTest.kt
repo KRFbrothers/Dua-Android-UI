@@ -10,7 +10,7 @@ import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
-import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.homeDockTag
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed

@@ -1,5 +1,10 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.model.NextActionDue
+import ai.duagenai.design.core.model.NextActionFilter
+import ai.duagenai.design.core.model.matches
+import ai.duagenai.design.core.model.sampleNextActions
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed

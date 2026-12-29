@@ -61,7 +61,7 @@ import ai.duagenai.design.feature.create.navigation.createEntries
 import ai.duagenai.design.feature.home.navigation.homeEntries
 import ai.duagenai.design.feature.home.ui.HomeBottomNav
 import ai.duagenai.design.feature.home.ui.HomeMode
-import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.login.navigation.loginEntries
 import ai.duagenai.design.feature.make.navigation.makeEntries

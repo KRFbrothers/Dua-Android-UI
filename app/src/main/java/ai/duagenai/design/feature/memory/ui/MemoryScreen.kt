@@ -3,7 +3,7 @@
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.core.ui.DuaTextButton
-import ai.duagenai.design.feature.nextactions.ui.nextActionsFromMemoryBody
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
 import ai.duagenai.design.core.ui.SpaceNewItemRequest
 import ai.duagenai.design.core.ui.SpaceNewItemSheet
 import ai.duagenai.design.core.ui.DuaSheet

@@ -1,5 +1,10 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.model.NextActionDue
+import ai.duagenai.design.core.model.NextAction
+import ai.duagenai.design.core.model.NextActionFilter
+import ai.duagenai.design.core.model.matches
+import ai.duagenai.design.core.model.sampleNextActions
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.R

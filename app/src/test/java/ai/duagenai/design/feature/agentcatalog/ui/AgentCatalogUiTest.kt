@@ -13,7 +13,7 @@ import ai.duagenai.design.core.model.TeamCreateRequest
 import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.TeamTemplateAgent
 import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.feature.agents.ui.AgentTeamsState
+import ai.duagenai.design.core.ui.AgentTeamsState
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import androidx.activity.ComponentActivity

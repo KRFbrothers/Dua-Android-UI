@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.designsystem.DuaGenAITheme

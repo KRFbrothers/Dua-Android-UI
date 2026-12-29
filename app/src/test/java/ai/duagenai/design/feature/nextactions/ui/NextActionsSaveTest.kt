@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.model.nextActionsFromMemoryBody
+import ai.duagenai.design.core.model.nextActionBodyWithDone
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.feature.memory.ui.memoryPageSections
 import androidx.activity.ComponentActivity

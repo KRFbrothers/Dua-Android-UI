@@ -1,5 +1,7 @@
 package ai.duagenai.design.feature.nextactions.ui
 
+import ai.duagenai.design.core.model.NextActionDue
+import ai.duagenai.design.core.model.NextAction
 import ai.duagenai.design.core.ui.ListLoad
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore

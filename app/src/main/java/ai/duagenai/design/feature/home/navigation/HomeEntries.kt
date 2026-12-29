@@ -13,7 +13,7 @@ import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeRoute
-import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.home.ui.HubTasksLoad
 import ai.duagenai.design.feature.home.ui.MainChatLoad

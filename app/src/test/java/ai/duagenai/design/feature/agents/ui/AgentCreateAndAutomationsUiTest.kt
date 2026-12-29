@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.model.AgentsTab
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected

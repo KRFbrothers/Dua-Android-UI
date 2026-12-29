@@ -4,9 +4,9 @@ import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
 import ai.duagenai.design.feature.home.ui.HomeViewModel
-import ai.duagenai.design.feature.me.ui.profileAgentRows
-import ai.duagenai.design.feature.me.ui.profileArtifactRows
-import ai.duagenai.design.feature.me.ui.profileChatRows
+import ai.duagenai.design.core.model.profileAgentRows
+import ai.duagenai.design.core.model.profileArtifactRows
+import ai.duagenai.design.core.model.profileChatRows
 import ai.duagenai.design.feature.settings.ui.ProfileRoute
 import ai.duagenai.design.feature.settings.ui.SettingsRoute
 import ai.duagenai.design.feature.settings.ui.SettingsViewModel

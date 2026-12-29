@@ -1,5 +1,8 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentsUiState as AgentsLoadState
 import ai.duagenai.design.core.data.SkillsUiState
@@ -13,16 +16,6 @@ import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.ui.UiText
 import androidx.compose.runtime.Immutable
-
-/** The three segments of the Agents tab switcher. */
-enum class AgentsTab { Agents, Teams, Automations }
-
-/** The Agents sub-tabs shown right now, in order. Teams is left out while [DuaFeatures.agentTeamsTab] is off. */
-fun visibleAgentsTabs(): List<AgentsTab> =
-    AgentsTab.entries.filter { it != AgentsTab.Teams || DuaFeatures.agentTeamsTab }
-
-/** What the schedules pane last did, shown as a short line until the next action. */
-enum class AutomationsNotice { Saved, Deleted, Ran }
 
 /** The order the agent list is shown in. */
 enum class AgentsSort { Recent, Newest, Name }
@@ -51,19 +44,6 @@ data class ReadyMadeAgentsState(
 ) {
     val canLoadMore: Boolean get() = nextOffset != null && !loadingMore && error == null && items != null
 }
-
-/** The Agent Teams sub-tab. [templates] is null until the first load ends. */
-@Immutable
-data class AgentTeamsState(
-    val templates: List<TeamTemplate>? = null,
-    val error: UiText? = null,
-    /** True while a team is being made, so a second tap does nothing. */
-    val creating: Boolean = false,
-    /** Why the last Create failed, until the screen has shown it. */
-    val createError: UiText? = null,
-    /** The team that was just made, until the screen has taken it. */
-    val created: CreatedTeam? = null
-)
 
 /**
  * Agents tab state: the roster, the sub-tab, search/sort, refresh, and skills.

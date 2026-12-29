@@ -7,7 +7,7 @@ import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
 import ai.duagenai.design.feature.create.ui.CreateStudioUiEvent
 import ai.duagenai.design.feature.create.ui.CreateStudioViewModel
-import ai.duagenai.design.feature.home.ui.HomeTab
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.LaunchedEffect

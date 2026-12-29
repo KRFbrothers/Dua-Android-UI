@@ -9,7 +9,7 @@ import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.canCreateTeamAgents
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
-import ai.duagenai.design.feature.me.ui.newMadeAgentId
+import ai.duagenai.design.core.model.newMadeAgentId
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds

@@ -1,5 +1,9 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.ui.AgentTeamsState
+import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.visibleAgentsTabs
+import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull

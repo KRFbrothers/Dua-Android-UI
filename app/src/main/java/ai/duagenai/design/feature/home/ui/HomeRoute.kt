@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.home.ui
 
+import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.R
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
