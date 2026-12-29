@@ -506,10 +506,32 @@ claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.to
 claim("1", "no app/schemas/", () => absent("app/schemas"));
 claim("1", "no supabase/", () => absent("supabase"));
 claim("1", "no webpages/", () => absent("webpages"));
-claim("1", "no Dependabot config", () => {
-  const a = exists(".github/dependabot.yml");
-  const b = exists(".github/dependabot.yaml");
-  return { ok: !a && !b, expected: "no .github/dependabot.yml or .yaml", actual: a || b ? "present" : "absent" };
+claim("1", ".github/dependabot.yml configures weekly grouped updates for github-actions only", () => {
+  if (!exists(".github/dependabot.yml")) {
+    return { ok: false, expected: ".github/dependabot.yml present", actual: "missing" };
+  }
+  const src = read(".github/dependabot.yml");
+  const code = src
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
+  const hasVersion2 = /^\s*version:\s*2\s*$/m.test(code);
+  const ecosystems = [...code.matchAll(/^\s*-?\s*package-ecosystem:\s*["']?([^"'\s#]+)["']?/gm)].map((m) => m[1]);
+  const onlyGithubActions = ecosystems.length === 1 && ecosystems[0] === "github-actions";
+  const hasRootDir = /^\s*directory:\s*["']?\/["']?\s*$/m.test(code);
+  const hasWeekly = /^\s*interval:\s*["']?weekly["']?\s*$/m.test(code);
+  const hasGroups =
+    /^\s*groups:\s*$/m.test(code) &&
+    /^\s*patterns:\s*$/m.test(code) &&
+    /^\s*-\s*["']?\*["']?\s*$/m.test(code);
+  const ok = hasVersion2 && onlyGithubActions && hasRootDir && hasWeekly && hasGroups;
+  return {
+    ok,
+    expected: 'version: 2, package-ecosystem: "github-actions" only, directory: "/", weekly schedule, grouped "*" pattern',
+    actual: ok
+      ? "present"
+      : `version2=${hasVersion2}, ecosystems=[${ecosystems.join(",")}], rootDir=${hasRootDir}, weekly=${hasWeekly}, groups=${hasGroups}`,
+  };
 });
 
 claim("1", "no Room, no KSP, no KAPT, no MigrationTest", () => {
@@ -791,10 +813,11 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
+claim("3", "all three workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
   const files = [
-    ".github/workflows/debug-apk-release.yml",
     ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+    ".github/workflows/debug-apk-release.yml",
     ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
   ];
   const externalUses = [];
@@ -804,6 +827,10 @@ claim("3", "workflows and .github/actions pin every external uses: action to a 4
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => /^-?\s*uses:\s*/.test(l));
+    if (usesLines.length === 0) {
+      invalidLocal.push(`${file}: no uses: lines found`);
+      continue;
+    }
     for (const line of usesLines) {
       const localMatch = line.match(/^-?\s*uses:\s*(\.\/\.github\/actions\/[^\s#]+)/);
       if (localMatch) {
@@ -819,11 +846,11 @@ claim("3", "workflows and .github/actions pin every external uses: action to a 4
   const unpinned = externalUses.filter(({ line }) => !/@[0-9a-f]{40}\b/.test(line));
   return {
     ok: externalUses.length > 0 && unpinned.length === 0 && invalidLocal.length === 0,
-    expected: "all external uses: lines pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
+    expected: "all external uses: lines across all three workflows and .github/actions pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
     actual:
       unpinned.length || invalidLocal.length
         ? [...unpinned.map((u) => `${u.file}: ${u.line}`), ...invalidLocal].join("; ")
-        : `${externalUses.length} external pinned`,
+        : `${externalUses.length} external pinned across ${files.length} files`,
   };
 });
 claim("3", "pr-checks.yml and debug-apk-release.yml share .github/actions/setup-android-gradle and use --max-workers=2 with CI heap limits", () => {
