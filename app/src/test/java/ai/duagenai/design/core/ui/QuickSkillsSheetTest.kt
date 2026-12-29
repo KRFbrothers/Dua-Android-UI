@@ -249,12 +249,8 @@ class QuickSkillsSheetTest {
     @Test
     fun `next page appends without duplicates and respects hasMore`() {
         val source = object : SkillsDataSource by InMemorySkillsDataSource() {
-            override suspend fun fetchCatalog(
-                query: String,
-                category: String?,
-                limit: Int,
-                offset: Int
-            ): CatalogPage = if (offset == 0) {
+            override suspend fun fetchCatalog(query: String, category: String?, limit: Int, offset: Int): CatalogPage =
+                if (offset == 0) {
                 CatalogPage(
                     skills = listOf(
                         CatalogSkill("alpha", "Alpha", "First", "development", "1.0.0"),
