@@ -8,12 +8,15 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalReadingMode
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyMotion
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AnsweredBy
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaButton
@@ -634,6 +637,7 @@ internal fun AgentBubble(
         // Dua Warm 5 (`08-chat-active`): 20dp surface card with 1dp hairline border.
         val palette = teamilyPalette()
         val sizes = LocalDuaGenAISizes.current
+        val reading = readingModeMetrics(LocalReadingMode.current)
         Surface(
             shape = DuagenAIShapeTokens.chatBubble,
             color = palette.bgSurface,
@@ -661,7 +665,7 @@ internal fun AgentBubble(
             SelectionContainer {
                 ChatMarkdown(
                     raw = msg.text,
-                    modifier = Modifier.padding(spacing.lg),
+                    modifier = Modifier.padding(reading.cardPadding),
                 )
             }
         }
@@ -966,9 +970,18 @@ internal fun UserBubble(
             attachments.isEmpty() && text.length < USER_PILL_MAX_CHARS && '\n' !in text &&
                 msg.audioPath == null
         // A photo sits close to the bubble's edge; the text under it keeps its own space.
+        val readingMode = LocalReadingMode.current
         val contentPadding =
             if (attachments.isEmpty()) {
-                PaddingValues(horizontal = spacing.lg, vertical = spacing.s12)
+                PaddingValues(
+                    horizontal = spacing.lg,
+                    vertical =
+                        when (readingMode) {
+                            ReadingMode.Compact -> spacing.smd
+                            ReadingMode.Balanced -> spacing.s12
+                            ReadingMode.Calm -> spacing.lg
+                        },
+                )
             } else {
                 PaddingValues(6.dp)
             }
@@ -1042,7 +1055,7 @@ internal fun UserBubble(
                     if (text.isNotBlank()) {
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = readingModeMetrics(LocalReadingMode.current).userBody,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier =
                                 if (attachments.isEmpty()) {

@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
 import android.content.Context
 import android.graphics.Bitmap
@@ -222,4 +223,30 @@ class SettingsStoreTest {
                 collector.cancel()
             }
         }
+
+    @Test
+    fun readingModeDefaultsToBalancedAndSurvivesARestart() =
+        runBlocking {
+            val store = SettingsStore(context)
+            assertEquals(ReadingMode.Balanced, store.readingMode.first())
+
+            store.setReadingMode(ReadingMode.Calm)
+            assertEquals(ReadingMode.Calm, store.readingMode.first())
+
+            // A new store on the same device reads the saved choice back.
+            assertEquals(ReadingMode.Calm, SettingsStore(context).readingMode.first())
+
+            store.setReadingMode(ReadingMode.Compact)
+            assertEquals(ReadingMode.Compact, SettingsStore(context).readingMode.first())
+
+            store.setReadingMode(ReadingMode.Balanced)
+            assertEquals(ReadingMode.Balanced, store.readingMode.first())
+        }
+
+    @Test
+    fun unknownStoredReadingModeFallsBackToBalanced() {
+        assertEquals(ReadingMode.Balanced, ReadingMode.fromStored(null))
+        assertEquals(ReadingMode.Balanced, ReadingMode.fromStored("Huge"))
+        assertEquals(ReadingMode.Calm, ReadingMode.fromStored("Calm"))
+    }
 }

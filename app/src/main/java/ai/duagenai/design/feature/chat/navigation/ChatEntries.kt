@@ -18,6 +18,7 @@ import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.NextActionDue
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.nextActionsFromMemoryBody
 import ai.duagenai.design.core.ui.ChannelInfoSheet
 import ai.duagenai.design.core.ui.ChannelRulesState
@@ -220,6 +221,7 @@ internal fun ChatThread(
                     { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
                 },
             replyLanguage = settingsState.replyLanguage,
+            readingMode = settingsState.readingMode,
             autoAgent = settingsState.autoAgent,
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },

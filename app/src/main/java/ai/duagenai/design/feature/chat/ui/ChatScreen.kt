@@ -14,10 +14,13 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
+import ai.duagenai.design.core.designsystem.LocalReadingMode
+import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.Message
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.ui.AgentChatHeaderPill
@@ -80,7 +83,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -91,6 +97,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.hazeSource
@@ -394,6 +401,8 @@ fun ChatScreen(
     /** The Quick Skills sheet, drawn while it is open; null hides the skills icon. */
     quickSkillsSheet: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     highlightText: String? = null,
+    /** Appearance > Reading Mode: chat body text size and vertical spacing. */
+    readingMode: ReadingMode = ReadingMode.Default,
     onLoadTaskHistory: () -> Unit = {},
     onStartNewTask: (String) -> Unit = {},
     onStartPlan: (String) -> Unit = {},
@@ -675,7 +684,10 @@ fun ChatScreen(
                 { id: String -> open(SpaceSavedEvent(SpaceSavedEvent.Target.Artifact, id, "", "")) }
             }
         }
-    CompositionLocalProvider(LocalOpenCanvas provides openCanvas) {
+    CompositionLocalProvider(
+        LocalOpenCanvas provides openCanvas,
+        LocalReadingMode provides readingMode,
+    ) {
         Scaffold(
             modifier =
                 modifier
@@ -692,7 +704,10 @@ fun ChatScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .chatBarScrim(
+                                .chatTopBarFadeScrim(
+                                    canvas = canvas,
+                                    statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+                                ).chatBarScrim(
                                     canvas = canvas,
                                     // The search row's bare text reaches the band's edge, so it stays on solid colour.
                                     fadeInside =
@@ -1005,7 +1020,7 @@ fun ChatScreen(
                             top = inner.calculateTopPadding() + spacing.md,
                             bottom = inner.calculateBottomPadding() + spacing.md,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(readingModeMetrics(readingMode).messageGap),
                 ) {
                     if (messages.isEmpty() && streamingMessage == null && pendingApprovals.isEmpty() &&
                         uiState.planCards.isEmpty() &&
@@ -1228,3 +1243,31 @@ fun ChatScreen(
         onDetachMemory = onDetachMemory,
     )
 }
+
+/** How far the top bar's fade reaches below the status bar, over the floating pills and a little past them. */
+private val CHAT_TOP_BAR_FADE_HEIGHT = 36.dp
+
+/**
+ * A soft vertical fade behind the floating top-bar pills (Back, name, Search, More): the canvas colour under the
+ * status bar, easing to clear [CHAT_TOP_BAR_FADE_HEIGHT] below it, so scrolled text softens in the gaps between the
+ * pills instead of peeking through sharply. It only paints: no pointer input, no blur node, and it sits on the top
+ * bar, outside the list's `hazeSource`, so the glass blur is untouched.
+ */
+private fun Modifier.chatTopBarFadeScrim(
+    canvas: Color,
+    statusBar: Dp,
+): Modifier =
+    drawBehind {
+        val end = (statusBar + CHAT_TOP_BAR_FADE_HEIGHT).toPx()
+        drawRect(
+            brush =
+                Brush.verticalGradient(
+                    0f to canvas,
+                    (statusBar.toPx() / end).coerceIn(0f, 1f) to canvas,
+                    1f to Color.Transparent,
+                    startY = 0f,
+                    endY = end,
+                ),
+            size = Size(size.width, end),
+        )
+    }

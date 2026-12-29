@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.designsystem
 
+import ai.duagenai.design.core.model.ReadingMode
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -12,6 +13,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -528,6 +530,70 @@ object DuaGenAITextStyles {
             MaterialTheme.typography.bodyLarge.copy(
                 fontSize = 14.sp,
             )
+}
+
+/**
+ * The chat body text and vertical rhythm for one [ReadingMode].
+ *
+ * [Balanced][ReadingMode.Balanced] is exactly today's chat: the user's bubble is
+ * `bodyLarge` (15/22), a reply is [DuaGenAITextStyles.chatReply] (15/24), the
+ * reply card's padding is 16dp and the gap between messages is 10dp.
+ */
+@Immutable
+data class ReadingModeMetrics(
+    /** The user's own message text. */
+    val userBody: TextStyle,
+    /** An agent reply's body, and the code inside it. */
+    val replyBody: TextStyle,
+    /** Inside the reply card and the user's bubble. */
+    val cardPadding: Dp,
+    /** Between two messages in the thread. */
+    val messageGap: Dp,
+    /** Between the blocks of one reply (paragraphs, code, lists). */
+    val blockGap: Dp,
+)
+
+/** The Reading Mode the chat thread draws with. Balanced unless the chat provides another. */
+val LocalReadingMode = staticCompositionLocalOf { ReadingMode.Balanced }
+
+/** The [ReadingModeMetrics] of [mode], built from the theme's own type and spacing tokens. */
+@Composable
+@ReadOnlyComposable
+fun readingModeMetrics(mode: ReadingMode): ReadingModeMetrics {
+    val spacing = LocalDuaGenAISpacing.current
+    val userBody = MaterialTheme.typography.bodyLarge
+    val replyBody = DuaGenAITextStyles.chatReply
+    return when (mode) {
+        ReadingMode.Compact -> {
+            ReadingModeMetrics(
+                userBody = userBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                replyBody = replyBody.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                cardPadding = spacing.md,
+                messageGap = spacing.smd,
+                blockGap = spacing.smd,
+            )
+        }
+
+        ReadingMode.Balanced -> {
+            ReadingModeMetrics(
+                userBody = userBody,
+                replyBody = replyBody,
+                cardPadding = spacing.lg,
+                messageGap = spacing.md,
+                blockGap = spacing.md,
+            )
+        }
+
+        ReadingMode.Calm -> {
+            ReadingModeMetrics(
+                userBody = userBody.copy(fontSize = 16.sp, lineHeight = 26.sp),
+                replyBody = replyBody.copy(fontSize = 16.sp, lineHeight = 28.sp),
+                cardPadding = spacing.lg,
+                messageGap = spacing.lg,
+                blockGap = spacing.lg,
+            )
+        }
+    }
 }
 
 /**

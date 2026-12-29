@@ -9,9 +9,12 @@ import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
+import ai.duagenai.design.core.designsystem.LocalReadingMode
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.TeamilyShapes
+import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.ReadingMode
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
@@ -395,7 +398,9 @@ internal fun ChatMarkdown(
     val spacing = LocalDuaGenAISpacing.current
     val linkColor = teamilyPalette().accentText
     val ink = MaterialTheme.colorScheme.onSurface
+    val reading = readingModeMetrics(LocalReadingMode.current)
     val body = DuaGenAITextStyles.chatReply
+    val readingBody = if (LocalReadingMode.current == ReadingMode.Balanced) body else reading.replyBody
     val blockCache = remember { ChatBlockCache() }
     val (reply, sources) = remember(raw) { splitReplySources(raw) }
     val blocks = remember(reply) { blockCache.parse(reply) }
@@ -427,7 +432,7 @@ internal fun ChatMarkdown(
             onOpenChannel = stableOpenChannel,
             onOpenLink = stableOpenUrl,
         )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(reading.blockGap)) {
         blocks.forEach { block ->
             when (block) {
                 is ChatBlock.Text -> {
@@ -439,7 +444,7 @@ internal fun ChatMarkdown(
                                         remember(part, linkColor, hasCanvasHandler, hasChannelHandler) {
                                             inline(part.text)
                                         },
-                                    style = body,
+                                    style = readingBody,
                                     color = ink,
                                     modifier = partModifier,
                                 )
@@ -451,7 +456,7 @@ internal fun ChatMarkdown(
                                 Row(Modifier.padding(start = spacing.lg * (part.level.coerceAtMost(4) - 1))) {
                                     Text(
                                         text = part.marker,
-                                        style = body,
+                                        style = readingBody,
                                         color = ink,
                                         modifier =
                                             Modifier
@@ -473,7 +478,7 @@ internal fun ChatMarkdown(
                             if (block.level <= 2) {
                                 MaterialTheme.typography.titleMedium
                             } else {
-                                body.copy(fontWeight = FontWeight.Bold)
+                                readingBody.copy(fontWeight = FontWeight.Bold)
                             },
                         color = ink,
                         modifier = Modifier.semantics { heading() },
@@ -481,7 +486,7 @@ internal fun ChatMarkdown(
                 }
 
                 is ChatBlock.Code -> {
-                    ChatFence(block = block, body = body, ink = ink)
+                    ChatFence(block = block, body = readingBody, ink = ink)
                 }
 
                 is ChatBlock.Table -> {
@@ -499,7 +504,12 @@ internal fun ChatMarkdown(
                                             remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) {
                                                 inline(cell)
                                             },
-                                        style = if (row == 0) body.copy(fontWeight = FontWeight.Bold) else body,
+                                        style =
+                                            if (row == 0) {
+                                                readingBody.copy(fontWeight = FontWeight.Bold)
+                                            } else {
+                                                readingBody
+                                            },
                                         color = ink,
                                         modifier =
                                             Modifier

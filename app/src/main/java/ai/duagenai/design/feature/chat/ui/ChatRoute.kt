@@ -8,6 +8,7 @@ import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.ui.QuickSkillsSheet
@@ -89,6 +90,8 @@ fun ChatRoute(
     /** Shows the ChatBar skills icon and its Quick Skills sheet in agent threads. */
     skillsRepository: SkillsRepository? = null,
     highlightText: String? = null,
+    /** Appearance > Reading Mode: chat body text size and vertical spacing. */
+    readingMode: ReadingMode = ReadingMode.Default,
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
     /** Rule-based suggestions for the empty chat card; the caller fills them only for Dua AI chats. */
@@ -353,6 +356,7 @@ fun ChatRoute(
                 null
             },
         highlightText = highlightText,
+        readingMode = readingMode,
         onLoadTaskHistory = viewModel::loadTaskHistory,
         onStartNewTask = viewModel::createTaskPlan,
         onStartPlan = viewModel::startTask,

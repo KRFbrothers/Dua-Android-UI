@@ -10,6 +10,7 @@ import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.model.TeamCreateRequest
@@ -20,6 +21,9 @@ import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /** Cross-feature read-only slice of Settings state. */
 interface SharedSettingsState {
+    /** Appearance > Reading Mode; Balanced unless the owner picked another. */
+    val readingMode: ReadingMode get() = ReadingMode.Default
+
     val profilePhotoPath: String?
     val replyLanguage: String?
     val autoAgent: Boolean

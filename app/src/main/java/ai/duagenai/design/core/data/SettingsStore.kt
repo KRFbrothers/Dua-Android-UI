@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.model.NotificationSetting
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
 import android.content.Context
@@ -71,6 +72,9 @@ interface SettingsRepository {
     /** Whether Dua AI may hand a message to one of the owner's own agents. On until the owner turns it off. */
     val autoAgent: Flow<Boolean> get() = flowOf(true)
 
+    /** How dense chat text reads (Appearance > Reading Mode). Balanced until the owner picks another. */
+    val readingMode: Flow<ReadingMode> get() = flowOf(ReadingMode.Default)
+
     /** The Google picture URL the profile photo follows; null when the photo is not synced from Google. */
     val googlePhotoUrl: Flow<String?> get() = flowOf(null)
     val profilePhotoVersion: Flow<Long>
@@ -88,6 +92,9 @@ interface SettingsRepository {
         get() = emptyFlow()
 
     suspend fun setThemeMode(mode: ThemeMode)
+
+    /** Saves the chat Reading Mode. */
+    suspend fun setReadingMode(mode: ReadingMode) {}
 
     suspend fun setNotification(
         setting: NotificationSetting,
@@ -153,6 +160,7 @@ class SettingsStore(
     private val isPhotoFile: (String) -> Boolean = { File(it).isFile },
 ) : SettingsRepository {
     private val themeKey = stringPreferencesKey("theme_mode")
+    private val readingModeKey = stringPreferencesKey("reading_mode")
     private val photoPathKey = stringPreferencesKey("profile_photo_path")
     private val nameKey = stringPreferencesKey("profile_name")
     private val aboutKey = stringPreferencesKey("profile_about")
@@ -211,6 +219,17 @@ class SettingsStore(
             val raw = prefs[themeKey]
             ThemeMode.values().firstOrNull { it.name == raw } ?: ThemeMode.System
         }
+
+    /** The saved Reading Mode. Unknown / missing values fall back to Balanced. */
+    override val readingMode: Flow<ReadingMode> =
+        context.settingsDataStore.data.map { prefs ->
+            ReadingMode.fromStored(prefs[readingModeKey])
+        }
+
+    /** Persists the Reading Mode. */
+    override suspend fun setReadingMode(mode: ReadingMode) {
+        context.settingsDataStore.edit { prefs -> prefs[readingModeKey] = mode.name }
+    }
 
     /**
      * The notification switches, as a map keyed by [NotificationSetting].

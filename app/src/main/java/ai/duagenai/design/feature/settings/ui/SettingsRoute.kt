@@ -69,6 +69,8 @@ fun AppearanceRoute(
         modifier = modifier,
         selected = uiState.themeMode,
         onSelect = viewModel::setThemeMode,
+        readingMode = uiState.readingMode,
+        onReadingModeSelect = viewModel::setReadingMode,
         onBack = onBack,
     )
 }
