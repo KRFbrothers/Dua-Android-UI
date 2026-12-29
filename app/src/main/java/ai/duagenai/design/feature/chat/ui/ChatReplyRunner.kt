@@ -341,11 +341,11 @@ internal class ChatReplyRunner(
                 // An empty or broken stream is a failed reply, never an empty
                 // success. Retry only when nothing was shown.
                 setFailure(
-                    errorMessage = when (e.reason) {
+                    when (e.reason) {
                         ChatReplyException.Reason.EMPTY_REPLY -> strings.emptyReply
                         ChatReplyException.Reason.INTERRUPTED -> strings.interrupted
                     },
-                    failedPrompt = text.takeIf { !streamedAny }
+                    text.takeIf { !streamedAny }
                 )
             } catch (e: ApiError) {
                 failedRun = true
@@ -353,12 +353,12 @@ internal class ChatReplyRunner(
                 // text stays); a trace- or token-like one becomes the generic
                 // sentence. Retry only when nothing arrived.
                 setFailure(
-                    errorMessage = if (e.timedOut) {
+                    if (e.timedOut) {
                         strings.timeout
                     } else {
                         safeChatErrorMessage(e.userMessage) ?: strings.replyFailed
                     },
-                    failedPrompt = text.takeIf { e.retryable && !streamedAny }
+                    text.takeIf { e.retryable && !streamedAny }
                 )
             } catch (_: Exception) {
                 failedRun = true
