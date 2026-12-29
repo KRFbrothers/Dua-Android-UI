@@ -1727,7 +1727,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
     && chat.includes("uiState.isLoadingHistory -> ListLoadingState(") && chat.includes("uiState.historyLoadFailed -> ListErrorState(")
     && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)")
-    && read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatViewModel.kt").includes("transcriptStore.addMissedMessages(chatId, enriched)")
+    && read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatHistorySync.kt").includes("transcriptStore.addMissedMessages(chatId, enriched)")
     && agents.includes("came after its last one (`addMissedMessages`)")
     && chat.split("LocalGlassSource provides glassSource").length === 3 && chat.includes(".hazeSource(glassSource)")
     && agents.includes("`LocalGlassSource` is given to the two bars only")

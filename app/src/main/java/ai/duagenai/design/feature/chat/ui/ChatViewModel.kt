@@ -1,58 +1,36 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.auth.TokenStore
-import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.isOfficialAgentThread
-import ai.duagenai.design.core.common.nowLabel
-import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ArtifactsDataSource
-import ai.duagenai.design.core.data.AutoAgentTurn
 import ai.duagenai.design.core.data.CONTEXT_ACTION_RECALL
 import ai.duagenai.design.core.data.CONTEXT_ACTION_REMEMBER
-import ai.duagenai.design.core.data.AnsweredBySink
-import ai.duagenai.design.core.data.ChannelRuleSink
 import ai.duagenai.design.core.data.ChatDataSource
-import ai.duagenai.design.core.data.ChatFilePayload
-import ai.duagenai.design.core.data.ChatProgressEvent
-import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
-import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
-import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.RemoteChatDataSource
 import ai.duagenai.design.core.data.RemoteConversationsDataSource
 import ai.duagenai.design.core.data.RemoteFilesDataSource
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.RemoteSkillsDataSource
 import ai.duagenai.design.core.data.RemoteTasksDataSource
-import ai.duagenai.design.core.data.ReplyRun
-import ai.duagenai.design.core.data.ReplySuggestionSink
 import ai.duagenai.design.core.data.SpaceSaveEvents
-import ai.duagenai.design.core.data.SpaceSaveSink
 import ai.duagenai.design.core.data.SpaceSavedEvent
-import ai.duagenai.design.core.data.chatConversationId
-import ai.duagenai.design.core.data.chatHistoryBefore
 import ai.duagenai.design.core.data.fetchAgentConnectors
 import ai.duagenai.design.core.data.isGeneratedPage
 import ai.duagenai.design.core.data.isNewDuaChatId
-import ai.duagenai.design.core.data.isOfficialAgentId
-import ai.duagenai.design.core.data.safeChatErrorMessage
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentItem
-import ai.duagenai.design.core.model.AnsweredBy
-import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.core.network.ApiError
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -62,17 +40,12 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.util.ArrayList
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,79 +57,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/**
- * Which thread a [ChatViewModel] serves. Fixed for the ViewModel's life except
- * the fields [ChatViewModel.updateArgs] refreshes.
- *
- * @param seed the messages a thread starts with; previews only. Ignored when
- *   [initialMessage] is set (a new thread starts empty).
- * @param isNewThread the app just made this thread, so an empty one is really
- *   empty: its history check shows no loading or error.
- */
-data class ChatArgs(
-    val chatId: String,
-    val chatTitle: String,
-    val isGroup: Boolean = false,
-    val isDuaAiConversation: Boolean = false,
-    val conversationId: String? = null,
-    val initialMessage: String? = null,
-    val seed: List<SavedMessage> = emptyList(),
-    val isNewThread: Boolean = false
-)
-
-/**
- * The user-facing sentences the ViewModel needs, resolved from `strings.xml`
- * by the route (a ViewModel holds no `Context`). Nothing here is a literal.
- */
-data class ChatStrings(
-    val timeout: String,
-    val emptyReply: String,
-    val interrupted: String,
-    val replyFailed: String,
-    val defaultConversationTitle: String,
-    val actionFailed: String = "",
-    /** The Memory and Recall chip labels, as the composer shows them (`quick_actions_memory` / `_recall`). */
-    val memoryChip: String = "",
-    val recallChip: String = "",
-    /** Snackbars after a "Save to Memory?" card's Save. */
-    val memorySaved: String = "",
-    val memorySaveFailed: String = "",
-    val liveUpdateComplete: String = "",
-    val liveUpdateStopped: String = "",
-    val liveUpdateFailed: String = "",
-    val feedbackSaved: String = "",
-    val feedbackFailed: String = "",
-    val taskCreated: String = "",
-    val taskFailed: String = "",
-    /** Create task was refused before a request: another plan is being made, or the text is too long. */
-    val taskPlanBusy: String = "",
-    val taskTooLong: String = "",
-    val voiceNoteBusy: String = "",
-    /** Shown when a message is sent while signed out (no fake agent reply). */
-    val signInRequired: String = "",
-    val teamStepDone: String = "",
-    val teamStepFailed: String = "",
-    val teamStepSkipped: String = ""
-)
-
-/**
- * Bridge between [ChatViewModel] and Android OS Live Updates so ViewModels stay
- * decoupled from `Context` and `NotificationManager`.
- */
-interface AgentLiveUpdateHandler {
-    fun isAppInBackground(): Boolean
-
-    fun postLiveUpdate(
-        runId: String,
-        agentName: String,
-        stageLabel: String,
-        progressPercent: Int,
-        isComplete: Boolean,
-        agentId: String?,
-        chatId: String?
-    )
-}
 
 /**
  * The chat thread's business logic: sending, streaming, Stop, Retry, history
@@ -284,12 +184,6 @@ class ChatViewModel(
         showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) }
     )
 
-    /** The pending reply, so Stop can cancel it. */
-    private var replyJob: Job? = null
-
-    /** The reply the server is writing, as its conversation id and its [ReplyRun] id, so Stop can end it there. */
-    private var serverRun: Pair<String, String>? = null
-
     /** Voice note upload, transcription, metadata caching, and playback resolution. */
     private val voiceNotes = ChatVoiceNotes(
         scope = viewModelScope,
@@ -303,7 +197,7 @@ class ChatViewModel(
         updateState = { transform -> _uiState.update(transform) },
         showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
         onLaunchVoiceReply = { turnText, skills, userAudioPath ->
-            launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
+            replyRunner.launchReply(turnText, recordUser = true, skills = skills, userAudioPath = userAudioPath)
         }
     )
 
@@ -321,29 +215,23 @@ class ChatViewModel(
         sessionToken = sessionToken,
         conversations = ::conversations,
         activeServerConversationId = ::activeServerConversationId,
-        lookupDuaAiConversation = { duaAiConversation(create = false) },
+        lookupDuaAiConversation = { historySync.duaAiConversation(create = false) },
         currentState = { _uiState.value },
         updateState = { transform -> _uiState.update(transform) },
         syncMessages = ::syncMessages,
         showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
         onCancelRealtimeWork = {
-            postStreamBackfillJob?.cancel()
-            postStreamBackfillJob = null
-            realtimeRefreshJob?.cancel()
-            realtimeRefreshJob = null
-            pendingRealtimeRefresh = false
-            pendingRealtimeConversationId = null
+            historySync.cancelRealtimeWork()
         },
         onResetClearedThread = {
             // Stop a reply still streaming, so it cannot write into the cleared thread.
             streamBuffer.reset()
-            discardStreamingDraft(markCleared = true)
-            replyJob?.cancel()
-            replyJob = null
+            streamingDraft.discardStreamingDraft(markCleared = true)
+            replyRunner.cancelReplyJob()
             setStreaming(false)
-            postStreamBackfillJob?.cancel()
-            pendingAttachments.clear()
-            setChips(emptyList())
+            historySync.cancelBackfill()
+            composerDraft.clearPending()
+            composerDraft.setChips(emptyList())
         }
     )
 
@@ -360,34 +248,52 @@ class ChatViewModel(
         showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) }
     )
 
-    /** Background post-stream server message ID backfill; cancelled on new reply or clear. */
-    private var postStreamBackfillJob: Job? = null
-
-    /** Active realtime sync job; cancelled and replaced when a newer event arrives for this thread. */
-    private var realtimeRefreshJob: Job? = null
-
-    /**
-     * A realtime event that arrived while [postStreamBackfillJob] was still running. It is
-     * replayed once the backfill has merged server IDs and hidden Regenerate's replaced rows.
-     */
-    private var pendingRealtimeRefresh = false
-    private var pendingRealtimeConversationId: String? = null
-
-    /** Decoupled message feedback lookup triggered after history loads. */
-    private var feedbackJob: Job? = null
-
     private var started = false
 
-    /** Synchronizes the in-flight streaming draft buffers across IO and Main threads. */
-    private val streamingDraftLock = Any()
-    private val streamingDraftText = StringBuilder()
-    private val streamingDraftThinking = StringBuilder()
-    private var streamingDraftLocalId: String? = null
-    private var streamingDraftAgentId: String? = null
-    private var streamingDraftAgentName: String? = null
-    private var streamingDraftTime: String = ""
-    private var streamingDraftAnsweredBy: AnsweredBy? = null
-    private var clearedDuringTurn = false
+    private fun conversations(): ConversationsDataSource = conversationsSource ?: remoteConversations()
+
+    /** The composer's staged file/media attachments and context chips. */
+    private val composerDraft = ChatComposerDraft(
+        chatId = chatId,
+        transcriptStore = transcriptStore,
+        saved = saved,
+        currentState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) }
+    )
+
+    /** History loading, the thread's server conversation, the post-stream backfill, and realtime refreshes. */
+    private val historySync = ChatHistorySync(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        chatId = chatId,
+        transcriptStore = transcriptStore,
+        strings = strings,
+        chatDataSource = chatDataSource,
+        conversationsSource = conversationsSource,
+        conversationsRepository = conversationsRepository,
+        sessionToken = sessionToken,
+        conversations = ::conversations,
+        isOfficialAgent = { isOfficialAgent },
+        isNewThread = { isNewThread },
+        chatTitle = { chatTitle },
+        savedConversationId = { savedConversationId },
+        setSavedConversationId = { savedConversationId = it },
+        onConversationSaved = { onConversationSaved?.invoke() },
+        activeServerConversationId = ::activeServerConversationId,
+        currentState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) },
+        syncMessages = ::syncMessages
+    )
+
+    /** The reply being streamed into this thread, held outside the transcript until it is committed. */
+    private val streamingDraft = ChatStreamingDraft(
+        chatId = chatId,
+        transcriptStore = transcriptStore,
+        fallbackMessages = { initialSeed },
+        updateState = { transform -> _uiState.update(transform) },
+        currentStreamingMessage = { _uiState.value.streamingMessage },
+        syncMessages = ::syncMessages
+    )
 
     /** Coalesces and flushes live SSE text and thought-summary deltas in strict order. */
     private val streamBuffer = ChatStreamBuffer(
@@ -416,151 +322,57 @@ class ChatViewModel(
                 }
             }
         },
-        onFlushText = { agentId, agentName, delta, initialThinking ->
-            var previousCommitted: SavedMessage? = null
-            var nextDraft: SavedMessage? = null
-            synchronized(streamingDraftLock) {
-                if (!clearedDuringTurn) {
-                    if (streamingDraftLocalId != null && streamingDraftAgentId != agentId) {
-                        previousCommitted = buildStreamingDraftLocked()
-                        clearStreamingDraftLocked()
-                    }
-                    if (streamingDraftLocalId == null) {
-                        streamingDraftLocalId = java.util.UUID.randomUUID().toString()
-                        streamingDraftAgentId = agentId
-                        streamingDraftAgentName = agentName
-                        streamingDraftTime = nowLabel()
-                        streamingDraftAnsweredBy = null
-                        streamingDraftText.setLength(0)
-                        streamingDraftThinking.setLength(0)
-                        if (initialThinking.isNotEmpty()) {
-                            streamingDraftThinking.append(initialThinking)
-                        }
-                    }
-                    streamingDraftText.append(delta)
-                    if (previousCommitted != null) {
-                        nextDraft = buildStreamingDraftLocked()
-                    }
-                }
-            }
-            previousCommitted?.let { committed ->
-                transcriptStore.append(chatId, committed)
-                val updatedMessages = transcriptStore.threads.value[chatId] ?: initialSeed
-                _uiState.update { state ->
-                    state.copy(messages = updatedMessages, streamingMessage = nextDraft)
-                }
-            }
-        },
-        onFlushReplyThinking = { delta, agentId ->
-            var fallbackToStore = false
-            synchronized(streamingDraftLock) {
-                if (!clearedDuringTurn) {
-                    if (streamingDraftLocalId != null) {
-                        if (streamingDraftAgentId == agentId) {
-                            streamingDraftThinking.append(delta)
-                        }
-                    } else {
-                        fallbackToStore = true
-                    }
-                }
-            }
-            if (fallbackToStore) {
-                transcriptStore.appendThinking(chatId, delta, agentId)
-                syncMessages()
-            }
-        },
-        onTranscriptUpdated = ::publishStreamingDraft
+        onFlushText = streamingDraft::onFlushText,
+        onFlushReplyThinking = streamingDraft::onFlushReplyThinking,
+        onTranscriptUpdated = streamingDraft::publishStreamingDraft
     )
 
     private fun isReplyBubbleStarted(): Boolean = streamBuffer.replyBubbleStarted
 
-    private fun buildStreamingDraftLocked(): SavedMessage = SavedMessage(
-        who = SavedMessage.AGENT,
-        text = streamingDraftText.toString(),
-        time = streamingDraftTime,
-        agentId = streamingDraftAgentId,
-        agentName = streamingDraftAgentName,
-        thinking = streamingDraftThinking.toString(),
-        localId = requireNotNull(streamingDraftLocalId),
-        answeredBy = streamingDraftAnsweredBy
+    /** One reply turn: sending, streaming, progress, failures, and the post-stream backfill. */
+    private val replyRunner = ChatReplyRunner(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        chatId = chatId,
+        transcriptStore = transcriptStore,
+        strings = strings,
+        chatDataSource = chatDataSource,
+        conversationsSource = conversationsSource,
+        sessionToken = sessionToken,
+        remoteChat = remoteChat,
+        liveUpdateHandler = liveUpdateHandler,
+        uiState = _uiState,
+        isOfficialAgent = { isOfficialAgent },
+        mentionAgents = { mentionAgents },
+        chatTitle = { chatTitle },
+        conversationId = { conversationId },
+        savedConversationId = { savedConversationId },
+        streamBuffer = streamBuffer,
+        streamingDraft = streamingDraft,
+        historySync = historySync,
+        addSpaceSave = chatMemory::addSpaceSave,
+        sendEvent = { event -> _events.trySend(event) },
+        setChips = composerDraft::setChips,
+        setFailure = ::setFailure,
+        setStreaming = ::setStreaming,
+        syncMessages = ::syncMessages
     )
 
-    private fun clearStreamingDraftLocked() {
-        streamingDraftLocalId = null
-        streamingDraftAgentId = null
-        streamingDraftAgentName = null
-        streamingDraftTime = ""
-        streamingDraftAnsweredBy = null
-        streamingDraftText.setLength(0)
-        streamingDraftThinking.setLength(0)
-    }
-
-    private fun snapshotStreamingDraft(): SavedMessage? = synchronized(streamingDraftLock) {
-        if (clearedDuringTurn || streamingDraftLocalId == null) null else buildStreamingDraftLocked()
-    }
-
-    private fun publishStreamingDraft() {
-        val draft = snapshotStreamingDraft()
-        _uiState.update { state ->
-            if (state.streamingMessage == draft) state else state.copy(streamingMessage = draft)
-        }
-    }
-
-    private fun commitStreamingDraft() {
-        val committed = synchronized(streamingDraftLock) {
-            if (clearedDuringTurn || streamingDraftLocalId == null) {
-                clearStreamingDraftLocked()
-                null
-            } else {
-                buildStreamingDraftLocked().also { clearStreamingDraftLocked() }
-            }
-        }
-        if (committed != null) {
-            transcriptStore.append(chatId, committed)
-            val updatedMessages = transcriptStore.threads.value[chatId] ?: initialSeed
-            _uiState.update { state ->
-                if (state.messages === updatedMessages && state.streamingMessage == null) {
-                    state
-                } else {
-                    state.copy(messages = updatedMessages, streamingMessage = null)
-                }
-            }
-        } else if (_uiState.value.streamingMessage != null) {
-            _uiState.update { state ->
-                if (state.streamingMessage == null) state else state.copy(streamingMessage = null)
-            }
-        }
-    }
-
-    private fun discardStreamingDraft(markCleared: Boolean = false) {
-        synchronized(streamingDraftLock) {
-            if (markCleared) clearedDuringTurn = true
-            clearStreamingDraftLocked()
-        }
-        _uiState.update { state ->
-            if (state.streamingMessage == null) state else state.copy(streamingMessage = null)
-        }
-    }
-
-    private fun applyAnsweredBy(agentId: String?, answeredBy: AnsweredBy) {
-        var updatedDraft: SavedMessage? = null
-        val handledInDraft = synchronized(streamingDraftLock) {
-            if (!clearedDuringTurn && streamingDraftLocalId != null && streamingDraftAgentId == agentId) {
-                streamingDraftAnsweredBy = answeredBy
-                updatedDraft = buildStreamingDraftLocked()
-                true
-            } else {
-                false
-            }
-        }
-        if (handledInDraft) {
-            _uiState.update { state ->
-                if (state.streamingMessage == updatedDraft) state else state.copy(streamingMessage = updatedDraft)
-            }
-        } else {
-            transcriptStore.setAnsweredBy(chatId, agentId, answeredBy)
-        }
-    }
+    /** Agent action approvals, the MCP connectors sheet's server list, and Enhance Prompt. */
+    private val promptTools = ChatPromptTools(
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        strings = strings,
+        chatDataSource = chatDataSource,
+        remoteChat = remoteChat,
+        sessionToken = sessionToken,
+        fetchConnectors = fetchConnectors,
+        memoryRepository = memoryRepository,
+        enhancePromptFn = enhancePromptFn,
+        currentState = { _uiState.value },
+        updateState = { transform -> _uiState.update(transform) },
+        sendEvent = { event -> _events.trySend(event) }
+    )
 
     init {
         // Mirror the store: a write from elsewhere (the agent profile's "Clear
@@ -574,11 +386,7 @@ class ChatViewModel(
         viewModelScope.launch {
             transcriptStore.draftClearEvents.collect { clearedId ->
                 if (clearedId == null || clearedId == chatId) {
-                    pendingAttachments.clear()
-                    if (_uiState.value.contextChips.isNotEmpty()) {
-                        saved[KEY_CHIPS] = ArrayList<String>()
-                        _uiState.update { it.copy(contextChips = emptyList(), attachmentThumbnails = emptyMap()) }
-                    }
+                    composerDraft.onDraftCleared()
                 }
             }
         }
@@ -590,9 +398,8 @@ class ChatViewModel(
                     (clearedConversation != null && clearedConversation == activeServerConversationId())
                 if (isThisThread && (_uiState.value.isStreaming || _uiState.value.streamingMessage != null)) {
                     streamBuffer.reset()
-                    discardStreamingDraft(markCleared = true)
-                    replyJob?.cancel()
-                    replyJob = null
+                    streamingDraft.discardStreamingDraft(markCleared = true)
+                    replyRunner.cancelReplyJob()
                     setStreaming(false)
                 }
             }
@@ -641,48 +448,14 @@ class ChatViewModel(
         }
         val first = initialMessage?.trim().orEmpty()
         if (first.isNotEmpty() && transcriptStore.threads.value[chatId].isNullOrEmpty()) {
-            launchReply(first, recordUser = true, skills = skills)
+            replyRunner.launchReply(first, recordUser = true, skills = skills)
         } else {
             reloadHistory()
         }
     }
 
     /** Loads a saved thread's messages: on open, and again from the failed state's Retry. */
-    fun reloadHistory() {
-        if (_uiState.value.isLoadingHistory) return
-        if (sessionToken() != null && isOfficialAgent &&
-            (chatDataSource == null || conversationsSource != null)
-        ) {
-            // Dua AI: reload the saved thread from its server conversation.
-            loadHistory(
-                serverIdOf = { duaAiConversation(create = false) },
-                // The row exists, so the next send can carry its id.
-                onFetched = { serverId -> savedConversationId = serverId }
-            )
-        } else if (sessionToken() != null && !isOfficialAgent && serverConversationId(chatId) != null) {
-            // A local `dua-<uuid>` / `group_<uuid>` thread reads its server UUID.
-            loadHistory(
-                serverIdOf = { serverConversationId(chatId) },
-                // The row exists, so the next send can carry its id.
-                onFetched = { serverId -> if (serverId != chatId) savedConversationId = serverId }
-            )
-        }
-    }
-
-    /** Pending attachments keyed by their chip label in [ChatUiState.contextChips]. */
-    private val pendingAttachments = LinkedHashMap<String, ChatAttachment>(
-        transcriptStore.draftFor(chatId).pendingAttachments
-    )
-
-    /**
-     * The file bytes of the last sent turn, kept in memory only (too big for the
-     * saved-state Bundle) so Retry resends the photo too. Lost on process death:
-     * a Retry then sends the text lines only.
-     */
-    private var lastTurnFiles: List<ChatFilePayload> = emptyList()
-    private var lastTurnActions: List<String> = emptyList()
-    private var lastTurnMemory: String? = null
-    private var lastTurnReplacing: SavedMessage? = null
+    fun reloadHistory() = historySync.reloadHistory()
 
     /**
      * Sends [text] (already the composer's draft) as a new user turn, merging any
@@ -694,7 +467,7 @@ class ChatViewModel(
     fun send(text: String, skills: Set<String>): Boolean {
         if (_uiState.value.isStreaming) return false
         val trimmed = text.trim()
-        val activeAttachments = _uiState.value.contextChips.mapNotNull { pendingAttachments[it] }
+        val activeAttachments = composerDraft.activeAttachments(_uiState.value.contextChips)
         if (trimmed.isEmpty() && activeAttachments.isEmpty()) return false
         val attachmentBlocks = activeAttachments.joinToString("\n\n") { it.promptBlock }
         val combined = when {
@@ -702,7 +475,7 @@ class ChatViewModel(
             trimmed.isEmpty() -> attachmentBlocks
             else -> "$attachmentBlocks\n\n$trimmed"
         }
-        pendingAttachments.clear()
+        composerDraft.clearPending()
         val chips = _uiState.value.contextChips
         transcriptStore.clearDraft(chatId)
         val actions = buildList {
@@ -710,7 +483,7 @@ class ChatViewModel(
             if (strings.recallChip.isNotEmpty() && strings.recallChip in chips) add(CONTEXT_ACTION_RECALL)
         }
         val memoryBlock = formatAttachedMemories(_uiState.value.attachedMemories)
-        launchReply(
+        replyRunner.launchReply(
             combined,
             recordUser = true,
             skills = skills,
@@ -728,14 +501,14 @@ class ChatViewModel(
     fun retryLastFailed(skills: Set<String>) {
         val text = _uiState.value.failedPrompt.orEmpty()
         if (text.isEmpty() || _uiState.value.isStreaming) return
-        launchReply(
+        replyRunner.launchReply(
             text,
             recordUser = false,
             skills = skills,
-            files = lastTurnFiles,
-            contextActions = lastTurnActions,
-            memory = lastTurnMemory,
-            replacing = lastTurnReplacing
+            files = replyRunner.lastTurnFiles,
+            contextActions = replyRunner.lastTurnActions,
+            memory = replyRunner.lastTurnMemory,
+            replacing = replyRunner.lastTurnReplacing
         )
     }
 
@@ -746,11 +519,8 @@ class ChatViewModel(
      */
     fun onStop() {
         streamBuffer.flush(includeLiveThinking = false)
-        commitStreamingDraft()
-        val run = serverRun
-        serverRun = null
-        replyJob?.cancel()
-        replyJob = null
+        streamingDraft.commitStreamingDraft()
+        val run = replyRunner.stopReply()
         setStreaming(false)
         if (run != null) stopOnServer(conversationId = run.first, runId = run.second)
     }
@@ -777,7 +547,11 @@ class ChatViewModel(
     internal suspend fun awaitWork() {
         while (true) {
             val running =
-                listOfNotNull(voiceNotes.activeJob, replyJob, postStreamBackfillJob).firstOrNull {
+                listOfNotNull(
+                    voiceNotes.activeJob,
+                    replyRunner.replyJob,
+                    historySync.postStreamBackfillJob
+                ).firstOrNull {
                     it.isActive
                 }
             if (running != null) {
@@ -790,76 +564,10 @@ class ChatViewModel(
     }
 
     /** Submits an owner Approve or Reject decision for a pending Agent approval card. */
-    fun reviewApproval(approvalId: String, approve: Boolean) {
-        val current = _uiState.value.pendingApprovals.firstOrNull { it.id == approvalId } ?: return
-        if (current.submitting || current.resolutionStatus != null) return
-        updateApproval(approvalId) { it.copy(submitting = true, errorMessage = null) }
-        val actualSource = chatDataSource ?: remoteChat()
-        viewModelScope.launch {
-            try {
-                val result = withContext(ioDispatcher) {
-                    actualSource.submitAgentAction(approvalId = approvalId, approve = approve)
-                }
-                updateApproval(approvalId) {
-                    it.copy(
-                        submitting = false,
-                        resolutionStatus = result.status,
-                        resolutionText = result.text,
-                        errorMessage = null
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiError) {
-                val message = if (e.timedOut) {
-                    strings.timeout
-                } else {
-                    safeChatErrorMessage(e.userMessage)
-                        ?: strings.actionFailed.ifEmpty { strings.replyFailed }
-                }
-                updateApproval(approvalId) { it.copy(submitting = false, errorMessage = message) }
-            } catch (_: Exception) {
-                updateApproval(approvalId) {
-                    it.copy(
-                        submitting = false,
-                        errorMessage = strings.actionFailed.ifEmpty { strings.replyFailed }
-                    )
-                }
-            }
-        }
-    }
+    fun reviewApproval(approvalId: String, approve: Boolean) = promptTools.reviewApproval(approvalId, approve)
 
     /** The MCP sheet opened (or Retry tapped): loads configured server names and tracks explicit load states. */
-    fun loadConnectors() {
-        if (sessionToken() == null) {
-            _uiState.update {
-                it.copy(
-                    connectors = null,
-                    connectorsLoadState = ConnectorsLoadState.SignedOut
-                )
-            }
-            return
-        }
-        val current = _uiState.value.connectorsLoadState
-        if (current == ConnectorsLoadState.Loading || current == ConnectorsLoadState.Loaded) return
-        _uiState.update { it.copy(connectorsLoadState = ConnectorsLoadState.Loading) }
-        viewModelScope.launch {
-            val names = try {
-                withContext(ioDispatcher) { fetchConnectors() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _uiState.update { it.copy(connectorsLoadState = ConnectorsLoadState.Failed) }
-                return@launch
-            }
-            _uiState.update {
-                it.copy(
-                    connectors = names,
-                    connectorsLoadState = ConnectorsLoadState.Loaded
-                )
-            }
-        }
-    }
+    fun loadConnectors() = promptTools.loadConnectors()
 
     /** "Save to Memory?" card: saves [fact] through `POST /api/memories`, then drops the card. */
     fun saveMemoryFact(fact: String) = chatMemory.saveMemoryFact(fact)
@@ -902,29 +610,12 @@ class ChatViewModel(
     }
 
     /** Adds a Quick Actions context chip (Memory, Recall) once. */
-    fun addContextChip(chip: String) {
-        if (chip in _uiState.value.contextChips) return
-        setChips(_uiState.value.contextChips + chip)
-    }
+    fun addContextChip(chip: String) = composerDraft.addContextChip(chip)
 
     /** Adds or replaces a file/media attachment and its composer chip. Rejects oversized attachments. */
-    fun addAttachment(attachment: ChatAttachment) {
-        if (attachment.tooLarge) return
-        val label = attachment.chipLabel.trim()
-        if (label.isEmpty()) return
-        pendingAttachments[label] = attachment
-        val nextChips = if (label in _uiState.value.contextChips) {
-            _uiState.value.contextChips
-        } else {
-            _uiState.value.contextChips + label
-        }
-        setChips(nextChips)
-    }
+    fun addAttachment(attachment: ChatAttachment) = composerDraft.addAttachment(attachment)
 
-    fun removeContextChip(chip: String) {
-        pendingAttachments.remove(chip)
-        setChips(_uiState.value.contextChips - chip)
-    }
+    fun removeContextChip(chip: String) = composerDraft.removeContextChip(chip)
 
     /** Ensures loaded memories are populated when the user opens Attach Memory. */
     fun loadAvailableMemories() = chatMemory.loadAvailableMemories()
@@ -942,38 +633,7 @@ class ChatViewModel(
         failedMsg: String,
         appliedMsg: String,
         onApply: (String) -> Unit
-    ) {
-        val trimmed = draft.trim()
-        if (trimmed.isEmpty()) {
-            if (emptyMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(emptyMsg))
-            return
-        }
-        if (_uiState.value.enhancingPrompt || _uiState.value.isStreaming) return
-        val memoryIds = _uiState.value.attachedMemories.map { it.id }
-        _uiState.update { it.copy(enhancingPrompt = true) }
-        viewModelScope.launch {
-            try {
-                val enhanced = withContext(ioDispatcher) {
-                    enhancePromptFn?.invoke(trimmed, memoryIds)
-                        ?: memoryRepository?.enhancePrompt(trimmed, memoryIds)
-                        ?: RemoteMemoryDataSource().enhancePrompt(trimmed, memoryIds)
-                }
-                if (enhanced.isNotBlank()) {
-                    onApply(enhanced)
-                    if (appliedMsg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(appliedMsg))
-                } else if (failedMsg.isNotEmpty()) {
-                    _events.trySend(ChatUiEvent.ShowSnackbar(failedMsg))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
-                if (msg.isNotEmpty()) _events.trySend(ChatUiEvent.ShowSnackbar(msg))
-            } finally {
-                _uiState.update { it.copy(enhancingPrompt = false) }
-            }
-        }
-    }
+    ) = promptTools.enhancePrompt(draft, emptyMsg, failedMsg, appliedMsg, onApply)
 
     /** Queues a snackbar; the route shows it once. */
     fun showSnackbar(message: String) {
@@ -1009,18 +669,6 @@ class ChatViewModel(
         _uiState.update { if (it.messages === messages) it else it.copy(messages = messages) }
     }
 
-    /** The preview pictures of the staged photos among [chips], keyed by chip label. */
-    private fun thumbnailsOf(attachments: Map<String, ChatAttachment>, chips: List<String>): Map<String, ImageBitmap> =
-        chips.mapNotNull { chip -> attachments[chip]?.previewImage?.let { chip to it } }.toMap()
-
-    private fun setChips(chips: List<String>) {
-        saved[KEY_CHIPS] = ArrayList(chips)
-        transcriptStore.setDraftAttachments(chatId, chips, pendingAttachments)
-        _uiState.update {
-            it.copy(contextChips = chips, attachmentThumbnails = thumbnailsOf(pendingAttachments, chips))
-        }
-    }
-
     private fun setFailure(errorMessage: String?, failedPrompt: String?) {
         saved[KEY_ERROR] = errorMessage
         transcriptStore.setFailed(chatId, errorMessage != null)
@@ -1048,585 +696,8 @@ class ChatViewModel(
         }
     }
 
-    /** One entry per step id: a later event (e.g. its `done` label) replaces the earlier one in place. */
-    private fun upsertStep(steps: List<ChatProgressEvent>, event: ChatProgressEvent): List<ChatProgressEvent> {
-        val index = steps.indexOfFirst { it.step == event.step }
-        return if (index < 0) steps + event else steps.toMutableList().also { it[index] = event }
-    }
-
-    private fun updateApproval(approvalId: String, transform: (PendingAgentApproval) -> PendingAgentApproval) {
-        _uiState.update { state ->
-            state.copy(
-                pendingApprovals = state.pendingApprovals.map { item ->
-                    if (item.id == approvalId) transform(item) else item
-                }
-            )
-        }
-    }
-
-    private fun upsertApproval(approval: PendingAgentApproval) {
-        _uiState.update { state ->
-            val index = state.pendingApprovals.indexOfFirst { it.id == approval.id }
-            val updated = if (index >= 0) {
-                state.pendingApprovals.toMutableList().apply { set(index, approval) }
-            } else {
-                state.pendingApprovals + approval
-            }
-            state.copy(pendingApprovals = updated)
-        }
-    }
-
-    private fun conversations(): ConversationsDataSource = conversationsSource ?: remoteConversations()
-
-    private fun loadHistory(serverIdOf: suspend () -> String?, onFetched: (String) -> Unit = {}) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingHistory = !isNewThread, historyLoadFailed = false) }
-            try {
-                val serverId = serverIdOf() ?: return@launch
-                val (saved, pins) = coroutineScope {
-                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(serverId) }
-                    val pinsDeferred = async(ioDispatcher) {
-                        runCatching { conversations().fetchPinnedMessages(serverId) }
-                            .onFailure { if (it is CancellationException) throw it }
-                            .getOrDefault(emptyList())
-                    }
-                    messagesDeferred.await() to pinsDeferred.await()
-                }
-                val pinIds = pins.mapNotNull { it.serverId }.toSet()
-                val enriched = if (pinIds.isEmpty()) {
-                    saved
-                } else {
-                    saved.map { msg ->
-                        if (msg.serverId != null && msg.serverId in pinIds) msg.copy(pinned = true) else msg
-                    }
-                }
-                onFetched(serverId)
-                // Not `ensure`: the thread was already seeded, so `ensure`
-                // would drop the fetched history.
-                if (enriched.isNotEmpty()) transcriptStore.replaceIfEmpty(chatId, enriched)
-                // The chat may have been left while a reply was on its way: the
-                // phone's copy then ends at the question. Not during a new turn.
-                if (!_uiState.value.isStreaming) transcriptStore.addMissedMessages(chatId, enriched)
-                val syncedIds = buildSet(saved.size) {
-                    for (msg in saved) {
-                        val id = msg.serverId
-                        if (!id.isNullOrBlank()) add(id)
-                    }
-                }
-                transcriptStore.syncPinnedMessages(chatId, pinnedIds = pinIds, syncedIds = syncedIds)
-                syncMessages()
-                _uiState.update { it.copy(pinnedMessages = pins) }
-                val latestAgentMsgId = saved.lastOrNull { it.who == SavedMessage.AGENT }?.serverId
-                if (!latestAgentMsgId.isNullOrBlank()) {
-                    feedbackJob?.cancel()
-                    feedbackJob = viewModelScope.launch {
-                        val existingRating = runCatching {
-                            withContext(ioDispatcher) { conversations().fetchMessageFeedback(latestAgentMsgId) }
-                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                        if (existingRating != null) {
-                            _uiState.update {
-                                it.copy(feedbackRatings = it.feedbackRatings + (latestAgentMsgId to existingRating))
-                            }
-                        }
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A 404 is a thread that was never saved: it really is empty.
-                val neverSaved = (e as? ApiError)?.status == 404
-                _uiState.update { it.copy(historyLoadFailed = !isNewThread && !neverSaved) }
-            } finally {
-                _uiState.update { it.copy(isLoadingHistory = false) }
-            }
-        }
-    }
-
-    /**
-     * The server conversation of the one Dua AI thread: the owner's existing
-     * `dua-ai` conversation, or (when [create]) a new one. Its UUID goes to
-     * the engine as `conversation_id`, which makes the engine save the turn in
-     * `dua_messages`. With [create], null on any failure: the chat still works,
-     * the turn is just not saved. Without it a failed lookup is thrown, so it is
-     * not mistaken for "no conversation".
-     */
-    private suspend fun findOrCreateDuaAiConversation(create: Boolean): String? = try {
-        savedConversationId?.takeIf { serverConversationId(it) == it }?.let { return it }
-        val cached = (conversationsRepository?.state?.value as? ConversationsUiState.Loaded)
-            ?.conversations
-            ?.firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
-        if (cached != null) {
-            serverConversationId(cached.id)?.also { savedConversationId = it }?.let { return it }
-        }
-        val found = withContext(ioDispatcher) {
-            val conversations = conversations()
-            conversations.fetch(null as String?)
-                .firstOrNull { isOfficialAgentId(it.agentId) && serverConversationId(it.id) == it.id }
-                ?.let { it to false }
-                ?: if (create) {
-                    conversations.add(
-                        ConversationItem(
-                            id = java.util.UUID.randomUUID().toString(),
-                            title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
-                            agentId = OFFICIAL_AGENT_ID
-                        )
-                    ) to true
-                } else {
-                    null
-                }
-        }
-        found?.let { (item, created) ->
-            serverConversationId(item.id)?.also {
-                savedConversationId = it
-                if (created) onConversationSaved?.invoke()
-            }
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        if (!create) throw e
-        null
-    }
-
-    private suspend fun duaAiConversation(create: Boolean): String? {
-        // A Dua AI conversation opened from History already is its server row.
-        serverConversationId(chatId)?.takeIf { it == chatId }?.let {
-            savedConversationId = it
-            return it
-        }
-        // A new Dua thread (`dua-<uuid>`) keeps its own conversation, never
-        // the oldest Dua AI one.
-        if (isNewDuaChatId(chatId)) return newDuaThreadConversation(create)
-        return findOrCreateDuaAiConversation(create)
-    }
-
-    /**
-     * The server conversation of a new Dua thread, saved under the UUID in its
-     * `dua-<uuid>` id with agent `dua-ai`. Without [create] it only names that
-     * UUID, so History can load a row that may exist; the next send creates
-     * it (idempotent: the backend returns the existing row for a repeated id).
-     */
-    private suspend fun newDuaThreadConversation(create: Boolean): String? {
-        if (!create) return serverConversationId(chatId)
-        return try {
-            val stored = withContext(ioDispatcher) {
-                conversations().add(
-                    ConversationItem(
-                        id = chatId,
-                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle },
-                        agentId = OFFICIAL_AGENT_ID
-                    )
-                )
-            }
-            serverConversationId(stored.id)?.also {
-                savedConversationId = it
-                onConversationSaved?.invoke()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Creates this thread's server conversation (idempotent: the backend
-     * returns the existing row for a repeated id) and returns its UUID, or
-     * null when the thread has no server id or the save failed.
-     */
-    private suspend fun ensureServerConversation(): String? {
-        if (isOfficialAgent) return duaAiConversation(create = true)
-        val localId = serverConversationId(chatId) ?: return null
-        if (localId == chatId) return null
-        return try {
-            val stored = withContext(ioDispatcher) {
-                conversations().add(
-                    ConversationItem(
-                        id = chatId,
-                        title = chatTitle.trim().take(200).ifBlank { strings.defaultConversationTitle }
-                    )
-                )
-            }
-            serverConversationId(stored.id)?.also {
-                savedConversationId = it
-                onConversationSaved?.invoke()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun launchReply(
-        text: String,
-        recordUser: Boolean,
-        skills: Set<String>,
-        files: List<ChatFilePayload> = emptyList(),
-        contextActions: List<String> = emptyList(),
-        userAudioPath: String? = null,
-        memory: String? = null,
-        /** The reply this turn answers again (Regenerate): it stays until the new text starts, then gives way. */
-        replacing: SavedMessage? = null
-    ) {
-        // Guarded twice over: blank text, or a reply still in flight.
-        if (text.isEmpty() || _uiState.value.isStreaming) return
-        lastTurnFiles = files
-        lastTurnActions = contextActions
-        lastTurnMemory = memory
-        lastTurnReplacing = replacing
-        val official = isOfficialAgent
-        // A Dua AI turn that @mentions one of the user's own agents goes to the
-        // Node chat, where that agent answers in this same conversation.
-        val viaApi = official && mentionsOtherAgent(text, mentionAgents)
-        _uiState.update {
-            it.copy(
-                agentSuggestion = null,
-                liveThinking = "",
-                liveSteps = emptyList(),
-                spaceSaves = emptyList(),
-                replySuggestions = emptyList()
-            )
-        }
-        // What the user saw before this turn, read BEFORE the new bubble is
-        // appended. Every thread sends it: neither backend keeps the turns.
-        val history = chatHistoryBefore(
-            transcript = transcriptStore.threads.value[chatId].orEmpty()
-                .let { shown -> if (replacing == null) shown else shown.takeWhile { it.localId != replacing.localId } },
-            text = text,
-            alreadyRecorded = !recordUser,
-            skipAgentText = AGENT_REPLY
-        )
-        if (recordUser) {
-            transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel(), audioPath = userAudioPath))
-            syncMessages()
-            setChips(emptyList())
-            _uiState.update { it.copy(attachedMemories = emptyList()) }
-        }
-        setFailure(null, null)
-        setStreaming(true)
-        // Offline until there is a session or an injected source.
-        val source = chatDataSource
-        val useLive = source != null || sessionToken() != null
-        val runId = "chat-run-$chatId-${System.nanoTime()}"
-        replyJob?.cancel()
-        postStreamBackfillJob?.cancel()
-        postStreamBackfillJob = null
-        // A refresh started before this turn must not land after it and merge stale rows.
-        realtimeRefreshJob?.cancel()
-        realtimeRefreshJob = null
-        synchronized(streamingDraftLock) {
-            clearedDuringTurn = false
-            clearStreamingDraftLocked()
-        }
-        streamBuffer.beginTurn()
-        replyJob = viewModelScope.launch {
-            var postedLiveUpdate = false
-            var cancelledByUser = false
-            var failedRun = false
-            // A thread the app made (`dua-<uuid>`, `group_<uuid>`) is created on
-            // the server before its first send, so the backend saves every
-            // message. Only for a signed-in user on the real source (or an
-            // injected test source together with an injected conversations one).
-            val serverId = conversationId ?: savedConversationId
-                ?: if (useLive && sessionToken() != null &&
-                    (source == null || conversationsSource != null)
-                ) {
-                    ensureServerConversation()
-                } else {
-                    null
-                }
-            if (!useLive) {
-                // Signed out: there is no agent to answer. Say so plainly. This is the
-                // error line, not an agent message, so nothing is written to the transcript.
-                setStreaming(false)
-                setFailure(strings.signInRequired.ifEmpty { strings.replyFailed }, null)
-                return@launch
-            }
-            val actualSource = source ?: remoteChat()
-            var streamedAny = false
-            var toReplace = replacing
-            val replyRun = ReplyRun(java.util.UUID.randomUUID().toString())
-            val stoppable = chatConversationId(serverId, if (official) AGENT_CHAT_ID else chatId)
-                ?.takeIf { sessionToken() != null }?.let { it to replyRun.id }
-            serverRun = stoppable
-            try {
-                // Space saves and quick replies of THIS reply come back through their sinks.
-                val replySink = ReplySuggestionSink { replies ->
-                    if (official) _uiState.update { it.copy(replySuggestions = replies) }
-                }
-                // A rule Dua saved for this channel (`channel_rule_saved`) shows as "Rule saved".
-                val ruleSink = ChannelRuleSink { rule -> if (official) _events.trySend(ChatUiEvent.RuleSaved(rule)) }
-                // The agent Dua AI chose for THIS reply (`agent_selected`); its text deltas are untagged like Dua AI's own.
-                var chosenAgent: Pair<String, String>? = null
-                val autoAgent = if (official && !viaApi && _uiState.value.autoAgent) {
-                    AutoAgentTurn(
-                        previousAgentId = history.lastOrNull { it.who == SavedMessage.AGENT }?.agentId
-                            ?.takeUnless { isOfficialAgentId(it) },
-                        onSelected = { id, name -> chosenAgent = id to name }
-                    )
-                } else {
-                    EmptyCoroutineContext
-                }
-                // What wrote this reply (`answered_by`), just before it ends; its last text is shown first.
-                val answeredSink = AnsweredBySink { agentId, answeredBy ->
-                    streamBuffer.flush(includeLiveThinking = true)
-                    applyAnsweredBy(agentId ?: chosenAgent?.first, answeredBy)
-                }
-                withContext(
-                    ioDispatcher + SpaceSaveSink { saved -> if (official) chatMemory.addSpaceSave(saved) } + replySink +
-                        ruleSink +
-                        autoAgent + replyRun + answeredSink
-                ) {
-                    actualSource.streamMessage(
-                        // Every Dua AI thread goes to the engine, whose route id
-                        // is the home thread's; the transcript stays under chatId.
-                        chatId = if (official) AGENT_CHAT_ID else chatId,
-                        text = text,
-                        skills = skills,
-                        history = history,
-                        conversationId = serverId,
-                        agentMode = if (official && !viaApi) ChatModes.wireValue(_uiState.value.selectedMode) else null,
-                        thinkingLevel = if (official &&
-                            !viaApi
-                        ) {
-                            ChatThinkingLevels.wireValue(_uiState.value.selectedThinkingLevel)
-                        } else {
-                            null
-                        },
-                        replyLanguage = if (official &&
-                            !viaApi
-                        ) {
-                            ChatReplyLanguages.wireValue(_uiState.value.replyLanguage)
-                        } else {
-                            null
-                        },
-                        files = files,
-                        onSuggestion = { suggestion ->
-                            if (official) _uiState.update { it.copy(agentSuggestion = suggestion) }
-                        },
-                        viaApi = viaApi,
-                        // Memory / Recall go to Dua AI's engine only; an @mention turn goes to Node.
-                        contextActions = if (official && !viaApi) contextActions else emptyList(),
-                        memory = memory,
-                        onMemoryFact = { fact ->
-                            if (official) {
-                                _uiState.update { state ->
-                                    if (fact in state.pendingMemoryFacts) {
-                                        state
-                                    } else {
-                                        state.copy(pendingMemoryFacts = state.pendingMemoryFacts + fact)
-                                    }
-                                }
-                            }
-                        },
-                        // Thought summaries: Dua AI's own run only (agentId null), also when a chosen agent answers.
-                        onThinking = { agentId, _, delta ->
-                            if (official && agentId == null) streamBuffer.appendThinking(delta, chosenAgent?.first)
-                        },
-                        onChunk = { agentId, agentName, delta ->
-                            toReplace?.let(::removeReplaced)
-                            toReplace = null
-                            streamedAny = true
-                            streamBuffer.bufferTextChunk(
-                                rawAgentId = agentId,
-                                targetAgentId = agentId ?: chosenAgent?.first,
-                                targetAgentName = if (agentId == null) chosenAgent?.second else agentName,
-                                delta = delta
-                            )
-                        },
-                        // agent_done is emitted per agent; flush and commit that agent's reply.
-                        onAgentDone = { _, _ ->
-                            streamBuffer.flush(includeLiveThinking = true)
-                            commitStreamingDraft()
-                        },
-                        onProgress = { progress ->
-                            val isTeamProgress = progress.step.startsWith("team:")
-                            val teamStatus = if (isTeamProgress) {
-                                when (progress.state) {
-                                    "done" -> strings.teamStepDone
-                                    "failed" -> strings.teamStepFailed
-                                    "skipped" -> strings.teamStepSkipped
-                                    else -> ""
-                                }
-                            } else {
-                                ""
-                            }
-                            val displayedProgress = if (teamStatus.isNotBlank()) {
-                                progress.copy(label = "${progress.label} · $teamStatus")
-                            } else {
-                                progress
-                            }
-                            var updatedStepsCount = 0
-                            var doneStepsCount = 0
-                            _uiState.update { state ->
-                                if (!state.isStreaming) {
-                                    state
-                                } else if (displayedProgress.step == "wait" && !state.progressStatus.isNullOrBlank()) {
-                                    updatedStepsCount = state.liveSteps.size
-                                    doneStepsCount = state.liveSteps.count { it.state == "done" }
-                                    state
-                                } else {
-                                    val nextSteps = if ((official || isTeamProgress) &&
-                                        displayedProgress.step != "wait"
-                                    ) {
-                                        upsertStep(state.liveSteps, displayedProgress)
-                                    } else {
-                                        state.liveSteps
-                                    }
-                                    updatedStepsCount = nextSteps.size
-                                    doneStepsCount = nextSteps.count { it.state == "done" }
-                                    state.copy(
-                                        progressStatus = displayedProgress.label,
-                                        liveSteps = nextSteps
-                                    )
-                                }
-                            }
-                            val handler = liveUpdateHandler
-                            val isMultiStep = updatedStepsCount > 1
-                            if (!isTeamProgress && handler != null && (handler.isAppInBackground() || isMultiStep)) {
-                                val pct = if (updatedStepsCount <= 1) {
-                                    25
-                                } else {
-                                    ((doneStepsCount * 85) / updatedStepsCount).coerceIn(20, 90)
-                                }
-                                postedLiveUpdate = true
-                                handler.postLiveUpdate(
-                                    runId = runId,
-                                    agentName = shownChatTitle(chatTitle),
-                                    stageLabel = displayedProgress.label,
-                                    progressPercent = pct,
-                                    isComplete = false,
-                                    agentId = if (official) OFFICIAL_AGENT_ID else null,
-                                    chatId = chatId
-                                )
-                            }
-                        },
-                        onApproval = { approval ->
-                            streamedAny = true
-                            upsertApproval(approval)
-                        }
-                    )
-                }
-            } catch (e: CancellationException) {
-                cancelledByUser = true
-                throw e
-            } catch (e: ChatReplyException) {
-                failedRun = true
-                // An empty or broken stream is a failed reply, never an empty
-                // success. Retry only when nothing was shown.
-                setFailure(
-                    errorMessage = when (e.reason) {
-                        ChatReplyException.Reason.EMPTY_REPLY -> strings.emptyReply
-                        ChatReplyException.Reason.INTERRUPTED -> strings.interrupted
-                    },
-                    failedPrompt = text.takeIf { !streamedAny }
-                )
-            } catch (e: ApiError) {
-                failedRun = true
-                // The server's message even after a partial reply (the partial
-                // text stays); a trace- or token-like one becomes the generic
-                // sentence. Retry only when nothing arrived.
-                setFailure(
-                    errorMessage = if (e.timedOut) {
-                        strings.timeout
-                    } else {
-                        safeChatErrorMessage(e.userMessage) ?: strings.replyFailed
-                    },
-                    failedPrompt = text.takeIf { e.retryable && !streamedAny }
-                )
-            } catch (_: Exception) {
-                failedRun = true
-                // A raw exception message can hold a trace or a token, so it is
-                // never shown; the generic strings.xml sentence is.
-                if (!streamedAny) setFailure(strings.replyFailed, text)
-            } finally {
-                if (serverRun === stoppable) serverRun = null
-                val wasCleared = synchronized(streamingDraftLock) { clearedDuringTurn }
-                if (wasCleared) {
-                    streamBuffer.reset()
-                    discardStreamingDraft()
-                } else {
-                    streamBuffer.flush(includeLiveThinking = !cancelledByUser && !failedRun)
-                    commitStreamingDraft()
-                }
-                setStreaming(false)
-                if (postedLiveUpdate) {
-                    val doneLabel = when {
-                        cancelledByUser -> strings.liveUpdateStopped
-                        failedRun -> strings.liveUpdateFailed
-                        else -> strings.liveUpdateComplete
-                    }.ifBlank { chatTitle }
-                    liveUpdateHandler?.postLiveUpdate(
-                        runId = runId,
-                        agentName = shownChatTitle(chatTitle),
-                        stageLabel = doneLabel,
-                        progressPercent = 100,
-                        isComplete = true,
-                        agentId = if (official) OFFICIAL_AGENT_ID else null,
-                        chatId = chatId
-                    )
-                }
-                if (!failedRun && !cancelledByUser && streamedAny && !serverId.isNullOrBlank()) {
-                    val backfillLimit = if (replacing != null) {
-                        POST_STREAM_REPLACE_FETCH_LIMIT
-                    } else {
-                        POST_STREAM_BACKFILL_LIMIT
-                    }
-                    postStreamBackfillJob?.cancel()
-                    // Realtime refreshes wait for this backfill (see [refreshFromRealtime]).
-                    realtimeRefreshJob?.cancel()
-                    realtimeRefreshJob = null
-                    postStreamBackfillJob = viewModelScope.launch {
-                        try {
-                            val saved = withContext(ioDispatcher) {
-                                conversations().fetchMessages(serverId, limit = backfillLimit)
-                            }
-                            // Cleared meanwhile (for example from the agent profile): do not bring it back.
-                            if (!transcriptStore.threads.value[chatId].isNullOrEmpty()) {
-                                transcriptStore.mergeServerMessageIds(chatId, saved)
-                                if (replacing != null) hideReplacedRows(saved, prompt = text, replaced = replacing)
-                                syncMessages()
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                        } finally {
-                            // This backfill is done: stop counting it as active before replaying.
-                            val self = coroutineContext[Job]
-                            if (postStreamBackfillJob === self) postStreamBackfillJob = null
-                            replayPendingRealtimeRefresh(self)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /** Submits thumbs up/down (or clears) for one persisted assistant message (`POST /api/messages/:id/feedback`). */
     fun submitFeedback(message: SavedMessage, targetRating: String) =
         messageActions.submitFeedback(message, targetRating)
-
-    /** Takes the regenerated reply out of the thread; found by its local id, since a refresh may have given it a server id. */
-    private fun removeReplaced(replaced: SavedMessage) {
-        val row =
-            transcriptStore.threads.value[chatId].orEmpty().firstOrNull { it.localId == replaced.localId } ?: return
-        row.serverId?.takeIf { it.isNotBlank() }?.let { transcriptStore.hideServerRows(listOf(it)) }
-        transcriptStore.removeMessage(chatId, row)
-    }
-
-    /** The server saved the prompt a second time and kept the old reply: neither belongs in the open thread. */
-    private fun hideReplacedRows(saved: List<SavedMessage>, prompt: String, replaced: SavedMessage) {
-        val shown = transcriptStore.threads.value[chatId].orEmpty().mapNotNull { it.serverId }.toSet()
-        transcriptStore.hideServerRows(
-            saved.filter { row ->
-                row.serverId !in shown && when (row.who) {
-                    SavedMessage.USER -> row.text.trim() == prompt.trim()
-                    else -> row.text.trim() == replaced.text.trim()
-                }
-            }.mapNotNull { it.serverId }
-        )
-    }
 
     /** Marks a reply as regenerated (`POST /api/messages/:id/feedback`) and resends the preceding prompt; the new reply takes its place. */
     fun regenerateReply(message: SavedMessage, skills: Set<String>) {
@@ -1644,12 +715,12 @@ class ChatViewModel(
                 }
             }
         }
-        launchReply(
+        replyRunner.launchReply(
             prompt,
             recordUser = false,
             skills = skills,
-            files = lastTurnFiles,
-            contextActions = lastTurnActions,
+            files = replyRunner.lastTurnFiles,
+            contextActions = replyRunner.lastTurnActions,
             replacing = message
         )
     }
@@ -1693,66 +764,7 @@ class ChatViewModel(
         serverConversationId(chatId) ?: savedConversationId ?: conversationId
 
     /** Reloads server messages & pins when a Supabase Realtime event arrives for this thread. */
-    fun refreshFromRealtime(targetConversationId: String?) {
-        val convId = activeServerConversationId() ?: return
-        if (!targetConversationId.isNullOrBlank() && !targetConversationId.equals(convId, ignoreCase = true)) return
-        if (sessionToken() == null || _uiState.value.isStreaming) return
-        // Between the end of a reply and the end of its backfill the replaced rows of a
-        // Regenerate are not hidden yet, so a merge now could add them back. Replay later.
-        if (postStreamBackfillJob?.isActive == true) {
-            pendingRealtimeRefresh = true
-            pendingRealtimeConversationId = targetConversationId
-            return
-        }
-        realtimeRefreshJob?.cancel()
-        realtimeRefreshJob = viewModelScope.launch {
-            try {
-                val (remote, pins) = coroutineScope {
-                    val messagesDeferred = async(ioDispatcher) { conversations().fetchMessages(convId) }
-                    val pinsDeferred = async(ioDispatcher) {
-                        runCatching { conversations().fetchPinnedMessages(convId) }
-                            .onFailure { if (it is CancellationException) throw it }
-                            .getOrNull()
-                    }
-                    messagesDeferred.await() to pinsDeferred.await()
-                }
-                transcriptStore.mergeRealtimeMessages(chatId, remote)
-                if (pins != null) {
-                    val pinIds = pins.mapNotNull { it.serverId }.toSet()
-                    val syncedIds = buildSet(remote.size) {
-                        for (r in remote) {
-                            val id = r.serverId
-                            if (!id.isNullOrBlank()) add(id)
-                        }
-                    }
-                    transcriptStore.syncPinnedMessages(chatId, pinnedIds = pinIds, syncedIds = syncedIds)
-                    _uiState.update { it.copy(pinnedMessages = pins) }
-                }
-                syncMessages()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    /** Runs the one realtime refresh deferred while the post-stream backfill was running, if it is still safe. */
-    private fun replayPendingRealtimeRefresh(finished: Job?) {
-        if (!pendingRealtimeRefresh) return
-        val target = pendingRealtimeConversationId
-        pendingRealtimeRefresh = false
-        pendingRealtimeConversationId = null
-        // A newer backfill took over: it replays the event when it finishes.
-        val active = postStreamBackfillJob
-        if (active != null && active !== finished && active.isActive) {
-            pendingRealtimeRefresh = true
-            pendingRealtimeConversationId = target
-            return
-        }
-        if (_uiState.value.isStreaming) return
-        if (transcriptStore.threads.value[chatId].isNullOrEmpty()) return
-        refreshFromRealtime(target)
-    }
+    fun refreshFromRealtime(targetConversationId: String?) = historySync.refreshFromRealtime(targetConversationId)
 
     /** Pins or unpins one server message (`PUT /api/conversations/:id/messages/:msgId/pin`). */
     fun togglePinMessage(msg: SavedMessage, pinFailedMsg: String) = messageActions.togglePinMessage(msg, pinFailedMsg)
@@ -1784,11 +796,8 @@ class ChatViewModel(
         private const val KEY_MODE = "chat_selected_mode"
         private const val KEY_THINKING_LEVEL = "chat_thinking_level"
         private const val KEY_REPLY_LANGUAGE = "chat_reply_language"
-        private const val KEY_CHIPS = "chat_context_chips"
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"
-        private const val POST_STREAM_BACKFILL_LIMIT = 20
-        private const val POST_STREAM_REPLACE_FETCH_LIMIT = 200
 
         /** Required: which thread. */
         val ARGS_KEY = object : CreationExtras.Key<ChatArgs> {}
@@ -1849,17 +858,5 @@ class ChatViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer { create(this) }
         }
-    }
-}
-
-/** [SavedStateHandle] when there is one, else an in-memory map. */
-internal class SavedValues(private val handle: SavedStateHandle?) {
-    private val local = HashMap<String, Any?>()
-
-    @Suppress("UNCHECKED_CAST")
-    operator fun <T> get(key: String): T? = if (handle != null) handle[key] else local[key] as T?
-
-    operator fun <T> set(key: String, value: T?) {
-        if (handle != null) handle[key] = value else local[key] = value
     }
 }
