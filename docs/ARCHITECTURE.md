@@ -306,7 +306,7 @@ internal fun EntryProviderScope<NavKey>.notificationsEntries(
 
 **What does not change:** the screen still keeps its own state (no ViewModel is added in a move PR), the same API calls, the same strings, the same look, the same test assertions.
 
-**Gap left on purpose, since closed in part:** compared with `docs/FEATURE_TEMPLATE.md` this feature had no `NotificationsViewModel`, no `Loading / Success / Error` UiState and no `NotificationsRepository` after the move. The owner later chose to bring the old screens onto ViewModels one cleanup PR at a time: `NotificationsViewModel` and `NotificationsRoute` were added in PR #725 (`feature/notifications/ui/NotificationsViewModel.kt`), as `TasksViewModel` (PR #722), `ScheduleViewModel` (PR #724) and `SearchViewModel` for Search were. There is still no `NotificationsRepository`.
+**Gap left on purpose, since closed in part:** compared with `docs/FEATURE_TEMPLATE.md` this feature had no `NotificationsViewModel`, no `Loading / Success / Error` UiState and no `NotificationsRepository` after the move. The owner later chose to bring the old screens onto ViewModels one cleanup PR at a time: `NotificationsViewModel` and `NotificationsRoute` were added in PR #725 (`feature/notifications/ui/NotificationsViewModel.kt`), as `TasksViewModel` (PR #722), `ScheduleViewModel` (PR #724) and `SearchViewModel` for Search were, and later `NextActionsViewModel`, `CreateAgentViewModel`, `AgentProfileViewModel` and `AgentSettingsViewModel`. There is still no `NotificationsRepository`.
 
 **How to test on the phone after that PR:** open the notifications inbox (from Space or Me, or by tapping a phone notification), check the list loads, the Unread chip count, tap a row (it turns read), and "mark all read".
 
