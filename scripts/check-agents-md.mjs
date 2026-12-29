@@ -791,17 +791,67 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "debug-apk-release.yml pins every uses: action to a 40-char commit SHA", () => {
-  const src = read(".github/workflows/debug-apk-release.yml");
-  const usesLines = src
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => /^-?\s*uses:\s*/.test(l));
-  const unpinned = usesLines.filter((l) => !/@[0-9a-f]{40}\b/.test(l));
+claim("3", "workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const externalUses = [];
+  const invalidLocal = [];
+  for (const file of files) {
+    const usesLines = read(file)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => /^-?\s*uses:\s*/.test(l));
+    for (const line of usesLines) {
+      const localMatch = line.match(/^-?\s*uses:\s*(\.\/\.github\/actions\/[^\s#]+)/);
+      if (localMatch) {
+        const localDir = localMatch[1].replace(/^\.\//, "");
+        if (!exists(`${localDir}/action.yml`) && !exists(`${localDir}/action.yaml`)) {
+          invalidLocal.push(`${file}: ${line}`);
+        }
+        continue;
+      }
+      externalUses.push({ file, line });
+    }
+  }
+  const unpinned = externalUses.filter(({ line }) => !/@[0-9a-f]{40}\b/.test(line));
   return {
-    ok: usesLines.length > 0 && unpinned.length === 0,
-    expected: "all uses: lines pinned to a 40-char commit SHA",
-    actual: unpinned.length ? unpinned.join("; ") : `${usesLines.length} pinned`,
+    ok: externalUses.length > 0 && unpinned.length === 0 && invalidLocal.length === 0,
+    expected: "all external uses: lines pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
+    actual:
+      unpinned.length || invalidLocal.length
+        ? [...unpinned.map((u) => `${u.file}: ${u.line}`), ...invalidLocal].join("; ")
+        : `${externalUses.length} external pinned`,
+  };
+});
+claim("3", "pr-checks.yml and debug-apk-release.yml share .github/actions/setup-android-gradle and use --max-workers=2 with CI heap limits", () => {
+  const actionPath = ".github/actions/setup-android-gradle/action.yml";
+  const hasAction = exists(actionPath);
+  const files = [".github/workflows/pr-checks.yml", ".github/workflows/debug-apk-release.yml"];
+  const usesSharedAction = files.every((f) => read(f).includes("uses: ./.github/actions/setup-android-gradle"));
+  const gradleLines = files.flatMap((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.includes("./gradlew ")),
+  );
+  const validGradleLines =
+    gradleLines.length === 4 &&
+    gradleLines.every(
+      (l) =>
+        l.includes("--max-workers=2") &&
+        l.includes('-Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"') &&
+        l.includes('-Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8"'),
+    );
+  const ok = hasAction && usesSharedAction && validGradleLines;
+  return {
+    ok,
+    expected: "shared setup-android-gradle action and 4 CI Gradle invocations with --max-workers=2 and bounded CI heap flags",
+    actual: ok
+      ? "present"
+      : `hasAction=${hasAction}, usesSharedAction=${usesSharedAction}, gradleLines=${gradleLines.length}, validGradleLines=${validGradleLines}`,
   };
 });
 claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () => {
@@ -813,6 +863,59 @@ claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch"
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);
   return { ok, expected: "push to main plus workflow_dispatch", actual: ok ? "present" : "missing" };
+});
+claim("3", "debug-apk-release.yml ignores non-app paths on push while keeping workflow_dispatch unfiltered", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const pushMatch = src.match(/^  push:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const pushBlock = pushMatch ? pushMatch[1] : "";
+  const dispatchMatch = src.match(/^  workflow_dispatch:\s*([^\r\n]*)\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|^[a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const dispatchBody = dispatchMatch ? dispatchMatch[2] : "";
+  const requiredIgnored = [
+    "**/*.md",
+    "docs/**",
+    "scripts/**",
+    ".githooks/**",
+    ".editorconfig",
+    "ktlint-baseline.xml",
+    ".gitleaks.toml",
+    ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+  ];
+  const pathsIgnoreMatch = pushBlock.match(/^    paths-ignore:\r?\n((?:      -\s*[^\r\n]+\r?\n?)+)/m);
+  const ignored = pathsIgnoreMatch
+    ? pathsIgnoreMatch[1]
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/^-\s*/, "").replace(/^["']|["']$/g, ""))
+        .filter(Boolean)
+    : [];
+  const missing = requiredIgnored.filter((p) => !ignored.includes(p));
+  const dispatchUnfiltered = Boolean(dispatchMatch) && !/paths(?:-ignore)?:/.test(dispatchBody);
+  const ok = missing.length === 0 && dispatchUnfiltered;
+  return {
+    ok,
+    expected: "all 9 non-app paths in on.push.paths-ignore and unfiltered workflow_dispatch",
+    actual: ok ? `${ignored.length} ignored paths, unfiltered workflow_dispatch` : `missing=[${missing.join(", ")}] dispatchUnfiltered=${dispatchUnfiltered}`,
+  };
+});
+claim("3", "debug-apk-release.yml uses job-level concurrency to cancel superseded tests without interrupting publish", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const noWorkflowConcurrency = !/^concurrency:/m.test(src);
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const publishMatch = src.match(/^  build-and-publish:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const publishJob = publishMatch ? publishMatch[1] : "";
+  const testOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-test-\$\{\{\s*github\.ref\s*\}\}/m.test(testJob) &&
+    /^\s+cancel-in-progress:\s*true\b/m.test(testJob);
+  const publishOk =
+    /^\s+concurrency:\r?\n[\s\S]*?^\s+group:\s*debug-apk-release-publish-\$\{\{\s*github\.ref\s*\}\}/m.test(publishJob) &&
+    /^\s+cancel-in-progress:\s*false\b/m.test(publishJob);
+  const ok = noWorkflowConcurrency && testOk && publishOk;
+  return {
+    ok,
+    expected: "no workflow-level concurrency; test cancels in-progress; build-and-publish does not",
+    actual: ok ? "present" : `noWorkflowConcurrency=${noWorkflowConcurrency} testOk=${testOk} publishOk=${publishOk}`,
+  };
 });
 claim("4", "the CI debug APK is signed with the fixed keystore from DUA_DEBUG_KEYSTORE_B64", () => {
   const wf = read(".github/workflows/debug-apk-release.yml");
@@ -855,11 +958,19 @@ claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or conne
 });
 claim("3", "pr-checks.yml has contents: read", () => has(".github/workflows/pr-checks.yml", "contents: read"));
 claim("3", "SDK package install failure is not swallowed", () => {
-  const files = [".github/workflows/debug-apk-release.yml", ".github/workflows/pr-checks.yml"];
-  const bad = files.filter((f) => read(f).includes('build-tools;37.0.0" || true'));
+  const files = [
+    ".github/workflows/debug-apk-release.yml",
+    ".github/workflows/pr-checks.yml",
+    ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
+  ];
+  const bad = files.filter((f) =>
+    read(f)
+      .split(/\r?\n/)
+      .some((line) => /\bsdkmanager\b/.test(line) && !line.includes("--licenses") && /\|\|\s*true\b/.test(line)),
+  );
   return {
     ok: bad.length === 0,
-    expected: "neither workflow swallows the platform install",
+    expected: "neither workflows nor .github/actions swallow SDK package installs",
     actual: bad.length ? bad.join(", ") : "clean",
   };
 });
@@ -895,9 +1006,32 @@ claim("3", "pr-checks.yml and debug-apk-release.yml run SHA-pinned gradle/action
     actual: failed.length ? `failed: ${failed.join(", ")}` : "all Gradle jobs validated",
   };
 });
-claim("3", "pr-checks.yml configures read-only setup-gradle with high-churn cache exclusions", () => {
-  const src = read(".github/workflows/pr-checks.yml");
+claim("3", "setup-android-gradle action configures SHA-pinned setup-gradle with high-churn cache exclusion defaults and cache inputs", () => {
+  const actionPath = ".github/actions/setup-android-gradle/action.yml";
+  if (!exists(actionPath)) {
+    return { ok: false, expected: `${actionPath} present`, actual: "missing" };
+  }
+  const src = read(actionPath)
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
   const requiredExcludes = ["caches/build-cache-1", "caches/*/transforms", "caches/transforms-*"];
+  const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(src);
+  const forwardsReadOnly = /^\s+cache-read-only:\s*\$\{\{\s*inputs\.cache-read-only\s*\}\}\s*$/m.test(src);
+  const forwardsCleanup = /^\s+cache-cleanup:\s*\$\{\{\s*inputs\.cache-cleanup\s*\}\}\s*$/m.test(src);
+  const forwardsExcludes = /^\s+gradle-home-cache-excludes:\s*\$\{\{\s*inputs\.gradle-home-cache-excludes\s*\}\}\s*$/m.test(src);
+  const missingExcludes = requiredExcludes.filter((p) => !src.includes(p));
+  const ok = hasSetupGradle && forwardsReadOnly && forwardsCleanup && forwardsExcludes && missingExcludes.length === 0;
+  return {
+    ok,
+    expected: "SHA-pinned setup-gradle forwarding cache-read-only, cache-cleanup, and default high-churn gradle-home-cache-excludes",
+    actual: ok
+      ? "configured"
+      : `setupGradle=${hasSetupGradle}, readOnly=${forwardsReadOnly}, cleanup=${forwardsCleanup}, excludes=${forwardsExcludes}, missing=${missingExcludes.join("|") || "none"}`,
+  };
+});
+claim("3", "pr-checks.yml configures setup-android-gradle with cache-read-only: true", () => {
+  const src = read(".github/workflows/pr-checks.yml");
   const jobs = ["unit-tests", "r8-release"];
   const failures = [];
   for (const jobName of jobs) {
@@ -908,25 +1042,23 @@ claim("3", "pr-checks.yml configures read-only setup-gradle with high-churn cach
           .filter((l) => !/^\s*#/.test(l))
           .join("\n")
       : "";
-    const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(body);
+    const usesSharedAction = /uses:\s*\.\/\.github\/actions\/setup-android-gradle\b/.test(body);
     const hasReadOnly = /^\s+cache-read-only:\s*true\s*$/m.test(body);
-    const hasExcludesKey = /^\s+gradle-home-cache-excludes:\s*\|/m.test(body);
-    const missingExcludes = requiredExcludes.filter((p) => !body.includes(p));
-    if (!hasSetupGradle || !hasReadOnly || !hasExcludesKey || missingExcludes.length > 0) {
+    const clearsExcludes = /^\s+gradle-home-cache-excludes:\s*(?:""|''|)\s*$/m.test(body);
+    if (!usesSharedAction || !hasReadOnly || clearsExcludes) {
       failures.push(
-        `${jobName}(setupGradle=${hasSetupGradle}, readOnly=${hasReadOnly}, excludesKey=${hasExcludesKey}, missing=${missingExcludes.join("|") || "none"})`,
+        `${jobName}(sharedAction=${usesSharedAction}, readOnly=${hasReadOnly}, clearsExcludes=${clearsExcludes})`,
       );
     }
   }
   return {
     ok: failures.length === 0,
-    expected: "unit-tests and r8-release set cache-read-only: true and exclude build-cache-1 and transforms",
+    expected: "unit-tests and r8-release use ./.github/actions/setup-android-gradle with cache-read-only: true",
     actual: failures.length ? failures.join("; ") : "both configured",
   };
 });
-claim("3", "debug-apk-release.yml configures setup-gradle cache-cleanup: on-success and high-churn cache exclusions", () => {
+claim("3", "debug-apk-release.yml configures setup-android-gradle with cache-cleanup: on-success", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
-  const requiredExcludes = ["caches/build-cache-1", "caches/*/transforms", "caches/transforms-*"];
   const jobs = ["test", "build-and-publish"];
   const failures = [];
   for (const jobName of jobs) {
@@ -937,25 +1069,25 @@ claim("3", "debug-apk-release.yml configures setup-gradle cache-cleanup: on-succ
           .filter((l) => !/^\s*#/.test(l))
           .join("\n")
       : "";
-    const hasSetupGradle = /uses:\s*gradle\/actions\/setup-gradle@[0-9a-f]{40}\b/.test(body);
+    const usesSharedAction = /uses:\s*\.\/\.github\/actions\/setup-android-gradle\b/.test(body);
     const hasCleanup = /^\s+cache-cleanup:\s*on-success\s*$/m.test(body);
-    const hasExcludesKey = /^\s+gradle-home-cache-excludes:\s*\|/m.test(body);
-    const missingExcludes = requiredExcludes.filter((p) => !body.includes(p));
-    if (!hasSetupGradle || !hasCleanup || !hasExcludesKey || missingExcludes.length > 0) {
+    const clearsExcludes = /^\s+gradle-home-cache-excludes:\s*(?:""|''|)\s*$/m.test(body);
+    if (!usesSharedAction || !hasCleanup || clearsExcludes) {
       failures.push(
-        `${jobName}(setupGradle=${hasSetupGradle}, cleanup=${hasCleanup}, excludesKey=${hasExcludesKey}, missing=${missingExcludes.join("|") || "none"})`,
+        `${jobName}(sharedAction=${usesSharedAction}, cleanup=${hasCleanup}, clearsExcludes=${clearsExcludes})`,
       );
     }
   }
   return {
     ok: failures.length === 0,
-    expected: "test and build-and-publish set cache-cleanup: on-success and exclude build-cache-1 and transforms",
+    expected: "test and build-and-publish use ./.github/actions/setup-android-gradle with cache-cleanup: on-success",
     actual: failures.length ? failures.join("; ") : "both configured",
   };
 });
 claim("3", "docs/BUILD.md documents the CI Gradle cache exclusion and lifecycle policy", () => {
   const doc = read("docs/BUILD.md");
   const needed = [
+    ".github/actions/setup-android-gradle/action.yml",
     "gradle-home-cache-excludes",
     "caches/build-cache-1",
     "caches/*/transforms",
