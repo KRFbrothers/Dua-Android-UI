@@ -47,13 +47,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import ai.duagenai.design.core.common.CreateAgentNameMaxChars
 import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
  * until something changes; [onSave] returns true when it was stored (the caller then goes back).
  */
 @Composable
-fun DuaAgentSettingsScreen(
+internal fun AgentSettingsContent(
     agentId: String,
     agentName: String,
     description: String,
@@ -62,6 +63,16 @@ fun DuaAgentSettingsScreen(
     onBack: () -> Unit = {},
     /** [avatar] is null when it was not changed. */
     onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
+    /** From [AgentSettingsViewModel]: a save is running. */
+    saving: Boolean = false,
+    /** Saves [name], [description] and [avatar]; [onSaved] gets whether it was stored. */
+    onSaveRequested: (
+        name: String,
+        description: String,
+        avatar: String?,
+        save: suspend (name: String, description: String, avatar: String?) -> Boolean,
+        onSaved: (Boolean) -> Unit
+    ) -> Unit = { _, _, _, _, _ -> }
 ) {
     val scheme = MaterialTheme.colorScheme
     var name by rememberSaveable { mutableStateOf(agentName) }
@@ -69,7 +80,6 @@ fun DuaAgentSettingsScreen(
     // The avatar chosen here, until Save. Dua AI keeps its mark, so it has no options (owner 23 Dec 2026).
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val newAvatar = picked?.takeIf { it != (avatar ?: AgentLook.fromSeed(agentId).encode()) }
-    var saving by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedMsg = stringResource(R.string.agent_settings_save_failed)
@@ -91,17 +101,8 @@ fun DuaAgentSettingsScreen(
                 )
                 DuaButton(
                     onClick = {
-                        saving = true
-                        scope.launch {
-                            val ok = try {
-                                onSave(name.trim(), about.trim(), newAvatar)
-                            } catch (e: kotlinx.coroutines.CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                false
-                            }
-                            saving = false
-                            if (ok) onBack() else snackbar.showSnackbar(failedMsg)
+                        onSaveRequested(name.trim(), about.trim(), newAvatar, onSave) { ok ->
+                            if (ok) onBack() else scope.launch { snackbar.showSnackbar(failedMsg) }
                         }
                     },
                     enabled = canSave,
@@ -162,4 +163,32 @@ fun DuaAgentSettingsScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
     }
+}
+
+/**
+ * Edit agent as the nav entry and the existing tests call it: same parameters as before, now backed
+ * by an [AgentSettingsViewModel] from [AgentSettingsViewModel.factory].
+ */
+@Composable
+fun DuaAgentSettingsScreen(
+    agentId: String,
+    agentName: String,
+    description: String,
+    avatar: String?,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    /** [avatar] is null when it was not changed. */
+    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true }
+) {
+    val viewModel: AgentSettingsViewModel = viewModel(factory = AgentSettingsViewModel.factory())
+    AgentSettingsRoute(
+        viewModel = viewModel,
+        agentId = agentId,
+        agentName = agentName,
+        description = description,
+        avatar = avatar,
+        modifier = modifier,
+        onBack = onBack,
+        onSave = onSave
+    )
 }

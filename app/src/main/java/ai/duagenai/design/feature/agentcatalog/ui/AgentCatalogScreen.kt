@@ -65,10 +65,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,8 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaAvatar
@@ -678,7 +677,7 @@ internal fun TeamCreatePane(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateAgentScreen(
+internal fun CreateAgentContent(
     modifier: Modifier = Modifier,
     onCreate: (name: String, avatar: String?, description: String, prompt: String) -> Unit =
         { _, _, _, _ -> },
@@ -690,15 +689,28 @@ fun CreateAgentScreen(
      * one). With the switch on, Create calls this instead of [onCreate].
      */
     onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
+    /** From [CreateAgentViewModel]: the prompt is being written, and the last try failed. */
+    generating: Boolean = false,
+    generateFailed: Boolean = false,
+    /** Counts the prompts written so far, with the latest in [generatedPrompt]. */
+    generatedCount: Int = 0,
+    generatedPrompt: String? = null,
+    onGenerate: (description: String, name: String) -> Unit = { _, _ -> },
+    onGenerateFailureShown: () -> Unit = {}
 ) {
     val spacing = LocalDuaGenAISpacing.current
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var prompt by rememberSaveable { mutableStateOf("") }
     var team by rememberSaveable { mutableStateOf(false) }
-    var generating by remember { mutableStateOf(false) }
-    var generateFailed by remember { mutableStateOf(false) }
-    val generateScope = rememberCoroutineScope()
+    // A prompt written before a rotation or process death was already put in the field.
+    var appliedCount by rememberSaveable { mutableIntStateOf(generatedCount) }
+    LaunchedEffect(generatedCount) {
+        if (generatedCount != appliedCount) {
+            appliedCount = generatedCount
+            if (generatedPrompt != null) prompt = generatedPrompt
+        }
+    }
     val canCreate = name.trim().isNotEmpty()
 
     Scaffold(
@@ -795,7 +807,7 @@ fun CreateAgentScreen(
                         value = description,
                         onValueChange = {
                             description = it.take(500)
-                            if (generateFailed) generateFailed = false
+                            if (generateFailed) onGenerateFailureShown()
                         },
                         modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
                         minLines = 2,
@@ -807,19 +819,7 @@ fun CreateAgentScreen(
                     DuaButton(
                         variant = DuaButtonVariant.Outline,
                         onClick = {
-                            generating = true
-                            generateFailed = false
-                            generateScope.launch {
-                                try {
-                                    prompt = onGeneratePrompt(description.trim(), name.trim())
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    generateFailed = true
-                                } finally {
-                                    generating = false
-                                }
-                            }
+                            onGenerate(description.trim(), name.trim())
                         },
                         enabled = description.isNotBlank() && !generating,
                         modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
@@ -866,3 +866,32 @@ private fun CreateAgentLight() = DuaGenAITheme(darkTheme = false) { CreateAgentS
 @Preview(name = "Create Agent — dark", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun CreateAgentDark() = DuaGenAITheme(darkTheme = true) { CreateAgentScreen() }
+
+/**
+ * Create Agent as the nav entry and the existing tests call it: same parameters as before, now backed
+ * by a [CreateAgentViewModel] from [CreateAgentViewModel.factory].
+ */
+@Composable
+fun CreateAgentScreen(
+    modifier: Modifier = Modifier,
+    onCreate: (name: String, avatar: String?, description: String, prompt: String) -> Unit =
+        { _, _, _, _ -> },
+    onCancel: () -> Unit = {},
+    /** Non-null shows "describe it in one line" and writes the agent's prompt with [name] and the description. */
+    onGeneratePrompt: (suspend (description: String, name: String) -> String)? = null,
+    /**
+     * Non-null shows the "Team agent" switch (only the Dua AI owner may make
+     * one). With the switch on, Create calls this instead of [onCreate].
+     */
+    onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null
+) {
+    val viewModel: CreateAgentViewModel = viewModel(factory = CreateAgentViewModel.factory())
+    CreateAgentRoute(
+        viewModel = viewModel,
+        modifier = modifier,
+        onCreate = onCreate,
+        onCancel = onCancel,
+        onGeneratePrompt = onGeneratePrompt,
+        onCreateTeam = onCreateTeam
+    )
+}
