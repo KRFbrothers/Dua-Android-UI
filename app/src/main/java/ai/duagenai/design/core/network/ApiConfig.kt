@@ -59,11 +59,23 @@ object ApiConfig {
      */
 
     /**
-     * A runtime override, or null to use the build-time value.
+     * JVM system property injected by Gradle for `:app:testDebugUnitTest` to keep
+     * unmocked API calls offline without changing `BuildConfig.API_BASE_URL`.
+     */
+    internal const val TEST_API_BASE_URL_PROPERTY: String = "dua.test.apiBaseUrl"
+
+    /**
+     * JVM system property injected by Gradle for `:app:testDebugUnitTest` to keep
+     * unmocked engine calls offline without changing `BuildConfig.ENGINE_BASE_URL`.
+     */
+    internal const val TEST_ENGINE_BASE_URL_PROPERTY: String = "dua.test.engineBaseUrl"
+
+    /**
+     * A runtime override, or null to use the test JVM property or build-time value.
      *
      * `@Volatile` because a debug screen (or a test) may set it from another
      * thread while requests are being built. Setting it to null restores the
-     * build-time value.
+     * test JVM property (when set) or the build-time value.
      */
     @Volatile
     var overrideBaseUrl: String? = null
@@ -71,9 +83,11 @@ object ApiConfig {
     /**
      * The API host, shared by every feature.
      *
-     * Resolved per access rather than frozen in a `const`, so [overrideBaseUrl]
-     * takes effect immediately. Always normalised: trimmed, and with no trailing
-     * slash, so `BASE_URL + "/api/artifacts"` can never produce a double slash.
+     * Resolved per access rather than frozen in a `const`, in strict order:
+     * [overrideBaseUrl], then the non-blank [TEST_API_BASE_URL_PROPERTY] JVM
+     * system property (set only by unit test tasks), then `BuildConfig.API_BASE_URL`.
+     * Always normalised: trimmed, and with no trailing slash, so
+     * `BASE_URL + "/api/artifacts"` can never produce a double slash.
      *
      * A blank `BuildConfig.API_BASE_URL` is a BUILD misconfiguration, not a
      * runtime condition to paper over: the build file always supplies a value, so
@@ -82,7 +96,12 @@ object ApiConfig {
      * failure is visible instead of masked.
      */
     val BASE_URL: String
-        get() = normalize(overrideBaseUrl?.takeIf { it.isNotBlank() } ?: BuildConfig.API_BASE_URL)
+        get() =
+            normalize(
+                overrideBaseUrl?.takeIf { it.isNotBlank() }
+                    ?: System.getProperty(TEST_API_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
+                    ?: BuildConfig.API_BASE_URL,
+            )
 
     /**
      * Builds a full endpoint URL from a path.
@@ -102,7 +121,8 @@ object ApiConfig {
         "https://dua-ai-engine-228305912525.us-central1.run.app"
 
     /**
-     * A runtime override for the engine host, or null to use the build-time value.
+     * A runtime override for the engine host, or null to use the test JVM property
+     * or build-time value.
      *
      * `@Volatile` for the same reason as [overrideBaseUrl]: a test may set it
      * from another thread while a request URL is being built.
@@ -113,13 +133,17 @@ object ApiConfig {
     /**
      * The engine host, used by Dua AI chat.
      *
-     * Resolved per access, like [BASE_URL], and normalised the same way so
+     * Resolved per access, like [BASE_URL], in strict order:
+     * [overrideEngineBaseUrl], then the non-blank [TEST_ENGINE_BASE_URL_PROPERTY]
+     * JVM system property (set only by unit test tasks), then
+     * `BuildConfig.ENGINE_BASE_URL`, and normalised the same way so
      * `engineUrl("/api/chat")` cannot produce a double slash.
      */
     val ENGINE_BASE_URL: String
         get() =
             normalize(
                 overrideEngineBaseUrl?.takeIf { it.isNotBlank() }
+                    ?: System.getProperty(TEST_ENGINE_BASE_URL_PROPERTY)?.takeIf { it.isNotBlank() }
                     ?: BuildConfig.ENGINE_BASE_URL.ifBlank { FALLBACK_ENGINE_BASE_URL },
             )
 

@@ -282,6 +282,11 @@ internal class ChatReplyRunner(
                                 toReplace?.let(::removeReplaced)
                                 toReplace = null
                                 streamedAny = true
+                                if (uiState.value.skillProgress != null) {
+                                    uiState.update {
+                                        if (it.skillProgress != null) it.copy(skillProgress = null) else it
+                                    }
+                                }
                                 streamBuffer.bufferTextChunk(
                                     rawAgentId = agentId,
                                     targetAgentId = agentId ?: chosenAgent?.first,
@@ -337,6 +342,8 @@ internal class ChatReplyRunner(
                                         doneStepsCount = nextSteps.count { it.state == "done" }
                                         state.copy(
                                             progressStatus = displayedProgress.label,
+                                            skillProgress =
+                                                resolveSkillProgress(state.skillProgress, displayedProgress),
                                             liveSteps = nextSteps,
                                         )
                                     }

@@ -47,8 +47,7 @@ import java.util.Locale
  *   safe server message), or null when there is no failure.
  * @property isOfficialAgent the Dua AI thread (home or a saved Dua AI
  *   conversation): drives the header badge and the engine routing.
- * @property remoteSkills the signed-in user's skills for the Skills sheet, or
- *   null until fetched / when signed out.
+ * @property remoteSkills the signed-in user's skills for the Skills sheet, or null until fetched.
  */
 @Immutable
 data class ChatUiState(
@@ -59,6 +58,7 @@ data class ChatUiState(
     val streamingMessage: SavedMessage? = null,
     val isStreaming: Boolean = false,
     val progressStatus: String? = null,
+    val skillProgress: SkillProgressState? = null,
     val liveThinking: String = "",
     val liveSteps: List<ChatProgressEvent> = emptyList(),
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),
@@ -403,4 +403,39 @@ internal fun ruleSuggestions(
         .map { it.copy(title = it.title.trim()) }
         .filter { it.title.isNotEmpty() && seen.add(it.title.lowercase(Locale.ROOT)) }
         .take(max.coerceAtLeast(0))
+}
+
+/** Live progressive skill discovery state emitted via SSE `progress` events during a chat turn. */
+enum class SkillProgressState {
+    Searching,
+    Loading,
+}
+
+/**
+ * Resolves the active [SkillProgressState] from an SSE `progress` event.
+ * Detects `step == "skills"` or labels matching "Searching skills…" / "Loading skill…",
+ * and clears cleanly on "Dua: done", "Writing the answer…", or terminal states.
+ */
+internal fun resolveSkillProgress(
+    current: SkillProgressState?,
+    event: ChatProgressEvent,
+): SkillProgressState? {
+    val step = event.step.trim().lowercase(Locale.US)
+    val label = event.label.trim().lowercase(Locale.US)
+    val state = event.state.trim().lowercase(Locale.US)
+    val isTerminal = state == "done" || state == "failed" || state == "skipped"
+    if (isTerminal && (step == "skills" || label.contains("done") || label.contains("skill"))) {
+        return null
+    }
+    if (label.contains("writing the answer") || label.endsWith(": done") || label == "done" ||
+        step == "answer" || step == "writing"
+    ) {
+        return null
+    }
+    return when {
+        label.contains("loading skill") -> SkillProgressState.Loading
+        label.contains("searching skills") -> SkillProgressState.Searching
+        step == "skills" -> if (isTerminal) null else (current ?: SkillProgressState.Searching)
+        else -> current
+    }
 }

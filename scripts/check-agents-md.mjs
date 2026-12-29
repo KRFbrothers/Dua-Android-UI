@@ -506,10 +506,32 @@ claim("1", "no gradle/libs.versions.toml", () => absent("gradle/libs.versions.to
 claim("1", "no app/schemas/", () => absent("app/schemas"));
 claim("1", "no supabase/", () => absent("supabase"));
 claim("1", "no webpages/", () => absent("webpages"));
-claim("1", "no Dependabot config", () => {
-  const a = exists(".github/dependabot.yml");
-  const b = exists(".github/dependabot.yaml");
-  return { ok: !a && !b, expected: "no .github/dependabot.yml or .yaml", actual: a || b ? "present" : "absent" };
+claim("1", ".github/dependabot.yml configures weekly grouped updates for github-actions only", () => {
+  if (!exists(".github/dependabot.yml")) {
+    return { ok: false, expected: ".github/dependabot.yml present", actual: "missing" };
+  }
+  const src = read(".github/dependabot.yml");
+  const code = src
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))
+    .join("\n");
+  const hasVersion2 = /^\s*version:\s*2\s*$/m.test(code);
+  const ecosystems = [...code.matchAll(/^\s*-?\s*package-ecosystem:\s*["']?([^"'\s#]+)["']?/gm)].map((m) => m[1]);
+  const onlyGithubActions = ecosystems.length === 1 && ecosystems[0] === "github-actions";
+  const hasRootDir = /^\s*directory:\s*["']?\/["']?\s*$/m.test(code);
+  const hasWeekly = /^\s*interval:\s*["']?weekly["']?\s*$/m.test(code);
+  const hasGroups =
+    /^\s*groups:\s*$/m.test(code) &&
+    /^\s*patterns:\s*$/m.test(code) &&
+    /^\s*-\s*["']?\*["']?\s*$/m.test(code);
+  const ok = hasVersion2 && onlyGithubActions && hasRootDir && hasWeekly && hasGroups;
+  return {
+    ok,
+    expected: 'version: 2, package-ecosystem: "github-actions" only, directory: "/", weekly schedule, grouped "*" pattern',
+    actual: ok
+      ? "present"
+      : `version2=${hasVersion2}, ecosystems=[${ecosystems.join(",")}], rootDir=${hasRootDir}, weekly=${hasWeekly}, groups=${hasGroups}`,
+  };
 });
 
 claim("1", "no Room, no KSP, no KAPT, no MigrationTest", () => {
@@ -797,10 +819,11 @@ claim("3", "debug-apk-release.yml splits read-only test job from build-and-publi
       : `testOk=${testOk}, publishOk=${publishOk}, noArtifacts=${noArtifacts}`,
   };
 });
-claim("3", "workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
+claim("3", "all three workflows and .github/actions pin every external uses: action to a 40-char commit SHA", () => {
   const files = [
-    ".github/workflows/debug-apk-release.yml",
     ".github/workflows/pr-checks.yml",
+    ".github/workflows/agents-md-check.yml",
+    ".github/workflows/debug-apk-release.yml",
     ...walkFiles(".github/actions", { exts: [".yml", ".yaml"] }),
   ];
   const externalUses = [];
@@ -810,6 +833,10 @@ claim("3", "workflows and .github/actions pin every external uses: action to a 4
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => /^-?\s*uses:\s*/.test(l));
+    if (usesLines.length === 0) {
+      invalidLocal.push(`${file}: no uses: lines found`);
+      continue;
+    }
     for (const line of usesLines) {
       const localMatch = line.match(/^-?\s*uses:\s*(\.\/\.github\/actions\/[^\s#]+)/);
       if (localMatch) {
@@ -825,11 +852,11 @@ claim("3", "workflows and .github/actions pin every external uses: action to a 4
   const unpinned = externalUses.filter(({ line }) => !/@[0-9a-f]{40}\b/.test(line));
   return {
     ok: externalUses.length > 0 && unpinned.length === 0 && invalidLocal.length === 0,
-    expected: "all external uses: lines pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
+    expected: "all external uses: lines across all three workflows and .github/actions pinned to a 40-char commit SHA and local ./.github/actions/ paths valid",
     actual:
       unpinned.length || invalidLocal.length
         ? [...unpinned.map((u) => `${u.file}: ${u.line}`), ...invalidLocal].join("; ")
-        : `${externalUses.length} external pinned`,
+        : `${externalUses.length} external pinned across ${files.length} files`,
   };
 });
 claim("3", "pr-checks.yml and debug-apk-release.yml share .github/actions/setup-android-gradle and use --max-workers=2 with CI heap limits", () => {
@@ -955,6 +982,36 @@ claim("3", "debug-apk-release.yml publishes SHA256SUMS.txt and attests build pro
     ok,
     expected: "SHA256SUMS.txt and actions/attest-build-provenance with subject-checksums",
     actual: ok ? "present" : "missing",
+  };
+});
+claim("3", "debug-apk-release.yml verifies, hashes, attests, and publishes the perf R8 mapping file", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const hasMappingPath = src.includes("app/build/outputs/mapping/perf/mapping.txt");
+  const checksNonEmpty = /\[ ! -f "\$PERF_MAPPING" \] \|\| \[ ! -s "\$PERF_MAPPING" \]/.test(src);
+  const hasAssetName = src.includes("dua-perf-${SHORT_SHA}-mapping.txt");
+  const checksumMatch = src.match(/sha256sum\s+"\$ASSET"\s+"\$PERF_ASSET"\s+"\$PERF_MAPPING_ASSET"\s*>\s*SHA256SUMS\.txt/);
+  const attestMatch = src.match(/uses:\s*actions\/attest-build-provenance@[0-9a-f]{40}\b/);
+  const releaseMatch = src.match(/gh release create "\$TAG" "\$ASSET" "\$PERF_ASSET" "\$PERF_MAPPING_ASSET" SHA256SUMS\.txt/);
+  const inChecksumsBeforeAttest = Boolean(checksumMatch && attestMatch && checksumMatch.index < attestMatch.index);
+  const inReleaseAfterAttest = Boolean(releaseMatch && attestMatch && attestMatch.index < releaseMatch.index);
+  const inNotes =
+    src.includes("Perf R8 mapping size") &&
+    src.includes("Perf R8 mapping SHA-256") &&
+    src.includes("retrace ${PERF_MAPPING_ASSET}");
+  const ok =
+    hasMappingPath &&
+    checksNonEmpty &&
+    hasAssetName &&
+    inChecksumsBeforeAttest &&
+    inReleaseAfterAttest &&
+    inNotes;
+  return {
+    ok,
+    expected:
+      "perf mapping.txt verified non-empty, copied to dua-perf-<sha>-mapping.txt, hashed before provenance attestation, uploaded in gh release create, and documented with retrace in release notes",
+    actual: ok
+      ? "present"
+      : `hasMappingPath=${hasMappingPath}, checksNonEmpty=${checksNonEmpty}, hasAssetName=${hasAssetName}, inChecksumsBeforeAttest=${inChecksumsBeforeAttest}, inReleaseAfterAttest=${inReleaseAfterAttest}, inNotes=${inNotes}`,
   };
 });
 claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or connectedDebugAndroidTest", () => {
@@ -1127,6 +1184,150 @@ claim("4", ".githooks/pre-commit exists and never invokes ./gradlew", () => {
     actual: ok
       ? "holds"
       : `check=${runsCheck} ktlint=${runsKtlint} gitleaks=${runsGitleaks} noGradlew=${noGradlew}`,
+  };
+});
+
+claim("3", "AGENTS.md documents standalone ktlint, .githooks, Secret scan, Kotlin style, and PR checks gate", () => {
+  const agents = read("AGENTS.md");
+  const prChecks = read(".github/workflows/pr-checks.yml");
+  const agentsCheck = read(".github/workflows/agents-md-check.yml");
+  const preCommit = read(".githooks/pre-commit");
+
+  const ktlintCmd = 'ktlint "app/src/**/*.kt" "**/*.kts"';
+  const hooksCmd = "git config core.hooksPath .githooks";
+
+  const requiredInRepo = [
+    ["pr-checks.yml ktlint command", prChecks.includes(ktlintCmd)],
+    ["pr-checks.yml Kotlin style job", /^\s+name:\s*Kotlin style\s*$/m.test(prChecks)],
+    ["pr-checks.yml PR checks gate job", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
+    ["agents-md-check.yml Secret scan job", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    [".githooks/pre-commit opt-in command", preCommit.includes(hooksCmd)],
+  ];
+  const repoMissing = requiredInRepo.filter(([, present]) => !present).map(([label]) => label);
+
+  const requiredInAgents = [
+    ktlintCmd,
+    hooksCmd,
+    ".githooks",
+    "Secret scan",
+    "Kotlin style",
+    "PR checks gate",
+  ];
+  const docMissing = requiredInAgents.filter((needle) => !agents.includes(needle));
+
+  const safeSectionMatch = agents.match(/## 3\. Commands[\s\S]*?```bash\r?\n([\s\S]*?)```/);
+  const safeHasGradlew = Boolean(safeSectionMatch && safeSectionMatch[1].includes("./gradlew"));
+
+  const ok = repoMissing.length === 0 && docMissing.length === 0 && !safeHasGradlew;
+  return {
+    ok,
+    expected: "AGENTS.md documents ktlint, .githooks, Secret scan, Kotlin style, and PR checks gate in sync with CI and without ./gradlew in safe commands",
+    actual: ok
+      ? "holds"
+      : [
+          repoMissing.length ? `repo missing: ${repoMissing.join(", ")}` : "",
+          docMissing.length ? `AGENTS.md missing: ${docMissing.join(", ")}` : "",
+          safeHasGradlew ? "safe commands block contains ./gradlew" : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+  };
+});
+
+claim("3", "README.md CI summary matches workflow jobs and release outputs without stale Markdown-only skip claim", () => {
+  const readme = read("README.md");
+  const prChecks = read(".github/workflows/pr-checks.yml");
+  const agentsCheck = read(".github/workflows/agents-md-check.yml");
+  const releaseWf = read(".github/workflows/debug-apk-release.yml");
+
+  const repoChecks = [
+    ["pr-checks.yml changes job", /^\s{2}changes:\s*$/m.test(prChecks)],
+    ["pr-checks.yml kotlin-style job", /^\s{2}kotlin-style:\s*$/m.test(prChecks)],
+    ["pr-checks.yml PR checks gate", /^\s+name:\s*PR checks gate\s*$/m.test(prChecks)],
+    ["agents-md-check.yml Secret scan", /^\s+name:\s*Secret scan\s*$/m.test(agentsCheck)],
+    ["debug-apk-release.yml test job", /^\s{2}test:\s*$/m.test(releaseWf)],
+    ["debug-apk-release.yml assemblePerf", releaseWf.includes(":app:assemblePerf")],
+    ["debug-apk-release.yml SHA256SUMS.txt", releaseWf.includes("SHA256SUMS.txt")],
+    ["debug-apk-release.yml attest-build-provenance", releaseWf.includes("actions/attest-build-provenance")],
+  ];
+  const repoMissing = repoChecks.filter(([, present]) => !present).map(([label]) => label);
+
+  const readmeChecks = [
+    ["changes", readme.includes("`changes`")],
+    ["kotlin-style", readme.includes("`kotlin-style`")],
+    ["PR checks gate", readme.includes("`PR checks gate`")],
+    ["ktlint", readme.includes("`ktlint`")],
+    ["Secret scan", readme.includes("`Secret scan`")],
+    ["test job", readme.includes("`test` job")],
+    ["perf APK", readme.includes("`perf` APK") || readme.includes("`perf` APKs")],
+    ["SHA256SUMS.txt", readme.includes("`SHA256SUMS.txt`")],
+    ["actions/attest-build-provenance", readme.includes("`actions/attest-build-provenance`")],
+  ];
+  const docMissing = readmeChecks.filter(([, present]) => !present).map(([label]) => label);
+
+  const hasStaleSkipClaim = /does not run on a pull request that changes only Markdown/i.test(readme);
+  const ok = repoMissing.length === 0 && docMissing.length === 0 && !hasStaleSkipClaim;
+  return {
+    ok,
+    expected: "README.md lists current CI jobs and release outputs and omits the stale Markdown-only skip claim",
+    actual: ok
+      ? "holds"
+      : [
+          repoMissing.length ? `repo missing: ${repoMissing.join(", ")}` : "",
+          docMissing.length ? `README.md missing: ${docMissing.join(", ")}` : "",
+          hasStaleSkipClaim ? "stale Markdown-only skip claim still present" : "",
+        ]
+          .filter(Boolean)
+          .join("; "),
+  };
+});
+
+claim("3", "docs/BUILD.md matches .editorconfig, gradle.properties, local non-Gradle checks, and pr-checks ktlint summary", () => {
+  const buildDoc = read("docs/BUILD.md");
+  const editorConfig = read(".editorconfig");
+  const gradleProps = read("gradle.properties");
+
+  const editorStyleMatch = editorConfig.match(/^\s*ktlint_code_style\s*=\s*(\S+)/m);
+  const gradleStyleMatch = gradleProps.match(/^\s*kotlin\.code\.style\s*=\s*(\S+)/m);
+  const editorStyle = editorStyleMatch ? editorStyleMatch[1] : null;
+  const gradleStyle = gradleStyleMatch ? gradleStyleMatch[1] : null;
+
+  const issues = [];
+  if (!editorStyle) issues.push(".editorconfig missing ktlint_code_style");
+  if (!gradleStyle) issues.push("gradle.properties missing kotlin.code.style");
+
+  if (editorStyle && !buildDoc.includes(`ktlint_code_style = ${editorStyle}`)) {
+    issues.push(`docs/BUILD.md missing ktlint_code_style = ${editorStyle}`);
+  }
+  if (gradleStyle && !buildDoc.includes(`kotlin.code.style=${gradleStyle}`)) {
+    issues.push(`docs/BUILD.md missing kotlin.code.style=${gradleStyle}`);
+  }
+  const stylesAlign =
+    editorStyle === gradleStyle || (editorStyle === "ktlint_official" && gradleStyle === "official");
+  if (editorStyle && gradleStyle && !stylesAlign && /aligned with `kotlin\.code\.style=/i.test(buildDoc)) {
+    issues.push("docs/BUILD.md falsely claims .editorconfig aligns with gradle.properties kotlin.code.style");
+  }
+
+  const requiredLocalChecks = [
+    "node scripts/check-agents-md.mjs",
+    'ktlint "app/src/**/*.kt" "**/*.kts"',
+    ".githooks/pre-commit",
+  ];
+  for (const needle of requiredLocalChecks) {
+    if (!buildDoc.includes(needle)) issues.push(`docs/BUILD.md missing ${needle}`);
+  }
+
+  const notInRepoStart = buildDoc.indexOf("## Not in this repository");
+  const notInRepoSection = notInRepoStart >= 0 ? buildDoc.slice(notInRepoStart, buildDoc.indexOf("\n## ", notInRepoStart + 1)) : "";
+  if (!notInRepoSection.includes("ktlint")) {
+    issues.push("docs/BUILD.md Not in this repository section missing ktlint in pr-checks.yml summary");
+  }
+
+  const ok = issues.length === 0;
+  return {
+    ok,
+    expected: "docs/BUILD.md matches .editorconfig and gradle.properties style settings, lists local non-Gradle checks, and includes ktlint in pr-checks.yml summary",
+    actual: ok ? "holds" : issues.join("; "),
   };
 });
 

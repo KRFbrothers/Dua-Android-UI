@@ -396,7 +396,12 @@ internal fun QuickSkillsRoute(
             onDismiss()
         },
         onQueryChange = viewModel::onQueryChange,
+        onSelectCategory = viewModel::onCategorySelect,
+        onToggleInstalledOnly = viewModel::onToggleInstalledOnly,
         onToggle = viewModel::toggle,
+        onSelectSkill = viewModel::selectSkill,
+        onDismissDetail = viewModel::dismissDetail,
+        onRetryDetail = viewModel::retryDetail,
         onLoadMore = viewModel::loadMore,
         onRetry = viewModel::reload,
     )

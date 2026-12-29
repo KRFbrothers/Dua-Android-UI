@@ -5293,27 +5293,94 @@ class DuaGenAINavHostTest {
     // ------------------------------------------------- live backend wiring
 
     /**
-     * The engine host follows the build value, then a runtime override, always
-     * without a trailing slash.
+     * The engine host follows the build value when the test JVM property is
+     * absent, then a runtime override, always without a trailing slash.
      */
     @Test
     fun engineBaseUrlResolvesAndHonoursTheOverride() {
-        ApiConfig.overrideEngineBaseUrl = null
-        val fromBuild =
-            BuildConfig.ENGINE_BASE_URL
-                .ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
-                .trim()
-                .trimEnd('/')
-        assertEquals(fromBuild, ApiConfig.ENGINE_BASE_URL)
-        assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("/api/chat"))
-        assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("api/chat"))
+        val previousTestEngineProp = System.getProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
+        try {
+            System.clearProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
+            ApiConfig.overrideEngineBaseUrl = null
+            val fromBuild =
+                BuildConfig.ENGINE_BASE_URL
+                    .ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
+                    .trim()
+                    .trimEnd('/')
+            assertEquals(fromBuild, ApiConfig.ENGINE_BASE_URL)
+            assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("/api/chat"))
+            assertEquals("$fromBuild/api/chat", ApiConfig.engineUrl("api/chat"))
 
-        ApiConfig.overrideEngineBaseUrl = "https://engine.example/ "
-        assertEquals("https://engine.example", ApiConfig.ENGINE_BASE_URL)
-        assertEquals("https://engine.example/api/chat", ApiConfig.engineUrl("/api/chat"))
+            ApiConfig.overrideEngineBaseUrl = "https://engine.example/ "
+            assertEquals("https://engine.example", ApiConfig.ENGINE_BASE_URL)
+            assertEquals("https://engine.example/api/chat", ApiConfig.engineUrl("/api/chat"))
 
-        ApiConfig.overrideEngineBaseUrl = null
-        assertEquals("clearing the override restores the build value", fromBuild, ApiConfig.ENGINE_BASE_URL)
+            ApiConfig.overrideEngineBaseUrl = null
+            assertEquals("clearing the override restores the build value", fromBuild, ApiConfig.ENGINE_BASE_URL)
+        } finally {
+            ApiConfig.overrideEngineBaseUrl = null
+            if (previousTestEngineProp != null) {
+                System.setProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY, previousTestEngineProp)
+            } else {
+                System.clearProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
+            }
+        }
+    }
+
+    /**
+     * Gradle injects offline test JVM system properties by default, and
+     * [ApiConfig] resolves in strict order: runtime override, then non-blank
+     * test JVM system property, then `BuildConfig`.
+     */
+    @Test
+    fun testJvmSystemPropertiesIsolateBaseUrlsAndYieldToOverrides() {
+        val previousApiProp = System.getProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY)
+        val previousEngineProp = System.getProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
+        try {
+            ApiConfig.overrideBaseUrl = null
+            ApiConfig.overrideEngineBaseUrl = null
+
+            assertEquals("https://127.0.0.1:9", previousApiProp)
+            assertEquals("https://127.0.0.1:9", previousEngineProp)
+            assertEquals("https://127.0.0.1:9", ApiConfig.BASE_URL)
+            assertEquals("https://127.0.0.1:9", ApiConfig.ENGINE_BASE_URL)
+
+            System.setProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY, " https://test-api.example/ ")
+            System.setProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY, " https://test-engine.example/ ")
+            assertEquals("https://test-api.example", ApiConfig.BASE_URL)
+            assertEquals("https://test-engine.example", ApiConfig.ENGINE_BASE_URL)
+
+            ApiConfig.overrideBaseUrl = "https://override-api.example/"
+            ApiConfig.overrideEngineBaseUrl = "https://override-engine.example/"
+            assertEquals("https://override-api.example", ApiConfig.BASE_URL)
+            assertEquals("https://override-engine.example", ApiConfig.ENGINE_BASE_URL)
+
+            ApiConfig.overrideBaseUrl = null
+            ApiConfig.overrideEngineBaseUrl = null
+            System.setProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY, "   ")
+            System.setProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY, "   ")
+            val apiFromBuild = BuildConfig.API_BASE_URL.trim().trimEnd('/')
+            val engineFromBuild =
+                BuildConfig.ENGINE_BASE_URL
+                    .ifBlank { ApiConfig.FALLBACK_ENGINE_BASE_URL }
+                    .trim()
+                    .trimEnd('/')
+            assertEquals(apiFromBuild, ApiConfig.BASE_URL)
+            assertEquals(engineFromBuild, ApiConfig.ENGINE_BASE_URL)
+        } finally {
+            ApiConfig.overrideBaseUrl = null
+            ApiConfig.overrideEngineBaseUrl = null
+            if (previousApiProp != null) {
+                System.setProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY, previousApiProp)
+            } else {
+                System.clearProperty(ApiConfig.TEST_API_BASE_URL_PROPERTY)
+            }
+            if (previousEngineProp != null) {
+                System.setProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY, previousEngineProp)
+            } else {
+                System.clearProperty(ApiConfig.TEST_ENGINE_BASE_URL_PROPERTY)
+            }
+        }
     }
 
     /**

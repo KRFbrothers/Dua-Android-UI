@@ -853,7 +853,7 @@ internal fun LazyListScope.chatTrailingItems(
     }
     if (uiState.isStreaming) {
         item(key = "typing_bubble") {
-            TypingBubble(chatTitle, statusLabel = uiState.progressStatus, thinking = uiState.liveCardText)
+            TypingBubble(chatTitle, uiState.progressStatus, uiState.liveCardText, uiState.skillProgress)
         }
     }
 }

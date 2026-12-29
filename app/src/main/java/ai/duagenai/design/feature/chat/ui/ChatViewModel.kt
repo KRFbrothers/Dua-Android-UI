@@ -323,7 +323,7 @@ class ChatViewModel(
                             state.liveThinking + bufferedLive
                         }
                     thoughts = thoughtCardText(state.liveSteps, combinedThinking)
-                    state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null)
+                    state.copy(liveThinking = "", liveSteps = emptyList(), progressStatus = null, skillProgress = null)
                 }
                 thoughts
             },
@@ -727,16 +727,18 @@ class ChatViewModel(
     private fun setStreaming(value: Boolean) {
         _uiState.update {
             val nextProgress = if (value) it.progressStatus else null
+            val nextSkill = if (value) it.skillProgress else null
             val nextThinking = if (value) it.liveThinking else ""
             val nextSteps = if (value) it.liveSteps else emptyList()
-            if (it.isStreaming == value && it.progressStatus == nextProgress && it.liveThinking == nextThinking &&
-                it.liveSteps == nextSteps
+            if (it.isStreaming == value && it.progressStatus == nextProgress && it.skillProgress == nextSkill &&
+                it.liveThinking == nextThinking && it.liveSteps == nextSteps
             ) {
                 it
             } else {
                 it.copy(
                     isStreaming = value,
                     progressStatus = nextProgress,
+                    skillProgress = nextSkill,
                     liveThinking = nextThinking,
                     liveSteps = nextSteps,
                 )

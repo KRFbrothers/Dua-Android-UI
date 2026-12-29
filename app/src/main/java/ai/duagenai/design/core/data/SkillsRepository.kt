@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
+import ai.duagenai.design.core.model.CatalogSkillDetail
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -15,7 +16,6 @@ import ai.duagenai.design.core.network.optStringList
 import ai.duagenai.design.core.network.unwrapList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -48,13 +48,29 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
         offset: Int = 0,
     ): CatalogPage = CatalogPage(skills = emptyList(), total = 0, limit = limit, offset = offset)
 
+    /** Paginated catalog fetch with optional `installed=true` filter. */
+    suspend fun fetchCatalog(
+        query: String = "",
+        category: String? = null,
+        limit: Int = SKILLS_CATALOG_PAGE_SIZE,
+        offset: Int = 0,
+        installed: Boolean,
+    ): CatalogPage = fetchCatalog(query = query, category = category, limit = limit, offset = offset)
+
+    /** Lazy Level-2 detail fetch (`GET /api/skills/catalog/:slug`), called only on selection. */
+    suspend fun fetchCatalogDetail(slug: String): CatalogSkillDetail =
+        throw ApiError(status = 503, retryable = true, userMessage = "Skill details are not available right now.")
+
     /** Copies a catalog entry into the caller's own skills (`POST /api/skills/install`). */
     suspend fun installSkill(slug: String): SkillItem =
         throw ApiError(status = 503, retryable = true, userMessage = "The skill catalog is not available right now.")
 }
 
-/** The catalog page size the Quick Skills sheet asks for. The server caps `limit` at 50. */
+/** Shared default catalog page size used by the agent catalog. The server caps `limit` at 50. */
 const val CATALOG_PAGE_SIZE = 25
+
+/** Default page size for the 3-level progressive skills catalog (`GET /api/skills/catalog`). */
+const val SKILLS_CATALOG_PAGE_SIZE = 20
 
 /**
  * The offset of the next page, or null when every row is already loaded.
@@ -70,12 +86,13 @@ fun nextCatalogOffset(
     limit: Int = CATALOG_PAGE_SIZE,
 ): Int? = if (loaded >= total || lastPageSize < limit || lastPageSize == 0) null else loaded
 
-/** Builds `/api/skills/catalog?q=&category=&limit=&offset=`, leaving out empty values. */
+/** Builds `/api/skills/catalog?q=&category=&limit=&offset=&installed=`, leaving out empty values. */
 fun catalogPath(
     query: String,
     category: String?,
     limit: Int,
     offset: Int,
+    installed: Boolean = false,
 ): String {
     val params =
         buildList {
@@ -85,6 +102,7 @@ fun catalogPath(
             if (cat.isNotEmpty() && cat != "all") add("category=" + encodePathSegment(cat))
             add("limit=$limit")
             add("offset=${offset.coerceAtLeast(0)}")
+            if (installed) add("installed=true")
         }
     return "/api/skills/catalog?" + params.joinToString("&")
 }
@@ -95,6 +113,8 @@ internal data class ParsedCatalogEnvelope<T>(
     val limit: Int,
     val offset: Int,
     val categories: List<String>,
+    val hasMore: Boolean,
+    val nextOffset: Int?,
 )
 
 internal fun <T> parseCatalogEnvelope(
@@ -102,15 +122,16 @@ internal fun <T> parseCatalogEnvelope(
     itemsKey: String,
     label: String,
     defaultLimit: Int = CATALOG_PAGE_SIZE,
+    fallbackItemsKey: String? = null,
     parseItem: (JSONObject) -> T?,
 ): ParsedCatalogEnvelope<T> {
     val root =
         try {
             JSONObject(body.trim())
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             throw ApiError.forMalformedResponse(label)
         }
-    val arr = root.optJSONArray(itemsKey)
+    val arr = root.optJSONArray(itemsKey) ?: fallbackItemsKey?.let { root.optJSONArray(it) }
     val items = ArrayList<T>(arr?.length() ?: 0)
     if (arr != null) {
         for (i in 0 until arr.length()) {
@@ -118,36 +139,113 @@ internal fun <T> parseCatalogEnvelope(
         }
     }
     val categories = root.optJSONArray("categories")?.optStringList().orEmpty()
+    val limit = root.optInt("limit", defaultLimit)
+    val offset = root.optInt("offset", 0)
+    val total = root.optInt("total", items.size).coerceAtLeast(items.size)
+    val hasMore: Boolean
+    val nextOffset: Int?
+    if (root.has("has_more")) {
+        hasMore = root.optBoolean("has_more", false)
+        nextOffset =
+            if (hasMore) {
+                if (!root.isNull("next_offset") && root.has("next_offset")) {
+                    root.optInt("next_offset", offset + items.size)
+                } else {
+                    offset + items.size
+                }
+            } else {
+                null
+            }
+    } else {
+        nextOffset =
+            nextCatalogOffset(
+                loaded = offset + items.size,
+                total = total,
+                lastPageSize = items.size,
+                limit = limit,
+            )
+        hasMore = nextOffset != null
+    }
     return ParsedCatalogEnvelope(
         items = items,
-        total = root.optInt("total", items.size).coerceAtLeast(items.size),
-        limit = root.optInt("limit", defaultLimit),
-        offset = root.optInt("offset", 0),
+        total = total,
+        limit = limit,
+        offset = offset,
         categories = categories,
+        hasMore = hasMore,
+        nextOffset = nextOffset,
     )
 }
 
 private fun parseCatalogItem(obj: JSONObject): CatalogSkill? {
     val slug = obj.optNonBlankString("slug") ?: obj.optNonBlankString("id") ?: return null
+    val title = obj.optNonBlankString("name") ?: obj.optNonBlankString("title") ?: slug
+    val version = obj.optNonBlankString("current_version") ?: obj.optNonBlankOrEmpty("version")
+    val installed =
+        if (obj.has("is_installed")) {
+            obj.optBoolean("is_installed", false)
+        } else {
+            obj.optBoolean("installed", false)
+        }
     return CatalogSkill(
         slug = slug,
-        title = obj.optNonBlankString("title") ?: slug,
+        title = title,
         description = obj.optNonBlankOrEmpty("description"),
         category = obj.optNonBlankOrEmpty("category"),
-        version = obj.optNonBlankOrEmpty("version"),
-        installed = obj.optBoolean("installed", false),
+        version = version,
+        installed = installed,
+        tags = obj.optJSONArray("tags")?.optStringList().orEmpty(),
+        allowedTools = obj.optJSONArray("allowed_tools")?.optStringList().orEmpty(),
+        isOfficial = obj.optBoolean("is_official", false),
+        isPinned = obj.optBoolean("is_pinned", false),
+        pinnedVersion = obj.optNonBlankString("pinned_version"),
+        updatedAt = obj.optNonBlankString("updated_at"),
     )
 }
 
-/** Parses `{ skills, total, limit, offset, categories }`. Rows without a slug are dropped. */
+/**
+ * Parses `{ items, total, limit, offset, has_more, next_offset, categories }`
+ * (and legacy `{ skills, ... }`). Rows without a slug are dropped.
+ */
 fun parseCatalogPage(body: String): CatalogPage {
-    val page = parseCatalogEnvelope(body, itemsKey = "skills", label = "Skill catalog", parseItem = ::parseCatalogItem)
+    val page =
+        parseCatalogEnvelope(
+            body = body,
+            itemsKey = "items",
+            fallbackItemsKey = "skills",
+            label = "Skill catalog",
+            defaultLimit = SKILLS_CATALOG_PAGE_SIZE,
+            parseItem = ::parseCatalogItem,
+        )
     return CatalogPage(
         skills = page.items,
         total = page.total,
         limit = page.limit,
         offset = page.offset,
         categories = page.categories,
+        hasMore = page.hasMore,
+        nextOffset = page.nextOffset,
+    )
+}
+
+/** Parses `GET /api/skills/catalog/:slug` (`{ skill: { ..., body_markdown } }`). */
+fun parseCatalogSkillDetail(body: String): CatalogSkillDetail {
+    val root =
+        try {
+            JSONObject(body.trim())
+        } catch (_: Exception) {
+            throw ApiError.forMalformedResponse("Skill detail")
+        }
+    val obj = root.optJSONObject("skill") ?: root
+    val skill = parseCatalogItem(obj) ?: throw ApiError.forMalformedResponse("Skill detail")
+    val version = obj.optNonBlankString("version") ?: skill.version
+    val resources = obj.optJSONArray("resources_manifest")?.optStringList().orEmpty()
+    return CatalogSkillDetail(
+        skill = skill,
+        bodyMarkdown = obj.optString("body_markdown", ""),
+        version = version,
+        resourcesManifest = resources,
+        contentSha256 = obj.optNonBlankOrEmpty("content_sha256"),
     )
 }
 
@@ -186,7 +284,11 @@ class RemoteSkillsDataSource(
     override suspend fun fetch(agentId: String?): List<SkillItem> =
         withContext(Dispatchers.IO) {
             val path =
-                if (!agentId.isNullOrBlank()) "/api/skills?agent_id=${encodePathSegment(agentId)}" else "/api/skills"
+                if (!agentId.isNullOrBlank()) {
+                    "/api/skills?agent_id=${encodePathSegment(agentId)}"
+                } else {
+                    "/api/skills"
+                }
             val body = client.requestOrThrow("GET", ApiConfig.url(path), label = "Skills request")
             parseSkills(body)
         }
@@ -219,13 +321,12 @@ class RemoteSkillsDataSource(
                         put("agentId", item.agentId)
                     }.toString()
             val body =
-                client
-                    .requestOrThrow(
-                        "PUT",
-                        ApiConfig.url("/api/skills/${encodePathSegment(item.id)}"),
-                        payload,
-                        label = "Update skill",
-                    )
+                client.requestOrThrow(
+                    "PUT",
+                    ApiConfig.url("/api/skills/${encodePathSegment(item.id)}"),
+                    payload,
+                    label = "Update skill",
+                )
             parseSingleSkill(body) ?: item
         }
 
@@ -241,15 +342,34 @@ class RemoteSkillsDataSource(
         category: String?,
         limit: Int,
         offset: Int,
+    ): CatalogPage = fetchCatalog(query = query, category = category, limit = limit, offset = offset, installed = false)
+
+    override suspend fun fetchCatalog(
+        query: String,
+        category: String?,
+        limit: Int,
+        offset: Int,
+        installed: Boolean,
     ): CatalogPage =
         withContext(Dispatchers.IO) {
             val body =
                 client.requestOrThrow(
                     "GET",
-                    ApiConfig.url(catalogPath(query, category, limit, offset)),
+                    ApiConfig.url(catalogPath(query, category, limit, offset, installed)),
                     label = "Skill catalog",
                 )
             parseCatalogPage(body)
+        }
+
+    override suspend fun fetchCatalogDetail(slug: String): CatalogSkillDetail =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "GET",
+                    ApiConfig.url("/api/skills/catalog/${encodePathSegment(slug)}"),
+                    label = "Skill detail",
+                )
+            parseCatalogSkillDetail(body)
         }
 
     override suspend fun installSkill(slug: String): SkillItem =
@@ -276,18 +396,28 @@ fun parseSingleSkill(body: String): SkillItem? =
         skillFromJson(root.optJSONObject("skill") ?: root)
     }.getOrNull()
 
-private fun skillFromJson(obj: JSONObject) =
-    SkillItem(
-        id = obj.optString("id"),
+private fun skillFromJson(obj: JSONObject): SkillItem {
+    val id = obj.optNonBlankString("id") ?: obj.optNonBlankOrEmpty("slug")
+    val title = obj.optNonBlankString("title") ?: obj.optNonBlankString("name") ?: id
+    val summary = obj.optNonBlankString("summary") ?: obj.optNonBlankOrEmpty("description")
+    val enabled =
+        when {
+            obj.has("enabled") -> obj.optBoolean("enabled", true)
+            obj.has("is_installed") -> obj.optBoolean("is_installed", true)
+            else -> true
+        }
+    return SkillItem(
+        id = id,
         agentId = obj.optString("agentId", OFFICIAL_AGENT_ID),
-        title = obj.optString("title"),
-        summary = obj.optString("summary", ""),
+        title = title,
+        summary = summary,
         body = obj.optString("body", ""),
-        enabled = obj.optBoolean("enabled", true),
+        enabled = enabled,
         isStarter = obj.optBoolean("isStarter", false),
         createdAt = obj.optNonBlankString("createdAt"),
-        updatedAt = obj.optNonBlankString("updatedAt"),
+        updatedAt = obj.optNonBlankString("updatedAt") ?: obj.optNonBlankString("updated_at"),
     )
+}
 
 class SkillsRepository(
     dataSource: SkillsDataSource? = null,
@@ -332,8 +462,17 @@ class SkillsRepository(
         query: String,
         category: String?,
         offset: Int,
-        limit: Int = CATALOG_PAGE_SIZE,
-    ): CatalogPage = skillsSource.fetchCatalog(query, category, limit, offset)
+        limit: Int = SKILLS_CATALOG_PAGE_SIZE,
+        installed: Boolean = false,
+    ): CatalogPage =
+        if (installed) {
+            skillsSource.fetchCatalog(query, category, limit, offset, installed = true)
+        } else {
+            skillsSource.fetchCatalog(query, category, limit, offset)
+        }
+
+    /** Lazy Level-2 detail for one catalog skill. Throws [ApiError] on failure. */
+    suspend fun fetchCatalogDetail(slug: String): CatalogSkillDetail = skillsSource.fetchCatalogDetail(slug)
 
     /**
      * Installs [slug] from the catalog and puts the returned row into the
