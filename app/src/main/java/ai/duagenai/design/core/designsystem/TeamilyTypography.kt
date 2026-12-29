@@ -63,29 +63,57 @@ fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum
 val TeamilyTypography: Typography =
     Typography(
         displayLarge =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-0.6).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 42.sp,
+                lineHeight = 46.sp,
+                letterSpacing = (-0.6).sp,
+            ),
         displayMedium =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.6).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 36.sp,
+                lineHeight = 40.sp,
+                letterSpacing = (-0.6).sp,
+            ),
         displaySmall =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 30.sp,
+                lineHeight = 36.sp,
+                letterSpacing = (-0.4).sp,
+            ),
         headlineLarge =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 30.sp,
+                lineHeight = 36.sp,
+                letterSpacing = (-0.4).sp,
+            ),
         // Design: section and sheet hero.
         headlineMedium =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.4).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
+                letterSpacing = (-0.4).sp,
+            ),
         // Design: sheet and dialog titles, the same size as a screen header.
         headlineSmall =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                letterSpacing = (-0.2).sp,
+            ),
         // Design: screen and section headers.
         titleLarge =
-            LatoBase
-                .copy(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+            LatoBase.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                letterSpacing = (-0.2).sp,
+            ),
         // Design: card and task titles.
         titleMedium = LatoBase.copy(fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
         titleSmall = LatoBase.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),

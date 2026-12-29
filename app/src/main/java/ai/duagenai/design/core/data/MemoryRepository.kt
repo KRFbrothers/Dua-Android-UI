@@ -900,12 +900,12 @@ class MemoryRepository(
      * falling back to `DELETE` on older servers), then removes it from the loaded list.
      */
     suspend fun forget(id: String): WriteResult {
-        val current = _state.value
+        val current = mutableState.value
         val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
         val target = items.firstOrNull { it.id == id }
         return try {
             (source as MemoryDataSource).forget(id)
-            _state.value = loadedState(items.filterNot { it.id == id })
+            mutableState.value = loadedState(items.filterNot { it.id == id })
             if (target?.isNew == true) {
                 _unreadCount.value = (_unreadCount.value - 1).coerceAtLeast(0)
             }
@@ -993,17 +993,17 @@ class MemoryRepository(
      * state the server does not have; the caller shows the returned message.
      */
     suspend fun markRead(id: String): WriteResult {
-        val current = itemsOf(_state.value) ?: return WriteResult.Success
+        val current = itemsOf(mutableState.value) ?: return WriteResult.Success
         val target = current.firstOrNull { it.id == id } ?: return WriteResult.Success
         if (target.isNew != true) return WriteResult.Success
-        _state.value = loadedState(current.map { if (it.id == id) it.copy(isNew = false) else it })
+        mutableState.value = loadedState(current.map { if (it.id == id) it.copy(isNew = false) else it })
         _unreadCount.value = (_unreadCount.value - 1).coerceAtLeast(0)
         return try {
             val stored = (source as MemoryDataSource).markMemoryRead(id)
             val readAt = stored?.readAt
             if (readAt != null) {
-                itemsOf(_state.value)?.let { list ->
-                    _state.value =
+                itemsOf(mutableState.value)?.let { list ->
+                    mutableState.value =
                         loadedState(list.map { if (it.id == id) it.copy(readAt = readAt, isNew = false) else it })
                 }
             }
@@ -1011,8 +1011,8 @@ class MemoryRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            itemsOf(_state.value)?.let { list ->
-                _state.value =
+            itemsOf(mutableState.value)?.let { list ->
+                mutableState.value =
                     loadedState(list.map { if (it.id == id && it.isNew == false) it.copy(isNew = true) else it })
             }
             _unreadCount.value = _unreadCount.value + 1
@@ -1025,11 +1025,11 @@ class MemoryRepository(
      * once, then `POST /api/memories/read-all`. A failure rolls both back.
      */
     suspend fun markAllRead(): WriteResult {
-        val current = itemsOf(_state.value) ?: return WriteResult.Failure(errorFallback)
+        val current = itemsOf(mutableState.value) ?: return WriteResult.Failure(errorFallback)
         val unreadIds = current.filter { it.isNew == true }.mapTo(HashSet()) { it.id }
         val countBefore = _unreadCount.value
         if (unreadIds.isEmpty() && countBefore == 0) return WriteResult.Success
-        _state.value = loadedState(current.map { if (it.id in unreadIds) it.copy(isNew = false) else it })
+        mutableState.value = loadedState(current.map { if (it.id in unreadIds) it.copy(isNew = false) else it })
         _unreadCount.value = 0
         return try {
             (source as MemoryDataSource).markAllMemoriesRead()
@@ -1037,8 +1037,8 @@ class MemoryRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            itemsOf(_state.value)?.let { list ->
-                _state.value = loadedState(list.map { if (it.id in unreadIds) it.copy(isNew = true) else it })
+            itemsOf(mutableState.value)?.let { list ->
+                mutableState.value = loadedState(list.map { if (it.id in unreadIds) it.copy(isNew = true) else it })
             }
             _unreadCount.value = countBefore
             WriteResult.Failure((e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailureFallback)
@@ -1074,7 +1074,11 @@ class MemoryRepository(
         return try {
             val updated = (source as MemoryDataSource).updatePage(id, body, tags, topic?.let(::cleanMemoryTopic))
             val current = (state.value as? MemoryUiState.Loaded)?.memories
-            if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) updated else it })
+            if (current !=
+                null
+            ) {
+                mutableState.value = MemoryUiState.Loaded(current.map { if (it.id == id) updated else it })
+            }
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
@@ -1129,7 +1133,11 @@ class MemoryRepository(
         try {
             val restored = (source as MemoryDataSource).restoreVersion(id, versionId)
             val current = (state.value as? MemoryUiState.Loaded)?.memories
-            if (current != null) _state.value = MemoryUiState.Loaded(current.map { if (it.id == id) restored else it })
+            if (current !=
+                null
+            ) {
+                mutableState.value = MemoryUiState.Loaded(current.map { if (it.id == id) restored else it })
+            }
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
@@ -1157,7 +1165,7 @@ class MemoryRepository(
             if (updated != null) {
                 val current = (state.value as? MemoryUiState.Loaded)?.memories.orEmpty()
                 val next = current.map { if (it.id == id) updated else it }
-                _state.value = MemoryUiState.Loaded(next)
+                mutableState.value = MemoryUiState.Loaded(next)
             }
             WriteResult.Success
         } catch (e: CancellationException) {

@@ -247,7 +247,7 @@ fun DuaSwitch(
 ) {
     val scheme = MaterialTheme.colorScheme
     val reduceMotion = rememberReduceMotion()
-    val duration = if (reduceMotion) 0 else TeamilyMotion.durationStateChange
+    val duration = if (reduceMotion) 0 else TeamilyMotion.DURATION_STATE_CHANGE
     val track by animateColorAsState(
         if (checked) scheme.primary else scheme.outline,
         animationSpec = tween(duration),

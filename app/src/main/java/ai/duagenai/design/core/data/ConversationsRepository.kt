@@ -426,8 +426,10 @@ class RemoteConversationsDataSource(
     ) = withContext(Dispatchers.IO) {
         client.requestOrThrow(
             "DELETE",
-            ApiConfig
-                .url("/api/conversations/${encodePathSegment(conversationId)}/messages/${encodePathSegment(messageId)}"),
+            ApiConfig.url(
+                "/api/conversations/${encodePathSegment(conversationId)}" +
+                    "/messages/${encodePathSegment(messageId)}",
+            ),
             label = "Delete message",
         )
         Unit
@@ -674,7 +676,7 @@ class ConversationsRepository(
         // Only a loaded list is updated. While it is Loading or in Error,
         // writing Loaded([stored]) would hide the Retry screen and show a
         // one-row list; the next load or refresh picks the new row up.
-        _state.update { current ->
+        mutableState.update { current ->
             val items = itemsOf(current) ?: return@update current
             ConversationsUiState.Loaded(listOf(stored) + items.filter { it.id != stored.id })
         }
@@ -691,11 +693,11 @@ class ConversationsRepository(
             val updated = conversationsSource.togglePin(id, pinned)
             // Merge only the pinned flag: the response may be a bare
             // `{"ok":true}`, and replacing the row would lose its title.
-            _state.update { current ->
+            mutableState.update { current ->
                 val items = itemsOf(current) ?: return@update current
                 ConversationsUiState.Loaded(items.map { if (it.id == id) it.copy(pinned = updated.pinned) else it })
             }
-            _lastWriteError.value = null
+            mutableLastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
@@ -704,7 +706,7 @@ class ConversationsRepository(
             // error. An ApiError has a curated sentence; anything else gets a
             // fixed pin-specific one.
             val message = if (e is ApiError) e.userMessage else PIN_FAILURE_FALLBACK
-            _lastWriteError.value = message
+            mutableLastWriteError.value = message
             WriteResult.Failure(message)
         }
     }
@@ -733,7 +735,7 @@ class ConversationsRepository(
         title: String,
     ): ConversationItem {
         val updated = conversationsSource.rename(id, title)
-        _state.update { current ->
+        mutableState.update { current ->
             val items = itemsOf(current) ?: return@update current
             ConversationsUiState.Loaded(items.map { if (it.id == id) it.copy(title = updated.title) else it })
         }

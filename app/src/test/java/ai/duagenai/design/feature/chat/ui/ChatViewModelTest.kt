@@ -2311,7 +2311,12 @@ class ChatViewModelTest {
                 viewModelFactory {
                     initializer {
                         ChatViewModel(
-                            args = ChatArgs(chatId = "chat_missing_clear", chatTitle = "Planner", conversationId = null),
+                            args =
+                                ChatArgs(
+                                    chatId = "chat_missing_clear",
+                                    chatTitle = "Planner",
+                                    conversationId = null,
+                                ),
                             transcriptStore = missingStore,
                             strings = strings,
                             conversationsSource = convSource,
@@ -3751,7 +3756,11 @@ class ChatViewModelTest {
                         )
                     }
                 }
-            val vm = ViewModelProvider(viewModelStore, factory)["vm-messages-fail-${created++}", ChatViewModel::class.java]
+            val vm =
+                ViewModelProvider(viewModelStore, factory)[
+                    "vm-messages-fail-${created++}",
+                    ChatViewModel::class.java,
+                ]
             vm.start(emptySet())
             runCurrent()
             assertTrue(vm.uiState.value.isLoadingHistory)
@@ -4349,7 +4358,11 @@ class ChatViewModelTest {
                         )
                     }
                 }
-            val vm = ViewModelProvider(viewModelStore, factory)["vm-voice-resolve-${created++}", ChatViewModel::class.java]
+            val vm =
+                ViewModelProvider(viewModelStore, factory)[
+                    "vm-voice-resolve-${created++}",
+                    ChatViewModel::class.java,
+                ]
             val nonEmpty = File.createTempFile("dua_voice_nonempty_", ".m4a")
             val empty = File.createTempFile("dua_voice_empty_", ".m4a")
             val missingPath = File(nonEmpty.parentFile, "dua_voice_missing_${System.nanoTime()}.m4a").absolutePath

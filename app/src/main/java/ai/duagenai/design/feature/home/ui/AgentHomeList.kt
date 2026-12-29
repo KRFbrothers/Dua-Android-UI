@@ -500,7 +500,7 @@ private fun SectionHeader(
     val reduceMotion = rememberReduceMotion()
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 0f else -90f,
-        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.durationSmall),
+        animationSpec = TeamilyMotion.tweenOrSnap(reduceMotion, TeamilyMotion.DURATION_SMALL),
         label = "chevron",
     )
     Row(

@@ -382,7 +382,7 @@ private fun List<Cubic>.writeToPath(
 }
 
 /** Blink: eyes open most of the cycle, closed for a brief beat. */
-private const val BlinkCycleMs = 3600
+private const val BLINK_CYCLE_MS = 3600
 
 /**
  * The profile avatar: a silhouette in [fill], optionally with blinking eyes,
@@ -417,7 +417,7 @@ internal fun SilhouetteAvatar(
         progress.snapTo(0f)
         progress.animateTo(
             1f,
-            tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
+            tween(TeamilyMotion.DURATION_LARGE, easing = TeamilyMotion.easeChange),
         )
     }
     val drawnFrom = if (shouldAnimateMorph) from else silhouette
@@ -437,7 +437,7 @@ internal fun SilhouetteAvatar(
         if (shouldAnimateMorph) {
             animateColorAsState(
                 fill,
-                tween(TeamilyMotion.durationLarge, easing = TeamilyMotion.easeChange),
+                tween(TeamilyMotion.DURATION_LARGE, easing = TeamilyMotion.easeChange),
                 label = "agentFill",
             ).value
         } else {
@@ -479,10 +479,10 @@ internal fun SilhouetteAvatar(
                         animationSpec =
                             infiniteRepeatable(
                                 keyframes {
-                                    durationMillis = BlinkCycleMs
-                                    1f at BlinkCycleMs - 300
-                                    0.1f at BlinkCycleMs - 180
-                                    1f at BlinkCycleMs - 60
+                                    durationMillis = BLINK_CYCLE_MS
+                                    1f at BLINK_CYCLE_MS - 300
+                                    0.1f at BLINK_CYCLE_MS - 180
+                                    1f at BLINK_CYCLE_MS - 60
                                 },
                             ),
                         label = "agentBlinkScale",

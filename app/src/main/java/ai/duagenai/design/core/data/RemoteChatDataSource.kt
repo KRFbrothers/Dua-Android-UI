@@ -34,20 +34,18 @@ import kotlin.coroutines.CoroutineContext
  *  (`mode: "agent"`, `stream: true`) with the enabled skill ids. The screen
  *  stays on the canned offline reply until a session token exists, unless a
  *  caller injects a source.
+ *
+ *  Sends one user turn and returns the assistant text.
+ *
+ *  @param skills the enabled Dua AI skill ids. A normal thread ignores them.
+ *  @param history the turns the user saw BEFORE [text], oldest first. Only the
+ *    Dua AI engine thread sends them (see [chatHistoryTurns]); a normal Node
+ *    thread ignores them, so its payload is unchanged. Defaults to empty.
+ *
+ *  The overloads that take a `conversationId` are what the chat screen calls.
+ *  Their default bodies drop the id and delegate to the original methods, so a
+ *  fake source that overrides only the original methods keeps working.
  * ==========================================================================*/
-
-/*
- * Sends one user turn and returns the assistant text.
- *
- * @param skills the enabled Dua AI skill ids. A normal thread ignores them.
- * @param history the turns the user saw BEFORE [text], oldest first. Only the
- *   Dua AI engine thread sends them (see [chatHistoryTurns]); a normal Node
- *   thread ignores them, so its payload is unchanged. Defaults to empty.
- *
- * The overloads that take a `conversationId` are what the chat screen calls.
- * Their default bodies drop the id and delegate to the original methods, so a
- * fake source that overrides only the original methods keeps working.
- */
 
 /** Live SSE progress update emitted by the agent engine (`type: "progress"`). */
 data class ChatProgressEvent(

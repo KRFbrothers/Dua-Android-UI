@@ -325,7 +325,10 @@ private val ICONS: Map<String, List<Part>> =
         "arrow_up_right" to listOf(Part("M8 16L16 8M9.5 8H16v6.5")),
         "copy" to listOf(Part(rrect(8.2f, 8.2f, 11f, 11f, 1.8f)), Part(rrect(4.8f, 4.8f, 11f, 11f, 1.8f))),
         "layers" to
-            listOf(Part("M12 3.4l8.6 4.3-8.6 4.3-8.6-4.3z"), Part("M3.4 12.2l8.6 4.3 8.6-4.3M3.4 16.2l8.6 4.3 8.6-4.3")),
+            listOf(
+                Part("M12 3.4l8.6 4.3-8.6 4.3-8.6-4.3z"),
+                Part("M3.4 12.2l8.6 4.3 8.6-4.3M3.4 16.2l8.6 4.3 8.6-4.3"),
+            ),
         "book" to
             listOf(
                 Part(

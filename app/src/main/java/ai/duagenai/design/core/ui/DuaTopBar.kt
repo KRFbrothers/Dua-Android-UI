@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/**
+/*
  * Dua Warm top-bar pieces shared by the chat header and the Agent home bar:
  * the name pill. Circle buttons are [DuaIconButton] (a 48dp glass circle, green when
  * `primary`).

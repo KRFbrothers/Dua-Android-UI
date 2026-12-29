@@ -17,7 +17,11 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class BuildClientTest {
-    private val proposalLine = """data: {"type":"proposal","id":"p1","repository":"o/r","baseBranch":"main","branch":"dua/fix-a","title":"Fix A","summary":"Why","files":[{"path":"a.txt","action":"update","content":"new","baseSha":"abc","diff":"x","additions":2,"deletions":1},{"path":"b.txt","action":"delete","baseSha":"def","diff":"y","additions":0,"deletions":3}]}"""
+    private val proposalLine =
+        """data: {"type":"proposal","id":"p1","repository":"o/r","baseBranch":"main","branch":"dua/fix-a",""" +
+            """"title":"Fix A","summary":"Why","files":[{"path":"a.txt","action":"update","content":"new",""" +
+            """"baseSha":"abc","diff":"x","additions":2,"deletions":1},{"path":"b.txt","action":"delete",""" +
+            """"baseSha":"def","diff":"y","additions":0,"deletions":3}]}"""
 
     @Test
     fun readerJoinsTextAndKeepsProposal() {

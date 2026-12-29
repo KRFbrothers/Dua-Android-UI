@@ -397,8 +397,14 @@ class MemoryPagesTest {
             val server =
                 FakeServer { call ->
                     when {
-                        call.url.endsWith("/m1/read") -> """{"memory":{"id":"m1","title":"One","summary":"s","category":"Note","is_new":false,"readAt":"2026-12-14T11:00:00Z"}}"""
-                        else -> unreadJson
+                        call.url.endsWith("/m1/read") -> {
+                            """{"memory":{"id":"m1","title":"One","summary":"s","category":"Note",""" +
+                                """"is_new":false,"readAt":"2026-12-14T11:00:00Z"}}"""
+                        }
+
+                        else -> {
+                            unreadJson
+                        }
                     }
                 }
             val repo = MemoryRepository(dataSource = pagedSource(server))
@@ -425,8 +431,13 @@ class MemoryPagesTest {
             val server =
                 FakeServer { call ->
                     when {
-                        call.url.endsWith("/read-all") -> if (fail) throw HttpStatusException(500) else """{"updated":5,"unread_count":0}"""
-                        else -> unreadJson
+                        call.url.endsWith("/read-all") -> {
+                            if (fail) throw HttpStatusException(500) else """{"updated":5,"unread_count":0}"""
+                        }
+
+                        else -> {
+                            unreadJson
+                        }
                     }
                 }
             val repo = MemoryRepository(dataSource = pagedSource(server))

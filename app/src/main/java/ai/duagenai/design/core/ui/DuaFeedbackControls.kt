@@ -306,15 +306,15 @@ fun OfflineStatusBanner(
             if (reduceMotion) {
                 EnterTransition.None
             } else {
-                expandVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
-                    fadeIn(animationSpec = tween(TeamilyMotion.durationSmall))
+                expandVertically(animationSpec = tween(TeamilyMotion.DURATION_SMALL)) +
+                    fadeIn(animationSpec = tween(TeamilyMotion.DURATION_SMALL))
             },
         exit =
             if (reduceMotion) {
                 ExitTransition.None
             } else {
-                shrinkVertically(animationSpec = tween(TeamilyMotion.durationSmall)) +
-                    fadeOut(animationSpec = tween(TeamilyMotion.durationSmall))
+                shrinkVertically(animationSpec = tween(TeamilyMotion.DURATION_SMALL)) +
+                    fadeOut(animationSpec = tween(TeamilyMotion.DURATION_SMALL))
             },
     ) {
         Row(

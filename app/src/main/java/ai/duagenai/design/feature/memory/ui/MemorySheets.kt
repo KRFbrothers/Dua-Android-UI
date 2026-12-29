@@ -113,7 +113,12 @@ internal fun MemoryCreateSheetContent(
                 Surface(
                     onClick = { newTopic = if (selected) "" else topic },
                     shape = CircleShape,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceVariant,
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
                     modifier =
                         Modifier
                             .heightIn(min = sizes.touchTarget)
@@ -127,7 +132,12 @@ internal fun MemoryCreateSheetContent(
                         Text(
                             text = topic,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                            color =
+                                if (selected) {
+                                    MaterialTheme.colorScheme.surface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                         )
                     }
                 }

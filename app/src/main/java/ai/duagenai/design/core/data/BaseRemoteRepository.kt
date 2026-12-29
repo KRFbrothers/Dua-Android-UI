@@ -246,10 +246,10 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     // ---- has finished constructing — is safe. A subclass must never read its
     // ---- own fields from the state constructors.
 
-    protected val _state = MutableStateFlow(loadingState())
+    protected val mutableState = MutableStateFlow(loadingState())
 
     /** The current state. The screen collects this; it never reads the source. */
-    val state: StateFlow<S> = _state.asStateFlow()
+    val state: StateFlow<S> = mutableState.asStateFlow()
 
     /**
      * True while a pull-to-refresh is in flight.
@@ -268,12 +268,12 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * on purpose: a failed delete must NOT replace the list with an Error
      * screen — the list is still valid, only the write failed.
      */
-    protected val _lastWriteError = MutableStateFlow<String?>(null)
-    val lastWriteError: StateFlow<String?> = _lastWriteError.asStateFlow()
+    protected val mutableLastWriteError = MutableStateFlow<String?>(null)
+    val lastWriteError: StateFlow<String?> = mutableLastWriteError.asStateFlow()
 
     /** Clears [lastWriteError] once the screen has shown it. */
     fun clearWriteError() {
-        _lastWriteError.value = null
+        mutableLastWriteError.value = null
     }
 
     /**
@@ -491,15 +491,15 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         val current = _paging.value
         val cursor = current.nextCursor
         if (!current.hasMore || cursor == null || current.loadingMore) return WriteResult.Success
-        if (itemsOf(_state.value) == null) return WriteResult.Success
+        if (itemsOf(mutableState.value) == null) return WriteResult.Success
         val generation = pageGeneration
         _paging.value = current.copy(loadingMore = true, loadMoreError = null)
         return try {
             val page = fetchPage(cursor) ?: CursorPage(emptyList())
             if (generation != pageGeneration) return WriteResult.Success
-            val items = itemsOf(_state.value).orEmpty()
+            val items = itemsOf(mutableState.value).orEmpty()
             val seen = items.mapTo(HashSet()) { it.id }
-            _state.value = loadedState(items + page.items.filter { seen.add(it.id) })
+            mutableState.value = loadedState(items + page.items.filter { seen.add(it.id) })
             _paging.value = PagingState(nextCursor = page.nextCursor, hasMore = page.hasMore)
             onPageLoaded(page, first = false)
             WriteResult.Success
@@ -526,7 +526,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
     private suspend fun reloadFirstPageQuietly(): WriteResult {
         _paging.value = PagingState(loadingMore = true)
         return try {
-            _state.value = loadedState(fetchFirstPage())
+            mutableState.value = loadedState(fetchFirstPage())
             WriteResult.Success
         } catch (e: CancellationException) {
             _paging.value = PagingState()
@@ -547,17 +547,17 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * screen while the indicator spins.
      */
     suspend fun load(showLoading: Boolean = true) {
-        if (showLoading) _state.value = loadingState()
+        if (showLoading) mutableState.value = loadingState()
         when (val outcome = awaitFirstPage()) {
             is FirstPageOutcome.Success -> {
-                _state.value = loadedState(outcome.items)
+                mutableState.value = loadedState(outcome.items)
             }
 
             is FirstPageOutcome.Failure -> {
                 // NEVER `e.message`: see [loadFailureMessage]. A raw JSONException or
                 // UnknownHostException message is not a sentence for a user, and the
                 // hostname one leaks the backend's address onto the screen.
-                _state.value = errorStateFor(outcome.error)
+                mutableState.value = errorStateFor(outcome.error)
             }
 
             FirstPageOutcome.Cancelled -> {
@@ -594,18 +594,18 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
         try {
             when (val outcome = awaitFirstPage()) {
                 is FirstPageOutcome.Success -> {
-                    _state.value = loadedState(outcome.items)
-                    _lastWriteError.value = null
+                    mutableState.value = loadedState(outcome.items)
+                    mutableLastWriteError.value = null
                 }
 
                 is FirstPageOutcome.Failure -> {
                     val message = loadFailureMessage(outcome.error)
                     // Keep whatever is on screen. Only surface a full Error when
                     // there is no list to keep.
-                    if (itemsOf(_state.value) == null) {
-                        _state.value = errorStateFor(outcome.error)
+                    if (itemsOf(mutableState.value) == null) {
+                        mutableState.value = errorStateFor(outcome.error)
                     } else {
-                        _lastWriteError.value = message
+                        mutableLastWriteError.value = message
                     }
                 }
 
@@ -640,7 +640,7 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * honest result, and the one the screen can act on.
      */
     suspend fun add(item: T): WriteResult {
-        val current = _state.value
+        val current = mutableState.value
         val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
         return try {
             // The source returns what it actually stored. A real backend assigns
@@ -648,14 +648,14 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
             // the client's guess meant a later DELETE used an id the server had
             // never issued.
             val stored = source.add(item)
-            _state.value = loadedState(listOf(stored) + items)
-            _lastWriteError.value = null
+            mutableState.value = loadedState(listOf(stored) + items)
+            mutableLastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val message = writeFailureMessage(e, deleting = false)
-            _lastWriteError.value = message
+            mutableLastWriteError.value = message
             WriteResult.Failure(message)
         }
     }
@@ -687,18 +687,18 @@ abstract class BaseRemoteRepository<T : Identifiable, S>(
      * user cannot see.
      */
     suspend fun delete(id: String): WriteResult {
-        val current = _state.value
+        val current = mutableState.value
         val items = itemsOf(current) ?: return WriteResult.Failure(errorFallback)
         return try {
             source.delete(id)
-            _state.value = loadedState(items.filterNot { it.id == id })
-            _lastWriteError.value = null
+            mutableState.value = loadedState(items.filterNot { it.id == id })
+            mutableLastWriteError.value = null
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val message = writeFailureMessage(e, deleting = true)
-            _lastWriteError.value = message
+            mutableLastWriteError.value = message
             WriteResult.Failure(message)
         }
     }

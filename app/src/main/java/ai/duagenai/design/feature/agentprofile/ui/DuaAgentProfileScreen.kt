@@ -426,7 +426,8 @@ fun DuaAgentProfileScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp).semantics { contentDescription = loadingCd },
+                                            modifier =
+                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
                                         )
                                     }
                                 }
@@ -507,7 +508,8 @@ fun DuaAgentProfileScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp).semantics { contentDescription = loadingCd },
+                                            modifier =
+                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
                                         )
                                     }
                                 }

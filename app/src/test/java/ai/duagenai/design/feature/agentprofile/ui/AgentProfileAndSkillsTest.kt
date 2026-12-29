@@ -783,7 +783,10 @@ class AgentProfileAndSkillsTest {
 
             val agentsSource =
                 FakeProfileAgentsSource(
-                    agents = listOf(AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true)),
+                    agents =
+                        listOf(
+                            AgentItem(id = agentId, name = "Custom Agent", isOfficial = false, editable = true),
+                        ),
                 ).apply { cancelDelete = true }
             val agentsRepo = AgentsRepository(agentsSource)
             agentsRepo.load()

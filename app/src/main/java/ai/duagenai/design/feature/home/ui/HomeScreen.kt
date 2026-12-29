@@ -357,6 +357,7 @@ fun HomeScreen(
                  * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
+
                 // Chats top bar (canvas `Chats`): filter, search and Agents in one row.
                 // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
                 ChatsHomeTopBar(

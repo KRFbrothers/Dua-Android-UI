@@ -186,7 +186,11 @@ fun VoiceLiveScreen(
                     onClick = onCaptionsToggle,
                     contentDescription =
                         stringResource(
-                            if (isCaptionsOn) R.string.voice_live_captions_on_cd else R.string.voice_live_captions_off_cd,
+                            if (isCaptionsOn) {
+                                R.string.voice_live_captions_on_cd
+                            } else {
+                                R.string.voice_live_captions_off_cd
+                            },
                         ),
                     selected = isCaptionsOn,
                     modifier = Modifier.testTag("voice_live_captions_toggle"),

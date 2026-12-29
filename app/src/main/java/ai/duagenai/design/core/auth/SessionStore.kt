@@ -136,9 +136,10 @@ interface SessionBridge {
  * keystore) the token is stored as plain app-private text and [isEncrypted]
  * reports false, exactly as the old fallback did. `allowBackup="false"` keeps
  * either form out of backups.
+ *
+ * Uses `commit()`, not `apply()`: the token must be on disk before saveToken returns,
+ * or a process kill right after sign-in loses it.
  */
-// commit(), not apply(): the token must be on disk before saveToken returns,
-// or a process kill right after sign-in loses it.
 @SuppressLint("ApplySharedPref")
 object EncryptedTokenStore {
     /** The new store: ciphertext only, in app-private SharedPreferences. */

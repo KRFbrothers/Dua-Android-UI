@@ -346,7 +346,11 @@ internal fun TaskDetailSheet(
                 if (written.isNotBlank()) {
                     val readCd =
                         stringResource(
-                            if (resultOpen) R.string.tasks_detail_result_collapse_cd else R.string.tasks_detail_result_read_cd,
+                            if (resultOpen) {
+                                R.string.tasks_detail_result_collapse_cd
+                            } else {
+                                R.string.tasks_detail_result_read_cd
+                            },
                         )
                     Surface(
                         onClick = { resultOpen = !resultOpen },

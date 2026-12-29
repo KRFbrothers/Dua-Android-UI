@@ -159,10 +159,21 @@ class SkillCatalogTest {
             val server =
                 FakeServer { call ->
                     when {
-                        call.method == "GET" && call.url.endsWith("/api/skills") -> """{"skills":[]}"""
-                        call.method == "POST" -> """{"installed":true,"skill":{"id":"brainstorming","title":"Brainstorming","enabled":true}}"""
-                        call.method == "PUT" -> """{"skill":{"id":"brainstorming","title":"Brainstorming","enabled":false}}"""
-                        else -> error("unexpected ${call.method} ${call.url}")
+                        call.method == "GET" && call.url.endsWith("/api/skills") -> {
+                            """{"skills":[]}"""
+                        }
+
+                        call.method == "POST" -> {
+                            """{"installed":true,"skill":{"id":"brainstorming","title":"Brainstorming","enabled":true}}"""
+                        }
+
+                        call.method == "PUT" -> {
+                            """{"skill":{"id":"brainstorming","title":"Brainstorming","enabled":false}}"""
+                        }
+
+                        else -> {
+                            error("unexpected ${call.method} ${call.url}")
+                        }
                     }
                 }
             val repo =

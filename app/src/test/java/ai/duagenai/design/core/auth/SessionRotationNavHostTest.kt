@@ -152,6 +152,7 @@ class SessionRotationNavHostTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `401 token refresh while DuaGenAINavHost is composed triggers only refresh and retry with zero socket reconnects`() {
         val app = ApplicationProvider.getApplicationContext<DuaGenAIApplication>()
         val socketCreates = AtomicInteger(0)

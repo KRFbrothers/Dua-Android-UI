@@ -75,8 +75,13 @@ class AccountAndRealtimeTest {
         val server =
             FakeServer { call ->
                 when (call.method) {
-                    "GET" -> """{"configured":true,"user":{"id":"user-1","email":"friend@example.com","displayName":""}}"""
-                    else -> """{"profileUpdated":true,"user":{"id":"user-1","displayName":"Ali Khan"}}"""
+                    "GET" -> {
+                        """{"configured":true,"user":{"id":"user-1","email":"friend@example.com","displayName":""}}"""
+                    }
+
+                    else -> {
+                        """{"profileUpdated":true,"user":{"id":"user-1","displayName":"Ali Khan"}}"""
+                    }
                 }
             }
 
@@ -143,10 +148,22 @@ class AccountAndRealtimeTest {
             val server =
                 FakeServer { call ->
                     when {
-                        call.url.endsWith("/api/account/session") -> """{"user":{"id":"u-1"}}"""
-                        call.url.endsWith("/api/account/profile") -> """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi","gender":"Male","tags":["ai","mobile"]}}"""
-                        call.url.endsWith("/api/account/phone") -> """{"user":{"id":"u-1","phoneNumber":"+911234567890"}}"""
-                        else -> """{"ok":true}"""
+                        call.url.endsWith("/api/account/session") -> {
+                            """{"user":{"id":"u-1"}}"""
+                        }
+
+                        call.url.endsWith("/api/account/profile") -> {
+                            """{"user":{"id":"u-1","displayName":"Dua","location":"Delhi",""" +
+                                """"gender":"Male","tags":["ai","mobile"]}}"""
+                        }
+
+                        call.url.endsWith("/api/account/phone") -> {
+                            """{"user":{"id":"u-1","phoneNumber":"+911234567890"}}"""
+                        }
+
+                        else -> {
+                            """{"ok":true}"""
+                        }
                     }
                 }
             val account = RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = { "tok" }))
@@ -353,6 +370,7 @@ class AccountAndRealtimeTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `SupabaseRealtimeClient updateAccessToken sends Phoenix access_token frame without reconnecting and uses updated token on reconnect`() {
         val sockets = mutableListOf<Pair<LiveSocketListener, MutableList<String>>>()
         val factory =

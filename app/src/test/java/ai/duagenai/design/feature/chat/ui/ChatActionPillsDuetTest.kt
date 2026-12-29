@@ -123,8 +123,12 @@ class ChatActionPillsDuetTest {
             }
         }
         compose.waitForIdle()
-        listOf("chat_feedback_copy", "chat_feedback_up", "chat_feedback_down", "chat_feedback_regenerate").forEach {
-            tag ->
+        listOf(
+            "chat_feedback_copy",
+            "chat_feedback_up",
+            "chat_feedback_down",
+            "chat_feedback_regenerate",
+        ).forEach { tag ->
             assertEquals(tag, 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
         }
         assertEquals(2, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)

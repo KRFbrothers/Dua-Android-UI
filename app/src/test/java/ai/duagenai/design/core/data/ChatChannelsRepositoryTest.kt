@@ -125,8 +125,8 @@ class ChatChannelsRepositoryTest {
     fun rulesParseSkipsBrokenRowsAndKeepsOrder() {
         val rules =
             parseChannelRules(
-                """{"rules":[{"id":"r1","rule":"Only important mails"},{"id":"","rule":"x"},{"id":"r2","rule":"  "},""" +
-                    """{"id":"r3","rule":" Every morning at 8 "}]}""",
+                """{"rules":[{"id":"r1","rule":"Only important mails"},{"id":"","rule":"x"},""" +
+                    """{"id":"r2","rule":"  "},{"id":"r3","rule":" Every morning at 8 "}]}""",
             )
         assertEquals(listOf(ChannelRule("r1", "Only important mails"), ChannelRule("r3", "Every morning at 8")), rules)
     }

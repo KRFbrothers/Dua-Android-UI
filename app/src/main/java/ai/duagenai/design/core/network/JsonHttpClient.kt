@@ -229,15 +229,6 @@ data class ApiError(
 }
 
 /**
- * Supplies the bearer token for a request.
- *
- * The auth seam: the client asks for a token per request, so a real app can
- * plug in its session store and a test can plug in a constant — neither has to
- * touch the transport. Returning null means "send the request anonymously",
- * which is the correct behaviour for a public endpoint.
- */
-
-/**
  * Converts a [Throwable] into a user-safe message for banners, snackbars, and
  * inline error states.
  *

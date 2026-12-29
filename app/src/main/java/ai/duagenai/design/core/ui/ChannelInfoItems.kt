@@ -266,7 +266,11 @@ internal fun ScheduleRow(trigger: AgentTriggerItem) {
                 Text(
                     text =
                         stringResource(
-                            if (trigger.enabled) R.string.automation_status_active else R.string.automation_status_paused,
+                            if (trigger.enabled) {
+                                R.string.automation_status_active
+                            } else {
+                                R.string.automation_status_paused
+                            },
                         ),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,

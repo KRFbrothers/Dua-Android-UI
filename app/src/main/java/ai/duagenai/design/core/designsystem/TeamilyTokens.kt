@@ -394,20 +394,20 @@ object TeamilyStroke {
  * 32 / (2 * sqrt(300 * 1)) = 0.9238.
  */
 object TeamilyMotion {
-    const val durationSmall = 140
-    const val durationLarge = 320
+    const val DURATION_SMALL = 140
+    const val DURATION_LARGE = 320
 
     // Motion tokens (6 Dec 2026).
 
     /** `state-change`: a press, a toggle, ease-out. */
-    const val durationStateChange = 120
+    const val DURATION_STATE_CHANGE = 120
 
     /** `--nv-ease-change` cubic-bezier(.4,.1,.2,1). */
     val easeChange = CubicBezierEasing(0.4f, 0.1f, 0.2f, 1f)
-    const val springStiffness = 300f
-    const val springDampingRatio = 0.9238f
+    const val SPRING_STIFFNESS = 300f
+    const val SPRING_DAMPING_RATIO = 0.9238f
 
-    fun <T> standardSpring(): SpringSpec<T> = spring(dampingRatio = springDampingRatio, stiffness = springStiffness)
+    fun <T> standardSpring(): SpringSpec<T> = spring(dampingRatio = SPRING_DAMPING_RATIO, stiffness = SPRING_STIFFNESS)
 
     /**
      * A tween of [durationMillis], or a snap (zero duration) when the user

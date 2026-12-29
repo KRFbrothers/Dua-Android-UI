@@ -308,7 +308,10 @@ fun DuaAgentWorkspaceScreen(
                         )
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (rowTiles in tiles.chunked(3)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 for ((icon, label, dest) in rowTiles) {
                                     DuaCard(Modifier.weight(1f), onClick = { onOpen(dest) }) {
                                         Column(

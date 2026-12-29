@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.common.CREATE_AGENT_NAME_MAX_CHARS
 import ai.duagenai.design.core.data.TEAM_TITLE_MAX
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -862,7 +862,7 @@ internal fun CreateAgentContent(
             DuaProfileCard {
                 DuaTextField(
                     value = name,
-                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
+                    onValueChange = { name = it.replace('\n', ' ').take(CREATE_AGENT_NAME_MAX_CHARS) },
                     modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
                     singleLine = true,
                     isRequired = true,

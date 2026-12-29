@@ -105,7 +105,7 @@ private val MorphThresholdDp = 84.dp
 private val MiniOrbSize = 28.dp
 private val HubSectionGap = 20.dp
 private val HubScrollBottomPadding = 256.dp
-private const val DetentSettleDelayMs = 160L
+private const val DETENT_SETTLE_DELAY_MS = 160L
 
 private fun smoothstepProgress(value: Float): Float {
     val t = value.coerceIn(0f, 1f)
@@ -257,7 +257,7 @@ fun ChannelInfoContent(
                     settleJob?.cancel()
                     settleJob =
                         launch {
-                            delay(DetentSettleDelayMs)
+                            delay(DETENT_SETTLE_DELAY_MS)
                             if (draggedFlow.value || scrollState.isScrollInProgress) return@launch
                             val target = if (scrollState.value < threshold / 2) 0 else threshold
                             // Reduced motion jumps instead of gliding, so the header never rests half folded.
@@ -343,7 +343,11 @@ fun ChannelInfoContent(
                                     role = Role.Button,
                                     onClickLabel =
                                         stringResource(
-                                            if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+                                            if (importantExpanded) {
+                                                R.string.channel_hub_collapse_cd
+                                            } else {
+                                                R.string.channel_hub_expand_cd
+                                            },
                                         ),
                                 ) { importantExpanded = !importantExpanded }
                                 .semantics { heading() }
@@ -354,10 +358,14 @@ fun ChannelInfoContent(
                         Text(
                             text =
                                 buildAnnotatedString {
-                                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary)) {
+                                    withStyle(
+                                        SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary),
+                                    ) {
                                         append(stringResource(R.string.channel_hub_important))
                                     }
-                                    withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary)) {
+                                    withStyle(
+                                        SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary),
+                                    ) {
                                         append(stringResource(R.string.meta_separator))
                                         append(openTasks.size.toString())
                                     }
@@ -368,7 +376,11 @@ fun ChannelInfoContent(
                             imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
                             contentDescription =
                                 stringResource(
-                                    if (importantExpanded) R.string.channel_hub_collapse_cd else R.string.channel_hub_expand_cd,
+                                    if (importantExpanded) {
+                                        R.string.channel_hub_collapse_cd
+                                    } else {
+                                        R.string.channel_hub_expand_cd
+                                    },
                                 ),
                             tint = palette.textSecondary,
                             modifier = Modifier.size(sizes.iconBase),

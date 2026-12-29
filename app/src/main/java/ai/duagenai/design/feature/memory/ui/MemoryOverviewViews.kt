@@ -64,19 +64,6 @@ import kotlin.math.hypot
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 
 /**
- * One memory, as a card.
- *
- * The layout is the kit's own row anatomy: a leading tinted tile (the category
- * indicator), a two-line text column, and the timestamp trailing. It reuses
- * `DuaGenAITheme.shapes.card`, `colors.brandSoft` / `onBrandSoft` and the shared
- * text styles, so it reads like the agent rows rather than like a new component.
- *
- * The card carries a LONG-PRESS (this fix) that opens the context menu, so it
- * uses `combinedClickable` rather than a plain `clickable` — the same choice the
- * Artifacts card makes. The row has no tap action of its own, so only the
- * long-press is wired.
- */
-/**
  * The Memory overview: page and topic counts, the Reorganize button, and the Profile and Next
  * actions pages the reorganize pass writes from global memories. Tapping a page opens it in the
  * page editor like any other memory.

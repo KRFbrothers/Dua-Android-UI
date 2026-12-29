@@ -1079,7 +1079,8 @@ fun ChatScreen(
                                     feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
                                     isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
                                     audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
-                                    transcribingAudio = audioPath != null && audioPath in uiState.transcribingAudioPaths,
+                                    transcribingAudio =
+                                        audioPath != null && audioPath in uiState.transcribingAudioPaths,
                                 ),
                             actions = rowActions,
                         )

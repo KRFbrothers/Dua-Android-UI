@@ -34,7 +34,11 @@ const val AGENT_KIND_TEAM = "team"
 
 /** The agent's `kind` from the backend; anything but `"team"` is personal. */
 internal fun agentKindOf(obj: JSONObject): String =
-    if (obj.optString("kind").trim().equals(AGENT_KIND_TEAM, ignoreCase = true)) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL
+    if (obj.optString("kind").trim().equals(AGENT_KIND_TEAM, ignoreCase = true)) {
+        AGENT_KIND_TEAM
+    } else {
+        AGENT_KIND_PERSONAL
+    }
 
 /**
  * The agent's `editable` flag. A missing flag means editable, except on the
@@ -845,7 +849,7 @@ class AgentsRepository(
             val updated = agentsSource.update(item)
             val current = (state.value as? AgentsUiState.Loaded)?.agents.orEmpty()
             val next = current.map { if (it.id == item.id) updated else it }
-            _state.value = AgentsUiState.Loaded(next)
+            mutableState.value = AgentsUiState.Loaded(next)
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
@@ -933,7 +937,7 @@ class AgentsRepository(
             val agent = agentsSource.installAgent(slug)
             val current = (state.value as? AgentsUiState.Loaded)?.agents
             if (current != null) {
-                _state.value = AgentsUiState.Loaded(listOf(agent) + current.filterNot { it.id == agent.id })
+                mutableState.value = AgentsUiState.Loaded(listOf(agent) + current.filterNot { it.id == agent.id })
             }
             agent to WriteResult.Success
         } catch (e: CancellationException) {

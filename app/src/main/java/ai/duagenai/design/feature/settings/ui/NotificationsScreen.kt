@@ -238,7 +238,11 @@ fun NotificationsScreen(
                                         val msg =
                                             when {
                                                 needsPermission -> testPermissionMsg
-                                                notificationManager.runTestNotificationDemo(notifications = enabled) -> testSentMsg
+
+                                                notificationManager.runTestNotificationDemo(
+                                                    notifications = enabled,
+                                                ) -> testSentMsg
+
                                                 else -> testDisabledMsg
                                             }
                                         scope.launch {

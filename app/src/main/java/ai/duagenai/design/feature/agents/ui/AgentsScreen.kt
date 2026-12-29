@@ -437,7 +437,8 @@ fun AgentsScreen(
                                                     DuaEmptyState(
                                                         title = stringResource(R.string.agents_automations_empty_title),
                                                         body = stringResource(R.string.agents_automations_empty_body),
-                                                        actionLabel = stringResource(R.string.agents_automations_action),
+                                                        actionLabel =
+                                                            stringResource(R.string.agents_automations_action),
                                                         onAction = onCreateAgent,
                                                         icon = { DuaEmptyIcon(DuaIcons.User) },
                                                     )

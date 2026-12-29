@@ -309,7 +309,7 @@ private const val VOICE_LABEL = "Voice input"
 private const val THREAD_VOICE_LABEL = "Voice message"
 private const val DICTATE_LABEL = "Dictate"
 
-/** Dua home (`Main.dc.html`) markers. */
+// Dua home (`Main.dc.html`) markers.
 
 /** Dua home's marker: the clean canvas that only Dua home draws. */
 private const val DUA_HOME_TAG = "dua_home_center"
@@ -4277,8 +4277,6 @@ class DuaGenAINavHostTest {
         assertEquals(DUA_AI_TITLE, chatKey.title)
     }
 
-    /** One of the listed chats opens its own existing thread id. */
-
     /**
      * Agent home lists no conversations until real ones exist, so there is no
      * listed row to tap. Opening a listed chat's thread is pinned at the route
@@ -4418,7 +4416,12 @@ class DuaGenAINavHostTest {
                                 summary = "First skill",
                                 enabled = true,
                             ),
-                            SkillItem(id = "skill-beta", title = "Skill Beta", summary = "Second skill", enabled = true),
+                            SkillItem(
+                                id = "skill-beta",
+                                title = "Skill Beta",
+                                summary = "Second skill",
+                                enabled = true,
+                            ),
                         ),
                     ),
             )
@@ -6380,7 +6383,12 @@ class DuaGenAINavHostTest {
         val listedClicks = mutableListOf<Pair<String, String>>()
         val items =
             listOf(
-                ConversationItem(id = "chat_pin_1", title = "Launch Checklist", agentId = "writer-agent", pinned = true),
+                ConversationItem(
+                    id = "chat_pin_1",
+                    title = "Launch Checklist",
+                    agentId = "writer-agent",
+                    pinned = true,
+                ),
                 ConversationItem(id = "chat_reg_1", title = "Research Notes", agentId = "writer-agent", pinned = false),
                 ConversationItem(id = "chat_reg_2", title = "Design Review", agentId = "writer-agent", pinned = false),
             )

@@ -502,7 +502,11 @@ fun SidebarDrawer(
                     // One TalkBack label, e.g. "Settings, Not signed in".
                     val settingsLabel =
                         stringResource(
-                            if (signedIn) R.string.drawer_settings_signed_in_cd else R.string.drawer_settings_signed_out_cd,
+                            if (signedIn) {
+                                R.string.drawer_settings_signed_in_cd
+                            } else {
+                                R.string.drawer_settings_signed_out_cd
+                            },
                         )
                     DuaIconButton(onClick = onOpenProfile, contentDescription = settingsLabel) {
                         Icon(

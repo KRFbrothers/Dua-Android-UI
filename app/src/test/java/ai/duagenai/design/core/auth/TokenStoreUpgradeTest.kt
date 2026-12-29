@@ -112,6 +112,7 @@ class TokenStoreUpgradeTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `saveEncryptedToken, clearEncryptedToken, and persistTo run storage work on IO dispatcher, not caller thread`() {
         val callerThread = Thread.currentThread()
         val ioExecutor =

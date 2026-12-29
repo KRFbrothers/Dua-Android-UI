@@ -147,14 +147,12 @@ data class DuaGenAISpacing(
     val xxxl: Dp = 32.dp,
     /** 48dp — a very wide inset, e.g. the top bar's title clearance. */
     val huge: Dp = 48.dp,
-    /*
-     * The t-shirt steps above are the design's own ladder (1/2/4/6/8/10/16/24/
-     * 32/48). The values below are gaps the design also uses that fall OUTSIDE
-     * that ladder. They are named `sN` for their exact dp so a reader never has
-     * to guess what `s12` means, and so the ladder above stays a ladder instead
-     * of growing a step for every one-off measurement.
+    /**
+     * 3dp — the mode toggle's track padding and the filter glyph's bar gap.
+     *
+     * Note: The t-shirt steps above are the design's own ladder (1/2/4/6/8/10/16/24/32/48).
+     * The `sN` values below are gaps the design also uses that fall outside that ladder.
      */
-    /** 3dp — the mode toggle's track padding and the filter glyph's bar gap. */
     val s3: Dp = 3.dp,
     /** 9dp — gap between the Smart Pill's orb and its label (Dua-Duet `DuaSmartPillFab`). */
     val s9: Dp = 9.dp,
@@ -186,8 +184,7 @@ val LocalDuaGenAISpacing = staticCompositionLocalOf { DuaGenAISpacing() }
  * Read through `LocalDuaGenAISizes`, exactly like the spacing scale.
  */
 data class DuaGenAISizes(
-    // ---- Icons and glyphs ----
-    /** 11dp — the section header's chevron. */
+    /** Icons and glyphs: 11dp — the section header's chevron. */
     val iconChevron: Dp = 11.dp,
     /** 12dp — the verified check. */
     val iconVerified: Dp = 12.dp,
@@ -203,8 +200,7 @@ data class DuaGenAISizes(
     val iconXl: Dp = 24.dp,
     /** 28dp — the app badge and the Chats tab's mark. */
     val iconXxl: Dp = 28.dp,
-    // ---- Avatars ----
-    /** 14dp — the mini badge inside a chat avatar. */
+    /** Avatars: 14dp — the mini badge inside a chat avatar. */
     val avatarBadge: Dp = 14.dp,
     /** 17dp — the mini badge on a 40dp avatar. */
     val avatarBadgeSm: Dp = 17.dp,
@@ -214,8 +210,7 @@ data class DuaGenAISizes(
     val avatarList: Dp = 40.dp,
     /** 48dp — an Agents, team or automation card's leading avatar circle. */
     val avatarCard: Dp = 48.dp,
-    // ---- Controls ----
-    /** 32dp — the selected pill of the Space segmented control and view toggle. */
+    /** Controls: 32dp — the selected pill of the Space segmented control and view toggle. */
     val segmentPill: Dp = 36.dp,
     /** 44dp — the drawn track of a segmented control, inside its 48dp touch box. */
     val segmentTrack: Dp = 44.dp,
@@ -242,14 +237,11 @@ data class DuaGenAISizes(
     val pillShadowDark: Dp = 10.dp,
     /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
     val heroMin: Dp = 75.dp,
-    // ---- Strokes ----
-    /** 1dp — a standard border, and the verified tick's stroke. */
+    /** Strokes: 1dp — a standard border, and the verified tick's stroke. */
     val strokeThin: Dp = 1.dp,
     /** 2dp — a filter glyph bar. */
     val strokeBar: Dp = 2.dp,
-    // ---- Elevation ----
-    // ---- The filter glyph's three bars, longest on top ----
-    /** 15dp — the filter glyph's top bar. */
+    /** Filter glyph bars (longest on top): 15dp — the filter glyph's top bar. */
     val filterBarLong: Dp = 15.dp,
     /** 10dp — the filter glyph's middle bar. */
     val filterBarMid: Dp = 10.dp,

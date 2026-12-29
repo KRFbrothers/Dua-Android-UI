@@ -145,9 +145,17 @@ class AgentCatalogTest {
             val server =
                 FakeServer { call ->
                     when {
-                        call.method == "GET" && call.url.endsWith("/api/agents") -> """{"agents":[]}"""
-                        call.method == "POST" -> """{"installed":true,"agent":{"id":"budget-coach","name":"Budget Coach","isOfficial":false}}"""
-                        else -> error("unexpected ${call.method} ${call.url}")
+                        call.method == "GET" && call.url.endsWith("/api/agents") -> {
+                            """{"agents":[]}"""
+                        }
+
+                        call.method == "POST" -> {
+                            """{"installed":true,"agent":{"id":"budget-coach","name":"Budget Coach","isOfficial":false}}"""
+                        }
+
+                        else -> {
+                            error("unexpected ${call.method} ${call.url}")
+                        }
                     }
                 }
             val repo =

@@ -638,14 +638,20 @@ internal fun SkillConfigScreen(
                                 ) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
+                                        color =
+                                            if (on) palette.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 DuaIcons.Bot,
                                                 contentDescription = null,
-                                                tint = if (on) palette.primaryInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint =
+                                                    if (on) {
+                                                        palette.primaryInk
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }

@@ -166,7 +166,12 @@ class ArtifactsV2UiTest {
             )
         val versions =
             listOf(
-                ArtifactVersionItem(id = "v2", artifactId = "doc-copy", versionNum = 2, content = "Second version body"),
+                ArtifactVersionItem(
+                    id = "v2",
+                    artifactId = "doc-copy",
+                    versionNum = 2,
+                    content = "Second version body",
+                ),
                 ArtifactVersionItem(id = "v1", artifactId = "doc-copy", versionNum = 1, content = "First version body"),
             )
         compose.setContent {

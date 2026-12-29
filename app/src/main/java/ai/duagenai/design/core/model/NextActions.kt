@@ -39,7 +39,13 @@ val sampleNextActions =
             NextActionDue.Today,
             byAgent = true,
         ),
-        NextAction("n2", "Approve the roadmap milestone draft", "Dua · Due Today", NextActionDue.Today, byAgent = false),
+        NextAction(
+            "n2",
+            "Approve the roadmap milestone draft",
+            "Dua · Due Today",
+            NextActionDue.Today,
+            byAgent = false,
+        ),
         NextAction(
             "n3",
             "Audit dark mode contrast tokens",

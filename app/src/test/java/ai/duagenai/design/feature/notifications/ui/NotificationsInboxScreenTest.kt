@@ -37,7 +37,13 @@ class NotificationsInboxScreenTest {
     private val items =
         listOf(
             NotificationItem("n1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:15:00Z"),
-            NotificationItem("n2", "Dua replied in Q3 Roadmap", "Drafted the timeline.", "read", "2026-12-07T08:00:00Z"),
+            NotificationItem(
+                "n2",
+                "Dua replied in Q3 Roadmap",
+                "Drafted the timeline.",
+                "read",
+                "2026-12-07T08:00:00Z",
+            ),
             NotificationItem("n3", "Repo sync complete", "Indexed 42 files.", "unread", "2026-12-05T10:00:00Z"),
         )
     private val marked = mutableListOf<String>()

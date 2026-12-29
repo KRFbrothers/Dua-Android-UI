@@ -172,7 +172,9 @@ class HomeScreenTest {
                 ConversationItem(
                     id = "c-$i",
                     title = if (i % 3 == 0) "Dua" else "Conversation $i",
-                    lastMessagePreview = "## **Summary $i:** *check* `code_$i` (2 * 3) [Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
+                    lastMessagePreview =
+                        "## **Summary $i:** *check* `code_$i` (2 * 3) " +
+                            "[Doc](dua://canvas/art_$i) [Ch](dua://channel/$channelUuid)",
                     lastMessageAt =
                         when (i % 3) {
                             0 -> "2026-12-07T19:29:48.830326+00:00"

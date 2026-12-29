@@ -219,11 +219,6 @@ class ChatChannelsRepository(
         _loadEnded.value = true
     }
 
-    /**
-     * Creates [channel] and reloads the list. Returns the new channel, or null when signed out or the server
-     * refused it (the caller shows one failure message; nothing is half made on the server).
-     */
-
     /** The channel's saved rules, or null when signed out or they could not be read. */
     suspend fun rules(channelId: String): List<ChannelRule>? {
         val source = dataSource ?: return null

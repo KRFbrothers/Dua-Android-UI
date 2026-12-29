@@ -31,9 +31,9 @@ class TeamilyMotionTest {
         val spec =
             TeamilyMotion.tweenOrSnap<Float>(
                 reduceMotion = false,
-                durationMillis = TeamilyMotion.durationSmall,
+                durationMillis = TeamilyMotion.DURATION_SMALL,
             )
         assertTrue(spec is TweenSpec)
-        assertEquals(TeamilyMotion.durationSmall, (spec as TweenSpec).durationMillis)
+        assertEquals(TeamilyMotion.DURATION_SMALL, (spec as TweenSpec).durationMillis)
     }
 }

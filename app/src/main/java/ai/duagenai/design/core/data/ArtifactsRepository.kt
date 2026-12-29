@@ -929,8 +929,8 @@ class ArtifactsRepository(
         }
         return try {
             val stored = (source as ArtifactsDataSource).update(id, trimmed, saved)
-            itemsOf(_state.value)?.let { current ->
-                _state.value = loadedState(current.map { if (it.id == id) stored else it })
+            itemsOf(mutableState.value)?.let { current ->
+                mutableState.value = loadedState(current.map { if (it.id == id) stored else it })
             }
             WriteResult.Success
         } catch (e: CancellationException) {
@@ -972,7 +972,7 @@ class ArtifactsRepository(
         )
 
     /** Statuses that mean "this server has no bookmark write", not "this write was refused". */
-    private val BOOKMARK_UNSUPPORTED_STATUSES = setOf(404, 405, 501)
+    private val bookmarkUnsupportedStatuses = setOf(404, 405, 501)
 
     /** How [setBookmarked] ended. */
     sealed interface BookmarkResult {
@@ -1005,7 +1005,7 @@ class ArtifactsRepository(
         id: String,
         bookmarked: Boolean,
     ): BookmarkResult {
-        val before = itemsOf(_state.value)?.firstOrNull { it.id == id }
+        val before = itemsOf(mutableState.value)?.firstOrNull { it.id == id }
         if (before != null) replaceRow(id) { it.copy(saved = bookmarked) }
         return try {
             val src = source as ArtifactsDataSource
@@ -1023,7 +1023,7 @@ class ArtifactsRepository(
         } catch (e: Exception) {
             if (before != null) replaceRow(id) { it.copy(saved = before.saved) }
             val message = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: updateFailureFallback
-            if (e is ApiError && e.status in BOOKMARK_UNSUPPORTED_STATUSES) {
+            if (e is ApiError && e.status in bookmarkUnsupportedStatuses) {
                 BookmarkResult.Unsupported(message)
             } else {
                 BookmarkResult.Failed(message)
@@ -1056,8 +1056,8 @@ class ArtifactsRepository(
         id: String,
         change: (ArtifactItem) -> ArtifactItem,
     ) {
-        val current = itemsOf(_state.value) ?: return
-        _state.value = loadedState(current.map { if (it.id == id) change(it) else it })
+        val current = itemsOf(mutableState.value) ?: return
+        mutableState.value = loadedState(current.map { if (it.id == id) change(it) else it })
     }
 
     /** Fetches version history for an artifact. */
@@ -1109,8 +1109,8 @@ class ArtifactsRepository(
         val instruction = prompt.trim()
         if (instruction.isEmpty()) return WriteResult.Failure("Enter a topic.")
         if (instruction.length > 5000) return WriteResult.Failure("Keep the topic under 5000 characters.")
-        if (itemsOf(_state.value) == null) load(showLoading = false)
-        if (itemsOf(_state.value) == null) {
+        if (itemsOf(mutableState.value) == null) load(showLoading = false)
+        if (itemsOf(mutableState.value) == null) {
             val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
             return WriteResult.Failure(message)
         }
@@ -1138,7 +1138,7 @@ class ArtifactsRepository(
                 ),
             )
         if (added is WriteResult.Failure) return added
-        val stored = itemsOf(_state.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
+        val stored = itemsOf(mutableState.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
         return try {
             val revised = reviseArtifact(stored.id, instruction)
             if (revised == null || revised.second.content.isBlank()) {
@@ -1226,8 +1226,8 @@ class ArtifactsRepository(
         instruction: String,
         notWritten: String,
     ): WriteResult {
-        if (itemsOf(_state.value) == null) load(showLoading = false)
-        if (itemsOf(_state.value) == null) {
+        if (itemsOf(mutableState.value) == null) load(showLoading = false)
+        if (itemsOf(mutableState.value) == null) {
             val message = (state.value as? ArtifactsUiState.Error)?.message ?: errorFallback
             return WriteResult.Failure(message)
         }
@@ -1243,7 +1243,7 @@ class ArtifactsRepository(
                 ),
             )
         if (added is WriteResult.Failure) return added
-        val stored = itemsOf(_state.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
+        val stored = itemsOf(mutableState.value)?.firstOrNull() ?: return WriteResult.Failure(addFailureFallback)
         return try {
             val revised = reviseArtifact(stored.id, instruction)
             if (revised == null || revised.second.content.isBlank()) {

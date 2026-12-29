@@ -627,7 +627,13 @@ class ArtifactsV2Test {
                 InMemoryArtifactsDataSource(
                     seed =
                         listOf(
-                            ArtifactItem(id = "a1", title = "Site", type = "Website", timestamp = "now", sizeBytes = 10L),
+                            ArtifactItem(
+                                id = "a1",
+                                title = "Site",
+                                type = "Website",
+                                timestamp = "now",
+                                sizeBytes = 10L,
+                            ),
                         ),
                     loadDelayMs = 0L,
                 )
@@ -649,7 +655,16 @@ class ArtifactsV2Test {
             val releaseFirst = CompletableDeferred<Unit>()
             val inner =
                 InMemoryArtifactsDataSource(
-                    seed = listOf(ArtifactItem(id = "a", title = "A", type = "Document", timestamp = "", sizeBytes = 1)),
+                    seed =
+                        listOf(
+                            ArtifactItem(
+                                id = "a",
+                                title = "A",
+                                type = "Document",
+                                timestamp = "",
+                                sizeBytes = 1,
+                            ),
+                        ),
                     loadDelayMs = 0L,
                 )
             val gatedSource =

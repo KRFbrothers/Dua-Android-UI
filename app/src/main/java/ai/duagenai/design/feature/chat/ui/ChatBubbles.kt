@@ -1025,7 +1025,11 @@ internal fun UserBubble(
                                     Text(
                                         text =
                                             stringResource(
-                                                if (transcribingAudio) R.string.voice_note_transcribing else R.string.voice_note_transcribe,
+                                                if (transcribingAudio) {
+                                                    R.string.voice_note_transcribing
+                                                } else {
+                                                    R.string.voice_note_transcribe
+                                                },
                                             ),
                                         style = DuaGenAITextStyles.meta,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,

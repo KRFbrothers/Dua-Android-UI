@@ -126,7 +126,10 @@ class AgentCreateAndAutomationsUiTest {
                     load =
                         ScheduleLoad
                             .Loaded(
-                                listOf(trigger, trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan")),
+                                listOf(
+                                    trigger,
+                                    trigger.copy(id = "t2", cronExpr = "5 4 * * 2", prompt = "Weekly scan"),
+                                ),
                             ),
                     onSave = { _, _, _, _ -> },
                     onRun = { ran = it.id },

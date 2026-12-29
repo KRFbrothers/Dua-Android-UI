@@ -74,19 +74,26 @@ class JsonHelpersTest {
 
     @Test
     fun `list and single parsers produce identical SkillItem, InstructionItem, and TriggerItem`() {
-        val skillJson = """{"id":"s1","agentId":"dua-ai","title":"T","summary":"S","body":"B","enabled":false,"isStarter":true,"createdAt":"2026-01-01","updatedAt":null}"""
+        val skillJson =
+            """{"id":"s1","agentId":"dua-ai","title":"T","summary":"S","body":"B",""" +
+                """"enabled":false,"isStarter":true,"createdAt":"2026-01-01","updatedAt":null}"""
         val singleSkill = parseSingleSkill("""{"skill":$skillJson}""")
         val listSkill = parseSkills("""{"skills":[$skillJson]}""").single()
         assertEquals(listSkill, singleSkill)
         assertEquals("2026-01-01", listSkill.createdAt)
         assertNull(listSkill.updatedAt)
 
-        val instrJson = """{"id":"i1","agentId":"a1","instruction":"Be concise","isActive":false,"createdAt":"2026-01-02"}"""
+        val instrJson =
+            """{"id":"i1","agentId":"a1","instruction":"Be concise",""" +
+                """"isActive":false,"createdAt":"2026-01-02"}"""
         val singleInstr = parseSingleInstruction("""{"instruction":$instrJson}""")
         val listInstr = parseInstructions("""{"instructions":[$instrJson]}""").single()
         assertEquals(listInstr, singleInstr)
 
-        val triggerJson = """{"id":"t1","agentId":"a1","conversationId":null,"triggerType":"cron","cronExpr":"0 9 * * *","prompt":"Daily","enabled":true,"lastRunAt":"null","createdAt":"2026-01-03"}"""
+        val triggerJson =
+            """{"id":"t1","agentId":"a1","conversationId":null,"triggerType":"cron",""" +
+                """"cronExpr":"0 9 * * *","prompt":"Daily","enabled":true,""" +
+                """"lastRunAt":"null","createdAt":"2026-01-03"}"""
         val singleTrigger = parseSingleTrigger("""{"trigger":$triggerJson}""")
         val listTrigger = parseTriggers("""{"triggers":[$triggerJson]}""").single()
         assertEquals(listTrigger, singleTrigger)

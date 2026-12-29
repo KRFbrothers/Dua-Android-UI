@@ -185,7 +185,8 @@ class RemoteSkillsDataSource(
 
     override suspend fun fetch(agentId: String?): List<SkillItem> =
         withContext(Dispatchers.IO) {
-            val path = if (!agentId.isNullOrBlank()) "/api/skills?agent_id=${encodePathSegment(agentId)}" else "/api/skills"
+            val path =
+                if (!agentId.isNullOrBlank()) "/api/skills?agent_id=${encodePathSegment(agentId)}" else "/api/skills"
             val body = client.requestOrThrow("GET", ApiConfig.url(path), label = "Skills request")
             parseSkills(body)
         }
@@ -318,7 +319,7 @@ class SkillsRepository(
             val updated = skillsSource.update(item)
             val current = (state.value as? SkillsUiState.Loaded)?.skills.orEmpty()
             val next = current.map { if (it.id == item.id) updated else it }
-            _state.value = SkillsUiState.Loaded(next)
+            mutableState.value = SkillsUiState.Loaded(next)
             WriteResult.Success
         } catch (e: CancellationException) {
             throw e
@@ -359,7 +360,7 @@ class SkillsRepository(
     private fun upsertLoaded(skill: SkillItem) {
         val current = (state.value as? SkillsUiState.Loaded)?.skills
         if (current != null) {
-            _state.value = SkillsUiState.Loaded(current.filterNot { it.id == skill.id } + skill)
+            mutableState.value = SkillsUiState.Loaded(current.filterNot { it.id == skill.id } + skill)
         }
     }
 }

@@ -258,7 +258,7 @@ private fun HubResolvedTaskRow(
 internal val HubMorphOrbSize: Dp = 78.dp
 
 /** Draw-phase scale factor that shrinks [HubMorphOrbSize] to 28dp inside `graphicsLayer`. */
-internal const val HubMorphOrbCollapsedScale: Float = 28f / 78f
+internal const val HUB_MORPH_ORB_COLLAPSED_SCALE: Float = 28f / 78f
 
 /**
  * Per-screen visual and motion configuration for [HubMorphHeader].
@@ -725,7 +725,7 @@ private fun HubMorphOrb(
                 .size(HubMorphOrbSize)
                 .graphicsLayer {
                     val p = spec.orbProgress(progressProvider())
-                    val scale = lerp(1f, HubMorphOrbCollapsedScale, p)
+                    val scale = lerp(1f, HUB_MORPH_ORB_COLLAPSED_SCALE, p)
                     scaleX = scale
                     scaleY = scale
                     translationX = (spec.orbCollapsedTxDp * p).dp.toPx()

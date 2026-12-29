@@ -52,6 +52,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.net.SocketTimeoutException
 
+// Robolectric 4.12.2 has no SDK 36 runtime; without this pin it would pick
+// targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
+
 /**
  * The agent reply parser.
  *
@@ -61,8 +64,6 @@ import java.net.SocketTimeoutException
  * answer came back as an empty string with no error. These tests pin the real
  * field name so that regression cannot come back silently.
  */
-// Robolectric 4.12.2 has no SDK 36 runtime; without this pin it would pick
-// targetSdk (36) and fail. Same pin as DuaGenAINavHostTest.
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ChatTranscriptStoreTest {
@@ -146,8 +147,15 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `chat markdown keeps stars that are not italics`() {
-        listOf("2*3*4", "*.kt and *.java", "(*.kt|*.java)", "SELECT a.* FROM a, b.*", "*half", "*a\nb*", "* ").forEach {
-            raw ->
+        listOf(
+            "2*3*4",
+            "*.kt and *.java",
+            "(*.kt|*.java)",
+            "SELECT a.* FROM a, b.*",
+            "*half",
+            "*a\nb*",
+            "* ",
+        ).forEach { raw ->
             val styled = formatChatMarkdown(raw)
             assertTrue(raw, styled.spanStyles.none { it.item.fontStyle == FontStyle.Italic })
         }
@@ -2310,7 +2318,8 @@ class ChatTranscriptStoreTest {
         val transport =
             HttpTransport { _, _, body, _ ->
                 bodies += body
-                "data: {\"type\":\"agent_selected\",\"agentId\":\"writer\",\"agentName\":\"Writer\",\"reason\":\"\"}\n\n" +
+                "data: {\"type\":\"agent_selected\",\"agentId\":\"writer\"," +
+                    "\"agentName\":\"Writer\",\"reason\":\"\"}\n\n" +
                     "data: {\"type\":\"text\",\"delta\":\"ok\"}\n\n"
             }
         val source = RemoteChatDataSource(client = JsonHttpClient(transport = transport, label = "Chat request"))
@@ -2419,7 +2428,9 @@ class ChatTranscriptStoreTest {
 
     @Test
     fun `connector names are read from the list and blanks are skipped`() {
-        val raw = """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},{"kind":"x"},{"name":" crm ","write":true}]}"""
+        val raw =
+            """{"connectors":[{"name":"docs","kind":"research"},{"name":"  "},""" +
+                """{"kind":"x"},{"name":" crm ","write":true}]}"""
         assertEquals(listOf("docs", "crm"), parseConnectorNames(raw))
         assertEquals(emptyList<String>(), parseConnectorNames("not json"))
         assertEquals(emptyList<String>(), parseConnectorNames("{}"))
@@ -2838,11 +2849,13 @@ class ChatTranscriptStoreTest {
                                 },
                             ),
                     )
-                val sendErr = runCatching { injected.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                val sendErr =
+                    runCatching { injected.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
                 val streamErr =
                     runCatching { injected.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
                 val actionErr =
-                    runCatching { injected.submitAgentAction("approval_1", approve = true) }.exceptionOrNull() as ApiError
+                    runCatching { injected.submitAgentAction("approval_1", approve = true) }
+                        .exceptionOrNull() as ApiError
 
                 assertEquals(0, transportCalls)
                 listOf(sendErr, streamErr, actionErr).forEach { error ->
@@ -2855,7 +2868,8 @@ class ChatTranscriptStoreTest {
                 val defaultSendErr =
                     runCatching { defaultSource.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
                 val defaultStreamErr =
-                    runCatching { defaultSource.streamMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                    runCatching { defaultSource.streamMessage("chat_1", "hi", emptySet()) }
+                        .exceptionOrNull() as ApiError
                 val defaultActionErr =
                     runCatching { defaultSource.submitAgentAction("approval_1", approve = false) }
                         .exceptionOrNull() as ApiError
@@ -2923,7 +2937,8 @@ class ChatTranscriptStoreTest {
                             ),
                     )
 
-                val sendErr = runCatching { source.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
+                val sendErr =
+                    runCatching { source.sendMessage("chat_1", "hi", emptySet()) }.exceptionOrNull() as ApiError
                 assertEquals(401, sendErr.status)
                 assertEquals(1, executeCalls)
                 assertEquals(1, refreshCalls)

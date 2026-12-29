@@ -1,7 +1,7 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.common.CreateAgentNameMaxChars
+import ai.duagenai.design.core.common.CREATE_AGENT_NAME_MAX_CHARS
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.ui.AgentAvatar
@@ -156,7 +156,7 @@ internal fun AgentSettingsContent(
                 )
                 DuaTextField(
                     value = name,
-                    onValueChange = { name = it.replace('\n', ' ').take(CreateAgentNameMaxChars) },
+                    onValueChange = { name = it.replace('\n', ' ').take(CREATE_AGENT_NAME_MAX_CHARS) },
                     modifier = Modifier.fillMaxWidth().testTag("agent_settings_name"),
                     singleLine = true,
                     isRequired = true,
