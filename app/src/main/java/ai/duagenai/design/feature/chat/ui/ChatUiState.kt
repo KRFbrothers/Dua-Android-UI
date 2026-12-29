@@ -47,8 +47,7 @@ import java.util.Locale
  *   safe server message), or null when there is no failure.
  * @property isOfficialAgent the Dua AI thread (home or a saved Dua AI
  *   conversation): drives the header badge and the engine routing.
- * @property remoteSkills the signed-in user's skills for the Skills sheet, or
- *   null until fetched / when signed out.
+ * @property remoteSkills the signed-in user's skills for the Skills sheet, or null until fetched.
  */
 @Immutable
 data class ChatUiState(
@@ -58,7 +57,8 @@ data class ChatUiState(
     val messages: List<SavedMessage> = emptyList(),
     val streamingMessage: SavedMessage? = null,
     val isStreaming: Boolean = false,
-    val progressStatus: String? = null, val skillProgress: SkillProgressState? = null,
+    val progressStatus: String? = null,
+    val skillProgress: SkillProgressState? = null,
     val liveThinking: String = "",
     val liveSteps: List<ChatProgressEvent> = emptyList(),
     val pendingApprovals: List<PendingAgentApproval> = emptyList(),

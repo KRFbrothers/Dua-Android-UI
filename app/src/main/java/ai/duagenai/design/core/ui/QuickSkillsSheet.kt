@@ -401,7 +401,9 @@ private fun SkillDetailSheet(
         ) {
             when {
                 loading -> LoadingRow()
+
                 error != null -> ErrorRow(error.asString(), onRetry = onRetry)
+
                 detail != null -> {
                     val skill = detail.skill
                     Row(

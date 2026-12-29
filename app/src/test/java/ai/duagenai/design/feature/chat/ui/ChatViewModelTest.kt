@@ -3718,8 +3718,7 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `skill progress events transition Searching to Loading and clear on done or cancel`() =
-        runTest(dispatcher) {
+    fun `skill progress events transition Searching to Loading and clear on done or cancel`() = runTest(dispatcher) {
             val searchingGate = kotlinx.coroutines.CompletableDeferred<Unit>()
             val loadingGate = kotlinx.coroutines.CompletableDeferred<Unit>()
             val doneGate = kotlinx.coroutines.CompletableDeferred<Unit>()

@@ -99,14 +99,14 @@ import androidx.compose.ui.zIndex
 private val AGENT_AVATAR_SIZE = 28.dp
 
 /**
- * The typing indicator: a small spinner beside the agent's mark and the status label in the
- * shimmer, straight on the canvas.
+ * Typing indicator: small spinner beside the agent mark and status label in shimmer on canvas.
  */
 @Composable
 internal fun TypingBubble(
     chatTitle: String,
     statusLabel: String? = null,
-    thinking: String = "", skillProgress: SkillProgressState? = null
+    thinking: String = "",
+    skillProgress: SkillProgressState? = null
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val activeStatus = statusLabel?.takeIf { it.isNotBlank() }

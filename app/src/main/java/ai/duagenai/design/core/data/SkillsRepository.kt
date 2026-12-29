@@ -79,13 +79,7 @@ fun nextCatalogOffset(
 ): Int? = if (loaded >= total || lastPageSize < limit || lastPageSize == 0) null else loaded
 
 /** Builds `/api/skills/catalog?q=&category=&limit=&offset=&installed=`, leaving out empty values. */
-fun catalogPath(
-    query: String,
-    category: String?,
-    limit: Int,
-    offset: Int,
-    installed: Boolean = false
-): String {
+fun catalogPath(query: String, category: String?, limit: Int, offset: Int, installed: Boolean = false): String {
     val params = buildList {
         val q = query.trim()
         if (q.isNotEmpty()) add("q=" + encodePathSegment(q))
@@ -234,12 +228,11 @@ fun parseCatalogSkillDetail(body: String): CatalogSkillDetail {
     )
 }
 
-class InMemorySkillsDataSource(
-    seed: List<SkillItem> = emptyList()
-) : SkillsDataSource {
+class InMemorySkillsDataSource(seed: List<SkillItem> = emptyList()) : SkillsDataSource {
     private val items = seed.toMutableList()
 
     override suspend fun fetch(): List<SkillItem> = items.toList()
+
     override suspend fun fetch(agentId: String?): List<SkillItem> =
         if (agentId.isNullOrBlank()) items.toList() else items.filter { it.agentId == agentId }
 
@@ -260,9 +253,7 @@ class InMemorySkillsDataSource(
     }
 }
 
-class RemoteSkillsDataSource(
-    private val client: JsonHttpClient = HttpClientProvider.client
-) : SkillsDataSource {
+class RemoteSkillsDataSource(private val client: JsonHttpClient = HttpClientProvider.client) : SkillsDataSource {
     override suspend fun fetch(): List<SkillItem> = fetch(null)
 
     override suspend fun fetch(agentId: String?): List<SkillItem> = withContext(Dispatchers.IO) {
@@ -380,17 +371,21 @@ private fun skillFromJson(obj: JSONObject): SkillItem {
     )
 }
 
-class SkillsRepository(
-    dataSource: SkillsDataSource? = null
-) : BaseRemoteRepository<SkillItem, SkillsUiState>(
-    source = dataSource ?: (if (TokenStore.token != null) RemoteSkillsDataSource() else InMemorySkillsDataSource())
-) {
+class SkillsRepository(dataSource: SkillsDataSource? = null) :
+    BaseRemoteRepository<SkillItem, SkillsUiState>(
+        source = dataSource ?: (if (TokenStore.token != null) RemoteSkillsDataSource() else InMemorySkillsDataSource())
+    ) {
     override fun loadingState(): SkillsUiState = SkillsUiState.Loading
+
     override fun loadedState(items: List<SkillItem>): SkillsUiState = SkillsUiState.Loaded(items)
+
     override fun errorState(message: String, retryable: Boolean): SkillsUiState =
         SkillsUiState.Error(message, retryable)
+
     override fun itemsOf(state: SkillsUiState): List<SkillItem>? = (state as? SkillsUiState.Loaded)?.skills
+
     override fun withId(item: SkillItem, id: String): SkillItem = item.copy(id = id)
+
     override val errorFallback: String = "Could not load skills."
 
     val skillsSource: SkillsDataSource get() = source as SkillsDataSource
@@ -414,7 +409,11 @@ class SkillsRepository(
         offset: Int,
         limit: Int = SKILLS_CATALOG_PAGE_SIZE,
         installed: Boolean = false
-    ): CatalogPage = skillsSource.fetchCatalog(query, category, limit, offset, installed)
+    ): CatalogPage = if (installed) {
+        skillsSource.fetchCatalog(query, category, limit, offset, installed = true)
+    } else {
+        skillsSource.fetchCatalog(query, category, limit, offset)
+    }
 
     /** Lazy Level-2 detail for one catalog skill. Throws [ApiError] on failure. */
     suspend fun fetchCatalogDetail(slug: String): CatalogSkillDetail = skillsSource.fetchCatalogDetail(slug)
