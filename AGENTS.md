@@ -68,8 +68,8 @@ Safe to run here (no Gradle or Android SDK needed):
 
 ```bash
 node scripts/check-agents-md.mjs      # checks this file and docs/ against the code, takes seconds
-ktlint "app/src/**/*.kt"              # checks Kotlin style without Gradle (matches CI kotlin-style)
-ktlint --format "app/src/**/*.kt"     # auto-formats Kotlin sources to match .editorconfig (ktlint_official)
+ktlint "app/src/**/*.kt" "**/*.kts"          # checks Kotlin style without Gradle (matches CI kotlin-style)
+ktlint --format "app/src/**/*.kt" "**/*.kts" # auto-formats Kotlin sources and scripts to match .editorconfig (ktlint_official)
 git status --short && git diff        # read both before every commit
 gh pr checks <number>                 # result of the checks on GitHub
 gh run view <run-id> --log-failed     # why a check failed
