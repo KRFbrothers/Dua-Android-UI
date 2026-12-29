@@ -7,8 +7,6 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.NotificationItem
-import ai.duagenai.design.core.network.ApiError
-import ai.duagenai.design.core.network.safeUserMessage
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
@@ -19,7 +17,6 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,14 +40,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -64,91 +54,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /**
  * Notifications inbox: back, title and mark-all-read,
  * All / Unread chips with the unread count, then Today and Earlier cards.
- * [load] is `GET /api/notifications`; [markRead] is
- * `PUT /api/notifications/{id}/read`, called for a tapped row and for each
- * unread row on mark-all-read. The rows turn read at once.
+ * Stateless; [NotificationsRoute] feeds it from [NotificationsViewModel], which loads
+ * `GET /api/notifications` and calls `PUT /api/notifications/{id}/read` for a tapped row
+ * and for each unread row on mark-all-read. The rows turn read at once.
  * [openAction] gives what a tap on a row opens, or null when the notification
- * names no chat; a row that opens something shows a chevron. [markScope] must
- * outlive this screen when a tap leaves it, so the read call still finishes.
+ * names no chat; a row that opens something shows a chevron.
  */
 @Composable
 fun NotificationsInboxScreen(
-    load: suspend () -> List<NotificationItem>,
+    items: List<NotificationItem>?,
+    error: String?,
+    filter: NotificationFilter,
+    snackbarHostState: SnackbarHostState,
+    onFilterChange: (NotificationFilter) -> Unit,
+    onRetry: () -> Unit,
+    onMarkAllRead: () -> Unit,
+    onMarkRead: (String) -> Unit,
     modifier: Modifier = Modifier,
-    markRead: suspend (String) -> Boolean = { true },
     onBack: () -> Unit = {},
     today: String = utcToday(),
-    openAction: (NotificationItem) -> (() -> Unit)? = { null },
-    markScope: CoroutineScope = rememberCoroutineScope()
+    openAction: (NotificationItem) -> (() -> Unit)? = { null }
 ) {
     val scheme = MaterialTheme.colorScheme
     val space = LocalDuaGenAISpacing.current
-    var items by remember { mutableStateOf<List<NotificationItem>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var reloads by remember { mutableIntStateOf(0) }
-    var filter by rememberSaveable { mutableStateOf(NotificationFilter.All) }
-    val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
-    val fallbackError = stringResource(R.string.space_notifications_error)
-    val markReadFailed = stringResource(R.string.notifications_mark_read_failed)
-    LaunchedEffect(reloads) {
-        items = null
-        error = null
-        try {
-            items = load()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.d("NotificationsInboxScreen", "Failed to load notifications", e)
-            error = e.safeUserMessage(fallbackError)
-        }
-    }
-
-    fun markReadLocally(ids: Set<String>) {
-        val currentItems = items ?: return
-        val previousStatuses = currentItems
-            .filter { it.id in ids }
-            .associate { it.id to it.status }
-        if (previousStatuses.isEmpty()) return
-        items = currentItems.map { if (it.id in previousStatuses) it.copy(status = "read") else it }
-        markScope.launch {
-            val failedIds = mutableMapOf<String, String>()
-            var failureMessage: String? = null
-            for ((id, previousStatus) in previousStatuses) {
-                val succeeded = try {
-                    markRead(id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (failureMessage == null) {
-                        failureMessage = (e as? ApiError)?.userMessage?.takeIf { it.isNotBlank() } ?: markReadFailed
-                    }
-                    false
-                }
-                if (!succeeded) {
-                    failedIds[id] = previousStatus
-                    if (failureMessage == null) failureMessage = markReadFailed
-                }
-            }
-            if (failedIds.isNotEmpty()) {
-                items = items?.map { item ->
-                    failedIds[item.id]?.let { previousStatus -> item.copy(status = previousStatus) } ?: item
-                }
-                val message = failureMessage ?: markReadFailed
-                snackbarScope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(message)
-                }
-            }
-        }
-    }
 
     val list = items
     val unreadCount = list?.count { it.isUnread } ?: 0
@@ -181,7 +113,7 @@ fun NotificationsInboxScreen(
                         .semantics { heading() }
                 )
                 DuaIconButton(
-                    onClick = { list?.filter { it.isUnread }?.map { it.id }?.toSet()?.let(::markReadLocally) },
+                    onClick = onMarkAllRead,
                     contentDescription = stringResource(R.string.notifications_mark_all_read_cd),
                     modifier = Modifier.testTag("notifications_mark_all")
                 ) {
@@ -203,7 +135,7 @@ fun NotificationsInboxScreen(
                     DuaChip(
                         label = stringResource(R.string.notifications_filter_all),
                         selected = filter == NotificationFilter.All,
-                        onClick = { filter = NotificationFilter.All },
+                        onClick = { onFilterChange(NotificationFilter.All) },
                         role = Role.RadioButton
                     )
                     DuaChip(
@@ -213,7 +145,7 @@ fun NotificationsInboxScreen(
                             stringResource(R.string.notifications_filter_unread)
                         },
                         selected = filter == NotificationFilter.Unread,
-                        onClick = { filter = NotificationFilter.Unread },
+                        onClick = { onFilterChange(NotificationFilter.Unread) },
                         role = Role.RadioButton,
                         modifier = Modifier.testTag("notifications_filter_unread")
                     )
@@ -227,7 +159,7 @@ fun NotificationsInboxScreen(
                             color = scheme.error,
                             liveRegionMode = LiveRegionMode.Assertive
                         )
-                        DuaTextButton(onClick = { reloads++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.notifications_retry))
                         }
                     }
@@ -278,7 +210,7 @@ fun NotificationsInboxScreen(
                                                     },
                                                     opens = open != null,
                                                     onClick = {
-                                                        if (item.isUnread) markReadLocally(setOf(item.id))
+                                                        if (item.isUnread) onMarkRead(item.id)
                                                         open?.invoke()
                                                     }
                                                 )
@@ -380,12 +312,17 @@ private fun NotificationRow(item: NotificationItem, time: String, opens: Boolean
 private fun NotificationsInboxScreenPreview() {
     DuaGenAITheme(darkTheme = false) {
         NotificationsInboxScreen(
-            load = {
-                listOf(
-                    NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
-                    NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z")
-                )
-            },
+            items = listOf(
+                NotificationItem("1", "Weekly design review", "Run finished.", "unread", "2026-12-07T09:00:00Z"),
+                NotificationItem("2", "Repo sync complete", "Indexed 42 files.", "read", "2026-12-05T09:00:00Z")
+            ),
+            error = null,
+            filter = NotificationFilter.All,
+            snackbarHostState = remember { SnackbarHostState() },
+            onFilterChange = {},
+            onRetry = {},
+            onMarkAllRead = {},
+            onMarkRead = {},
             today = "2026-12-07"
         )
     }
