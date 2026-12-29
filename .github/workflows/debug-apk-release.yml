@@ -179,33 +179,46 @@ jobs:
       - name: Build the debug and perf APKs
         run: ./gradlew :app:assembleDebug :app:assemblePerf --no-daemon --max-workers=1 -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
-      # Fails loudly if the APKs are not where AGP is expected to put them, so a
-      # silent build change cannot produce an empty release.
-      - name: Locate the APKs
+      # Fails loudly if the APKs or perf R8 mapping file are not where AGP is
+      # expected to put them, so a silent build change cannot produce an
+      # incomplete release.
+      - name: Locate the APKs and perf R8 mapping
         id: apk
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           PERF_APK="app/build/outputs/apk/perf/app-perf.apk"
+          PERF_MAPPING="app/build/outputs/mapping/perf/mapping.txt"
           if [ ! -f "$APK" ] || [ ! -f "$PERF_APK" ]; then
             echo "::error::Expected APKs not found at $APK and $PERF_APK"
             find app/build/outputs -name '*.apk' -print || true
             exit 1
           fi
+          if [ ! -f "$PERF_MAPPING" ] || [ ! -s "$PERF_MAPPING" ]; then
+            echo "::error::Expected non-empty perf R8 mapping file not found at $PERF_MAPPING"
+            find app/build/outputs/mapping -maxdepth 3 -print 2>/dev/null || true
+            exit 1
+          fi
           SHORT_SHA="$(git rev-parse --short=7 HEAD)"
           ASSET="dua-debug-${SHORT_SHA}.apk"
           PERF_ASSET="dua-perf-${SHORT_SHA}.apk"
+          PERF_MAPPING_ASSET="dua-perf-${SHORT_SHA}-mapping.txt"
           cp "$APK" "$ASSET"
           cp "$PERF_APK" "$PERF_ASSET"
-          sha256sum "$ASSET" "$PERF_ASSET" > SHA256SUMS.txt
+          cp "$PERF_MAPPING" "$PERF_MAPPING_ASSET"
+          sha256sum "$ASSET" "$PERF_ASSET" "$PERF_MAPPING_ASSET" > SHA256SUMS.txt
           APK_SHA256="$(sha256sum "$ASSET" | awk '{print $1}')"
           PERF_APK_SHA256="$(sha256sum "$PERF_ASSET" | awk '{print $1}')"
+          PERF_MAPPING_SHA256="$(sha256sum "$PERF_MAPPING_ASSET" | awk '{print $1}')"
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "size=$(stat -c%s "$ASSET")" >> "$GITHUB_OUTPUT"
           echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
           echo "perf_asset=$PERF_ASSET" >> "$GITHUB_OUTPUT"
           echo "perf_size=$(stat -c%s "$PERF_ASSET")" >> "$GITHUB_OUTPUT"
           echo "perf_sha256=$PERF_APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "perf_mapping_asset=$PERF_MAPPING_ASSET" >> "$GITHUB_OUTPUT"
+          echo "perf_mapping_size=$(stat -c%s "$PERF_MAPPING_ASSET")" >> "$GITHUB_OUTPUT"
+          echo "perf_mapping_sha256=$PERF_MAPPING_SHA256" >> "$GITHUB_OUTPUT"
           # The signing certificate's SHA-256, so every release shows which
           # key signed it. Same value on every release = updates install.
           APKSIGNER="$(ls "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)"
@@ -221,9 +234,10 @@ jobs:
           echo "perf_cert=${PERF_CERT_SHA256:-unknown}" >> "$GITHUB_OUTPUT"
           echo "Debug APK SHA-256: ${APK_SHA256}"
           echo "Perf APK SHA-256: ${PERF_APK_SHA256}"
+          echo "Perf R8 mapping SHA-256: ${PERF_MAPPING_SHA256}"
           echo "Debug signing certificate SHA-256: ${CERT_SHA256:-unknown}"
           echo "Perf signing certificate SHA-256: ${PERF_CERT_SHA256:-unknown}"
-          echo "Built $ASSET ($(du -h "$ASSET" | cut -f1)) and $PERF_ASSET ($(du -h "$PERF_ASSET" | cut -f1))"
+          echo "Built $ASSET ($(du -h "$ASSET" | cut -f1)), $PERF_ASSET ($(du -h "$PERF_ASSET" | cut -f1)), and $PERF_MAPPING_ASSET ($(du -h "$PERF_MAPPING_ASSET" | cut -f1))"
 
       # Runs before publishing the release so a failed attestation aborts the job
       # instead of creating a release without valid build provenance.
@@ -243,6 +257,9 @@ jobs:
           PERF_APK_SIZE: ${{ steps.apk.outputs.perf_size }}
           PERF_APK_SHA256: ${{ steps.apk.outputs.perf_sha256 }}
           PERF_CERT_SHA256: ${{ steps.apk.outputs.perf_cert }}
+          PERF_MAPPING_ASSET: ${{ steps.apk.outputs.perf_mapping_asset }}
+          PERF_MAPPING_SIZE: ${{ steps.apk.outputs.perf_mapping_size }}
+          PERF_MAPPING_SHA256: ${{ steps.apk.outputs.perf_mapping_sha256 }}
         run: |
           set -euo pipefail
 
@@ -272,9 +289,12 @@ jobs:
           | Perf APK size | ${PERF_APK_SIZE} bytes |
           | Perf APK SHA-256 | \`${PERF_APK_SHA256}\` |
           | Perf signing cert SHA-256 | \`${PERF_CERT_SHA256}\` |
+          | Perf R8 mapping size | ${PERF_MAPPING_SIZE} bytes |
+          | Perf R8 mapping SHA-256 | \`${PERF_MAPPING_SHA256}\` |
 
           **Install (debug):** \`adb install -r ${ASSET}\`
           **Install (perf, R8-minified):** \`adb install -r ${PERF_ASSET}\`
+          **Retrace perf stack trace:** \`retrace ${PERF_MAPPING_ASSET} stacktrace.txt\`
           **Verify checksums:** \`sha256sum -c SHA256SUMS.txt\`
           **Verify provenance:** \`gh attestation verify ${ASSET} --repo ${GITHUB_REPOSITORY}\`
 
@@ -283,7 +303,7 @@ jobs:
           update over it. Neither is a Play Store release build.
           EOF
 
-          gh release create "$TAG" "$ASSET" "$PERF_ASSET" SHA256SUMS.txt \
+          gh release create "$TAG" "$ASSET" "$PERF_ASSET" "$PERF_MAPPING_ASSET" SHA256SUMS.txt \
             --target "$FULL_SHA" \
             --title "Debug APK ${SHORT_SHA} (run #${GITHUB_RUN_NUMBER})" \
             --notes-file release-notes.md

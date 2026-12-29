@@ -809,6 +809,36 @@ claim("3", "debug-apk-release.yml publishes SHA256SUMS.txt and attests build pro
     actual: ok ? "present" : "missing",
   };
 });
+claim("3", "debug-apk-release.yml verifies, hashes, attests, and publishes the perf R8 mapping file", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const hasMappingPath = src.includes("app/build/outputs/mapping/perf/mapping.txt");
+  const checksNonEmpty = /\[ ! -f "\$PERF_MAPPING" \] \|\| \[ ! -s "\$PERF_MAPPING" \]/.test(src);
+  const hasAssetName = src.includes("dua-perf-${SHORT_SHA}-mapping.txt");
+  const checksumMatch = src.match(/sha256sum\s+"\$ASSET"\s+"\$PERF_ASSET"\s+"\$PERF_MAPPING_ASSET"\s*>\s*SHA256SUMS\.txt/);
+  const attestMatch = src.match(/uses:\s*actions\/attest-build-provenance@[0-9a-f]{40}\b/);
+  const releaseMatch = src.match(/gh release create "\$TAG" "\$ASSET" "\$PERF_ASSET" "\$PERF_MAPPING_ASSET" SHA256SUMS\.txt/);
+  const inChecksumsBeforeAttest = Boolean(checksumMatch && attestMatch && checksumMatch.index < attestMatch.index);
+  const inReleaseAfterAttest = Boolean(releaseMatch && attestMatch && attestMatch.index < releaseMatch.index);
+  const inNotes =
+    src.includes("Perf R8 mapping size") &&
+    src.includes("Perf R8 mapping SHA-256") &&
+    src.includes("retrace ${PERF_MAPPING_ASSET}");
+  const ok =
+    hasMappingPath &&
+    checksNonEmpty &&
+    hasAssetName &&
+    inChecksumsBeforeAttest &&
+    inReleaseAfterAttest &&
+    inNotes;
+  return {
+    ok,
+    expected:
+      "perf mapping.txt verified non-empty, copied to dua-perf-<sha>-mapping.txt, hashed before provenance attestation, uploaded in gh release create, and documented with retrace in release notes",
+    actual: ok
+      ? "present"
+      : `hasMappingPath=${hasMappingPath}, checksNonEmpty=${checksNonEmpty}, hasAssetName=${hasAssetName}, inChecksumsBeforeAttest=${inChecksumsBeforeAttest}, inReleaseAfterAttest=${inReleaseAfterAttest}, inNotes=${inNotes}`,
+  };
+});
 claim("3", "debug-apk-release.yml never runs lintDebug, assembleRelease or connectedDebugAndroidTest", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const bad = ["lintDebug", "assembleRelease", "connectedDebugAndroidTest"].filter((t) => src.includes(t));
