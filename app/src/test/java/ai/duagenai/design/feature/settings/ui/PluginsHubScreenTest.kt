@@ -20,6 +20,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -346,9 +348,11 @@ class PluginsHubScreenTest {
         compose
             .onNodeWithTag("plugins_hub_list")
             .performScrollToNode(hasTestTag("plugin_card_files"))
-        compose
-            .onNodeWithText("Direct Remote MCP · Streamable HTTP", useUnmergedTree = true)
-            .assertIsDisplayed()
+        // Both connector cards carry the same meta tag, so match all of them.
+        val metaTags =
+            compose.onAllNodesWithText("Direct Remote MCP · Streamable HTTP", useUnmergedTree = true)
+        assertTrue(metaTags.fetchSemanticsNodes().isNotEmpty())
+        metaTags.onFirst().assertIsDisplayed()
         compose.onNodeWithText("OAuth", substring = true).assertDoesNotExist()
     }
 
