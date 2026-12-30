@@ -157,8 +157,10 @@ class VoiceLiveService : Service() {
 
         @Volatile var onStopRequested: (() -> Unit)? = null
 
-        /** Matching `ServiceCompat.startForeground` flags for the manifest service type. */
-        // Callers pass Build.VERSION.SDK_INT; branches guard API 30 and 29.
+        /**
+         * Matching `ServiceCompat.startForeground` flags for the manifest service type.
+         * Callers pass `Build.VERSION.SDK_INT`; branches guard API 30 and 29.
+         */
         @SuppressLint("InlinedApi")
         internal fun foregroundServiceTypesForSdk(sdkInt: Int): Int =
             when {
