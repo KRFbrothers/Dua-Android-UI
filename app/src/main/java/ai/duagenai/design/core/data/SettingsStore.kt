@@ -634,13 +634,13 @@ class SettingsStore(
 
         /** Encodes non-[EngineRuntime.AUTO] agent defaults as `"<agentId>=<apiValue>"` strings. */
         internal fun encodeAgentEngineRuntimes(runtimes: Map<String, EngineRuntime>): Set<String> =
-            runtimes.entries
-                .asSequence()
-                .filter { (id, runtime) ->
-                    id.isNotBlank() && '=' !in id && '\n' !in id && runtime != EngineRuntime.AUTO
+            buildSet {
+                runtimes.forEach { (id, runtime) ->
+                    val clean = id.trim()
+                    val validId = clean.isNotEmpty() && '=' !in clean && '\n' !in clean
+                    if (validId && runtime != EngineRuntime.AUTO) add("$clean=${runtime.apiValue}")
                 }
-                .map { (id, runtime) -> "${id.trim()}=${runtime.apiValue}" }
-                .toSet()
+            }
 
         /** Folder under [Context.getFilesDir] holding the one profile photo. */
         const val PHOTO_DIR = "profile"
