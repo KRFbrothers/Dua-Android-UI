@@ -1,6 +1,8 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.readingModeMetrics
+import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
@@ -26,6 +28,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -231,6 +235,21 @@ class MainChatHomeTest {
             assertEquals(text, 16.sp, style.fontSize)
             assertEquals(text, 24.sp, style.lineHeight)
         }
+    }
+
+    /** As on the final boards; Compact stays tighter, and Calm never tighter than Balanced. */
+    @Test
+    fun messagesAreSixteenApart() {
+        lateinit var gaps: Map<ReadingMode, Dp>
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                gaps = ReadingMode.entries.associateWith { readingModeMetrics(it).messageGap }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(16.dp, gaps.getValue(ReadingMode.Balanced))
+        assertTrue(gaps.getValue(ReadingMode.Compact) < gaps.getValue(ReadingMode.Balanced))
+        assertTrue(gaps.getValue(ReadingMode.Calm) >= gaps.getValue(ReadingMode.Balanced))
     }
 
     @Test

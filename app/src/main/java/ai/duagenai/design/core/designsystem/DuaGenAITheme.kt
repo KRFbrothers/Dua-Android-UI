@@ -536,7 +536,7 @@ object DuaGenAITextStyles {
  * The chat body text and vertical rhythm for one [ReadingMode].
  *
  * [Balanced][ReadingMode.Balanced] is the default chat: the user's bubble and a reply are
- * [DuaGenAITextStyles.chatReply] (16/24) and the gap between messages is 10dp.
+ * [DuaGenAITextStyles.chatReply] (16/24) and the gap between messages is 16dp, as on the design canvas.
  */
 @Immutable
 data class ReadingModeMetrics(
@@ -578,7 +578,7 @@ fun readingModeMetrics(mode: ReadingMode): ReadingModeMetrics {
                 userBody = DuaGenAITextStyles.chatReply,
                 replyBody = replyBody,
                 cardPadding = spacing.lg,
-                messageGap = spacing.md,
+                messageGap = spacing.lg,
                 blockGap = spacing.md,
             )
         }

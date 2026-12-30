@@ -51,7 +51,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
-/** Messages scroll behind the chat's glass bars, dimmed there by a soft fade, and come to rest clear of them. */
+/** Messages scroll behind the chat's bars, hidden by the top one and dimmed by the composer, and rest clear of them. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
@@ -350,9 +350,12 @@ class ChatTransparentBarsTest {
         // The pill sits below the status bar, so the override reached the chat.
         assertTrue(tagged("chat_name_pill").top >= STATUS_BAR.dp)
         assertEquals(0, strongestInk(200.dp, (STATUS_BAR / 2).dp, reach = (STATUS_BAR / 2).dp))
-        // The reply does run up there: it is still sensed beside the name.
+        // The reply does run up there, and none of it shows beside the name either (owner decision 30 Dec 2026).
+        assertTrue(tagged("chat_plain_reply").top < 0.dp)
         val pill = tagged("chat_name_pill")
-        assertTrue(strongestInk(pill.right + 12.dp, (pill.top + pill.bottom) / 2, reach = 16.dp) > 0)
+        assertEquals(0, strongestInk(pill.right + 12.dp, (pill.top + pill.bottom) / 2, reach = 16.dp))
+        // Just past the bar it reads as usual, so the fade is short.
+        assertTrue(strongestInk(200.dp, tagged("chat_top_bar").bottom + 32.dp, reach = 16.dp) > DIMMED * 2)
     }
 
     @Test

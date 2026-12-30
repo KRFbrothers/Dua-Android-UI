@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -132,6 +134,16 @@ class ChatStartersTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText("Sign in to use this chat").assertExists()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText("Your messages show here once you sign in.")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(
+            16.sp,
+            layouts
+                .single()
+                .layoutInput.style.fontSize,
+        )
         compose.onNodeWithTag("chat_starters").assertDoesNotExist()
         compose.onNodeWithText("Sign in to send messages", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Attach").assertIsNotEnabled()
