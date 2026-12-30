@@ -9,10 +9,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -180,8 +182,15 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
-    fun anUnnamedChatIsTitledDuaLikeTheMainOne() {
+    fun anUnnamedChatIsTitledDuaWithItsCheck() {
         showUnnamedChat()
+        assertEquals(1, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Verified", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aChatSavedUnderDuasOldNameIsTitledDua() {
+        showUnnamedChat(title = "Dua Gen AI")
         assertEquals(1, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
@@ -293,14 +302,14 @@ class ChatActionPillsDuetTest {
     }
 
     /** A new Dua chat, saved with the default title "Dua", with one pinned reply. */
-    private fun showUnnamedChat() {
+    private fun showUnnamedChat(title: String = "Dua") {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
                     uiState =
                         ChatUiState(
                             chatId = "dua-actions",
-                            chatTitle = "Dua",
+                            chatTitle = title,
                             messages =
                                 listOf(
                                     SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),

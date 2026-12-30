@@ -294,7 +294,7 @@ private fun AgentChatHeaderPillLongDarkPreview() =
     DuaGenAITheme(darkTheme = true) {
         AgentChatHeaderPill(
             agentId = "agent_dua",
-            name = "Dua Gen AI Enterprise Assistant",
+            name = "Dua Enterprise Assistant",
             onBack = {},
             onOpenProfile = {},
             onOpenWorkspace = {},

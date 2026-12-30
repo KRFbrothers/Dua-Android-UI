@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
@@ -449,9 +450,8 @@ fun ChatScreen(
     ) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
-    // An unnamed chat says "Dua"; lists call it by the agent's name (`shownChatTitle`).
-    val chatTitle = uiState.chatTitle
     val isGroup = uiState.isGroup
+    val chatTitle = shownChatTitle(uiState.chatTitle, isGroup)
     val isOfficialAgent = uiState.isOfficialAgent
     val messages = uiState.messages
     val streamingMessage = uiState.streamingMessage
@@ -799,7 +799,10 @@ fun ChatScreen(
                                 onBack = onBack,
                                 onOpenProfile = onOpenAgentProfile,
                                 onOpenWorkspace = onOpenWorkspace.takeIf { onOpenAgentProfile != null && !signedOut },
-                                verified = onOpenAgentProfile != null && isOfficialAgentThread(chatId),
+                                // Dua's name carries its check, in its own thread and in a chat with no name yet.
+                                verified =
+                                    (onOpenAgentProfile != null && isOfficialAgentThread(chatId)) ||
+                                        (isOfficialAgent && !isGroup && chatTitle == DUA_AI_TITLE),
                                 onToggleSearch =
                                     if (signedOut) {
                                         null
@@ -1168,6 +1171,7 @@ fun ChatScreen(
                                         showHeader = hasHeader(msg, messages.getOrNull(index - 1)),
                                         senderTitle = writerName(msg),
                                         senderAvatar = agentsById[msg.agentId]?.avatar,
+                                        senderVerified = otherAgentId(msg) == null,
                                         showRetry = retryOnBubble && msg === lastUserMessage,
                                         feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
                                         feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
@@ -1214,6 +1218,7 @@ fun ChatScreen(
                                             showHeader = hasHeader(streamingMessage, messages.lastOrNull()),
                                             senderTitle = writerName(streamingMessage),
                                             senderAvatar = agentsById[streamingMessage.agentId]?.avatar,
+                                            senderVerified = otherAgentId(streamingMessage) == null,
                                             showRetry = false,
                                             feedbackRating = null,
                                             feedbackBusy = false,

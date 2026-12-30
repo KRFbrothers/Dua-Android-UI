@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.DUA_AI_OLD_TITLE
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.nowLabel
 import ai.duagenai.design.core.model.AgentCatalogItem
@@ -744,15 +745,16 @@ fun parseSingleAgent(body: String): AgentItem? =
         agentFromJson(root.optJSONObject("agent") ?: root)
     }.getOrNull()
 
-/** The official agent's name on the server. The app shows [DUA_AI_TITLE] instead; a name the owner gave it stays. */
-private const val SERVER_OFFICIAL_AGENT_NAME = "Dua AI"
+/** The official agent's names on the server. The app shows [DUA_AI_TITLE] instead; a name the owner gave it stays. */
+private val SERVER_OFFICIAL_AGENT_NAMES = setOf("Dua AI", DUA_AI_OLD_TITLE)
 
 private fun agentFromJson(obj: JSONObject) =
     AgentItem(
         id = obj.optString("id"),
         name =
             obj.optString("name").let { name ->
-                if (isOfficialAgentId(obj.optString("id")) && name == SERVER_OFFICIAL_AGENT_NAME) DUA_AI_TITLE else name
+                val official = isOfficialAgentId(obj.optString("id"))
+                if (official && name in SERVER_OFFICIAL_AGENT_NAMES) DUA_AI_TITLE else name
             },
         description = obj.optString("description", ""),
         mode = obj.optString("mode", "auto"),

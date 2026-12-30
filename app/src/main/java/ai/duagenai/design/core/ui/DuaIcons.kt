@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
- * Single source of truth for shared UI icons in Dua Gen AI.
+ * Single source of truth for shared UI icons in Dua.
  *
  * Every [ImageVector] here is a Lucide 1.96.0 icon (ISC, text in `assets/licenses/lucide-ISC.txt`):
  * the official 24x24 paths, drawn with a 1.75 round stroke. The app has no other icon library.

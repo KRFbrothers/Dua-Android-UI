@@ -26,8 +26,8 @@ class HomeChatRowTextTest {
     @Test
     fun defaultTitle_showsMessageAsTitle_andTheAppNameUnderIt() {
         val item = ConversationItem(id = "1", title = "Dua", lastMessagePreview = "Hello Dua, give me 3 tips")
-        assertEquals("Hello Dua, give me 3 tips" to "Dua Gen AI", row(item))
-        assertEquals("Hello Dua, give me 3 tips" to "Dua Gen AI", row(item.copy(title = "Dua Gen AI")))
+        assertEquals("Hello Dua, give me 3 tips" to "Dua", row(item))
+        assertEquals("Hello Dua, give me 3 tips" to "Dua", row(item.copy(title = "Dua Gen AI")))
     }
 
     @Test
@@ -45,13 +45,15 @@ class HomeChatRowTextTest {
     @Test
     fun defaultTitle_withoutMessage_showsTheAppName() {
         val item = ConversationItem(id = "4", title = "Dua")
-        assertEquals("Dua Gen AI" to "Tap to open", row(item))
+        assertEquals("Dua" to "Tap to open", row(item))
+        // A chat saved under the old name does not show it.
+        assertEquals("Dua" to "Tap to open", row(item.copy(title = "Dua Gen AI")))
     }
 
     @Test
     fun failedSend_keepsTitle_andShowsFailure() {
         val item = ConversationItem(id = "5", title = "Dua", lastMessagePreview = "hi")
-        assertEquals("Dua Gen AI" to "Failed", row(item, failed = true))
+        assertEquals("Dua" to "Failed", row(item, failed = true))
     }
 
     @Test

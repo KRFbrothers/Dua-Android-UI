@@ -85,7 +85,7 @@ private const val MAX_PHOTO_ZOOM = 5f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 
 /** The album Save puts photos in, under Pictures. */
-private const val GALLERY_ALBUM = "Dua Gen AI"
+private const val GALLERY_ALBUM = "Dua"
 
 /** How far the opened photo is zoomed and moved; at [scale] 1 the whole photo shows. */
 internal data class PhotoZoom(

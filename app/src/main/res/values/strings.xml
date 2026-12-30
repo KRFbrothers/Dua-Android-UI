@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Dua Gen AI</string>
+    <string name="app_name">Dua</string>
     <string name="launcher_label">Dua</string>
     <!-- Official agent (Dua AI) -->
-    <string name="dua_ai_title">Dua Gen AI</string>
+    <string name="dua_ai_title">Dua</string>
     <string name="dua_ai_hero_subtitle">The official agent of Dua</string>
     <!-- Hero card's right-aligned timestamp, 1:1 with the reference. -->
-    <string name="dua_ai_pinned_subtitle">I\'m Dua Gen AI — the official agent of Dua</string>
+    <string name="dua_ai_pinned_subtitle">I\'m Dua — the official agent</string>
     <!-- Honest empty states: no demo rows stand in for real data -->
     <string name="agent_no_conversations">No conversations yet</string>
     <string name="public_profile_no_agents">No agents yet</string>
@@ -108,7 +108,7 @@
     <string name="chat_reply_language_auto">Auto</string>
     <string name="chat_reply_language_auto_summary">Reply in the language you write in</string>
     <string name="chat_thinking_level_auto">Automatic</string>
-    <string name="chat_thinking_level_auto_summary">Dua Gen AI chooses the level</string>
+    <string name="chat_thinking_level_auto_summary">Dua chooses the level</string>
     <string name="chat_thinking_level_low">Low</string>
     <string name="chat_thinking_level_medium">Medium</string>
     <string name="chat_thinking_level_high">High</string>
@@ -142,7 +142,7 @@
     <string name="agent_mute">Mute Notifications</string>
     <string name="agent_pin">Pin to Top</string>
     <string name="agent_share">Share</string>
-    <string name="agent_share_text">Chat with %1$s on Dua Gen AI</string>
+    <string name="agent_share_text">Chat with %1$s on Dua</string>
     <string name="agent_clear_history">Clear Chat History</string>
     <string name="agent_delete">Delete agent</string>
     <string name="agent_clear_confirm_title">Clear chat history?</string>
@@ -163,7 +163,7 @@
     <string name="profile_camera_unavailable">No camera app found on this device</string>
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
     <string name="settings_sign_in_subtitle">Use your Dua account email and password.</string>
-    <string name="settings_about_app_name">Dua Gen AI</string>
+    <string name="settings_about_app_name">Dua</string>
     <string name="settings_about_kit">Design kit · Material 3</string>
     <!-- Agent header pill / profile / overview -->
     <string name="agent_open_profile">Open %1$s profile</string>
@@ -234,7 +234,7 @@
     <string name="voice_live_greeting_name">Hi %1$s, what\'s the plan?</string>
     <string name="voice_live_title">Voice Live</string>
     <string name="voice_live_listening">Listening…</string>
-    <string name="voice_live_ready">Tap Start to talk to Dua Gen AI.</string>
+    <string name="voice_live_ready">Tap Start to talk to Dua.</string>
     <string name="voice_live_start">Start</string>
     <string name="voice_live_paused">Paused</string>
     <string name="voice_live_video_label">Video</string>
@@ -249,7 +249,7 @@
     <string name="voice_live_captions_title">Live captions</string>
     <string name="voice_live_captions_empty">Live captions will appear here as you speak.</string>
     <string name="voice_live_caption_speaker_you">You</string>
-    <string name="voice_live_caption_speaker_dua">Dua Gen AI</string>
+    <string name="voice_live_caption_speaker_dua">Dua</string>
     <string name="voice_live_speaker_cd">Speaker toggle</string>
     <string name="voice_live_mic_permission_needed">Microphone access needed</string>
     <string name="voice_live_mic_permission_body">Allow microphone access so Dua can listen during Voice Live.</string>
@@ -271,7 +271,7 @@
     <string name="voice_live_notif_channel_name">Voice Live session</string>
     <string name="voice_live_notif_channel_desc">Keeps an active Voice Live call running smoothly</string>
     <string name="voice_live_notif_title">Voice Live active</string>
-    <string name="voice_live_notif_text">Listening and speaking with Dua Gen AI</string>
+    <string name="voice_live_notif_text">Listening and speaking with Dua</string>
     <string name="voice_live_notif_paused_text">Audio paused</string>
     <string name="voice_live_notif_stop">End</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
@@ -517,7 +517,7 @@
         <item quantity="one">%1$d Active</item>
         <item quantity="other">%1$d Active</item>
     </plurals>
-    <string name="capability_engine_body">Turn personas on or off, and see the tools built into Dua Gen AI.</string>
+    <string name="capability_engine_body">Turn personas on or off, and see the tools built into Dua.</string>
     <string name="capability_active">Active</string>
     <string name="create_how_it_works">HOW IT WORKS</string>
     <string name="create_step">%1$d. %2$s</string>
@@ -556,7 +556,7 @@
     <string name="runtimes_api_title">Dua service</string>
     <string name="runtimes_api_subtitle">Chats, agents, canvases, memory</string>
     <string name="runtimes_engine_title">AI chat service</string>
-    <string name="runtimes_engine_subtitle">Dua Gen AI agent chat</string>
+    <string name="runtimes_engine_subtitle">Dua agent chat</string>
     <!-- Token Login & Encrypted Storage UI -->
     <string name="login_screen_title">Sign in</string>
     <string name="login_screen_heading">Sign in to Dua</string>
@@ -612,7 +612,7 @@
     <!-- Public profile, Skill config & CreateKind -->
     <string name="public_profile_edit_cd">Edit your profile</string>
     <string name="public_profile_about_heading">What you can do</string>
-    <string name="public_profile_about_intro">Dua Gen AI is your personal AI assistant.</string>
+    <string name="public_profile_about_intro">Dua is your personal AI assistant.</string>
     <string name="public_profile_about_chat">Ask anything</string>
     <string name="public_profile_about_chat_body">Chat with Dua. Work goes on when you leave the chat.</string>
     <string name="public_profile_about_voice">Talk by voice</string>
@@ -738,7 +738,7 @@
     <string name="drawer_new_channel">New channel</string>
     <string name="channel_info_rules">Saved rules</string>
     <string name="chat_rule_saved">Rule saved: %1$s</string>
-    <string name="schedule_channel_banner">Schedules of %1$s. A new one runs as Dua Gen AI and posts its result in this channel.</string>
+    <string name="schedule_channel_banner">Schedules of %1$s. A new one runs as Dua and posts its result in this channel.</string>
     <string name="channel_info_schedules">Schedules</string>
     <string name="channel_info_schedules_empty">No schedules yet. Dua can run a task here on a timetable and notify you when it is done.</string>
     <string name="channel_info_manage_schedules">Add or manage schedules</string>
@@ -873,7 +873,7 @@
     <string name="create_agent_avatar_cd">Agent avatar</string>
     <!-- Connectors, add-connector catalog, and skills search (LiveFlows) -->
     <string name="settings_sign_out_title">Sign out?</string>
-    <string name="settings_sign_out_body">You will be signed out of Dua Gen AI. Your chats, memories and canvases stay safe and will be here when you sign in again.</string>
+    <string name="settings_sign_out_body">You will be signed out of Dua. Your chats, memories and canvases stay safe and will be here when you sign in again.</string>
     <string name="skills_config_title">Tool &amp; Skill Configuration</string>
     <string name="skills_search_hint">Search tools and skills</string>
     <string name="settings_group_ai">AI &amp; Agent Setup</string>
@@ -1231,7 +1231,7 @@
     <string name="agent_settings_description">Description</string>
     <!-- Android OS notification channels, Live Updates & test action -->
     <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
-    <string name="notif_channel_replies_desc">Replies from Dua Gen AI and your agents</string>
+    <string name="notif_channel_replies_desc">Replies from Dua and your agents</string>
     <string name="notif_channel_live_name">Live agent runs</string>
     <string name="notif_channel_live_desc">Progress updates for active multi-step agent tasks</string>
     <string name="notif_channel_general_name">General &amp; digests</string>
@@ -1242,9 +1242,9 @@
     <string name="notif_live_short_done">Done</string>
     <string name="notifications_test_button">Send Test Notification</string>
     <string name="notifications_test_summary">Posts a sample reply and a 5-second Live Update progress demo.</string>
-    <string name="notifications_test_reply_title">Dua Gen AI</string>
+    <string name="notifications_test_reply_title">Dua</string>
     <string name="notifications_test_reply_body">Live alerts are ready on this device.</string>
-    <string name="notifications_test_live_agent">Dua Gen AI</string>
+    <string name="notifications_test_live_agent">Dua</string>
     <string name="notifications_test_live_stage_1">Planning steps…</string>
     <string name="notifications_test_live_stage_2">Searching workspace…</string>
     <string name="notifications_test_live_stage_3">Synthesizing answer…</string>
@@ -1373,14 +1373,14 @@
     <string name="schedule_upcoming">Upcoming</string>
     <string name="schedule_new">New schedule</string>
     <string name="schedule_open_home">Open in Schedule</string>
-    <string name="schedule_demo_notice">Sign in to save a Dua Gen AI schedule.</string>
-    <string name="schedule_live_notice">Times are India time (IST). Each run is one Dua Gen AI reply, so it uses model credits.</string>
+    <string name="schedule_demo_notice">Sign in to save a Dua schedule.</string>
+    <string name="schedule_live_notice">Times are India time (IST). Each run is one Dua reply, so it uses model credits.</string>
     <string name="schedule_load_error">Schedules could not load.</string>
     <string name="schedule_toggle_error">Could not change this schedule. Try again.</string>
     <string name="schedule_retry">Try again</string>
     <string name="schedule_empty">No schedules yet</string>
     <string name="schedule_empty_body">Have Dua run a task on a schedule, like a daily summary at 9 AM.</string>
-    <string name="schedule_untitled">Dua Gen AI schedule</string>
+    <string name="schedule_untitled">Dua schedule</string>
     <string name="schedule_when_none">No time set</string>
     <string name="schedule_when_daily">Every day, %1$s</string>
     <string name="schedule_when_weekly">Every %1$s, %2$s</string>
@@ -1456,7 +1456,7 @@
     <string name="memory_create_body_label">Notes</string>
     <string name="memory_create_submit">Create</string>
     <string name="memory_create_failed">Could not save memory page.</string>
-    <string name="memory_readonly_note">Auto-updated by Dua Gen AI (read-only)</string>
+    <string name="memory_readonly_note">Auto-updated by Dua (read-only)</string>
     <string name="memory_export_action">Export</string>
     <string name="settings_delete_account_title">Delete Account</string>
     <string name="settings_delete_account_subtitle">Permanently delete your account and all data</string>
@@ -1576,7 +1576,7 @@
     <string name="memory_mark_all_read_failed">Could not mark memories as read. Try again.</string>
     <!-- Space audit fixes (14 Dec 2026) -->
     <string name="space_owner_only_title">Space is for the owner only</string>
-    <string name="space_owner_only_body">Canvases and Memory are the private space of the Dua Gen AI owner. Your chats and groups keep working as before.</string>
+    <string name="space_owner_only_body">Canvases and Memory are the private space of the Dua owner. Your chats and groups keep working as before.</string>
     <string name="memory_mark_read_failed">Could not mark the memory as read. Try again.</string>
     <string name="memory_retry">Retry</string>
     <string name="memory_sign_in">Sign in</string>

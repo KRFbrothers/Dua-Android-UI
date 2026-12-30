@@ -31,7 +31,7 @@ import java.io.File
 import java.io.InputStream
 
 /* ============================================================================
- *  Dua Gen AI — Profile settings persistence
+ *  Dua — Profile settings persistence
  *
  *  The Appearance and Notifications rows each need a
  *  value that survives a restart, so they live in DataStore (Preferences) —

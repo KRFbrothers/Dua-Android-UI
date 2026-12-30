@@ -123,13 +123,13 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun launcherLabelIsDuaAndApplicationNameIsUnchanged() {
+    fun launcherLabelAndApplicationNameAreDua() {
         val context = compose.activity
         val pm = context.packageManager
         val activity = pm.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         assertEquals("Dua", activity.loadLabel(pm).toString())
-        assertEquals("Dua Gen AI", pm.getApplicationLabel(context.applicationInfo).toString())
-        assertEquals("Dua Gen AI", context.getString(R.string.app_name))
+        assertEquals("Dua", pm.getApplicationLabel(context.applicationInfo).toString())
+        assertEquals("Dua", context.getString(R.string.app_name))
     }
 
     @Test

@@ -295,7 +295,7 @@ private const val HEADER_INNER_DP = 6f
 private const val DEMO_LABEL = "Demo"
 
 /** The app's name and, since 23 Dec 2026, the official agent's. */
-private const val APP_NAME_TEXT = "Dua Gen AI"
+private const val APP_NAME_TEXT = "Dua"
 
 // The composer's controls, by their TalkBack descriptions.
 private const val ATTACH_LABEL = "Attach"
@@ -3893,7 +3893,7 @@ class DuaGenAINavHostTest {
         assertNotVisible("Weekly summary")
         assertNotVisible("Backup check")
         assertVisible("New schedule")
-        assertVisible("Sign in to save a Dua Gen AI schedule.")
+        assertVisible("Sign in to save a Dua schedule.")
         compose.activity.onBackPressedDispatcher.onBackPressed()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
@@ -6538,7 +6538,7 @@ class DuaGenAINavHostTest {
             """.trimIndent()
         val parsed = parseMessages(body)
         assertEquals(3, parsed.size)
-        assertEquals("Dua Gen AI", parsed[0].agentName)
+        assertEquals("Dua", parsed[0].agentName)
         assertEquals("old-agent", parsed[1].agentName)
         assertEquals(customAgentId, parsed[2].agentName)
 

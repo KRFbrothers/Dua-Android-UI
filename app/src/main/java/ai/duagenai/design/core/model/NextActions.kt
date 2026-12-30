@@ -107,10 +107,12 @@ internal fun nextActionsFromMemoryBody(
                 .trim()
         val agentSuffix =
             when {
-                // Written by the server, which still calls the agent "Dua AI"; both names count.
+                // Written by the server, which still calls the agent "Dua AI"; all its names count.
                 rawText.endsWith("(Dua AI)", ignoreCase = true) -> rawText.length - "(Dua AI)".length
 
                 rawText.endsWith("(Dua Gen AI)", ignoreCase = true) -> rawText.length - "(Dua Gen AI)".length
+
+                rawText.endsWith("(Dua)", ignoreCase = true) -> rawText.length - "(Dua)".length
 
                 rawText.endsWith("(agent)", ignoreCase = true) -> rawText.length - "(agent)".length
 

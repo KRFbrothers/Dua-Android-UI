@@ -109,7 +109,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /* ============================================================================
- *  Dua Gen AI — Sidebar drawer (canvas `Sidebar`)
+ *  Dua — Sidebar drawer (canvas `Sidebar`)
  *
  *    Dua mark · "Dua AI"
  *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, which opens the
@@ -405,10 +405,12 @@ fun SidebarDrawer(
                         overflow = TextOverflow.Ellipsis,
                         modifier =
                             Modifier
-                                .weight(1f)
+                                .weight(1f, fill = false)
                                 .semantics { heading() }
                                 .testTag("drawer_title"),
                     )
+                    Spacer(Modifier.width(spacing.smd))
+                    VerifiedCheck()
                 }
 
                 HorizontalDivider(

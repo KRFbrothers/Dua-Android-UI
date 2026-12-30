@@ -25,6 +25,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -543,6 +544,7 @@ internal fun AgentBubble(
     msg: SavedMessage,
     title: String,
     avatar: String? = null,
+    verified: Boolean = false,
     isLatest: Boolean = false,
     showHeader: Boolean = true,
     searchHighlighted: Boolean = false,
@@ -586,7 +588,9 @@ internal fun AgentBubble(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (verified) VerifiedCheck()
             }
             Spacer(Modifier.height(spacing.xs))
         }
@@ -1082,6 +1086,8 @@ internal data class ChatMessageRowState(
     val showHeader: Boolean,
     val senderTitle: String,
     val senderAvatar: String? = null,
+    /** Dua wrote it, so its name carries the check. */
+    val senderVerified: Boolean = false,
     val showRetry: Boolean,
     val feedbackRating: String?,
     val feedbackBusy: Boolean,
@@ -1124,6 +1130,7 @@ internal fun ChatMessageRow(
                 msg = msg,
                 title = state.senderTitle,
                 avatar = state.senderAvatar,
+                verified = state.senderVerified,
                 isLatest = state.isLatest && !state.isStreamingLatest,
                 showHeader = state.showHeader,
                 searchHighlighted = state.isSearchMatch,

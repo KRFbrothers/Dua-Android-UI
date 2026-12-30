@@ -113,7 +113,7 @@ class SidebarAndChipsTest {
     @Test
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
-        compose.onNodeWithTag("drawer_title").assertTextEquals("Dua Gen AI")
+        compose.onNodeWithTag("drawer_title").assertTextEquals("Dua")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Make"))
         compose.onNodeWithText("Make").assertExists()
         // Computers is in the dock (owner decision 28 Dec 2026).
