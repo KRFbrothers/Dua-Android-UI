@@ -11,6 +11,7 @@ import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
@@ -1106,6 +1107,7 @@ fun ChatScreen(
                                         actionLabel = stringResource(R.string.main_chat_sign_in),
                                         onAction = { onSignIn?.invoke() },
                                         actionTestTag = "chat_sign_in",
+                                        bodyStyle = DuaGenAITextStyles.chatReply,
                                         modifier = Modifier.fillParentMaxHeight(),
                                     )
                                 }

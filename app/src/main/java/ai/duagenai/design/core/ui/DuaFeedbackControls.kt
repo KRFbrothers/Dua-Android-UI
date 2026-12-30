@@ -83,6 +83,7 @@ fun DuaEmptyState(
     actionTestTag: String? = null,
     secondaryActionLabel: String? = null,
     onSecondaryAction: () -> Unit = {},
+    bodyStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     Column(
@@ -113,7 +114,7 @@ fun DuaEmptyState(
         Spacer(Modifier.height(spacing.smd))
         Text(
             text = body,
-            style = MaterialTheme.typography.bodyMedium,
+            style = bodyStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 270.dp),
