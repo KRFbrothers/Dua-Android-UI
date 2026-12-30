@@ -28,7 +28,7 @@ plugins {
 val defaultApiBaseUrl = "https://dua-api-228305912525.us-central1.run.app"
 
 /** The live Cloud Run engine, used when nothing overrides it. */
-val defaultEngineBaseUrl = "https://dua-ai-engine-228305912525.us-central1.run.app"
+val defaultEngineBaseUrl = "https://dua-ai-engine-228305912525.asia-south1.run.app"
 
 /**
  * Resolves the base URL for one build type.
