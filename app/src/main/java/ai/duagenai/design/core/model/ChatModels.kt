@@ -50,6 +50,8 @@ data class SavedMessage(
             .randomUUID()
             .toString(),
     val answeredBy: AnsweredBy? = null,
+    /** When it was sent, for the main chat's day headings; null when not known. */
+    val sentAtMs: Long? = null,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -66,6 +68,7 @@ data class SavedMessage(
         dest.writeString(audioPath)
         dest.writeInt(if (pinned) 1 else 0)
         dest.writeString(localId)
+        dest.writeLong(sentAtMs ?: 0L)
     }
 
     companion object {
@@ -89,6 +92,7 @@ data class SavedMessage(
                             source.readString() ?: java.util.UUID
                                 .randomUUID()
                                 .toString(),
+                        sentAtMs = source.readLong().takeIf { it > 0L },
                     )
 
                 override fun newArray(size: Int): Array<SavedMessage?> = arrayOfNulls(size)

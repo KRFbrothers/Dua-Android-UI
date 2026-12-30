@@ -29,6 +29,27 @@
     <string name="main_chat_signed_out_title">Sign in to chat with Dua</string>
     <string name="main_chat_signed_out_body">Your main chat opens here once you sign in.</string>
     <string name="main_chat_sign_in">Go to sign in</string>
+    <!-- The main chat's name in its top bar, its first messages, and today's work on it. -->
+    <string name="main_chat_title">Dua</string>
+    <string name="main_chat_composer_signed_out">Sign in to send messages</string>
+    <string name="main_chat_starters_title">Start with one of these</string>
+    <string name="main_chat_next_steps">Ask for next steps</string>
+    <plurals name="today_work_title">
+        <item quantity="one">%1$d thing for today</item>
+        <item quantity="other">%1$d things for today</item>
+    </plurals>
+    <string name="today_work_not_finished">Didn\'t finish</string>
+    <string name="today_work_waiting">Waiting to start</string>
+    <string name="today_work_due">Due today</string>
+    <string name="today_work_start">Start</string>
+    <string name="today_work_help">Help</string>
+    <!-- %1$s = Retry, Start or Help, %2$s = the task or next action. -->
+    <string name="today_work_action_cd">%1$s: %2$s</string>
+    <string name="today_work_failed">Today\'s work could not load.</string>
+    <string name="today_work_retry_cd">Retry loading today\'s work</string>
+    <!-- Day headings in the main chat. -->
+    <string name="chat_day_today">Today</string>
+    <string name="chat_day_yesterday">Yesterday</string>
     <string name="home_pulse_start_cd">Start %1$s</string>
     <string name="home_pulse_stop_cd">Stop %1$s</string>
     <string name="home_pulse_retry_cd">Retry %1$s</string>

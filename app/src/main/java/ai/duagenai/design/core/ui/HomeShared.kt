@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.MemoryUiState
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -335,12 +336,13 @@ internal fun ListLoadStatus(
     }
 }
 
-/** The first-load state: a centred spinner, announced to TalkBack. */
+/** The first-load state, announced to TalkBack: placeholder rows, or a chat's placeholder messages ([asMessages]). */
 @Composable
 internal fun ListLoadingState(
     contentDescription: String,
     modifier: Modifier = Modifier,
     testTag: String? = null,
+    asMessages: Boolean = false,
 ) {
     Box(
         modifier =
@@ -355,7 +357,11 @@ internal fun ListLoadingState(
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = LocalDuaGenAISpacing.current.lg),
         ) {
-            SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
+            if (asMessages) {
+                SkeletonMessages()
+            } else {
+                SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
+            }
             Text(
                 text = contentDescription,
                 style = DuaGenAITextStyles.snippet,
@@ -373,6 +379,26 @@ internal fun ListLoadingState(
 
 /** Title and second-line widths of the placeholder rows, as fractions of the row. */
 private val SkeletonRowWidths = listOf(0.55f to 0.80f, 0.45f to 0.70f, 0.60f to 0.75f, 0.50f to 0.65f)
+
+/** Two placeholder turns: the owner's bubble on the right, then the lines of a reply. */
+@Composable
+private fun SkeletonMessages() {
+    val scheme = MaterialTheme.colorScheme
+    val turns = listOf((232.dp to 48.dp) to listOf(0.88f, 0.94f, 0.56f), (276.dp to 72.dp) to listOf(0.92f, 0.70f))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.s14)) {
+        turns.forEach { (bubble, lines) ->
+            Box(
+                Modifier
+                    .align(Alignment.End)
+                    .size(width = bubble.first, height = bubble.second)
+                    .background(scheme.primaryContainer, DuagenAIShapeTokens.chatBubble),
+            )
+            lines.forEach { width ->
+                Box(Modifier.fillMaxWidth(width).height(12.dp).background(scheme.outlineVariant, CircleShape))
+            }
+        }
+    }
+}
 
 /** One placeholder row: a 40dp circle and two hairline-coloured bars. */
 @Composable

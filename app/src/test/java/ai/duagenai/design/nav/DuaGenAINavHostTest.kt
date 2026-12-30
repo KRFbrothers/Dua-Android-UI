@@ -315,7 +315,7 @@ private const val DICTATE_LABEL = "Dictate"
 private const val DUA_HOME_TAG = "dua_home_center"
 
 /** Dua home's quick composer hint (Dua-Duet `HomeScreen`). */
-private const val DUA_HOME_COMPOSER_HINT = "Message Dua"
+private const val DUA_HOME_SIGNED_OUT_HINT = "Sign in to send messages"
 private const val DUA_HOME_SETTINGS_CD = "Open settings and profile"
 
 /** The MCP sheet's built-in tool chips. */
@@ -330,7 +330,7 @@ private val BUILT_IN_TOOLS =
         "search_documents",
     )
 
-/** Chat composer hint (in-thread; Dua home has its own "Message Dua" composer). */
+/** Chat composer hint (in-thread; Dua home has its own composer). */
 private const val DUA_ASK_HINT = "Ask Dua..."
 
 /** res/values/strings.xml composer_coming_soon. */
@@ -1021,6 +1021,15 @@ class DuaGenAINavHostTest {
         )
     }
 
+    /** The main screen's composer before a sign-in: all of it is drawn, none of it can be used. */
+    private fun assertSignedOutComposer() {
+        assertVisible(DUA_HOME_SIGNED_OUT_HINT)
+        assertVisibleDescCount(ATTACH_LABEL, 1)
+        assertVisibleDescCount(DICTATE_LABEL, 1)
+        assertVisibleDescCount(THREAD_VOICE_LABEL, 1)
+        assertVisibleDescCount(SEND_LABEL, 0)
+    }
+
     /**
      * Asserts a surface has NO composer at all.
      *
@@ -1287,7 +1296,7 @@ class DuaGenAINavHostTest {
         // the quick composer above the dock…
         assertDuaHomeShown()
         compose.onNodeWithTag("main_chat_sign_in").assertExists()
-        assertComposer(DUA_HOME_COMPOSER_HINT)
+        assertSignedOutComposer()
 
         // …and nothing agent-list-related is. No section header, no search row,
         // no chat row. (The five-tab dock is on Dua home, so its tab labels
@@ -1324,40 +1333,20 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Dua home's quick composer (Dua-Duet `HomeScreen`): Send opens a NEW Dua
-     * thread carrying the typed prompt, and Back returns to an empty composer.
+     * Signed out nothing can be sent, so the main screen's composer says so and is off (owner decision
+     * 29 Dec 2026). Sending from it while the chat cannot open is tested in `HomeScreenTest`.
      */
     @Test
-    fun duaHomeComposerSendOpensNewDuaThread() {
+    fun duaHomeComposerIsOffUntilSignIn() {
         TokenStore.token = null
         launch()
         switchTo(HomeMode.Dua)
 
-        compose.onNode(hasSetTextAction()).performTextInput("Plan my week")
-        compose.onNodeWithContentDescription(SEND_LABEL).performClick()
-        compose.waitForIdle()
-
-        val chat = currentKey() as DuaNavKey.Chat
-        assertTrue("a fresh Dua chat id", chat.chatId.startsWith("dua-"))
-        assertTrue("nothing saved to wait for", chat.isNew)
-        assertEquals("Plan my week", chat.initialMessage)
-        assertVisibleSubstring("Plan my week")
-
-        compose.activity.onBackPressedDispatcher.onBackPressed()
-        compose.waitForIdle()
+        assertSignedOutComposer()
+        compose.onNodeWithContentDescription(ATTACH_LABEL).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(DICTATE_LABEL).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(THREAD_VOICE_LABEL).assertIsNotEnabled()
         assertEquals(DuaNavKey.Home, currentKey())
-        assertComposer(DUA_HOME_COMPOSER_HINT)
-    }
-
-    /** The "+" of Dua home's composer opens the official Dua AI thread. */
-    @Test
-    fun duaHomeComposerPlusOpensDuaAi() {
-        launch()
-        switchTo(HomeMode.Dua)
-        compose.onNodeWithContentDescription(ATTACH_LABEL).performClick()
-        compose.waitForIdle()
-        val duaChat = currentKey() as DuaNavKey.Chat
-        assertEquals(AGENT_CHAT_ID, duaChat.chatId)
     }
 
     /** The app launches straight into Dua home (`Main.dc.html`). */
@@ -1367,7 +1356,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Open menu", 1)
         assertTabSelected(HomeTab.Dua.label)
         assertDuaHomeShown()
-        assertComposer(DUA_HOME_COMPOSER_HINT)
+        assertSignedOutComposer()
         // Dua home has no Agent chat list, brand title, or + button.
         assertNotVisible(PINNED_HEADER)
         assertNotVisible(CHATS_HEADER)
@@ -1554,7 +1543,7 @@ class DuaGenAINavHostTest {
         assertVisibleDescCount("Dua mode", 0)
         assertVisibleDescCount("Work mode", 0)
         assertDuaHomeShown()
-        assertComposer(DUA_HOME_COMPOSER_HINT)
+        assertSignedOutComposer()
         assertTabSelected(HomeTab.Dua.label)
     }
 

@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.nowLabel
+import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.model.ConversationAgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
@@ -565,6 +566,7 @@ fun parseSingleMessageObject(obj: JSONObject): SavedMessage {
         agentName = agentName,
         serverId = msgId,
         pinned = obj.optBoolean("pinned", false),
+        sentAtMs = parseIsoTimestamp(createdAt)?.time,
     )
 }
 

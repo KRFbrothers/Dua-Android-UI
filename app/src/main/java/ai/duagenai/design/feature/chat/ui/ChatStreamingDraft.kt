@@ -26,6 +26,7 @@ internal class ChatStreamingDraft(
     private var streamingDraftAgentId: String? = null
     private var streamingDraftAgentName: String? = null
     private var streamingDraftTime: String = ""
+    private var streamingDraftSentAtMs: Long? = null
     private var streamingDraftAnsweredBy: AnsweredBy? = null
     private var clearedDuringTurn = false
 
@@ -52,6 +53,7 @@ internal class ChatStreamingDraft(
                     streamingDraftAgentId = agentId
                     streamingDraftAgentName = agentName
                     streamingDraftTime = nowLabel()
+                    streamingDraftSentAtMs = System.currentTimeMillis()
                     streamingDraftAnsweredBy = null
                     streamingDraftText.setLength(0)
                     streamingDraftThinking.setLength(0)
@@ -107,6 +109,7 @@ internal class ChatStreamingDraft(
             thinking = streamingDraftThinking.toString(),
             localId = requireNotNull(streamingDraftLocalId),
             answeredBy = streamingDraftAnsweredBy,
+            sentAtMs = streamingDraftSentAtMs,
         )
 
     private fun clearStreamingDraftLocked() {
@@ -114,6 +117,7 @@ internal class ChatStreamingDraft(
         streamingDraftAgentId = null
         streamingDraftAgentName = null
         streamingDraftTime = ""
+        streamingDraftSentAtMs = null
         streamingDraftAnsweredBy = null
         streamingDraftText.setLength(0)
         streamingDraftThinking.setLength(0)

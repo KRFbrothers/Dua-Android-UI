@@ -26,6 +26,7 @@ import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextShimmer
+import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.ThreadMark
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.animation.AnimatedVisibility
@@ -83,8 +84,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -120,13 +123,17 @@ internal fun TypingBubble(
         } else {
             stringResource(R.string.chat_progress_cd, activeStatus)
         }
+    // The main chat has only Dua in it, so the line needs no mark; the composer already shows a reply is on its way.
+    val plain = LocalMainChatChrome.current != null
     Column {
         Row(verticalAlignment = Alignment.Top) {
-            ThreadMark(
-                size = AGENT_AVATAR_SIZE,
-                contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
-            )
-            Spacer(Modifier.width(spacing.smd))
+            if (!plain) {
+                ThreadMark(
+                    size = AGENT_AVATAR_SIZE,
+                    contentDescription = stringResource(R.string.chat_bubble_cd, chatTitle),
+                )
+                Spacer(Modifier.width(spacing.smd))
+            }
             Row(
                 modifier =
                     Modifier
@@ -140,20 +147,31 @@ internal fun TypingBubble(
                 horizontalArrangement = Arrangement.spacedBy(spacing.smd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DuaLoadingIndicator(
-                    contentDescription = typingCd,
-                    modifier = Modifier.size(16.dp),
-                    color = teamilyPalette().accentText,
-                    strokeWidth = 2.dp,
-                )
-                DuaTextShimmer(
-                    text = displayLabel,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                )
+                if (plain) {
+                    Text(
+                        text = displayLabel,
+                        style = DuaGenAITextStyles.chatRowTitle.copy(fontWeight = FontWeight.SemiBold),
+                        color = teamilyPalette().accentText,
+                        maxLines = 2,
+                    )
+                } else {
+                    DuaLoadingIndicator(
+                        contentDescription = typingCd,
+                        modifier = Modifier.size(16.dp),
+                        color = teamilyPalette().accentText,
+                        strokeWidth = 2.dp,
+                    )
+                    DuaTextShimmer(
+                        text = displayLabel,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                    )
+                }
             }
         }
-        skillProgress?.let { SkillProgressChip(it, Modifier.padding(top = spacing.xs, start = AGENT_AVATAR_SIZE)) }
+        skillProgress?.let {
+            SkillProgressChip(it, Modifier.padding(top = spacing.xs, start = if (plain) 0.dp else AGENT_AVATAR_SIZE))
+        }
         if (thinking.isNotBlank()) {
             Spacer(Modifier.height(spacing.sm))
             ThoughtCard(thought = thinking, isThinkingActive = true)
@@ -530,12 +548,14 @@ internal fun ChatErrorBubble(
             horizontalArrangement = Arrangement.spacedBy(spacing.smd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = DuaIcons.AlertCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp),
-            )
+            if (LocalMainChatChrome.current == null) {
+                Icon(
+                    imageVector = DuaIcons.AlertCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Column {
                 Text(
                     text = message,
@@ -567,6 +587,9 @@ internal fun ChatErrorBubble(
  * both, as wide as the thread. Consecutive messages from the same agent drop
  * the avatar and name ([showHeader] false). An older reply's More sits at
  * the end of the name row, so it takes no row of its own.
+ *
+ * On the main chat (owner decision 29 Dec 2026) a reply is plain text on the canvas with no card, and an older one
+ * has no More: pressing and holding it opens the same menu.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -598,7 +621,8 @@ internal fun AgentBubble(
         } else {
             Modifier
         }
-    val moreInHeader = showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
+    val plain = LocalMainChatChrome.current != null
+    val moreInHeader = !plain && showHeader && !isLatest && onMoreClick != null && msg.text.isNotBlank()
     Column(modifier = rowClickModifier) {
         if (showHeader) {
             // Above the card, so all of More's 48dp target is tappable where it overlaps the edge.
@@ -638,40 +662,48 @@ internal fun AgentBubble(
         val palette = teamilyPalette()
         val sizes = LocalDuaGenAISizes.current
         val reading = readingModeMetrics(LocalReadingMode.current)
-        Surface(
-            shape = DuagenAIShapeTokens.chatBubble,
-            color = palette.bgSurface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border =
-                if (selected || searchHighlighted) {
-                    BorderStroke(2.dp, palette.accentText)
-                } else {
-                    BorderStroke(sizes.strokeThin, palette.border)
-                },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("chat_agent_bubble")
-                    .then(
-                        if (isLatest) {
-                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            // Parsed once per text, not on every recomposition; selectable
-            // so a long press offers the system Copy / Select all toolbar.
-            SelectionContainer {
-                ChatMarkdown(
-                    raw = msg.text,
-                    modifier = Modifier.padding(reading.cardPadding),
-                )
+        if (plain) {
+            PlainReply(msg = msg, isLatest = isLatest, marked = selected || searchHighlighted)
+        } else {
+            Surface(
+                shape = DuagenAIShapeTokens.chatBubble,
+                color = palette.bgSurface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border =
+                    if (selected || searchHighlighted) {
+                        BorderStroke(2.dp, palette.accentText)
+                    } else {
+                        BorderStroke(sizes.strokeThin, palette.border)
+                    },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("chat_agent_bubble")
+                        .then(
+                            if (isLatest) {
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
+                // Parsed once per text, not on every recomposition; selectable
+                // so a long press offers the system Copy / Select all toolbar.
+                SelectionContainer {
+                    ChatMarkdown(
+                        raw = msg.text,
+                        modifier = Modifier.padding(reading.cardPadding),
+                    )
+                }
             }
         }
-        val hasActions = onFeedback != null || onRegenerate != null || onMoreClick != null
+        // A pinned older reply keeps its pin on the main chat too.
+        val hasActions =
+            (onFeedback != null || onRegenerate != null || onMoreClick != null) &&
+                (!plain || isLatest || msg.pinned)
         if (!moreInHeader && hasActions && msg.text.isNotBlank()) {
             MessageFeedbackBar(
+                modifier = if (plain) Modifier.alignIconsWithText() else Modifier,
                 rating = feedbackRating,
                 busy = feedbackBusy,
                 pinned = msg.pinned,
@@ -691,6 +723,44 @@ internal fun AgentBubble(
     }
 }
 
+/** A reply on the main chat: its text on the canvas, inside an accent edge only while it is selected or found. */
+@Composable
+private fun PlainReply(
+    msg: SavedMessage,
+    isLatest: Boolean,
+    marked: Boolean,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val text: @Composable () -> Unit = { ChatMarkdown(raw = msg.text) }
+    Surface(
+        // A rounded shape would clip the corners of text that has no padding.
+        shape = if (marked) DuagenAIShapeTokens.chatBubble else RectangleShape,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = if (marked) BorderStroke(2.dp, teamilyPalette().accentText) else null,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("chat_plain_reply")
+                .then(
+                    if (isLatest) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                ),
+    ) {
+        Box(Modifier.padding(if (marked) spacing.s12 else 0.dp)) {
+            // Text selection would take the long press, and an older reply needs it for its menu, which has Copy.
+            if (isLatest) SelectionContainer { text() } else text()
+        }
+    }
+}
+
+/** Moves the action row left, so its first 18dp glyph, not its 48dp target, lines up with the text above. */
+private fun Modifier.alignIconsWithText(): Modifier =
+    layout { measurable, constraints ->
+        val shift = 14.dp.roundToPx()
+        val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + shift))
+        layout((placeable.width - shift).coerceAtLeast(0), placeable.height) { placeable.place(-shift, 0) }
+    }
+
 /**
  * The actions under a reply, as Dua-Duet `AssistantChatCard`'s row, but plain muted icons so the
  * reply stays the focus (owner decision 23 Dec 2026). The latest reply has Copy (a tick once
@@ -704,6 +774,7 @@ internal fun AgentBubble(
 private fun MessageFeedbackBar(
     rating: String?,
     busy: Boolean,
+    modifier: Modifier = Modifier,
     pinned: Boolean = false,
     onFeedback: ((String) -> Unit)?,
     onRegenerate: (() -> Unit)?,
@@ -714,7 +785,7 @@ private fun MessageFeedbackBar(
     val scheme = MaterialTheme.colorScheme
     var namesOpen by remember(answeredBy) { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    FlowRow {
+    FlowRow(modifier) {
         if (onCopy != null) {
             ChatActionPill(
                 icon = if (copied) DuaIcons.Check else DuaIcons.Copy,
@@ -951,7 +1022,8 @@ internal fun UserBubble(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Bottom,
     ) {
-        if (onMoreClick != null) {
+        // On the main chat a press and hold opens the menu, so only a pinned message shows its pin here.
+        if (onMoreClick != null && (LocalMainChatChrome.current == null || msg.pinned)) {
             IconButton(
                 onClick = onMoreClick,
                 modifier = Modifier.minTouchTarget().testTag("chat_user_message_more"),
@@ -1077,7 +1149,18 @@ internal fun UserBubble(
             if (onRetry != null) {
                 DuaTextButton(
                     onClick = onRetry,
-                    modifier = Modifier.minTouchTarget().testTag("chat_retry_failed"),
+                    modifier =
+                        Modifier
+                            .minTouchTarget()
+                            .testTag("chat_retry_failed")
+                            // The main chat has no error banner under it, so TalkBack hears of the failure here.
+                            .then(
+                                if (LocalMainChatChrome.current != null) {
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     contentColor = MaterialTheme.colorScheme.error,
                 ) {
                     Icon(

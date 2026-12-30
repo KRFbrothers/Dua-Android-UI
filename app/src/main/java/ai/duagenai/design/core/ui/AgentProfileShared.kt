@@ -4,15 +4,19 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.common.rrect
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,7 +42,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +61,9 @@ class MainChatChrome(
     val dock: @Composable () -> Unit,
     /** What the dock folds into beside the composer while older messages are read; its tap brings the dock back. */
     val foldedDock: @Composable (onOpen: () -> Unit) -> Unit,
+    /** The owner's tasks could not load, and [onRetryWork] reads them again. */
+    val workFailed: Boolean = false,
+    val onRetryWork: () -> Unit = {},
 )
 
 /** Set around the chat that is the main screen; null in every chat opened on top of it. */
@@ -145,26 +155,35 @@ fun AgentChatHeaderPill(
         // Name pill: one tap target that opens the agent's profile. It grows with the
         // name up to the space left of the buttons, so a long name is not cut early, and a
         // short one sits centred with the same gap on both sides.
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            DuaTitlePill(
-                modifier = Modifier.testTag("chat_name_pill"),
+        // The main chat is simply "Dua": plain text beside the menu, with the same tap (owner decision 29 Dec 2026).
+        if (mainChat != null) {
+            MainChatTitle(
                 onClick = onOpenProfile,
                 onClickLabel = profileLabel,
-                floating = true,
-            ) {
-                ThreadMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (verified) {
-                    Spacer(Modifier.width(4.dp))
-                    VerifiedCheck()
+                modifier = Modifier.weight(1f).testTag("chat_name_pill"),
+            )
+        } else {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                DuaTitlePill(
+                    modifier = Modifier.testTag("chat_name_pill"),
+                    onClick = onOpenProfile,
+                    onClickLabel = profileLabel,
+                    floating = true,
+                ) {
+                    ThreadMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (verified) {
+                        Spacer(Modifier.width(4.dp))
+                        VerifiedCheck()
+                    }
                 }
             }
         }
@@ -186,6 +205,37 @@ fun AgentChatHeaderPill(
                 Icon(DuaIcons.MoreHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
+    }
+}
+
+/** The main chat's name in its top bar, a heading; a tap opens Channel info when there is one. */
+@Composable
+internal fun MainChatTitle(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+) {
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                .then(
+                    if (onClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+                    },
+                ).padding(horizontal = 4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = stringResource(R.string.main_chat_title),
+            style = DuaGenAITextStyles.innerTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
     }
 }
 

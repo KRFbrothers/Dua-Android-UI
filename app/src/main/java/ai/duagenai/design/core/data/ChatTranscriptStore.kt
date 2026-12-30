@@ -896,6 +896,7 @@ class ChatTranscriptStore(
                         agentId = agentId,
                         agentName = agentName,
                         thinking = thinking,
+                        sentAtMs = System.currentTimeMillis(),
                     )
                 current + (chatId to existing.appendOne(newMsg))
             }

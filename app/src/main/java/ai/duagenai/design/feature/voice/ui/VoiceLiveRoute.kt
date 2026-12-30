@@ -174,6 +174,9 @@ internal fun appendVoiceTranscript(
                 VoiceTranscriptSpeaker.User -> SavedMessage.USER
                 VoiceTranscriptSpeaker.Assistant -> SavedMessage.AGENT
             }
-        store.append(chatId, SavedMessage(who = who, text = text, time = time))
+        store.append(
+            chatId,
+            SavedMessage(who = who, text = text, time = time, sentAtMs = System.currentTimeMillis()),
+        )
     }
 }

@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 // Primary: Deep Forest Green (#14452F) with a cream on-primary (9.5:1); the soft fill is Earthy Sage.
 val DuagenAIGreen = Color(0xFF14452F)
 val DuagenAIGreenOn = Color(0xFFF2EFE9)
+
+/** The second line on a forest green card: 6.8:1 on [DuagenAIGreen]. */
+val DuagenAIGreenOnMuted = Color(0xFFC9D6CC)
 val DuagenAIGreenSoft = Color(0xFFE1EAE3)
 val DuagenAIGreenInk = Color(0xFF14452F)
 
