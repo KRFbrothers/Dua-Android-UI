@@ -123,7 +123,11 @@ class SettingsViewModel(
                 launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
                 launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
                 launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
-                launch { store.agentEngineRuntimes.collect { v -> _uiState.update { it.copy(agentEngineRuntimes = v) } } }
+                launch {
+                    store.agentEngineRuntimes.collect { v ->
+                        _uiState.update { it.copy(agentEngineRuntimes = v) }
+                    }
+                }
                 launch { refreshGooglePhoto(store) }
             }
     }

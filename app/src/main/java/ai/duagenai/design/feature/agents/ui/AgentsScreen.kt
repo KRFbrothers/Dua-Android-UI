@@ -385,7 +385,8 @@ fun AgentsScreen(
                                                         val agent = visible[idx]
                                                         AgentCard(
                                                             agent = agent,
-                                                            runtime = agentEngineRuntimes[agent.id] ?: EngineRuntime.AUTO,
+                                                            runtime =
+                                                                agentEngineRuntimes[agent.id] ?: EngineRuntime.AUTO,
                                                             onChat = { onOpenChat(agent.id, agent.name) },
                                                             onManage = { onManageAgent(agent.id, agent.name) },
                                                         )

@@ -636,7 +636,9 @@ class SettingsStore(
         internal fun encodeAgentEngineRuntimes(runtimes: Map<String, EngineRuntime>): Set<String> =
             runtimes.entries
                 .asSequence()
-                .filter { (id, runtime) -> id.isNotBlank() && '=' !in id && '\n' !in id && runtime != EngineRuntime.AUTO }
+                .filter { (id, runtime) ->
+                    id.isNotBlank() && '=' !in id && '\n' !in id && runtime != EngineRuntime.AUTO
+                }
                 .map { (id, runtime) -> "${id.trim()}=${runtime.apiValue}" }
                 .toSet()
 
