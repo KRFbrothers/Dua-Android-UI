@@ -1031,6 +1031,7 @@
     <string name="plugins_hub_toggle_paused">Connectors are paused on this server right now.</string>
     <string name="plugins_hub_empty">No plugins found.</string>
     <string name="plugins_hub_retry">Retry</string>
+    <string name="plugins_hub_loading">Loading plugins…</string>
     <string name="plugins_hub_loading_more">Loading more…</string>
     <string name="plugins_hub_included_skills">Included skills</string>
     <string name="plugins_hub_security_connector">Remote MCP over %1$s. No sign-in details are stored on this phone.</string>

@@ -79,6 +79,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -1180,7 +1181,9 @@ private fun PluginsHubContent(
                             .padding(vertical = spacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DuaLoadingIndicator()
+                    DuaLoadingIndicator(
+                        contentDescription = stringResource(R.string.plugins_hub_loading),
+                    )
                 }
             }
         }
@@ -1683,7 +1686,7 @@ private fun PluginsSearchPill(
 }
 
 /** Plugin detail sheet: full description, included skills as mono chips, transport badge and the CTA. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun PluginDetailSheet(
     item: PluginItem,
