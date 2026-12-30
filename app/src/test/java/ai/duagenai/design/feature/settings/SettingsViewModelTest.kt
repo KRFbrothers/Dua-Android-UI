@@ -104,6 +104,20 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun duplexBetaEnabledIsOffUntilTurnedOn() =
+        runTest(dispatcher) {
+            val repo = FakeSettingsRepository()
+            val vm = SettingsViewModel(initialSettings = repo)
+            advanceUntilIdle()
+            assertEquals(false, vm.uiState.value.duplexBetaEnabled)
+
+            vm.setDuplexBetaEnabled(true)
+            advanceUntilIdle()
+            assertEquals(true, repo.duplexBetaEnabled.value)
+            assertEquals(true, vm.uiState.value.duplexBetaEnabled)
+        }
+
+    @Test
     fun setNotificationTogglesTheMapAndSummary() =
         runTest(dispatcher) {
             val repo = FakeSettingsRepository()
@@ -377,6 +391,7 @@ private class FakeSettingsRepository : SettingsRepository {
     override val readingMode = MutableStateFlow(ReadingMode.Default)
     override val notifications = MutableStateFlow(defaultNotificationState)
     override val autoAgent = MutableStateFlow(true)
+    override val duplexBetaEnabled = MutableStateFlow(false)
     override val profilePhotoPath = MutableStateFlow<String?>(null)
     override val profilePhotoVersion = MutableStateFlow(0L)
     override val profileName = MutableStateFlow("")
@@ -418,6 +433,11 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setAutoAgent(on: Boolean) {
         throwIfNeeded()
         autoAgent.value = on
+    }
+
+    override suspend fun setDuplexBetaEnabled(enabled: Boolean) {
+        throwIfNeeded()
+        duplexBetaEnabled.value = enabled
     }
 
     override suspend fun setProfileName(value: String) {

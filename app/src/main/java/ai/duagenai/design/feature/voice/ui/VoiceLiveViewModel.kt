@@ -6,10 +6,12 @@ import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
 import ai.duagenai.design.feature.voice.data.GeminiLiveEvent
 import ai.duagenai.design.feature.voice.data.GeminiLiveProtocol
+import ai.duagenai.design.feature.voice.data.LiveInteractionsProtocol
 import ai.duagenai.design.feature.voice.data.RemoteVoiceLiveSessionApi
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
+import ai.duagenai.design.feature.voice.data.VoiceLiveSessionMode
 import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
@@ -68,6 +70,9 @@ data class VoiceLiveUiState(
     /** True when the session time guard ended the call; the screen offers a 1-tap reconnect. */
     val limitReached: Boolean = false,
     val audioFocusState: VoiceAudioFocusState = VoiceAudioFocusState.Idle,
+    val duplexBetaEnabled: Boolean = false,
+    val activeSessionMode: VoiceLiveSessionMode = VoiceLiveSessionMode.Standard,
+    val duplexFallbackNotice: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -187,6 +192,8 @@ class VoiceLiveViewModel(
     /** One attempt: the session, its socket and its guard. Events from an older attempt are ignored. */
     private inner class Connection(
         val mode: VoiceLiveMode,
+        val sessionMode: VoiceLiveSessionMode,
+        val isFallback: Boolean = false,
         val initialResumptionHandle: String? = null,
     ) {
         @Volatile var session: VoiceLiveSession? = null
@@ -196,9 +203,14 @@ class VoiceLiveViewModel(
         @Volatile var setupDone = false
 
         @Volatile var latestResumptionHandle: String? = initialResumptionHandle
+        val isLiveInteractions: Boolean
+            get() = session?.isLiveInteractions ?: (sessionMode == VoiceLiveSessionMode.DuplexBeta)
         val ended = AtomicBoolean(false)
         val transcriptHandedOff = AtomicBoolean(false)
         val turns = mutableListOf<VoiceTranscriptTurn>()
+        val toolLock = Any()
+        val activeToolCallIds = mutableSetOf<String>()
+        val cancelledToolCallIds = mutableSetOf<String>()
         var startJob: Job? = null
         var guardJob: Job? = null
         val throttle = FrameThrottle(1_000L, clock)
@@ -206,18 +218,82 @@ class VoiceLiveViewModel(
 
     @Volatile private var current: Connection? = null
 
+    /** Updates whether new calls request Duplex (English Beta). Defaults to false. */
+    fun setDuplexBetaEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(duplexBetaEnabled = enabled) }
+    }
+
+    /** Dismisses the non-blocking notice shown after falling back from Duplex to standard voice. */
+    fun dismissDuplexFallbackNotice() {
+        _uiState.update { it.copy(duplexFallbackNotice = false) }
+    }
+
+    /** Marks any in-flight tool calls cancelled so stale `function_result` payloads are dropped. */
+    fun cancelActiveTools() {
+        val connection = current ?: return
+        synchronized(connection.toolLock) {
+            cancelActiveToolsLocked(connection)
+        }
+    }
+
+    /**
+     * Sends a `function_result` frame for [callId] only while the call is still active
+     * and the tool call has not been cancelled by a barge-in or teardown.
+     * Returns true when the payload was sent, or false when it was dropped.
+     */
+    fun sendFunctionResult(
+        callId: String,
+        name: String,
+        result: String,
+        isError: Boolean = false,
+    ): Boolean {
+        val connection = current ?: return false
+        if (connection.ended.get() || !connection.setupDone) return false
+        val allowed =
+            synchronized(connection.toolLock) {
+                if (callId in connection.cancelledToolCallIds || !connection.activeToolCallIds.remove(callId)) {
+                    false
+                } else {
+                    true
+                }
+            }
+        if (!allowed || !connection.isLiveInteractions) return false
+        return connection.socket?.send(
+            LiveInteractionsProtocol.functionResultFrame(
+                callId = callId,
+                name = name,
+                result = result,
+                isError = isError,
+            ),
+        ) == true
+    }
+
+    private fun cancelActiveToolsLocked(connection: Connection) {
+        connection.cancelledToolCallIds += connection.activeToolCallIds
+        connection.activeToolCallIds.clear()
+    }
+
     /** Starts a call in [mode]. Does nothing while a call is connecting or live. */
     fun start(mode: VoiceLiveMode = VoiceLiveMode.Audio) {
-        startInternal(mode, resumptionHandle = null)
+        val sessionMode = VoiceLiveSessionMode.fromToggle(_uiState.value.duplexBetaEnabled)
+        startInternal(mode, resumptionHandle = null, sessionMode = sessionMode, isFallback = false)
     }
 
     private fun startInternal(
         mode: VoiceLiveMode,
         resumptionHandle: String?,
+        sessionMode: VoiceLiveSessionMode,
+        isFallback: Boolean,
     ) {
         val phase = _uiState.value.phase
         if (phase == VoiceLivePhase.Connecting || phase == VoiceLivePhase.Live) return
-        val connection = Connection(mode, initialResumptionHandle = resumptionHandle)
+        val connection =
+            Connection(
+                mode = mode,
+                sessionMode = sessionMode,
+                isFallback = isFallback,
+                initialResumptionHandle = resumptionHandle,
+            )
         pendingResumptionHandle = null
         current = connection
         onServiceStateChange(VoiceLiveServiceCommand.Start)
@@ -225,11 +301,13 @@ class VoiceLiveViewModel(
             it.copy(
                 phase = VoiceLivePhase.Connecting,
                 mode = mode,
+                activeSessionMode = sessionMode,
                 cameraOn = if (mode == VoiceLiveMode.Vision) it.cameraOn else false,
                 modelSpeaking = false,
                 visionSecondsLeft = null,
                 limitReached = false,
                 audioFocusState = VoiceAudioFocusState.Idle,
+                duplexFallbackNotice = isFallback,
                 errorMessage = null,
             )
         }
@@ -237,14 +315,22 @@ class VoiceLiveViewModel(
             viewModelScope.launch {
                 val session =
                     try {
-                        sessions.start(mode)
+                        sessions.start(mode, sessionMode)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: ApiError) {
-                        fail(connection, e.userMessage)
+                        if (shouldFallbackToStandard(connection)) {
+                            fallbackToStandard(connection)
+                        } else {
+                            fail(connection, e.userMessage)
+                        }
                         return@launch
                     } catch (_: Exception) {
-                        fail(connection, null)
+                        if (shouldFallbackToStandard(connection)) {
+                            fallbackToStandard(connection)
+                        } else {
+                            fail(connection, null)
+                        }
                         return@launch
                     }
                 connection.session = session
@@ -253,7 +339,17 @@ class VoiceLiveViewModel(
                     releaseSession(session.sessionId)
                     return@launch
                 }
-                connection.socket = sockets.connect(session.connectUrl(), listenerFor(connection))
+                connection.socket =
+                    try {
+                        sockets.connect(session.connectUrl(), listenerFor(connection))
+                    } catch (_: Exception) {
+                        if (shouldFallbackToStandard(connection)) {
+                            fallbackToStandard(connection)
+                        } else {
+                            fail(connection, null)
+                        }
+                        return@launch
+                    }
             }
     }
 
@@ -266,10 +362,13 @@ class VoiceLiveViewModel(
     fun reconnect() {
         val wantVision = _uiState.value.cameraOn
         val resumeHandle = pendingResumptionHandle
+        val sessionMode = VoiceLiveSessionMode.fromToggle(_uiState.value.duplexBetaEnabled)
         current?.let { teardown(it, VoicePhaseAfter.Idle, keepResumptionHandle = true) }
         startInternal(
-            if (wantVision) VoiceLiveMode.Vision else VoiceLiveMode.Audio,
+            mode = if (wantVision) VoiceLiveMode.Vision else VoiceLiveMode.Audio,
             resumptionHandle = resumeHandle,
+            sessionMode = sessionMode,
+            isFallback = false,
         )
     }
 
@@ -280,7 +379,10 @@ class VoiceLiveViewModel(
         if (!connection.setupDone || connection.ended.get() || wasMuted == muted) return
         if (muted) {
             mic.stop()
-            connection.socket?.send(GeminiLiveProtocol.audioStreamEndFrame())
+            // Duplex 1 recommends avoiding input.audio.stop; standard Bidi flushes server VAD.
+            if (!connection.isLiveInteractions) {
+                connection.socket?.send(GeminiLiveProtocol.audioStreamEndFrame())
+            }
         } else if (_uiState.value.audioFocusState != VoiceAudioFocusState.TransientPaused) {
             val rate = connection.session?.audio?.inputSampleRate ?: return
             mic.start(rate) { chunk -> onMicChunk(connection, chunk) }
@@ -344,21 +446,45 @@ class VoiceLiveViewModel(
                 val session = connection.session ?: return
                 if (connection.ended.get()) return
                 connection.socket = socket
-                socket.send(GeminiLiveProtocol.setupFrame(session, connection.initialResumptionHandle))
+                if (session.isLiveInteractions) {
+                    session.interactionId?.let { id ->
+                        socket.send(LiveInteractionsProtocol.connectFrame(id))
+                    }
+                } else {
+                    socket.send(GeminiLiveProtocol.setupFrame(session, connection.initialResumptionHandle))
+                }
             }
 
             override fun onMessage(text: String) {
                 if (connection.ended.get()) return
-                for (event in GeminiLiveProtocol.parse(text)) handle(connection, event)
+                val events =
+                    if (connection.isLiveInteractions) {
+                        LiveInteractionsProtocol.parse(text)
+                    } else {
+                        GeminiLiveProtocol.parse(text)
+                    }
+                for (event in events) handle(connection, event)
             }
 
             override fun onClosed(code: Int) {
                 if (connection.ended.get()) return
+                if (!connection.setupDone && shouldFallbackToStandard(connection)) {
+                    fallbackToStandard(connection)
+                    return
+                }
                 // A clean close before the guard is still the end of the call.
-                teardown(connection, if (connection.setupDone) VoicePhaseAfter.Ended else VoicePhaseAfter.Failed)
+                teardown(
+                    connection = connection,
+                    after = if (connection.setupDone) VoicePhaseAfter.Ended else VoicePhaseAfter.Failed,
+                    sendComplete = false,
+                )
             }
 
             override fun onFailure(error: Throwable) {
+                if (!connection.setupDone && shouldFallbackToStandard(connection)) {
+                    fallbackToStandard(connection)
+                    return
+                }
                 // The error is not shown: the screen's own sentence is used instead.
                 fail(connection, null)
             }
@@ -417,6 +543,9 @@ class VoiceLiveViewModel(
             }
 
             GeminiLiveEvent.Interrupted -> {
+                synchronized(connection.toolLock) {
+                    cancelActiveToolsLocked(connection)
+                }
                 speaker.flush()
                 finalizeActiveTurn(connection)
                 _uiState.update { it.copy(modelSpeaking = false) }
@@ -436,6 +565,35 @@ class VoiceLiveViewModel(
             GeminiLiveEvent.GoAway -> {
                 pendingResumptionHandle = connection.latestResumptionHandle
                 teardown(connection, VoicePhaseAfter.LimitReached, keepResumptionHandle = true)
+            }
+
+            is GeminiLiveEvent.FunctionCall -> {
+                synchronized(connection.toolLock) {
+                    if (event.callId !in connection.cancelledToolCallIds) {
+                        connection.activeToolCallIds += event.callId
+                    }
+                }
+            }
+
+            GeminiLiveEvent.SessionReconnectRequired -> {
+                teardown(
+                    connection = connection,
+                    after = VoicePhaseAfter.LimitReached,
+                    sendComplete = false,
+                    sendDisconnect = true,
+                )
+            }
+
+            GeminiLiveEvent.SessionCompleted -> {
+                teardown(connection, VoicePhaseAfter.Ended, sendComplete = false)
+            }
+
+            is GeminiLiveEvent.Error -> {
+                if (!connection.setupDone && shouldFallbackToStandard(connection)) {
+                    fallbackToStandard(connection)
+                } else {
+                    fail(connection, null)
+                }
             }
         }
     }
@@ -461,7 +619,7 @@ class VoiceLiveViewModel(
             VoiceAudioFocusState.TransientPaused -> {
                 speaker.pause()
                 mic.stop()
-                if (connection.setupDone) {
+                if (connection.setupDone && !connection.isLiveInteractions) {
                     connection.socket?.send(GeminiLiveProtocol.audioStreamEndFrame())
                 }
                 onServiceStateChange(VoiceLiveServiceCommand.UpdatePaused(paused = true))
@@ -539,7 +697,13 @@ class VoiceLiveViewModel(
     ) {
         if (!connection.setupDone || connection.ended.get() || _uiState.value.micMuted) return
         val rate = connection.session?.audio?.inputSampleRate ?: return
-        connection.socket?.send(GeminiLiveProtocol.audioFrame(chunk, rate))
+        val frame =
+            if (connection.isLiveInteractions) {
+                LiveInteractionsProtocol.audioAppendFrame(chunk)
+            } else {
+                GeminiLiveProtocol.audioFrame(chunk, rate)
+            }
+        connection.socket?.send(frame)
     }
 
     private fun startCamera(connection: Connection) {
@@ -548,7 +712,13 @@ class VoiceLiveViewModel(
         camera.start(_uiState.value.cameraFacing, video.maxFrameDim) { jpeg ->
             if (!connection.setupDone || connection.ended.get() || !_uiState.value.cameraOn) return@start
             if (!connection.throttle.tryAcquire()) return@start
-            connection.socket?.send(GeminiLiveProtocol.videoFrame(jpeg, video.mimeType))
+            val frame =
+                if (connection.isLiveInteractions) {
+                    LiveInteractionsProtocol.videoAppendFrame(jpeg, video.mimeType)
+                } else {
+                    GeminiLiveProtocol.videoFrame(jpeg, video.mimeType)
+                }
+            connection.socket?.send(frame)
         }
     }
 
@@ -573,6 +743,21 @@ class VoiceLiveViewModel(
             }
     }
 
+    private fun shouldFallbackToStandard(connection: Connection): Boolean =
+        connection.sessionMode == VoiceLiveSessionMode.DuplexBeta && !connection.isFallback
+
+    private fun fallbackToStandard(connection: Connection) {
+        if (!shouldFallbackToStandard(connection)) return
+        if (!teardown(connection, VoicePhaseAfter.Idle, keepCamera = connection.mode == VoiceLiveMode.Vision)) return
+        if (current !== connection) return
+        startInternal(
+            mode = connection.mode,
+            resumptionHandle = null,
+            sessionMode = VoiceLiveSessionMode.Standard,
+            isFallback = true,
+        )
+    }
+
     private fun fail(
         connection: Connection,
         message: String?,
@@ -590,9 +775,14 @@ class VoiceLiveViewModel(
         after: VoicePhaseAfter,
         keepCamera: Boolean = false,
         keepResumptionHandle: Boolean = false,
+        sendComplete: Boolean = true,
+        sendDisconnect: Boolean = false,
     ): Boolean {
         if (!connection.ended.compareAndSet(false, true)) return false
         connection.guardJob?.cancel()
+        synchronized(connection.toolLock) {
+            cancelActiveToolsLocked(connection)
+        }
         if (!keepResumptionHandle) {
             pendingResumptionHandle = null
         }
@@ -603,6 +793,15 @@ class VoiceLiveViewModel(
         speaker.stop()
         audioSession.release()
         onServiceStateChange(VoiceLiveServiceCommand.Stop)
+        if (connection.isLiveInteractions) {
+            val socket = connection.socket
+            if (socket != null) {
+                when {
+                    sendDisconnect -> socket.send(LiveInteractionsProtocol.disconnectFrame())
+                    sendComplete -> socket.send(LiveInteractionsProtocol.completeFrame())
+                }
+            }
+        }
         connection.socket?.close()
         connection.session?.let { releaseSession(it.sessionId) }
         var handoffTurns: List<VoiceTranscriptTurn> = emptyList()

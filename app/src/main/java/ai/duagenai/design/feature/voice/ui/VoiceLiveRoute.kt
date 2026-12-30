@@ -42,6 +42,8 @@ fun VoiceLiveRoute(
     signedIn: Boolean,
     modifier: Modifier = Modifier,
     userName: String = "",
+    duplexBetaEnabled: Boolean = false,
+    onDuplexBetaChange: (Boolean) -> Unit = {},
     voiceViewModel: VoiceLiveViewModel? = null,
     onSignIn: () -> Unit = {},
     transcriptStore: ChatTranscriptStore? = null,
@@ -63,6 +65,10 @@ fun VoiceLiveRoute(
             VoiceLiveViewModel.create(context, onTranscriptReady = onTranscriptReady)
         }
     val uiState by vm.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(vm, duplexBetaEnabled) {
+        vm.setDuplexBetaEnabled(duplexBetaEnabled)
+    }
 
     val audioPermission = rememberAudioPermission()
     RequestAudioPermissionOnOpen(audioPermission)
@@ -116,6 +122,10 @@ fun VoiceLiveRoute(
         onMicMutedChange = vm::setMicMuted,
         onSpeakerMutedChange = vm::setSpeakerMuted,
         onCaptionsToggle = vm::toggleCaptions,
+        onDuplexBetaChange = { enabled ->
+            vm.setDuplexBetaEnabled(enabled)
+            onDuplexBetaChange(enabled)
+        },
         onCameraToggle = {
             when {
                 uiState.cameraOn -> {

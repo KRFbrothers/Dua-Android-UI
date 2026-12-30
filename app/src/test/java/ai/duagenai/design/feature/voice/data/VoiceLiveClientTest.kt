@@ -410,4 +410,114 @@ class VoiceLiveClientTest {
         val frame = WebSocketFrames.read(ByteArrayInputStream(bytes))
         assertEquals("Hello", String(frame.payload, Charsets.UTF_8))
     }
+
+    // ---------------------------------------------------------------- Duplex Beta / Live Interactions
+
+    @Test
+    fun `session mode maps toggle to standard and duplex_beta`() {
+        val standard = VoiceLiveSessionMode.fromToggle(false)
+        assertEquals("standard", standard.wire)
+        assertEquals("gemini-live-1", standard.model)
+        assertEquals("v1beta", standard.apiVersion)
+        assertEquals(VoiceLiveSession.TRANSPORT_BIDI, standard.transport)
+        assertEquals("standard", VoiceLiveSessionMode.wireForToggle(false))
+
+        val duplex = VoiceLiveSessionMode.fromToggle(true)
+        assertEquals("duplex_beta", duplex.wire)
+        assertEquals("gemini-live-duplex-1", duplex.model)
+        assertEquals("v1beta", duplex.apiVersion)
+        assertEquals(VoiceLiveSession.TRANSPORT_LIVE_INTERACTIONS, duplex.transport)
+        assertEquals("duplex_beta", VoiceLiveSessionMode.wireForToggle(true))
+    }
+
+    @Test
+    fun `duplex start requests mode duplex_beta and parses Live Interactions auth_token url`() =
+        runTest {
+            val duplexBody =
+                """
+                {"interactionId":"int-42","provider":"gemini","mode":"audio",
+                 "wsUrl":"${LiveInteractionsProtocol.WS_URL}",
+                 "model":"gemini-live-duplex-1","apiVersion":"v1beta","transport":"live_interactions",
+                 "authToken":"$token","expiresAt":1796170000,"maxSeconds":300,
+                 "instructions":"Be natural.","voice":"Fola",
+                 "audio":{"inputSampleRate":16000,"outputSampleRate":24000}}
+                """.trimIndent()
+            val server = FakeServer { duplexBody }
+            val api = RemoteVoiceLiveSessionApi(client(server)) { "https://api.test$it" }
+
+            val session = api.start(VoiceLiveMode.Audio, VoiceLiveSessionMode.DuplexBeta)
+
+            assertEquals("duplex_beta", JSONObject(server.calls.single().body!!).getString("mode"))
+            assertTrue(session.isLiveInteractions)
+            assertEquals("int-42", session.interactionId)
+            assertEquals("int-42", session.sessionId)
+            assertEquals("gemini-live-duplex-1", session.model)
+            assertEquals(
+                "${LiveInteractionsProtocol.WS_URL}?auth_token=auth_tokens%2FSECRET-ephemeral-123",
+                session.connectUrl(),
+            )
+            assertFalse(session.toString().contains("SECRET"))
+        }
+
+    @Test
+    fun `LiveInteractionsProtocol encodes client frames and parses server events`() {
+        assertEquals(
+            "interaction.complete",
+            JSONObject(LiveInteractionsProtocol.completeFrame()).getString("event_type"),
+        )
+        assertEquals(
+            "interaction.disconnect",
+            JSONObject(LiveInteractionsProtocol.disconnectFrame()).getString("event_type"),
+        )
+        val audioFrame = JSONObject(LiveInteractionsProtocol.audioAppendFrame(byteArrayOf(1, 2, 3)))
+        assertEquals("input.audio.append", audioFrame.getString("event_type"))
+        assertArrayEquals(byteArrayOf(1, 2, 3), Base64.decode(audioFrame.getString("data"), Base64.DEFAULT))
+
+        val videoFrame = JSONObject(LiveInteractionsProtocol.videoAppendFrame(byteArrayOf(4, 5)))
+        assertEquals("input.video.append", videoFrame.getString("event_type"))
+        assertEquals("image/jpeg", videoFrame.getString("mime_type"))
+        assertArrayEquals(byteArrayOf(4, 5), Base64.decode(videoFrame.getString("data"), Base64.DEFAULT))
+
+        val toolFrame = JSONObject(LiveInteractionsProtocol.functionResultFrame("call-1", "search", "ok"))
+        assertEquals("function_result", toolFrame.getString("event_type"))
+        assertEquals("call-1", toolFrame.getString("call_id"))
+        assertEquals("search", toolFrame.getString("name"))
+        assertFalse(toolFrame.getBoolean("is_error"))
+        assertEquals("ok", toolFrame.getString("result"))
+
+        assertEquals(
+            listOf(GeminiLiveEvent.SetupComplete),
+            LiveInteractionsProtocol.parse("""{"event_type":"interaction.connected"}"""),
+        )
+        val b64 = Base64.encodeToString(byteArrayOf(9, 8), Base64.NO_WRAP)
+        val audioEvents =
+            LiveInteractionsProtocol.parse("""{"event_type":"output.audio.append","data":"$b64"}""")
+        assertArrayEquals(byteArrayOf(9, 8), (audioEvents.single() as GeminiLiveEvent.Audio).pcm)
+        assertEquals(
+            listOf(GeminiLiveEvent.InputTranscript("Hey")),
+            LiveInteractionsProtocol.parse(
+                """{"event_type":"output.transcript.delta","source":"user","text":"Hey"}""",
+            ),
+        )
+        assertEquals(
+            listOf(GeminiLiveEvent.OutputTranscript("Hi")),
+            LiveInteractionsProtocol.parse(
+                """{"event_type":"output.transcript.delta","source":"model","text":"Hi"}""",
+            ),
+        )
+        assertEquals(
+            listOf(GeminiLiveEvent.FunctionCall("c1", "lookup", """{"q":"hi"}""")),
+            LiveInteractionsProtocol.parse(
+                """{"event_type":"function_call","call_id":"c1","name":"lookup","arguments":{"q":"hi"}}""",
+            ),
+        )
+        assertEquals(
+            listOf(GeminiLiveEvent.SessionReconnectRequired),
+            LiveInteractionsProtocol.parse("""{"event_type":"interaction.requires_reconnection"}"""),
+        )
+        assertEquals(
+            listOf(GeminiLiveEvent.Error("quota_exceeded")),
+            LiveInteractionsProtocol.parse("""{"event_type":"error","error":{"code":"quota_exceeded"}}"""),
+        )
+    }
 }

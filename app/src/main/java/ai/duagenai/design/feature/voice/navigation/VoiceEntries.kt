@@ -25,6 +25,8 @@ internal fun EntryProviderScope<NavKey>.voiceEntries(
             onBack = navigator::popBack,
             signedIn = sessionToken != null,
             userName = settingsState.profileName,
+            duplexBetaEnabled = settingsState.duplexBetaEnabled,
+            onDuplexBetaChange = settingsViewModel::setDuplexBetaEnabled,
             onSignIn = { navigator.navigate(DuaNavKey.Login) },
             transcriptStore = transcriptStore,
             onOpenChat = { chatId ->

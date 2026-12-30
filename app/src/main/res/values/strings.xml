@@ -274,6 +274,11 @@
     <string name="voice_live_notif_text">Listening and speaking with Dua</string>
     <string name="voice_live_notif_paused_text">Audio paused</string>
     <string name="voice_live_notif_stop">End</string>
+    <string name="voice_live_settings_cd">Voice settings</string>
+    <string name="voice_live_settings_title">Voice settings</string>
+    <string name="voice_live_duplex_title">Duplex (English Beta)</string>
+    <string name="voice_live_duplex_subtitle">Best with headphones • English-optimized</string>
+    <string name="voice_live_duplex_fallback">Duplex (English Beta) is unavailable right now. Switched to standard voice.</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
     <string name="quick_actions_close_cd">Close quick actions</string>
