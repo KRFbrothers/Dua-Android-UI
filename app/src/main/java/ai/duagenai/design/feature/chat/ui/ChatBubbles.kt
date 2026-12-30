@@ -774,13 +774,13 @@ private fun Modifier.alignIconsWithText(): Modifier =
 private fun MessageFeedbackBar(
     rating: String?,
     busy: Boolean,
+    modifier: Modifier = Modifier,
     pinned: Boolean = false,
     onFeedback: ((String) -> Unit)?,
     onRegenerate: (() -> Unit)?,
     onMoreClick: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
     answeredBy: AnsweredBy? = null,
-    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     var namesOpen by remember(answeredBy) { mutableStateOf(false) }
