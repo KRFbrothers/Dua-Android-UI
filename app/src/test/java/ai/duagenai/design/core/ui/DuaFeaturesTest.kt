@@ -50,13 +50,16 @@ class DuaFeaturesTest {
     }
 
     /** The Code and "Soon" rows were deleted (Dua-Duet audit group A); Computers moved to the dock (28 Dec 2026);
-     * Tasks moved to the Everything Hub (22 Dec 2026). */
+     * Tasks moved to the Everything Hub (22 Dec 2026). Next Actions, Schedule and Notifications joined on 30 Dec 2026. */
     @Test
-    fun sidebarHasTheMakeRow() {
+    fun sidebarHasItsRowsInOrder() {
         assertEquals(
             listOf(
                 DrawerDestination.NewChat,
                 DrawerDestination.Me,
+                DrawerDestination.NextActions,
+                DrawerDestination.Schedule,
+                DrawerDestination.Notifications,
                 DrawerDestination.Make,
             ),
             DrawerDestination.entries,

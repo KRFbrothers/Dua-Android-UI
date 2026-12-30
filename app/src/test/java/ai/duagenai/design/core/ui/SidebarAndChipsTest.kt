@@ -6,7 +6,6 @@ import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -31,6 +30,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
@@ -49,7 +49,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,7 +70,7 @@ import org.robolectric.annotation.Config
  * (AGENTS.md 6.13).
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SidebarAndChipsTest {
     // These tests exercise parts hidden for now in the app (owner decision 14 Dec 2026),
     // so every hidden part is shown here; DuaFeaturesTest checks the app defaults.
@@ -91,12 +90,16 @@ class SidebarAndChipsTest {
         onNewChannel: () -> Unit = {},
         onOpenEverything: () -> Unit = {},
         tasksAttention: Boolean = false,
+        signedIn: Boolean = true,
+        channelsLoadEnded: Boolean = false,
+        onRetryChannels: () -> Unit = {},
+        onSignIn: () -> Unit = {},
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 CompositionLocalProvider(LocalTasksAttention provides tasksAttention) {
                     SidebarDrawer(
-                        signedIn = true,
+                        signedIn = signedIn,
                         onSelect = onSelect,
                         onOpenProfile = {},
                         userName = "Asha",
@@ -104,6 +107,9 @@ class SidebarAndChipsTest {
                         onOpenChannel = onOpenChannel,
                         onNewChannel = onNewChannel,
                         onOpenEverything = onOpenEverything,
+                        channelsLoadEnded = channelsLoadEnded,
+                        onRetryChannels = onRetryChannels,
+                        onSignIn = onSignIn,
                     )
                 }
             }
@@ -114,8 +120,15 @@ class SidebarAndChipsTest {
     fun `drawer lists the canvas rows and no history or search`() {
         drawer()
         compose.onNodeWithTag("drawer_title").assertTextEquals("Dua")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Make"))
-        compose.onNodeWithText("Make").assertExists()
+        // Everything, then the places, top to bottom (owner decision 30 Dec 2026).
+        val tops =
+            listOf("Everything", "Next Actions", "Schedule", "Notifications", "Make", "Channels").map {
+                compose
+                    .onNodeWithText(it)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.top
+            }
+        assertEquals(tops.sorted(), tops)
         // Computers is in the dock (owner decision 28 Dec 2026).
         compose.onNodeWithText("Computers").assertDoesNotExist()
         // Tasks have one way in, the Everything Hub (owner decision 22 Dec 2026).
@@ -153,17 +166,15 @@ class SidebarAndChipsTest {
         )
 
     @Test
-    fun `the channel tree shows Everything on top, then channels and their group`() {
+    fun `the list shows Everything on top, then channels and their group`() {
         drawer(channels = channels)
         compose.onNodeWithTag("drawer_channel_everything").assertExists()
         compose.onNodeWithText("Tasks and canvases").assertExists()
         compose.onNodeWithText("Email checker").assertExists()
         compose.onNodeWithText("Important mails only").assertExists()
-        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("WORK")
+        compose.onNodeWithTag("drawer_channel_group_Work").assertTextEquals("Work")
         compose.onNodeWithText("Design").assertExists()
         compose.onNodeWithText("Coding").assertExists()
-        // The rows sit below the channels in the same LazyColumn.
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Make"))
         compose.onNodeWithText("Make").assertExists()
     }
 
@@ -178,55 +189,48 @@ class SidebarAndChipsTest {
         assertEquals(listOf("d1"), opened)
     }
 
+    /** The arrow that folded the channels away is gone (owner decision 30 Dec 2026). */
     @Test
-    fun `the Everything card opens the hub and its arrow folds the channels away`() {
+    fun `the Everything row opens the hub and the channels never fold away`() {
         var opened = 0
         drawer(channels = channels, onOpenEverything = { opened++ })
         compose.onNodeWithTag("drawer_channel_everything").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
+        compose.onNodeWithTag("drawer_channels_fold").assertDoesNotExist()
         compose.onNodeWithText("Email checker").assertExists()
-
-        compose.onNodeWithTag("drawer_channels_fold").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("3 channels hidden").assertExists()
-        compose.onNodeWithText("Email checker").assertDoesNotExist()
-        compose.onNodeWithTag("drawer_channels_fold").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Email checker").assertExists()
-        assertEquals(1, opened)
     }
 
-    /** The Everything Hub is not in the dock, so its card says when a task waits for the owner. */
+    /** The Everything Hub is not in the dock, so its row says when a task waits for the owner. */
     @Test
-    fun `the Everything card has a dot while a task needs the owner`() {
+    fun `the Everything row has a dot while a task needs the owner`() {
         drawer(channels = channels, tasksAttention = true)
         compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Everything, Needs you").assertExists()
     }
 
     @Test
-    fun `the New channel row ends the channel tree`() {
+    fun `the plus beside Channels makes a new channel`() {
         var asked = 0
         drawer(channels = channels, onNewChannel = { asked++ })
-        // The row sits below the small test window; its own click action is what a tap runs.
         compose
             .onNodeWithTag("drawer_new_channel_button")
-            .assertTextEquals("New channel")
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            .assertContentDescriptionEquals("New channel")
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
         compose.waitForIdle()
         assertEquals(1, asked)
     }
 
     @Test
-    fun `without channels only the Everything card is left, and it still opens the hub`() {
+    fun `without channels there is no plus, and Everything still opens the hub`() {
         var opened = 0
         drawer(onOpenEverything = { opened++ })
         compose.onNodeWithTag("drawer_channel_everything").performClick()
         compose.waitForIdle()
         assertEquals(1, opened)
         compose.onNodeWithTag("drawer_everything_dot", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("drawer_channels_fold").assertDoesNotExist()
         compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
     }
 
@@ -480,5 +484,67 @@ class SidebarAndChipsTest {
         compose.waitForIdle()
         assertTrue(drawerState.isClosed)
         compose.onNodeWithTag("main_trigger").assertIsFocused()
+    }
+
+    @Test
+    fun `Next Actions, Schedule and Notifications select their places`() {
+        val picked = mutableListOf<DrawerDestination>()
+        drawer(onSelect = { picked += it })
+        listOf("Next Actions", "Schedule", "Notifications").forEach { compose.onNodeWithText(it).performClick() }
+        compose.waitForIdle()
+        assertEquals(
+            listOf(DrawerDestination.NextActions, DrawerDestination.Schedule, DrawerDestination.Notifications),
+            picked,
+        )
+    }
+
+    @Test
+    fun `the first read of the channels shows placeholders, not an empty list`() {
+        drawer()
+        compose.onNodeWithContentDescription("Loading channels…").assertExists()
+        compose.onNodeWithTag("drawer_channels_error").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_channels_empty").assertDoesNotExist()
+    }
+
+    @Test
+    fun `channels that could not load say so and Retry reads them again`() {
+        var retried = 0
+        drawer(channelsLoadEnded = true, onRetryChannels = { retried++ })
+        compose.onNodeWithText("Your channels could not load.").assertExists()
+        compose.onNodeWithTag("drawer_channels_loading").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Retry loading channels").performClick()
+        compose.waitForIdle()
+        assertEquals(1, retried)
+    }
+
+    @Test
+    fun `signed out the channels give way to Go to sign in`() {
+        var asked = 0
+        drawer(signedIn = false, channelsLoadEnded = true, onSignIn = { asked++ })
+        compose.onNodeWithText("Your channels show here once you sign in.").assertExists()
+        compose.onNodeWithTag("drawer_channels_error").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_new_channel_button").assertDoesNotExist()
+        compose.onNodeWithText("Go to sign in").performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `with only Everything the owner is told how to make the first channel`() {
+        drawer(channels = channels.take(1), channelsLoadEnded = true)
+        compose.onNodeWithText("No channels yet. Tap + to make the first one.").assertExists()
+        compose.onNodeWithTag("drawer_new_channel_button").assertExists()
+    }
+
+    /** Rows that scroll away end under the name pill, never beside it. */
+    @Test
+    fun `scrolled rows stay below the name pill`() {
+        val many = channels + List(20) { ChatChannel(id = "x$it", title = "Channel $it") }
+        drawer(channels = many)
+        val pill = compose.onNodeWithTag("drawer_title").fetchSemanticsNode().boundsInRoot
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Channel 19"))
+        compose.onNodeWithText("Channel 19").assertExists()
+        val list = compose.onNode(hasScrollToNodeAction()).fetchSemanticsNode().boundsInRoot
+        assertTrue("the list must start at or below the pill", list.top >= pill.bottom)
     }
 }
