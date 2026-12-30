@@ -5,6 +5,12 @@ import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.CatalogSkill
 import ai.duagenai.design.core.model.CatalogSkillDetail
 import ai.duagenai.design.core.model.GeneratedSkillDraft
+import ai.duagenai.design.core.model.PluginCategory
+import ai.duagenai.design.core.model.PluginItem
+import ai.duagenai.design.core.model.PluginPage
+import ai.duagenai.design.core.model.PluginSkillRef
+import ai.duagenai.design.core.model.PluginToggleResult
+import ai.duagenai.design.core.model.PluginType
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -105,6 +111,24 @@ interface SkillsDataSource : RemoteDataSource<SkillItem> {
         contentBase64: String,
         mimeType: String,
     ): SkillItem? = throw ApiError(status = 501, retryable = false, userMessage = "Skill import is not available yet.")
+
+    /** One page of the Plugins Hub (`GET /api/plugins`). A source without it reports it as unavailable. */
+    suspend fun listPlugins(
+        category: PluginCategory = PluginCategory.All,
+        query: String = "",
+        limit: Int = PLUGINS_PAGE_SIZE,
+        offset: Int = 0,
+    ): PluginPage = throw ApiError(status = 503, retryable = true, userMessage = "Plugins Hub is not available yet.")
+
+    /**
+     * Turns a pack or connector on or off (`POST /api/plugins/:id/toggle`).
+     * [enabled] null flips the current state.
+     */
+    suspend fun togglePlugin(
+        id: String,
+        enabled: Boolean? = null,
+    ): PluginToggleResult =
+        throw ApiError(status = 503, retryable = true, userMessage = "Plugins Hub is not available yet.")
 }
 
 /** Shared default catalog page size used by the agent catalog. The server caps `limit` at 50. */
@@ -287,6 +311,111 @@ fun parseCatalogSkillDetail(body: String): CatalogSkillDetail {
         version = version,
         resourcesManifest = resources,
         contentSha256 = obj.optNonBlankOrEmpty("content_sha256"),
+    )
+}
+
+/** Default page size for the Plugins Hub (`GET /api/plugins`). The server caps `limit` at 50. */
+const val PLUGINS_PAGE_SIZE = 20
+
+/** Builds `/api/plugins?category=&q=&limit=&offset=`, leaving out an empty query and `all`. */
+fun pluginsPath(
+    category: PluginCategory,
+    query: String,
+    limit: Int,
+    offset: Int,
+): String {
+    val params =
+        buildList {
+            if (category != PluginCategory.All) add("category=" + encodePathSegment(category.query))
+            val q = query.trim()
+            if (q.isNotEmpty()) add("q=" + encodePathSegment(q))
+            add("limit=${limit.coerceIn(1, 50)}")
+            add("offset=${offset.coerceAtLeast(0)}")
+        }
+    return "/api/plugins?" + params.joinToString("&")
+}
+
+private fun parsePluginSkillRef(obj: JSONObject): PluginSkillRef? {
+    val slug = obj.optNonBlankString("slug") ?: return null
+    return PluginSkillRef(
+        slug = slug,
+        name = obj.optNonBlankString("name") ?: slug,
+        enabled = obj.optBoolean("enabled", false),
+    )
+}
+
+internal fun parsePluginItem(obj: JSONObject): PluginItem? {
+    val id = obj.optNonBlankString("id") ?: obj.optNonBlankString("slug") ?: return null
+    val slug = obj.optNonBlankString("slug") ?: id
+    val skills = ArrayList<PluginSkillRef>()
+    obj.optJSONArray("items")?.let { arr ->
+        for (i in 0 until arr.length()) {
+            arr.optJSONObject(i)?.let(::parsePluginSkillRef)?.let { skills += it }
+        }
+    }
+    val type = PluginType.fromWire(obj.optNonBlankString("type"))
+    return PluginItem(
+        id = id,
+        type = type,
+        slug = slug,
+        title = obj.optNonBlankString("title") ?: slug,
+        description = obj.optNonBlankOrEmpty("description"),
+        category = obj.optNonBlankOrEmpty("category"),
+        iconName = obj.optNonBlankOrEmpty("icon_name"),
+        connected = obj.optBoolean("connected", false),
+        skillCount = obj.optInt("skill_count", skills.size).coerceAtLeast(0),
+        skills = skills,
+        transport = obj.optNonBlankString("transport"),
+        official = obj.optJSONObject("meta")?.optBoolean("official", false) ?: false,
+    )
+}
+
+/**
+ * Parses `{ items, total, limit, offset, has_more, next_offset, connected_count }` from `GET /api/plugins`.
+ * Rows without an id or slug are dropped.
+ */
+fun parsePluginPage(body: String): PluginPage {
+    val page =
+        parseCatalogEnvelope(
+            body = body,
+            itemsKey = "items",
+            label = "Plugins",
+            defaultLimit = PLUGINS_PAGE_SIZE,
+            parseItem = ::parsePluginItem,
+        )
+    val root = JSONObject(body.trim())
+    return PluginPage(
+        items = page.items,
+        total = page.total,
+        limit = page.limit,
+        offset = page.offset,
+        hasMore = page.hasMore,
+        nextOffset = page.nextOffset,
+        connectedCount = root.optInt("connected_count", page.items.count { it.connected }).coerceAtLeast(0),
+    )
+}
+
+/** Parses `POST /api/plugins/:id/toggle` (`{ plugin, type, id, enabled, status }`). */
+fun parsePluginToggleResult(body: String): PluginToggleResult {
+    val root =
+        try {
+            JSONObject(body.trim())
+        } catch (_: Exception) {
+            throw ApiError.forMalformedResponse("Plugin toggle")
+        }
+    val plugin = root.optJSONObject("plugin")?.let(::parsePluginItem)
+    val id = root.optNonBlankString("id") ?: plugin?.id ?: throw ApiError.forMalformedResponse("Plugin toggle")
+    val enabled =
+        if (root.has("enabled")) {
+            root.optBoolean("enabled", false)
+        } else {
+            root.optString("status") == "connected"
+        }
+    return PluginToggleResult(
+        id = id,
+        type = PluginType.fromWire(root.optNonBlankString("type") ?: plugin?.type?.name),
+        enabled = enabled,
+        plugin = plugin,
     )
 }
 
@@ -476,6 +605,38 @@ class RemoteSkillsDataSource(
                     label = "Import skill",
                 )
             parseSingleSkill(body)?.takeIf { it.id.isNotBlank() }
+        }
+
+    override suspend fun listPlugins(
+        category: PluginCategory,
+        query: String,
+        limit: Int,
+        offset: Int,
+    ): PluginPage =
+        withContext(Dispatchers.IO) {
+            val body =
+                client.requestOrThrow(
+                    "GET",
+                    ApiConfig.url(pluginsPath(category, query, limit, offset)),
+                    label = "Plugins",
+                )
+            parsePluginPage(body)
+        }
+
+    override suspend fun togglePlugin(
+        id: String,
+        enabled: Boolean?,
+    ): PluginToggleResult =
+        withContext(Dispatchers.IO) {
+            val payload = JSONObject().apply { if (enabled != null) put("enabled", enabled) }.toString()
+            val body =
+                client.requestOrThrow(
+                    "POST",
+                    ApiConfig.url("/api/plugins/${encodePathSegment(id)}/toggle"),
+                    payload,
+                    label = "Plugin toggle",
+                )
+            parsePluginToggleResult(body)
         }
 }
 
@@ -672,4 +833,18 @@ class SkillsRepository(
             mutableState.value = SkillsUiState.Loaded(current.filterNot { it.id == skill.id } + skill)
         }
     }
+
+    /** One Plugins Hub page (`GET /api/plugins`). Throws [ApiError] on failure. */
+    suspend fun listPlugins(
+        category: PluginCategory = PluginCategory.All,
+        query: String = "",
+        limit: Int = PLUGINS_PAGE_SIZE,
+        offset: Int = 0,
+    ): PluginPage = skillsSource.listPlugins(category = category, query = query, limit = limit, offset = offset)
+
+    /** Turns a pack or connector on or off (`POST /api/plugins/:id/toggle`). Throws [ApiError] on failure. */
+    suspend fun togglePlugin(
+        id: String,
+        enabled: Boolean? = null,
+    ): PluginToggleResult = skillsSource.togglePlugin(id = id, enabled = enabled)
 }

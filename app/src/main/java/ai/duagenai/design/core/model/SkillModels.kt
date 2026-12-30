@@ -66,3 +66,73 @@ data class GeneratedSkillDraft(
     val summary: String = "",
     val body: String = "",
 )
+
+/** Plugins Hub filter (`GET /api/plugins?category=`). [query] is the value sent to the server. */
+enum class PluginCategory(
+    val query: String,
+) {
+    All("all"),
+    Connected("connected"),
+    Pack("pack"),
+    Connector("connector"),
+    Files("files"),
+    ;
+
+    companion object {
+        fun fromQuery(value: String?): PluginCategory =
+            entries.firstOrNull { it.query == value?.trim()?.lowercase() } ?: All
+    }
+}
+
+/** What a Plugins Hub row is: a skill pack or a remote MCP connector. */
+enum class PluginType {
+    Pack,
+    Connector,
+    ;
+
+    companion object {
+        fun fromWire(value: String?): PluginType = if (value?.trim()?.lowercase() == "connector") Connector else Pack
+    }
+}
+
+/** One skill inside a pack (`items[]` of a pack row). */
+data class PluginSkillRef(
+    val slug: String,
+    val name: String = slug,
+    val enabled: Boolean = false,
+)
+
+/** One unified Plugins Hub row (`GET /api/plugins`). */
+data class PluginItem(
+    val id: String,
+    val type: PluginType,
+    val slug: String = id,
+    val title: String = slug,
+    val description: String = "",
+    val category: String = "",
+    val iconName: String = "",
+    val connected: Boolean = false,
+    val skillCount: Int = 0,
+    val skills: List<PluginSkillRef> = emptyList(),
+    val transport: String? = null,
+    val official: Boolean = false,
+)
+
+/** One page of `GET /api/plugins`. */
+data class PluginPage(
+    val items: List<PluginItem>,
+    val total: Int,
+    val limit: Int,
+    val offset: Int = 0,
+    val hasMore: Boolean = false,
+    val nextOffset: Int? = null,
+    val connectedCount: Int = 0,
+)
+
+/** Result of `POST /api/plugins/:id/toggle`. */
+data class PluginToggleResult(
+    val id: String,
+    val type: PluginType,
+    val enabled: Boolean,
+    val plugin: PluginItem? = null,
+)

@@ -1,6 +1,8 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.model.PluginCategory
+import ai.duagenai.design.core.model.PluginType
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.HttpTransport
@@ -328,5 +330,90 @@ class SkillCatalogTest {
                 SkillImportResult.NotAvailable,
                 repo.importPackage("my.skill", "UEs=", "application/zip"),
             )
+        }
+
+    @Test
+    fun `plugins page parses packs, connectors, paging and connected_count`() {
+        val body =
+            """
+            {"items":[
+              {"id":"3f0c2a4e-1111-4222-8333-444455556666","type":"pack","slug":"creative-design","title":"Creative Design",
+               "description":"Design skills","category":"creative","icon_name":"palette","connected":true,"skill_count":2,
+               "items":[{"slug":"canvas-design","name":"Canvas Design","enabled":true},{"slug":"brand","name":"Brand","enabled":true}],
+               "transport":null,"meta":{"official":true,"sort_order":1}},
+              {"id":"files","type":"connector","slug":"files","title":"files","description":"","category":"connectors",
+               "icon_name":"plug","connected":false,"skill_count":0,"items":[],"transport":"streamable-http",
+               "meta":{"kind":"read","write":false,"enabled":false,"mcp_disabled":false}},
+              {"title":"no id or slug, dropped"}
+            ],
+            "total":5,"limit":2,"offset":0,"has_more":true,"next_offset":2,"connected_count":1}
+            """.trimIndent()
+        val page = parsePluginPage(body)
+        assertEquals(2, page.items.size)
+        assertEquals(5, page.total)
+        assertTrue(page.hasMore)
+        assertEquals(2, page.nextOffset)
+        assertEquals(1, page.connectedCount)
+        val pack = page.items[0]
+        assertEquals(PluginType.Pack, pack.type)
+        assertEquals("creative-design", pack.slug)
+        assertEquals("palette", pack.iconName)
+        assertTrue(pack.connected)
+        assertEquals(2, pack.skillCount)
+        assertEquals(listOf("canvas-design", "brand"), pack.skills.map { it.slug })
+        assertTrue(pack.official)
+        assertNull(pack.transport)
+        val connector = page.items[1]
+        assertEquals(PluginType.Connector, connector.type)
+        assertEquals("streamable-http", connector.transport)
+        assertFalse(connector.connected)
+    }
+
+    @Test
+    fun `plugins path carries category, query, limit and offset and caps the limit at 50`() {
+        assertEquals("/api/plugins?limit=20&offset=0", pluginsPath(PluginCategory.All, "", 20, 0))
+        assertEquals(
+            "/api/plugins?category=files&q=pdf%20docs&limit=50&offset=40",
+            pluginsPath(PluginCategory.Files, " pdf docs ", 80, 40),
+        )
+        assertEquals(PluginCategory.Connector, PluginCategory.fromQuery("connector"))
+        assertEquals(PluginCategory.All, PluginCategory.fromQuery("nonsense"))
+    }
+
+    @Test
+    fun `plugin toggle result parses the confirmed state`() {
+        val result =
+            parsePluginToggleResult(
+                """
+                {"plugin":{"id":"docs-office","type":"pack","slug":"docs-office","title":"Docs","connected":false,
+                 "skill_count":1,"items":[{"slug":"pdf","name":"pdf","enabled":false}]},
+                 "type":"pack","id":"docs-office","enabled":false,"status":"disconnected","skills":[]}
+                """.trimIndent(),
+            )
+        assertEquals("docs-office", result.id)
+        assertEquals(PluginType.Pack, result.type)
+        assertFalse(result.enabled)
+        assertEquals(false, result.plugin?.connected)
+    }
+
+    @Test
+    fun `remote source calls the plugins list and toggle endpoints`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    if (call.method == "GET") {
+                        """{"items":[],"total":0,"limit":20,"offset":0,"has_more":false,"next_offset":null,"connected_count":0}"""
+                    } else {
+                        """{"plugin":null,"type":"connector","id":"files","enabled":true,"status":"connected"}"""
+                    }
+                }
+            val source = RemoteSkillsDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+            source.listPlugins(category = PluginCategory.Connected, query = "a", limit = 20, offset = 0)
+            val toggled = source.togglePlugin(id = "files", enabled = true)
+            assertTrue(server.calls[0].url.endsWith("/api/plugins?category=connected&q=a&limit=20&offset=0"))
+            assertEquals("POST", server.calls[1].method)
+            assertTrue(server.calls[1].url.endsWith("/api/plugins/files/toggle"))
+            assertEquals(true, JSONObject(server.calls[1].body ?: "{}").optBoolean("enabled"))
+            assertTrue(toggled.enabled)
         }
 }
