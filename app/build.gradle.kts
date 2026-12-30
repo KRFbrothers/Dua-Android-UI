@@ -341,6 +341,10 @@ dependencies {
     // project's Kotlin 2.2.21; 1.7.3 and later need Kotlin 2.3.
     implementation("dev.chrisbanes.haze:haze:1.7.2")
 
+    // Large-screen window size classes (currentWindowAdaptiveInfo) for the dual-pane nav host.
+    // No version: compose-bom above pins it, to the same set as Material3 and Navigation 3.
+    implementation("androidx.compose.material3.adaptive:adaptive")
+
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.11.1")

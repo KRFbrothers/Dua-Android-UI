@@ -68,12 +68,16 @@ import ai.duagenai.design.feature.memory.ui.MemorySharer
 import ai.duagenai.design.feature.settings.ui.ProfileScreen
 import ai.duagenai.design.feature.settings.ui.SettingsScreen
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -113,6 +117,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -6769,6 +6776,100 @@ class DuaGenAINavHostTest {
             compose.waitForIdle()
             assertEquals(DuaNavKey.Home, currentKey())
         }
+    }
+
+    // ------------------------------------------------- large-screen dual pane
+
+    private fun onScreenTagCount(tag: String): Int =
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes().count { isOnScreen(it) }
+
+    private fun onScreenTaggedBounds(tag: String): androidx.compose.ui.geometry.Rect =
+        compose
+            .onAllNodesWithTag(tag)
+            .fetchSemanticsNodes()
+            .first { isOnScreen(it) }
+            .boundsInRoot
+
+    /** Compact phone (w411dp): the single-pane flow is unchanged, with no rail and the drawer closed until opened. */
+    @Test
+    fun compactWidthKeepsTheSinglePanePhoneFlow() {
+        launch()
+        assertEquals("no permanent rail on a compact phone", 0, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+        assertEquals("the drawer starts closed", 0, onScreenTagCount("drawer_title"))
+        assertDuaHomeShown()
+        assertTrue("the bottom dock is on screen", onScreenTagCount(homeDockTag(HomeTab.Dua)) >= 1)
+        assertVisibleDescCount("Open menu", 1)
+
+        openDrawer()
+        assertEquals("the menu still opens the drawer", 1, onScreenTagCount("drawer_title"))
+        assertEquals(DuaNavKey.Home, currentKey())
+    }
+
+    /** Expanded width (w840dp): the permanent rail sits left of the active destination. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w840dp-h1400dp")
+    fun expandedWidthShowsTheRailBesideTheActiveDestination() {
+        launch()
+        assertEquals("the rail is on screen without opening anything", 1, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+        assertDuaHomeShown()
+        val rail = onScreenTaggedBounds(ADAPTIVE_NAV_RAIL_TAG)
+        val home = onScreenTaggedBounds(DUA_HOME_TAG)
+        assertTrue("the rail is left of the content pane", rail.right <= home.left + 1f)
+
+        // A place picked in the rail opens beside it, and the rail stays.
+        compose
+            .onAllNodes(hasText("Schedule") and hasClickAction())
+            .fetchSemanticsNodes()
+            .indexOfFirst { isOnScreen(it) }
+            .let { index ->
+                assertTrue("Schedule is in the rail", index >= 0)
+                compose.onAllNodes(hasText("Schedule") and hasClickAction())[index].performClick()
+            }
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Schedule, currentKey())
+        assertEquals("the rail stays beside the opened screen", 1, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+    }
+
+    /** Resizing compact -> expanded -> compact keeps the current destination on the same back stack. */
+    @Test
+    fun navigationStateSurvivesWidthChanges() {
+        val windowSize = androidx.compose.runtime.mutableStateOf(DpSize(411.dp, 1000.dp))
+        compose.setContent {
+            backStack = rememberNavBackStack(DuaNavKey.Home)
+            val size = windowSize.value
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(size) then DeviceConfigurationOverride.ForcedSize(size),
+            ) {
+                DuaGenAITheme(darkTheme = false) {
+                    DuaGenAINavHost(
+                        backStack = backStack,
+                        signedOutArtifacts = demoArtifacts,
+                        signedOutMemories = sampleMemories,
+                        chatSignedInOverride = true,
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(0, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+
+        openSettingsFromDrawer()
+        assertEquals(DuaNavKey.Settings, currentKey())
+        val stackBefore = backStack.toList()
+
+        compose.runOnUiThread { windowSize.value = DpSize(1000.dp, 1000.dp) }
+        compose.waitForIdle()
+        assertEquals("expanded width shows the rail", 1, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+        assertEquals("Settings stays open after growing", DuaNavKey.Settings, currentKey())
+        assertEquals(stackBefore, backStack.toList())
+        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+
+        compose.runOnUiThread { windowSize.value = DpSize(411.dp, 1000.dp) }
+        compose.waitForIdle()
+        assertEquals("compact width hides the rail again", 0, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
+        assertEquals("Settings stays open after shrinking", DuaNavKey.Settings, currentKey())
+        assertEquals(stackBefore, backStack.toList())
+        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
     }
 
     // ------------------------------------------------------------- labels
