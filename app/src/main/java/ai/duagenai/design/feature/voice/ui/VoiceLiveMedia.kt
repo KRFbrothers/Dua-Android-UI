@@ -14,14 +14,17 @@ import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.Image
 import android.media.ImageReader
-import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -29,20 +32,267 @@ import android.os.SystemClock
 import android.util.Size
 import android.view.Display
 import android.view.Surface
+import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
 /* ============================================================================
- *  Device mic, speaker and camera for Live Voice
+ *  Device mic, speaker, camera, audio focus and routing for Live Voice
  *
- *  Platform APIs only (AudioRecord, AudioTrack, Camera2 + ImageReader): no new
- *  dependency (AGENTS.md 6.10). Camera frames live in memory only: YUV →
- *  JPEG → scaled and rotated Bitmap → JPEG quality 70, never a file.
+ *  Platform APIs only (AudioRecord, AudioTrack, AcousticEchoCanceler,
+ *  NoiseSuppressor, AudioManager.setCommunicationDevice, AudioFocusRequest,
+ *  Camera2 + ImageReader): no new dependency (AGENTS.md 6.10) and no C++/NDK
+ *  code so the APK stays 16 KB page-size safe. Camera frames live in memory
+ *  only: YUV → JPEG → scaled and rotated Bitmap → JPEG quality 70, never a file.
  * ==========================================================================*/
 
-/** 16-bit mono PCM from the mic in 100 ms chunks, with echo cancelling when the device has it. */
+/** Audio focus state for an active Live Voice call. */
+enum class VoiceAudioFocusState {
+    Idle,
+    Active,
+    TransientPaused,
+    Lost,
+    Failed,
+}
+
+/**
+ * Pure-Kotlin state transitions for Android `AudioFocusRequest` results and
+ * `OnAudioFocusChangeListener` callbacks (`setWillPauseWhenDucked(true)` and
+ * `setAcceptsDelayedFocusGain(true)`).
+ */
+object VoiceAudioFocusStateMachine {
+    fun onRequestResult(result: Int): VoiceAudioFocusState =
+        when (result) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> VoiceAudioFocusState.Active
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> VoiceAudioFocusState.TransientPaused
+            else -> VoiceAudioFocusState.Failed
+        }
+
+    fun onFocusChange(
+        current: VoiceAudioFocusState,
+        focusChange: Int,
+    ): VoiceAudioFocusState =
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                VoiceAudioFocusState.Active
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+            -> {
+                VoiceAudioFocusState.TransientPaused
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                VoiceAudioFocusState.Lost
+            }
+
+            else -> {
+                current
+            }
+        }
+}
+
+/** Lightweight representation of a routable communication audio device. */
+data class VoiceAudioDevice(
+    val id: Int,
+    val type: Int,
+    val name: String = "",
+)
+
+/**
+ * Picks the best available communication device using modern `AudioDeviceInfo`
+ * types without relying on deprecated SCO or speakerphone APIs.
+ *
+ * Priority: wired headset/headphones → USB headset/device → Bluetooth LE/SCO
+ * headset → hearing aid / BLE speaker → built-in speaker → built-in earpiece.
+ */
+internal fun selectPreferredCommunicationDevice(devices: List<VoiceAudioDevice>): VoiceAudioDevice? {
+    if (devices.isEmpty()) return null
+    val priority =
+        listOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            TYPE_USB_HEADSET_COMPAT,
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            TYPE_BLE_HEADSET_COMPAT,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            TYPE_HEARING_AID_COMPAT,
+            TYPE_BLE_SPEAKER_COMPAT,
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+        )
+    for (wanted in priority) {
+        devices.firstOrNull { it.type == wanted }?.let { return it }
+    }
+    return devices.firstOrNull()
+}
+
+private const val TYPE_USB_HEADSET_COMPAT = 22
+private const val TYPE_HEARING_AID_COMPAT = 23
+private const val TYPE_BLE_HEADSET_COMPAT = 26
+private const val TYPE_BLE_SPEAKER_COMPAT = 27
+
+/** Callbacks emitted by [VoiceLiveAudioSession] for focus and routing updates. */
+interface VoiceLiveAudioSessionListener {
+    fun onFocusStateChanged(state: VoiceAudioFocusState)
+
+    fun onCommunicationDeviceChanged(device: VoiceAudioDevice?) = Unit
+}
+
+/** Manages audio mode, `AudioFocusRequest`, and API 31+ communication device routing. */
+interface VoiceLiveAudioSession {
+    fun acquire(listener: VoiceLiveAudioSessionListener): Boolean
+
+    fun release()
+
+    companion object {
+        val NoOp: VoiceLiveAudioSession =
+            object : VoiceLiveAudioSession {
+                override fun acquire(listener: VoiceLiveAudioSessionListener): Boolean = true
+
+                override fun release() = Unit
+            }
+    }
+}
+
+/**
+ * Platform [VoiceLiveAudioSession] using API 26+ `AudioFocusRequest` and
+ * API 31+ `AudioManager.setCommunicationDevice` / `OnCommunicationDeviceChangedListener`.
+ * Always calls `clearCommunicationDevice()` and restores `AudioManager.MODE_NORMAL`
+ * on [release].
+ */
+class PlatformVoiceLiveAudioSession(
+    context: Context,
+) : VoiceLiveAudioSession {
+    private val appContext: Context = context.applicationContext ?: context
+    private val audioManager: AudioManager? =
+        appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+
+    @Volatile private var focusState: VoiceAudioFocusState = VoiceAudioFocusState.Idle
+    private var activeListener: VoiceLiveAudioSessionListener? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var commDeviceListener: Any? = null
+
+    @Synchronized
+    override fun acquire(listener: VoiceLiveAudioSessionListener): Boolean {
+        release()
+        val manager = audioManager ?: return true
+        activeListener = listener
+        runCatching { manager.mode = AudioManager.MODE_IN_COMMUNICATION }
+
+        val initialState =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                requestFocusApi26(manager, listener)
+            } else {
+                VoiceAudioFocusState.Active
+            }
+        focusState = initialState
+        if (initialState == VoiceAudioFocusState.Failed) {
+            release()
+            return false
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setupCommunicationDeviceApi31(manager, listener)
+        }
+
+        listener.onFocusStateChanged(initialState)
+        return true
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun requestFocusApi26(
+        manager: AudioManager,
+        listener: VoiceLiveAudioSessionListener,
+    ): VoiceAudioFocusState {
+        val attributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        val request =
+            AudioFocusRequest
+                .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(attributes)
+                .setWillPauseWhenDucked(true)
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener { focusChange ->
+                    val next = VoiceAudioFocusStateMachine.onFocusChange(focusState, focusChange)
+                    focusState = next
+                    listener.onFocusStateChanged(next)
+                }.build()
+        focusRequest = request
+        val result =
+            runCatching { manager.requestAudioFocus(request) }
+                .getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        return VoiceAudioFocusStateMachine.onRequestResult(result)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun setupCommunicationDeviceApi31(
+        manager: AudioManager,
+        listener: VoiceLiveAudioSessionListener,
+    ) {
+        val changeListener =
+            AudioManager.OnCommunicationDeviceChangedListener { device ->
+                val mapped =
+                    device?.let {
+                        VoiceAudioDevice(
+                            id = it.id,
+                            type = it.type,
+                            name = it.productName?.toString().orEmpty(),
+                        )
+                    }
+                listener.onCommunicationDeviceChanged(mapped)
+            }
+        commDeviceListener = changeListener
+        runCatching {
+            manager.addOnCommunicationDeviceChangedListener(appContext.mainExecutor, changeListener)
+        }
+        val available = runCatching { manager.availableCommunicationDevices }.getOrDefault(emptyList())
+        val mapped =
+            available.map {
+                VoiceAudioDevice(
+                    id = it.id,
+                    type = it.type,
+                    name = it.productName?.toString().orEmpty(),
+                )
+            }
+        val preferred = selectPreferredCommunicationDevice(mapped)
+        val target = preferred?.let { pick -> available.firstOrNull { it.id == pick.id } }
+        if (target != null) {
+            runCatching { manager.setCommunicationDevice(target) }
+        }
+    }
+
+    @Synchronized
+    override fun release() {
+        val manager = audioManager
+        if (manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val listener = commDeviceListener as? AudioManager.OnCommunicationDeviceChangedListener
+            if (listener != null) {
+                runCatching { manager.removeOnCommunicationDeviceChangedListener(listener) }
+            }
+            runCatching { manager.clearCommunicationDevice() }
+        }
+        commDeviceListener = null
+        if (manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { req -> runCatching { manager.abandonAudioFocusRequest(req) } }
+        }
+        focusRequest = null
+        if (manager != null) {
+            runCatching { manager.mode = AudioManager.MODE_NORMAL }
+        }
+        focusState = VoiceAudioFocusState.Idle
+        activeListener = null
+    }
+}
+
+/** 16-bit mono PCM from the mic in 100 ms chunks, with pure-Kotlin AEC and NS when available. */
 class AudioRecordMic : VoiceLiveMic {
     // One flag per start, so a quick stop-then-start never leaves the old thread running.
     private var running: AtomicBoolean? = null
@@ -87,17 +337,29 @@ class AudioRecordMic : VoiceLiveMic {
                 } else {
                     null
                 }
+            val noise =
+                if (NoiseSuppressor.isAvailable()) {
+                    runCatching { NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true } }
+                        .getOrNull()
+                } else {
+                    null
+                }
             try {
                 record.startRecording()
                 val buffer = ByteArray(chunkBytes)
                 while (active.get()) {
                     val read = record.read(buffer, 0, buffer.size)
-                    if (read > 0) onChunk(buffer.copyOf(read))
+                    if (read > 0) {
+                        onChunk(buffer.copyOf(read))
+                    } else if (read < 0) {
+                        break
+                    }
                 }
             } finally {
                 runCatching { record.stop() }
+                runCatching { echo?.release() }
+                runCatching { noise?.release() }
                 record.release()
-                echo?.release()
             }
         }, "live-voice-mic").apply { start() }
     }
@@ -117,11 +379,15 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
     ) {
         val queue = LinkedBlockingQueue<ByteArray>()
         val running = AtomicBoolean(true)
+
+        @Volatile var paused = false
     }
 
     @Volatile private var player: Player? = null
 
     @Volatile private var muted = false
+
+    @Volatile private var paused = false
 
     @Synchronized
     override fun start(sampleRate: Int) {
@@ -153,15 +419,18 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
             }.getOrNull() ?: return
-        val next = Player(created)
+        val next = Player(created).also { it.paused = paused }
         player = next
         created.setVolume(if (muted) 0f else 1f)
-        created.play()
+        if (!paused) created.play()
         Thread({
             try {
                 while (next.running.get()) {
                     val chunk = runCatching { next.queue.take() }.getOrNull() ?: break
-                    if (!next.running.get()) break
+                    if (!next.running.get() || chunk.isEmpty() || next.paused) continue
+                    if (next.track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                        runCatching { next.track.play() }
+                    }
                     runCatching { next.track.write(chunk, 0, chunk.size) }
                 }
             } finally {
@@ -172,7 +441,8 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
     }
 
     override fun play(pcm: ByteArray) {
-        player?.takeIf { it.running.get() }?.queue?.offer(pcm)
+        val current = player?.takeIf { it.running.get() && !it.paused } ?: return
+        current.queue.offer(pcm)
     }
 
     @Synchronized
@@ -182,8 +452,27 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
         runCatching {
             current.track.pause()
             current.track.flush()
-            current.track.play()
         }
+    }
+
+    @Synchronized
+    override fun pause() {
+        paused = true
+        val current = player ?: return
+        current.paused = true
+        current.queue.clear()
+        runCatching {
+            current.track.pause()
+            current.track.flush()
+        }
+    }
+
+    @Synchronized
+    override fun resume() {
+        paused = false
+        val current = player ?: return
+        current.paused = false
+        runCatching { current.track.play() }
     }
 
     override fun setMuted(muted: Boolean) {
@@ -193,9 +482,11 @@ class AudioTrackSpeaker : VoiceLiveSpeaker {
 
     @Synchronized
     override fun stop() {
+        paused = false
         val current = player ?: return
         player = null
         current.running.set(false)
+        current.paused = false
         current.queue.clear()
         current.queue.offer(ByteArray(0))
         runCatching { current.track.pause() }

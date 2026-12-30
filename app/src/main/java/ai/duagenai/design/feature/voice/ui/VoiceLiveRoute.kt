@@ -82,7 +82,12 @@ fun VoiceLiveRoute(
         }
     }
     DisposableEffect(vm, context) {
+        val stopHandler = { vm.stop() }
+        VoiceLiveService.onStopRequested = stopHandler
         onDispose {
+            if (VoiceLiveService.onStopRequested === stopHandler) {
+                VoiceLiveService.onStopRequested = null
+            }
             if (shouldStopVoiceOnDispose(context)) {
                 vm.stop()
             }

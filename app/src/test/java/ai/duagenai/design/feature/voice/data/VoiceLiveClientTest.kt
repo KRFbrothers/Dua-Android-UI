@@ -145,7 +145,49 @@ class VoiceLiveClientTest {
         assertEquals(0, setup.getJSONObject("inputAudioTranscription").length())
         assertTrue(setup.has("outputAudioTranscription"))
         assertEquals(0, setup.getJSONObject("outputAudioTranscription").length())
+        assertTrue(setup.has("sessionResumption"))
+        assertEquals(0, setup.getJSONObject("sessionResumption").length())
+        assertTrue(setup.getJSONObject("contextWindowCompression").has("slidingWindow"))
         assertFalse(frame.toString().contains("SECRET"))
+    }
+
+    @Test
+    fun `setup frame passes resumption handle when resuming a session`() {
+        val frame =
+            JSONObject(
+                GeminiLiveProtocol.setupFrame(
+                    VoiceLiveSession.parse(audioBody()),
+                    resumptionHandle = "resume-handle-42",
+                ),
+            )
+        val resumption = frame.getJSONObject("setup").getJSONObject("sessionResumption")
+        assertEquals("resume-handle-42", resumption.getString("handle"))
+    }
+
+    @Test
+    fun `audioStreamEnd frame encodes realtimeInput audioStreamEnd`() {
+        val input = JSONObject(GeminiLiveProtocol.audioStreamEndFrame()).getJSONObject("realtimeInput")
+        assertTrue(input.getBoolean("audioStreamEnd"))
+    }
+
+    @Test
+    fun `sessionResumptionUpdate parses resumable handle and non-resumable updates`() {
+        val resumable =
+            GeminiLiveProtocol.parse(
+                """{"sessionResumptionUpdate":{"newHandle":"tok-123","resumable":true}}""",
+            )
+        assertEquals(
+            listOf(GeminiLiveEvent.SessionResumptionUpdate(newHandle = "tok-123", resumable = true)),
+            resumable,
+        )
+        val nonResumable =
+            GeminiLiveProtocol.parse(
+                """{"sessionResumptionUpdate":{"newHandle":"","resumable":false}}""",
+            )
+        assertEquals(
+            listOf(GeminiLiveEvent.SessionResumptionUpdate(newHandle = null, resumable = false)),
+            nonResumable,
+        )
     }
 
     @Test

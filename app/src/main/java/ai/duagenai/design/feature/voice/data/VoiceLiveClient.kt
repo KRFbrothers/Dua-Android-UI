@@ -229,6 +229,12 @@ sealed interface GeminiLiveEvent {
 
     /** `goAway`: Google will close the socket soon. */
     data object GoAway : GeminiLiveEvent
+
+    /** `sessionResumptionUpdate`: server-issued handle to resume the session across reconnects. */
+    data class SessionResumptionUpdate(
+        val newHandle: String?,
+        val resumable: Boolean,
+    ) : GeminiLiveEvent
 }
 
 /**
@@ -239,11 +245,19 @@ sealed interface GeminiLiveEvent {
  * (BidiGenerateContentSetup), media goes in `realtimeInput.audio` /
  * `realtimeInput.video` (`mediaChunks` is deprecated), and the server answers
  * `setupComplete`, then `serverContent` with `modelTurn`, `interrupted` and
- * `turnComplete`, and `goAway` before it closes.
+ * `turnComplete`, `sessionResumptionUpdate`, and `goAway` before it closes.
  */
 object GeminiLiveProtocol {
-    /** The `setup` frame. `model` gets the `models/` prefix the API requires. */
-    fun setupFrame(session: VoiceLiveSession): String {
+    /**
+     * The `setup` frame. `model` gets the `models/` prefix the API requires.
+     * Always enables `contextWindowCompression` (sliding window with server
+     * defaults) and `sessionResumption` (passing [resumptionHandle] when
+     * resuming after a `goAway`).
+     */
+    fun setupFrame(
+        session: VoiceLiveSession,
+        resumptionHandle: String? = null,
+    ): String {
         val model = if (session.model.startsWith("models/")) session.model else "models/${session.model}"
         val generationConfig =
             JSONObject()
@@ -257,12 +271,20 @@ object GeminiLiveProtocol {
                 ),
             )
         }
+        val sessionResumption =
+            JSONObject().apply {
+                if (!resumptionHandle.isNullOrBlank()) {
+                    put("handle", resumptionHandle)
+                }
+            }
         val setup =
             JSONObject()
                 .put("model", model)
                 .put("generationConfig", generationConfig)
                 .put("inputAudioTranscription", JSONObject())
                 .put("outputAudioTranscription", JSONObject())
+                .put("sessionResumption", sessionResumption)
+                .put("contextWindowCompression", JSONObject().put("slidingWindow", JSONObject()))
         if (session.instructions.isNotBlank()) {
             setup.put(
                 "systemInstruction",
@@ -277,6 +299,12 @@ object GeminiLiveProtocol {
         pcm: ByteArray,
         sampleRate: Int = VoiceLiveAudioFormat.DEFAULT_INPUT_RATE,
     ): String = realtimeInput("audio", pcm, "audio/pcm;rate=$sampleRate")
+
+    /** Signals that the mic stream ended/paused so server VAD flushes without billing silence. */
+    fun audioStreamEndFrame(): String =
+        JSONObject()
+            .put("realtimeInput", JSONObject().put("audioStreamEnd", true))
+            .toString()
 
     /** One camera frame, already JPEG. */
     fun videoFrame(
@@ -334,6 +362,11 @@ object GeminiLiveProtocol {
             val outputText = content.optJSONObject("outputTranscription")?.optString("text", "").orEmpty()
             if (outputText.isNotEmpty()) events += GeminiLiveEvent.OutputTranscript(outputText)
             if (content.optBoolean("turnComplete", false)) events += GeminiLiveEvent.TurnComplete
+        }
+        root.optJSONObject("sessionResumptionUpdate")?.let { update ->
+            val newHandle = update.optString("newHandle", "").takeIf { it.isNotBlank() }
+            val resumable = update.optBoolean("resumable", false)
+            events += GeminiLiveEvent.SessionResumptionUpdate(newHandle = newHandle, resumable = resumable)
         }
         if (root.has("goAway")) events += GeminiLiveEvent.GoAway
         return events
