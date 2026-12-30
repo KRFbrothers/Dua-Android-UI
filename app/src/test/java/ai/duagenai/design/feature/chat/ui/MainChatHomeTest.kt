@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -22,7 +23,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -212,6 +216,21 @@ class MainChatHomeTest {
         open(listOf(question), main = false)
         assertEquals(1, count("chat_retry_failed"))
         assertEquals(0, count("chat_error_banner"))
+    }
+
+    /** As on the final boards: 16sp text on 24sp lines, in the owner's message and in the reply. */
+    @Test
+    fun messageTextIsSixteenOnTwentyFour() {
+        open(listOf(question, answer))
+        for (text in listOf("How is the launch?", "It is on track.")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose
+                .onNodeWithText(text, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val style = layouts.single().layoutInput.style
+            assertEquals(text, 16.sp, style.fontSize)
+            assertEquals(text, 24.sp, style.lineHeight)
+        }
     }
 
     @Test

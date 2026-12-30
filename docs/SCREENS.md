@@ -85,7 +85,7 @@ The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner 
 
 While a reply streams, `TypingBubble` is one line with the status in the accent colour, with no mark or spinner, and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
-A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and lines are 24sp apart (`DuaGenAITextStyles.chatReply`).
+A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and text is 16sp with lines 24sp apart, like the owner's own message (`DuaGenAITextStyles.chatReply`).
 
 The "Sources:" list that the server adds at the end of a web reply shows as chips with the number and the page's name (`splitReplySources` and `ReplySources` in `core/ui/ChatMarkdown.kt`, owner decision 27 Dec 2026); a tap opens the page. A list that is still arriving, or that has a link that is not https, stays as text. The saved message and Copy keep the full links.
 
