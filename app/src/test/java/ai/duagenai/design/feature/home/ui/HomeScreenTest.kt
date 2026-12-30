@@ -271,6 +271,8 @@ class HomeScreenTest {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Dua,
+                    // Signed out the composer is off (owner decision 29 Dec 2026).
+                    mainChatLoad = MainChatLoad.Failed,
                     onOpenDuaAiChat = { chat++ },
                     onOpenVoiceLive = { voice++ },
                 )

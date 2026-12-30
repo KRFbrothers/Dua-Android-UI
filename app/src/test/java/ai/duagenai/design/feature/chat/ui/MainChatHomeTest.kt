@@ -17,6 +17,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -91,8 +92,7 @@ class MainChatHomeTest {
     private fun textTop(text: String) =
         compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
 
-    private fun count(tag: String) =
-        compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun count(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
     fun todaysWorkRestsBelowYesterdaysChatAndSendsItsPrompt() {
@@ -196,7 +196,8 @@ class MainChatHomeTest {
         assertEquals(1, count("chat_agent_bubble"))
         assertEquals(0, count("today_work"))
         assertEquals(0, count("chat_day_heading"))
-        compose.onNodeWithText("Everything", useUnmergedTree = true).assertExists()
+        // The chat's name, in the top bar's pill and above the reply.
+        assertEquals(2, compose.onAllNodesWithText("Everything", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
