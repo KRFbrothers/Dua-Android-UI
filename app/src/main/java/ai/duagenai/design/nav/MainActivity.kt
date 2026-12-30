@@ -10,6 +10,7 @@ import ai.duagenai.design.core.notifications.NotificationSyncWorker
 import ai.duagenai.design.core.ui.RequestNotificationPermissionOnOpen
 import ai.duagenai.design.core.ui.rememberNotificationPermission
 import ai.duagenai.design.feature.onboarding.ui.OnboardingScreen
+import ai.duagenai.design.feature.onboarding.ui.SplashContent
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -29,6 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -113,41 +116,55 @@ class MainActivity : ComponentActivity() {
             val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
             keepSplashOnScreen = onboardingDone == null
             val scope = rememberCoroutineScope()
+            // The system splash can show only an icon. Follow it with a short
+            // branded screen carrying the title and tagline, once per launch.
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+            val settingsLoaded = onboardingDone != null
+            LaunchedEffect(settingsLoaded) {
+                if (settingsLoaded && showSplash) {
+                    delay(SPLASH_DURATION_MS)
+                    showSplash = false
+                }
+            }
             DuaGenAITheme(darkTheme = isDark) {
-                when (onboardingDone) {
-                    null -> {
-                        Unit
-                    }
+                if (showSplash) {
+                    SplashContent()
+                } else {
+                    when (onboardingDone) {
+                        null -> {
+                            Unit
+                        }
 
-                    false -> {
-                        OnboardingScreen(
-                            isSignedIn = sessionKey != null,
-                            onDone = { scope.launch { settings.setOnboardingDone() } },
-                            onSignIn = {
-                                pendingNavTarget = DuaNavKey.Login
-                                scope.launch { settings.setOnboardingDone() }
-                            },
-                        )
-                    }
+                        false -> {
+                            OnboardingScreen(
+                                isSignedIn = sessionKey != null,
+                                onDone = { scope.launch { settings.setOnboardingDone() } },
+                                onSignIn = {
+                                    pendingNavTarget = DuaNavKey.Login
+                                    scope.launch { settings.setOnboardingDone() }
+                                },
+                            )
+                        }
 
-                    true -> {
-                        // Android 13+ gates notifications behind a runtime permission, and
-                        // the switches default to ON: `defaultNotificationState` has Push
-                        // and TaskUpdates true, so a fresh install shows them enabled while
-                        // the system drops every notification. Asking after onboarding
-                        // completes avoids showing a system dialog over the splash screen
-                        // or OnboardingScreen while still reaching users who never visit
-                        // Settings. The hook is a no-op below API 33 and asks at most once
-                        // per process.
-                        val notificationPermission = rememberNotificationPermission()
-                        RequestNotificationPermissionOnOpen(notificationPermission)
-                        DuaGenAINavHost(
-                            pendingNavTarget = pendingNavTarget,
-                            onConsumeNavTarget = {
-                                pendingNavTarget = null
-                                notificationNavConsumed = true
-                            },
-                        )
+                        true -> {
+                            // Android 13+ gates notifications behind a runtime permission, and
+                            // the switches default to ON: `defaultNotificationState` has Push
+                            // and TaskUpdates true, so a fresh install shows them enabled while
+                            // the system drops every notification. Asking after onboarding
+                            // completes avoids showing a system dialog over the splash screen
+                            // or OnboardingScreen while still reaching users who never visit
+                            // Settings. The hook is a no-op below API 33 and asks at most once
+                            // per process.
+                            val notificationPermission = rememberNotificationPermission()
+                            RequestNotificationPermissionOnOpen(notificationPermission)
+                            DuaGenAINavHost(
+                                pendingNavTarget = pendingNavTarget,
+                                onConsumeNavTarget = {
+                                    pendingNavTarget = null
+                                    notificationNavConsumed = true
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -169,6 +186,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val SPLASH_DURATION_MS = 1500L
         private const val KEY_NOTIFICATION_NAV_CONSUMED = "notification_nav_consumed"
     }
 }

@@ -2,7 +2,6 @@
 <resources>
     <!-- Matches TeamilyLightPalette.bgCanvas (#F3EFE6). -->
     <color name="splash_background">#F3EFE6</color>
-    <color name="dua_mark_fill">#1F241F</color>
     <!-- Matches TeamilyLightPalette.accent (#14452F). -->
     <color name="dua_brand_accent">#14452F</color>
 </resources>

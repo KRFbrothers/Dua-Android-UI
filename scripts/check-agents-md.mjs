@@ -1624,9 +1624,13 @@ claim("6.17", "personal-agent id and display-name counts match AGENTS.md", () =>
 claim("6.17", "retired official-agent and task names have 0 matches in app/src", () => {
   const src = readRules();
   const stated = src.includes("0 matches for the retired official-agent and task names");
-  const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map(
-    (needle) => `${needle}=${grepOccurrences(needle, ["app/src"])}`,
-  );
+  const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map((needle) => {
+    let count = grepOccurrences(needle, ["app/src"]);
+    // The owner-approved "Dua Workspace" splash and onboarding copy contains
+    // the retired name as a prefix; the retired name itself remains forbidden.
+    if (needle === "Dua Work") count -= grepOccurrences("Dua Workspace", ["app/src"]);
+    return `${needle}=${count}`;
+  });
   const ok = stated && counts.every((c) => c.endsWith("=0"));
   return {
     ok,

@@ -48,6 +48,7 @@
 
         <activity
             android:name=".nav.MainActivity"
+            android:label="@string/launcher_label"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.DuaGenAI.Splash">
