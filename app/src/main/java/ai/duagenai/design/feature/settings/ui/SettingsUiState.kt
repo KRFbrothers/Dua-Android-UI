@@ -22,6 +22,7 @@ data class SettingsUiState(
     val profileLook: String? = null,
     override val replyLanguage: String? = null,
     override val autoAgent: Boolean = true,
+    override val duplexBetaEnabled: Boolean = false,
     override val profileName: String = "",
     val profileAbout: String = "",
     override val profileUsername: String = "",

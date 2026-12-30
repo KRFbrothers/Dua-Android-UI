@@ -28,6 +28,10 @@ interface SharedSettingsState {
     val profilePhotoPath: String?
     val replyLanguage: String?
     val autoAgent: Boolean
+
+    /** Whether Voice Live requests Gemini Live Duplex 1 (English Beta). False by default. */
+    val duplexBetaEnabled: Boolean get() = false
+
     val profileName: String
     val profileUsername: String
     val mutedAgents: Set<String>
@@ -42,6 +46,9 @@ interface SharedSettings {
     val uiState: StateFlow<SharedSettingsState>
 
     fun setReplyLanguage(language: String?)
+
+    /** Saves whether Voice Live should request Gemini Live Duplex 1 (English Beta). */
+    fun setDuplexBetaEnabled(enabled: Boolean) {}
 
     /** Saves Appearance > Reading Mode, the same choice the chat's agent-mode sheet changes. */
     fun setReadingMode(mode: ReadingMode) {}

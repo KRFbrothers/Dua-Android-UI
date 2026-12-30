@@ -4,10 +4,12 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.LiveSocket
 import ai.duagenai.design.core.network.LiveSocketFactory
 import ai.duagenai.design.core.network.LiveSocketListener
+import ai.duagenai.design.feature.voice.data.LiveInteractionsProtocol
 import ai.duagenai.design.feature.voice.data.VoiceLiveAudioFormat
 import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
+import ai.duagenai.design.feature.voice.data.VoiceLiveSessionMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveVideoFormat
 import android.content.ComponentName
 import android.content.Context
@@ -62,31 +64,51 @@ class VoiceLiveViewModelTest {
         mode: VoiceLiveMode,
         id: String = "s-${mode.wire}",
         maxSeconds: Int = 600,
+        sessionMode: VoiceLiveSessionMode = VoiceLiveSessionMode.Standard,
     ) = VoiceLiveSession(
         sessionId = id,
         provider = "gemini",
         mode = mode,
-        wsUrl = "wss://generativelanguage.googleapis.com/ws/x",
-        model = "gemini-3.8-live",
+        wsUrl =
+            if (sessionMode == VoiceLiveSessionMode.DuplexBeta) {
+                LiveInteractionsProtocol.WS_URL
+            } else {
+                "wss://generativelanguage.googleapis.com/ws/x"
+            },
+        model = if (sessionMode == VoiceLiveSessionMode.DuplexBeta) "gemini-live-duplex-1" else "gemini-3.8-live",
         token = token,
         expiresAt = 0,
         maxSeconds = maxSeconds,
         instructions = "Be brief.",
-        voice = "Aoede",
+        voice = if (sessionMode == VoiceLiveSessionMode.DuplexBeta) "Fola" else "Aoede",
         audio = VoiceLiveAudioFormat(),
         video = if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null,
+        apiVersion = "v1beta",
+        transport = sessionMode.transport,
+        interactionId = if (sessionMode == VoiceLiveSessionMode.DuplexBeta) "int-$id" else null,
     )
 
     private inner class FakeSessions : VoiceLiveSessionApi {
         val started = mutableListOf<VoiceLiveMode>()
+        val startedSessionModes = mutableListOf<VoiceLiveSessionMode>()
         val ended = mutableListOf<String>()
         var failWith: Exception? = null
+        var failDuplexWith: Exception? = null
         var maxSeconds = 600
 
-        override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession {
+        override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession = start(mode, VoiceLiveSessionMode.Standard)
+
+        override suspend fun start(
+            mode: VoiceLiveMode,
+            sessionMode: VoiceLiveSessionMode,
+        ): VoiceLiveSession {
+            startedSessionModes += sessionMode
+            if (sessionMode == VoiceLiveSessionMode.DuplexBeta) {
+                failDuplexWith?.let { throw it }
+            }
             failWith?.let { throw it }
             started += mode
-            return session(mode, id = "s${started.size}", maxSeconds = maxSeconds)
+            return session(mode, id = "s${started.size}", maxSeconds = maxSeconds, sessionMode = sessionMode)
         }
 
         override suspend fun end(sessionId: String) {
@@ -858,4 +880,160 @@ class VoiceLiveViewModelTest {
             )
         assertEquals(expectedApi30, info.foregroundServiceType)
     }
+
+    @Test
+    fun `duplex beta defaults off and uses standard session mode`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            assertFalse(vm.uiState.value.duplexBetaEnabled)
+            vm.start()
+            runCurrent()
+            assertEquals(listOf(VoiceLiveSessionMode.Standard), sessions.startedSessionModes)
+            assertEquals(VoiceLiveSessionMode.Standard, vm.uiState.value.activeSessionMode)
+            vm.stop()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `duplex session sends interaction complete on stop and skips audioStreamEnd on mute`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.setDuplexBetaEnabled(true)
+            vm.start()
+            runCurrent()
+
+            assertEquals(listOf(VoiceLiveSessionMode.DuplexBeta), sessions.startedSessionModes)
+            assertTrue(sockets.urls.single().contains("auth_token="))
+            sockets.listener.onOpen(sockets.socket)
+            val connectFrame = JSONObject(sockets.socket.sent.single())
+            assertEquals("interaction.connect", connectFrame.getString("event_type"))
+            assertEquals("int-s1", connectFrame.getString("interaction_id"))
+
+            sockets.listener.onMessage("""{"event_type":"interaction.connected"}""")
+            assertEquals(VoiceLivePhase.Live, vm.uiState.value.phase)
+            assertEquals(1, audioSession.acquireCount)
+            assertTrue(mic.running)
+
+            mic.onChunk!!(byteArrayOf(1, 2, 3, 4))
+            assertEquals("input.audio.append", JSONObject(sockets.socket.sent.last()).getString("event_type"))
+
+            val beforeMuteCount = sockets.socket.sent.size
+            vm.setMicMuted(true)
+            assertFalse(mic.running)
+            assertEquals(beforeMuteCount, sockets.socket.sent.size)
+
+            vm.stop()
+            advanceUntilIdle()
+            assertEquals("interaction.complete", JSONObject(sockets.socket.sent.last()).getString("event_type"))
+            assertTrue(sockets.socket.closed)
+            assertEquals(1, audioSession.releaseCount)
+            assertEquals(listOf("s1"), sessions.ended)
+        }
+
+    @Test
+    fun `standard session does not send interaction complete on stop`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+
+            vm.stop()
+            advanceUntilIdle()
+            assertTrue(sockets.socket.sent.none { it.contains("interaction.complete") })
+        }
+
+    @Test
+    fun `stale function result is dropped after barge-in or cancel while active tool succeeds`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.setDuplexBetaEnabled(true)
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"event_type":"interaction.connected"}""")
+
+            sockets.listener.onMessage(
+                """{"event_type":"function_call","call_id":"call-ok","name":"search","arguments":{"q":"dua"}}""",
+            )
+            assertTrue(vm.sendFunctionResult("call-ok", "search", "found"))
+            val sentFrame = JSONObject(sockets.socket.sent.last())
+            assertEquals("function_result", sentFrame.getString("event_type"))
+            assertEquals("call-ok", sentFrame.getString("call_id"))
+
+            // Duplicate or already-completed call_id is dropped.
+            assertFalse(vm.sendFunctionResult("call-ok", "search", "stale"))
+
+            // Barge-in cancels active tool calls so late results are dropped client-side.
+            sockets.listener.onMessage(
+                """{"event_type":"function_call","call_id":"call-stale","name":"fetch","arguments":{}}""",
+            )
+            sockets.listener.onMessage("""{"event_type":"output.interrupted"}""")
+            assertFalse(vm.sendFunctionResult("call-stale", "fetch", "late"))
+            assertTrue(sockets.socket.sent.none { it.contains("call-stale") })
+
+            // Explicit cancel also drops active tool calls.
+            sockets.listener.onMessage(
+                """{"event_type":"function_call","call_id":"call-cancelled","name":"fetch","arguments":{}}""",
+            )
+            vm.cancelActiveTools()
+            assertFalse(vm.sendFunctionResult("call-cancelled", "fetch", "late"))
+
+            vm.stop()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `duplex start failure falls back automatically to standard with non-blocking notice`() =
+        runTest(dispatcher) {
+            sessions.failDuplexWith = ApiError(400, retryable = false, userMessage = "Unsupported mode")
+            val vm = viewModel()
+            vm.setDuplexBetaEnabled(true)
+            vm.start()
+            runCurrent()
+
+            assertEquals(
+                listOf(VoiceLiveSessionMode.DuplexBeta, VoiceLiveSessionMode.Standard),
+                sessions.startedSessionModes,
+            )
+            assertEquals(VoiceLiveSessionMode.Standard, vm.uiState.value.activeSessionMode)
+            assertTrue(vm.uiState.value.duplexFallbackNotice)
+            assertEquals(VoiceLivePhase.Connecting, vm.uiState.value.phase)
+
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            assertEquals(VoiceLivePhase.Live, vm.uiState.value.phase)
+            assertTrue(vm.uiState.value.duplexFallbackNotice)
+
+            vm.stop()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `duplex socket failure before connect falls back once without looping`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.setDuplexBetaEnabled(true)
+            vm.start()
+            runCurrent()
+
+            // First Duplex socket fails before interaction.connected -> fallback to Standard.
+            sockets.listener.onFailure(IOException("duplex failed"))
+            runCurrent()
+
+            assertEquals(
+                listOf(VoiceLiveSessionMode.DuplexBeta, VoiceLiveSessionMode.Standard),
+                sessions.startedSessionModes,
+            )
+            assertTrue(vm.uiState.value.duplexFallbackNotice)
+            assertEquals(VoiceLiveSessionMode.Standard, vm.uiState.value.activeSessionMode)
+
+            // If fallback also fails, stop cleanly in Failed state with no retry loop.
+            sockets.listener.onFailure(IOException("standard failed"))
+            advanceUntilIdle()
+
+            assertEquals(2, sessions.startedSessionModes.size)
+            assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+        }
 }

@@ -249,4 +249,18 @@ class SettingsStoreTest {
         assertEquals(ReadingMode.Balanced, ReadingMode.fromStored("Huge"))
         assertEquals(ReadingMode.Calm, ReadingMode.fromStored("Calm"))
     }
+
+    @Test
+    fun duplexBetaEnabledDefaultsToFalseAndResetsOnClearAccountData() =
+        runBlocking {
+            val store = SettingsStore(context)
+            assertFalse(store.duplexBetaEnabled.first())
+
+            store.setDuplexBetaEnabled(true)
+            assertTrue(store.duplexBetaEnabled.first())
+            assertTrue(SettingsStore(context).duplexBetaEnabled.first())
+
+            store.clearAccountData()
+            assertFalse(store.duplexBetaEnabled.first())
+        }
 }

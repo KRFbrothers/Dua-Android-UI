@@ -15,7 +15,9 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.RequestAudioPermissionOnOpen
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -60,15 +62,21 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,6 +107,7 @@ import androidx.compose.ui.unit.dp
  * (feature/voice) through `VoiceLiveRoute`, which also owns the mic and
  * camera grants. Called without them (previews) it renders an idle call.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoiceLiveScreen(
     onBack: () -> Unit,
@@ -111,6 +120,7 @@ fun VoiceLiveScreen(
     onMicMutedChange: (Boolean) -> Unit = {},
     onSpeakerMutedChange: (Boolean) -> Unit = {},
     onCaptionsToggle: () -> Unit = {},
+    onDuplexBetaChange: (Boolean) -> Unit = {},
     onCameraToggle: () -> Unit = {},
     onSwitchCamera: () -> Unit = {},
     onStart: () -> Unit = {},
@@ -129,6 +139,7 @@ fun VoiceLiveScreen(
     val isCaptionsOn = uiState.captionsEnabled
     val micActive = micPermission.granted && !isMicMuted
     val cameraLive = isCameraOn && uiState.phase == VoiceLivePhase.Live
+    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
 
     val reduceMotion = rememberReduceMotion()
 
@@ -146,7 +157,7 @@ fun VoiceLiveScreen(
                     .windowInsetsPadding(WindowInsets.statusBars),
         ) {
             // Top bar: the round back button and the title on the
-            // left, speaker and captions toggles on the right.
+            // left, speaker, captions, and settings toggles on the right.
             Row(
                 modifier =
                     Modifier
@@ -202,6 +213,18 @@ fun VoiceLiveScreen(
                             } else {
                                 DuaIcons.CaptionsOff
                             },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DuaIconButton(
+                    onClick = { showSettingsSheet = true },
+                    contentDescription = stringResource(R.string.voice_live_settings_cd),
+                    selected = uiState.duplexBetaEnabled,
+                    modifier = Modifier.testTag("voice_live_settings_button"),
+                ) {
+                    Icon(
+                        imageVector = DuaIcons.Settings,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -319,6 +342,21 @@ fun VoiceLiveScreen(
                         liveRegionMode = LiveRegionMode.Polite,
                         modifier = Modifier.testTag("voice_live_status"),
                     )
+
+                    if (uiState.duplexFallbackNotice) {
+                        Spacer(Modifier.height(8.dp))
+                        DuaStatusMessage(
+                            text = stringResource(R.string.voice_live_duplex_fallback),
+                            style =
+                                MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = TeamilySansFontFamily,
+                                ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            liveRegionMode = LiveRegionMode.Polite,
+                            modifier = Modifier.testTag("voice_live_duplex_fallback_notice"),
+                        )
+                    }
 
                     // The call starts only on this tap, never on its own.
                     val canStart = micPermission.granted && signedIn && uiState.phase == VoiceLivePhase.Idle
@@ -544,6 +582,39 @@ fun VoiceLiveScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        if (showSettingsSheet) {
+            DuaSheet(
+                onDismissRequest = { showSettingsSheet = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                modifier = Modifier.testTag("voice_live_settings_sheet"),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(bottom = 16.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.voice_live_settings_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 20.dp, vertical = 8.dp)
+                                .semantics { heading() },
+                    )
+                    DuaSwitchRow(
+                        title = stringResource(R.string.voice_live_duplex_title),
+                        summary = stringResource(R.string.voice_live_duplex_subtitle),
+                        checked = uiState.duplexBetaEnabled,
+                        onCheckedChange = onDuplexBetaChange,
+                        modifier = Modifier.testTag("voice_live_duplex_toggle"),
+                    )
                 }
             }
         }

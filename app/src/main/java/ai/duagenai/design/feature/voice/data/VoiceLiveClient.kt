@@ -46,6 +46,38 @@ enum class VoiceLiveMode(
     }
 }
 
+/** Session engine/transport selection backed by the `Duplex (English Beta)` preference. */
+enum class VoiceLiveSessionMode(
+    val wire: String,
+    val model: String,
+    val apiVersion: String,
+    val transport: String,
+) {
+    Standard(
+        wire = "standard",
+        model = "gemini-live-1",
+        apiVersion = "v1beta",
+        transport = VoiceLiveSession.TRANSPORT_BIDI,
+    ),
+    DuplexBeta(
+        wire = "duplex_beta",
+        model = "gemini-live-duplex-1",
+        apiVersion = "v1beta",
+        transport = VoiceLiveSession.TRANSPORT_LIVE_INTERACTIONS,
+    ),
+    ;
+
+    companion object {
+        fun fromToggle(duplexBetaEnabled: Boolean): VoiceLiveSessionMode =
+            if (duplexBetaEnabled) DuplexBeta else Standard
+
+        fun fromWire(value: String?): VoiceLiveSessionMode? = entries.firstOrNull { it.wire == value }
+
+        /** Maps the toggle to its backend session mode string (`"standard"` or `"duplex_beta"`). */
+        fun wireForToggle(duplexBetaEnabled: Boolean): String = fromToggle(duplexBetaEnabled).wire
+    }
+}
+
 /** `audio` in the session response. Gemini Live takes 16 kHz in and plays 24 kHz out. */
 data class VoiceLiveAudioFormat(
     val inputSampleRate: Int = DEFAULT_INPUT_RATE,
@@ -85,24 +117,39 @@ data class VoiceLiveSession(
     val voice: String,
     val audio: VoiceLiveAudioFormat,
     val video: VoiceLiveVideoFormat?,
+    val apiVersion: String = "v1beta",
+    val transport: String = TRANSPORT_BIDI,
+    val interactionId: String? = null,
 ) {
+    /** True when this session uses the `v1beta` Live Interactions API (`gemini-live-duplex-1`). */
+    val isLiveInteractions: Boolean
+        get() =
+            transport == TRANSPORT_LIVE_INTERACTIONS ||
+                wsUrl.contains("/interactions/live") ||
+                model.contains("gemini-live-duplex")
+
     /**
-     * `${wsUrl}?access_token=${token}`, the documented way to hand an ephemeral
-     * token to the Gemini Live socket. Built here so no caller formats a string
-     * that holds the token.
+     * Appends the ephemeral token using the query parameter required by the
+     * session transport (`auth_token` for Live Interactions, `access_token` for
+     * `BidiGenerateContent`). Built here so no caller formats a string that holds
+     * the token.
      */
     fun connectUrl(): String {
         val separator = if (wsUrl.contains('?')) '&' else '?'
-        return wsUrl + separator + "access_token=" + URLEncoder.encode(token, "UTF-8")
+        val param = if (isLiveInteractions) "auth_token" else "access_token"
+        return "$wsUrl$separator$param=" + URLEncoder.encode(token, "UTF-8")
     }
 
     /** The token is redacted so a log line or a crash report never carries it. */
     override fun toString(): String =
         "VoiceLiveSession(sessionId=$sessionId, provider=$provider, mode=${mode.wire}, " +
-            "model=$model, expiresAt=$expiresAt, maxSeconds=$maxSeconds, voice=$voice, " +
+            "model=$model, apiVersion=$apiVersion, transport=$transport, interactionId=$interactionId, " +
+            "expiresAt=$expiresAt, maxSeconds=$maxSeconds, voice=$voice, " +
             "audio=$audio, video=$video, token=<redacted>)"
 
     companion object {
+        const val TRANSPORT_BIDI = "bidi_generate_content"
+        const val TRANSPORT_LIVE_INTERACTIONS = "live_interactions"
         private const val LABEL = "Live voice"
 
         /**
@@ -120,10 +167,19 @@ data class VoiceLiveSession(
             root.optString("error", "").takeIf { it.isNotBlank() }?.let {
                 throw ApiError.forMalformedResponse(LABEL, it)
             }
-            val sessionId = root.optString("sessionId", "")
+            val interactionId =
+                root
+                    .optString("interactionId", "")
+                    .ifBlank { root.optString("interaction_id", "") }
+                    .takeIf { it.isNotBlank() }
+            val sessionId = root.optString("sessionId", "").ifBlank { interactionId.orEmpty() }
             val wsUrl = root.optString("wsUrl", "")
             val model = root.optString("model", "")
-            val token = root.optString("token", "")
+            val token =
+                root
+                    .optString("token", "")
+                    .ifBlank { root.optString("authToken", "") }
+                    .ifBlank { root.optString("auth_token", "") }
             if (sessionId.isBlank() || model.isBlank() || token.isBlank() || !wsUrl.startsWith("wss://")) {
                 throw ApiError.forMalformedResponse(LABEL)
             }
@@ -132,6 +188,21 @@ data class VoiceLiveSession(
             val mode =
                 VoiceLiveMode.fromWire(root.optString("mode", ""))
                     ?: if (videoObj != null) VoiceLiveMode.Vision else VoiceLiveMode.Audio
+            val apiVersion =
+                root
+                    .optString("apiVersion", "")
+                    .ifBlank { root.optString("api_version", "v1beta") }
+                    .ifBlank { "v1beta" }
+            val transport =
+                root
+                    .optString("transport", "")
+                    .ifBlank {
+                        if (wsUrl.contains("/interactions/live") || model.contains("gemini-live-duplex")) {
+                            TRANSPORT_LIVE_INTERACTIONS
+                        } else {
+                            TRANSPORT_BIDI
+                        }
+                    }
             return VoiceLiveSession(
                 sessionId = sessionId,
                 provider = root.optString("provider", "gemini"),
@@ -165,6 +236,9 @@ data class VoiceLiveSession(
                             mimeType = it.optString("mimeType", "image/jpeg").ifBlank { "image/jpeg" },
                         )
                     } ?: if (mode == VoiceLiveMode.Vision) VoiceLiveVideoFormat() else null,
+                apiVersion = apiVersion,
+                transport = transport,
+                interactionId = interactionId,
             )
         }
     }
@@ -173,6 +247,12 @@ data class VoiceLiveSession(
 /** Starts and ends Live Voice sessions on dua-api. A seam so the ViewModel test needs no network. */
 interface VoiceLiveSessionApi {
     suspend fun start(mode: VoiceLiveMode): VoiceLiveSession
+
+    /** Starts a session requesting [sessionMode] (`standard` vs `duplex_beta`). */
+    suspend fun start(
+        mode: VoiceLiveMode,
+        sessionMode: VoiceLiveSessionMode,
+    ): VoiceLiveSession = start(mode)
 
     /** Releases the reserved minutes. Called on every stop, disconnect and error. */
     suspend fun end(sessionId: String)
@@ -187,9 +267,20 @@ class RemoteVoiceLiveSessionApi(
     private val http: JsonHttpClient = HttpClientProvider.client,
     private val urlOf: (String) -> String = ApiConfig::url,
 ) : VoiceLiveSessionApi {
-    override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession =
+    override suspend fun start(mode: VoiceLiveMode): VoiceLiveSession = start(mode, VoiceLiveSessionMode.Standard)
+
+    override suspend fun start(
+        mode: VoiceLiveMode,
+        sessionMode: VoiceLiveSessionMode,
+    ): VoiceLiveSession =
         withContext(Dispatchers.IO) {
-            val body = JSONObject().put("mode", mode.wire).toString()
+            val requestMode =
+                if (sessionMode == VoiceLiveSessionMode.DuplexBeta) {
+                    VoiceLiveSessionMode.DuplexBeta.wire
+                } else {
+                    mode.wire
+                }
+            val body = JSONObject().put("mode", requestMode).toString()
             VoiceLiveSession.parse(
                 http.requestOrThrow("POST", urlOf("/api/voice/session"), body, label = "Live voice"),
             )
@@ -234,6 +325,24 @@ sealed interface GeminiLiveEvent {
     data class SessionResumptionUpdate(
         val newHandle: String?,
         val resumable: Boolean,
+    ) : GeminiLiveEvent
+
+    /** `function_call` from Live Interactions (`gemini-live-duplex-1`). */
+    data class FunctionCall(
+        val callId: String,
+        val name: String,
+        val arguments: String,
+    ) : GeminiLiveEvent
+
+    /** `interaction.requires_reconnection`: detach and reconnect to the same interaction id. */
+    data object SessionReconnectRequired : GeminiLiveEvent
+
+    /** `interaction.completed` or `interaction.cancelled`. */
+    data object SessionCompleted : GeminiLiveEvent
+
+    /** `error` event from Live Interactions (code only; never echoes arbitrary server text). */
+    data class Error(
+        val code: String?,
     ) : GeminiLiveEvent
 }
 
@@ -370,5 +479,151 @@ object GeminiLiveProtocol {
         }
         if (root.has("goAway")) events += GeminiLiveEvent.GoAway
         return events
+    }
+}
+
+/**
+ * Builds and reads `v1beta` Live Interactions WebSocket frames for
+ * `gemini-live-duplex-1` (and Live Interactions sessions).
+ */
+object LiveInteractionsProtocol {
+    const val WS_URL = "wss://generativelanguage.googleapis.com/v1beta/interactions/live"
+
+    /** Optional `interaction.connect` frame when resuming or attaching to an interaction id. */
+    fun connectFrame(interactionId: String): String =
+        JSONObject()
+            .put("event_type", "interaction.connect")
+            .put("interaction_id", interactionId)
+            .toString()
+
+    /** One 16 kHz 16-bit little-endian mono PCM chunk. */
+    fun audioAppendFrame(pcm: ByteArray): String =
+        JSONObject()
+            .put("event_type", "input.audio.append")
+            .put("data", Base64.encodeToString(pcm, Base64.NO_WRAP))
+            .toString()
+
+    /** One JPEG video frame (callers gate at <= 1 FPS). */
+    fun videoAppendFrame(
+        jpeg: ByteArray,
+        mimeType: String = "image/jpeg",
+    ): String =
+        JSONObject()
+            .put("event_type", "input.video.append")
+            .put("mime_type", mimeType)
+            .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+            .toString()
+
+    /** Sends a tool result back for [callId] if it has not been cancelled client-side. */
+    fun functionResultFrame(
+        callId: String,
+        name: String,
+        result: String,
+        isError: Boolean = false,
+    ): String =
+        JSONObject()
+            .put("event_type", "function_result")
+            .put("call_id", callId)
+            .put("name", name)
+            .put("is_error", isError)
+            .put("result", result)
+            .toString()
+
+    /** Clean hangup so Duplex 1 does not linger in its 60-second standby timeout. */
+    fun completeFrame(): String = JSONObject().put("event_type", "interaction.complete").toString()
+
+    /** Detaches for mid-call reconnection after `interaction.requires_reconnection`. */
+    fun disconnectFrame(): String = JSONObject().put("event_type", "interaction.disconnect").toString()
+
+    /** Reads one Live Interactions server event. Malformed or unknown events return an empty list. */
+    fun parse(text: String): List<GeminiLiveEvent> {
+        val root =
+            try {
+                JSONObject(text)
+            } catch (_: JSONException) {
+                return emptyList()
+            }
+        return when (root.optString("event_type", "")) {
+            "interaction.connected" -> {
+                listOf(GeminiLiveEvent.SetupComplete)
+            }
+
+            "interaction.requires_reconnection" -> {
+                listOf(GeminiLiveEvent.SessionReconnectRequired)
+            }
+
+            "interaction.completed",
+            "interaction.cancelled",
+            -> {
+                listOf(GeminiLiveEvent.SessionCompleted)
+            }
+
+            "interaction.status_update" -> {
+                when (root.optString("status", "")) {
+                    "idle" -> listOf(GeminiLiveEvent.TurnComplete)
+                    "failed" -> listOf(GeminiLiveEvent.Error("interaction_failed"))
+                    "completed", "cancelled" -> listOf(GeminiLiveEvent.SessionCompleted)
+                    else -> emptyList()
+                }
+            }
+
+            "output.interrupted" -> {
+                listOf(GeminiLiveEvent.Interrupted)
+            }
+
+            "output.audio.append" -> {
+                val data = root.optString("data", "")
+                if (data.isEmpty()) {
+                    emptyList()
+                } else {
+                    val pcm = runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull()
+                    if (pcm != null) listOf(GeminiLiveEvent.Audio(pcm)) else emptyList()
+                }
+            }
+
+            "output.audio.stop" -> {
+                listOf(GeminiLiveEvent.TurnComplete)
+            }
+
+            "output.transcript.delta" -> {
+                val delta = root.optString("text", "")
+                if (delta.isEmpty()) {
+                    emptyList()
+                } else if (root.optString("source", "") == "user") {
+                    listOf(GeminiLiveEvent.InputTranscript(delta))
+                } else {
+                    listOf(GeminiLiveEvent.OutputTranscript(delta))
+                }
+            }
+
+            "function_call" -> {
+                val callId = root.optString("call_id", "")
+                val name = root.optString("name", "")
+                if (callId.isBlank() || name.isBlank()) {
+                    emptyList()
+                } else {
+                    val args =
+                        when (val raw = root.opt("arguments")) {
+                            is JSONObject -> raw.toString()
+                            is String -> raw
+                            else -> "{}"
+                        }
+                    listOf(GeminiLiveEvent.FunctionCall(callId = callId, name = name, arguments = args))
+                }
+            }
+
+            "error" -> {
+                val code =
+                    root
+                        .optJSONObject("error")
+                        ?.optString("code", "")
+                        ?.takeIf { it.isNotBlank() }
+                listOf(GeminiLiveEvent.Error(code))
+            }
+
+            else -> {
+                emptyList()
+            }
+        }
     }
 }

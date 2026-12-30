@@ -73,6 +73,9 @@ interface SettingsRepository {
     /** Whether Dua AI may hand a message to one of the owner's own agents. On until the owner turns it off. */
     val autoAgent: Flow<Boolean> get() = flowOf(true)
 
+    /** Whether Voice Live requests Gemini Live Duplex 1 (English Beta). Strictly false by default. */
+    val duplexBetaEnabled: Flow<Boolean> get() = flowOf(false)
+
     /** How dense chat text reads (Appearance > Reading Mode). Balanced until the owner picks another. */
     val readingMode: Flow<ReadingMode> get() = flowOf(ReadingMode.Default)
 
@@ -138,6 +141,9 @@ interface SettingsRepository {
     /** Saves whether Dua AI may choose one of the owner's agents. */
     suspend fun setAutoAgent(on: Boolean) {}
 
+    /** Saves whether Voice Live requests Gemini Live Duplex 1 (English Beta). */
+    suspend fun setDuplexBetaEnabled(enabled: Boolean) {}
+
     suspend fun setAgentMuted(
         agentId: String,
         on: Boolean,
@@ -182,6 +188,7 @@ class SettingsStore(
     private val lookKey = stringPreferencesKey("profile_look")
     private val replyLanguageKey = stringPreferencesKey("reply_language")
     private val autoAgentKey = booleanPreferencesKey("auto_agent")
+    private val duplexBetaEnabledKey = booleanPreferencesKey("duplex_beta_enabled")
     private val googlePhotoUrlKey = stringPreferencesKey("google_photo_url")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
@@ -313,6 +320,13 @@ class SettingsStore(
 
     override suspend fun setAutoAgent(on: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[autoAgentKey] = on }
+    }
+
+    override val duplexBetaEnabled: Flow<Boolean> =
+        context.settingsDataStore.data.map { prefs -> prefs[duplexBetaEnabledKey] == true }
+
+    override suspend fun setDuplexBetaEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[duplexBetaEnabledKey] = enabled }
     }
 
     /** User-entered profile name. Empty when it has never been set. */
@@ -598,6 +612,7 @@ class SettingsStore(
                 prefs.remove(googlePhotoUrlKey)
                 prefs.remove(replyLanguageKey)
                 prefs.remove(autoAgentKey)
+                prefs.remove(duplexBetaEnabledKey)
                 prefs.remove(mutedAgentsKey)
                 prefs.remove(pinnedAgentsKey)
                 prefs.remove(agentEngineRuntimesKey)

@@ -111,6 +111,9 @@ class SettingsViewModel(
                 launch { store.replyLanguage.collect { v -> _uiState.update { it.copy(replyLanguage = v) } } }
                 launch { store.autoAgent.collect { v -> _uiState.update { it.copy(autoAgent = v) } } }
                 launch {
+                    store.duplexBetaEnabled.collect { v -> _uiState.update { it.copy(duplexBetaEnabled = v) } }
+                }
+                launch {
                     store.profilePhotoVersion.collect { v -> _uiState.update { it.copy(profilePhotoVersion = v) } }
                 }
                 launch { store.profileName.collect { v -> _uiState.update { it.copy(profileName = v) } } }
@@ -324,6 +327,8 @@ class SettingsViewModel(
     override fun setReplyLanguage(language: String?) = launchWrite { it.setReplyLanguage(language) }
 
     fun setAutoAgent(on: Boolean) = launchWrite { it.setAutoAgent(on) }
+
+    override fun setDuplexBetaEnabled(enabled: Boolean) = launchWrite { it.setDuplexBetaEnabled(enabled) }
 
     override fun setAgentMuted(
         agentId: String,
