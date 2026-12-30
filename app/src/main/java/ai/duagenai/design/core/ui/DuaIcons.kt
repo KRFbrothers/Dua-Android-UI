@@ -1063,6 +1063,49 @@ object DuaIcons {
         )
     }
 
+    val Shuffle: ImageVector by lazy {
+        lucide(
+            "Shuffle",
+            "m18 14 4 4-4 4",
+            "m18 2 4 4-4 4",
+            "M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22",
+            "M2 6h1.972a4 4 0 0 1 3.6 2.2",
+            "M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
+        )
+    }
+
+    val Plug: ImageVector by lazy {
+        lucide(
+            "Plug",
+            "M12 22v-5",
+            "M15 8V2",
+            "M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z",
+            "M9 8V2",
+        )
+    }
+
+    val Palette: ImageVector by lazy {
+        lucide(
+            "Palette",
+            "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4" +
+                "a1.75 1.75 0 0 1-1.4 2.8z",
+            "M13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+            "M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+            "M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+            "M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+        )
+    }
+
+    val Hammer: ImageVector by lazy {
+        lucide(
+            "Hammer",
+            "m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9",
+            "m18 15 4-4",
+            "m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657" +
+                "A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5",
+        )
+    }
+
     // --- Brand Mark (light #182B23 / drawable-night #F7F9F7) ---
     @DrawableRes val headerMark: Int = R.drawable.ic_dua_header_mark
 

@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.settings.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.PLUGINS_PAGE_SIZE
 import ai.duagenai.design.core.data.SKILLS_CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.data.SkillGenerateResult
 import ai.duagenai.design.core.data.SkillImportResult
@@ -10,6 +11,10 @@ import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.nextCatalogOffset
 import ai.duagenai.design.core.model.CatalogPage
 import ai.duagenai.design.core.model.GeneratedSkillDraft
+import ai.duagenai.design.core.model.PluginCategory
+import ai.duagenai.design.core.model.PluginItem
+import ai.duagenai.design.core.model.PluginPage
+import ai.duagenai.design.core.model.PluginType
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.ui.QuickSkillsUiState
@@ -20,15 +25,52 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
+
+/** Whether `GET /api/plugins` answered. Until it does, and when it cannot, the skill catalog stays on screen. */
+enum class PluginsAvailability {
+    Unknown,
+    Available,
+    Unavailable,
+}
+
+/** Plugins Hub state inside the Skill Library's Browse tab. */
+@Immutable
+data class PluginsHubUiState(
+    val availability: PluginsAvailability = PluginsAvailability.Unknown,
+    val items: List<PluginItem> = emptyList(),
+    val featured: List<PluginItem> = emptyList(),
+    val category: PluginCategory = PluginCategory.All,
+    val query: String = "",
+    val connectedCount: Int = 0,
+    val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val error: UiText? = null,
+    val moreError: UiText? = null,
+    val toggleError: UiText? = null,
+    val busyIds: Set<String> = emptySet(),
+    val selectedId: String? = null,
+    val marqueePlaying: Boolean = true,
+) {
+    val selected: PluginItem?
+        get() = selectedId?.let { id -> items.firstOrNull { it.id == id } ?: featured.firstOrNull { it.id == id } }
+}
 
 enum class SkillLibraryTab {
     Browse,
@@ -50,6 +92,7 @@ data class SkillLibraryUiState(
     val saveBusy: Boolean = false,
     val createStatus: UiText? = null,
     val createIsError: Boolean = false,
+    val plugins: PluginsHubUiState = PluginsHubUiState(),
 )
 
 /**
@@ -91,6 +134,7 @@ class SkillLibraryViewModel : ViewModel() {
             viewModelScope.launch { repository.load(showLoading = false) }
         }
         reload()
+        startPluginsCollector(repository)
     }
 
     fun selectTab(tab: SkillLibraryTab) {
@@ -585,8 +629,311 @@ class SkillLibraryViewModel : ViewModel() {
             UiText.StringResource(R.string.skill_detail_load_failed)
         }
 
+    private data class PluginsRequest(
+        val category: PluginCategory,
+        val query: String,
+        val debounced: Boolean,
+        val tick: Int,
+    )
+
+    private val pluginsRequests = MutableStateFlow(PluginsRequest(PluginCategory.All, "", debounced = false, tick = 0))
+    private var pluginsCollectorJob: Job? = null
+    private var pluginsMoreJob: Job? = null
+    private var pluginsNextOffset: Int? = null
+    private var pluginsGeneration = 0
+
+    /**
+     * One collector drives every Plugins Hub list load: typing waits [SKILL_SEARCH_DEBOUNCE_MS],
+     * chip and retry changes load at once, a newer request cancels the older one, and the same
+     * category and query never load twice. The first request is the initial load, so bind fires it once.
+     */
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    private fun startPluginsCollector(repo: SkillsRepository) {
+        pluginsCollectorJob?.cancel()
+        pluginsMoreJob?.cancel()
+        pluginsRequests.value = PluginsRequest(PluginCategory.All, "", debounced = false, tick = 0)
+        pluginsCollectorJob =
+            viewModelScope.launch {
+                pluginsRequests
+                    .debounce { request -> if (request.debounced) SKILL_SEARCH_DEBOUNCE_MS else 0L }
+                    .distinctUntilChanged { old, new ->
+                        old.category == new.category && old.query == new.query && old.tick == new.tick
+                    }.flatMapLatest { request -> flow { emit(request to fetchPlugins(repo, request)) } }
+                    .collect { (request, result) -> applyPluginsResult(repo, request, result) }
+            }
+    }
+
+    private suspend fun fetchPlugins(
+        repo: SkillsRepository,
+        request: PluginsRequest,
+    ): Result<PluginPage> =
+        try {
+            Result.success(
+                repo.listPlugins(
+                    category = request.category,
+                    query = request.query,
+                    limit = PLUGINS_PAGE_SIZE,
+                    offset = 0,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Result.failure(e)
+        }
+
+    private fun applyPluginsResult(
+        repo: SkillsRepository,
+        request: PluginsRequest,
+        result: Result<PluginPage>,
+    ) {
+        if (repo !== repository) return
+        pluginsGeneration++
+        pluginsMoreJob?.cancel()
+        val page = result.getOrNull()
+        if (page != null) {
+            pluginsNextOffset = if (page.hasMore) page.nextOffset ?: (page.offset + page.items.size) else null
+            val deduped = page.items.distinctBy { it.id }
+            val unfiltered = request.category == PluginCategory.All && request.query.isBlank()
+            _uiState.update { current ->
+                val hub = current.plugins
+                current.copy(
+                    plugins =
+                        hub.copy(
+                            availability = PluginsAvailability.Available,
+                            items = deduped,
+                            featured = if (unfiltered || hub.featured.isEmpty()) deduped else hub.featured,
+                            connectedCount = if (unfiltered) page.connectedCount else hub.connectedCount,
+                            loading = false,
+                            loadingMore = false,
+                            hasMore = pluginsNextOffset != null,
+                            error = null,
+                            moreError = null,
+                        ),
+                )
+            }
+            return
+        }
+        val error = result.exceptionOrNull()
+        val status = (error as? ApiError)?.status
+        pluginsNextOffset = null
+        _uiState.update { current ->
+            val hub = current.plugins
+            if (status in PLUGINS_UNAVAILABLE_STATUSES || hub.availability != PluginsAvailability.Available) {
+                current.copy(
+                    plugins =
+                        hub.copy(
+                            availability = PluginsAvailability.Unavailable,
+                            loading = false,
+                            loadingMore = false,
+                            hasMore = false,
+                        ),
+                )
+            } else {
+                current.copy(
+                    plugins =
+                        hub.copy(
+                            items = emptyList(),
+                            loading = false,
+                            loadingMore = false,
+                            hasMore = false,
+                            error = pluginsError(error),
+                        ),
+                )
+            }
+        }
+    }
+
+    fun onPluginQueryChange(value: String) {
+        if (value == _uiState.value.plugins.query) return
+        _uiState.update { it.copy(plugins = it.plugins.copy(query = value)) }
+        pluginsRequests.update { it.copy(query = value.trim(), debounced = true) }
+    }
+
+    fun onPluginCategorySelect(category: PluginCategory) {
+        if (category == _uiState.value.plugins.category) return
+        _uiState.update { it.copy(plugins = it.plugins.copy(category = category, loading = true)) }
+        pluginsRequests.update { it.copy(category = category, debounced = false) }
+    }
+
+    /** The "<N> connected" pill: switches to the Connected filter, or back to All when it is already on. */
+    fun onConnectedPillClick() {
+        val current = _uiState.value.plugins.category
+        onPluginCategorySelect(
+            if (current == PluginCategory.Connected) PluginCategory.All else PluginCategory.Connected,
+        )
+    }
+
+    fun retryPlugins() {
+        _uiState.update { it.copy(plugins = it.plugins.copy(loading = true, error = null)) }
+        pluginsRequests.update { it.copy(debounced = false, tick = it.tick + 1) }
+    }
+
+    fun loadMorePlugins() {
+        val repo = repository ?: return
+        val hub = _uiState.value.plugins
+        val offset = pluginsNextOffset ?: return
+        if (hub.loading || hub.loadingMore || !hub.hasMore) return
+        val generation = pluginsGeneration
+        _uiState.update { it.copy(plugins = it.plugins.copy(loadingMore = true, moreError = null)) }
+        pluginsMoreJob =
+            viewModelScope.launch {
+                try {
+                    val page =
+                        repo.listPlugins(
+                            category = hub.category,
+                            query = hub.query,
+                            limit = PLUGINS_PAGE_SIZE,
+                            offset = offset,
+                        )
+                    if (repo !== repository || generation != pluginsGeneration) return@launch
+                    val shown = _uiState.value.plugins.items
+                    val known = shown.mapTo(HashSet()) { it.id }
+                    val items = shown + page.items.filterNot { it.id in known }
+                    pluginsNextOffset =
+                        if (page.hasMore && page.items.isNotEmpty()) {
+                            page.nextOffset ?: (page.offset + page.items.size)
+                        } else {
+                            null
+                        }
+                    _uiState.update { current ->
+                        current.copy(
+                            plugins =
+                                current.plugins.copy(
+                                    items = items,
+                                    hasMore = pluginsNextOffset != null,
+                                    loadingMore = false,
+                                ),
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    if (generation != pluginsGeneration) return@launch
+                    _uiState.update { current ->
+                        current.copy(plugins = current.plugins.copy(loadingMore = false, moreError = pluginsError(e)))
+                    }
+                }
+            }
+    }
+
+    fun selectPlugin(id: String) {
+        _uiState.update { it.copy(plugins = it.plugins.copy(selectedId = id)) }
+    }
+
+    fun dismissPlugin() {
+        _uiState.update { it.copy(plugins = it.plugins.copy(selectedId = null)) }
+    }
+
+    fun toggleMarquee() {
+        _uiState.update { it.copy(plugins = it.plugins.copy(marqueePlaying = !it.plugins.marqueePlaying)) }
+    }
+
+    fun shuffleFeatured() {
+        _uiState.update { current ->
+            val featured = current.plugins.featured
+            if (featured.size < 2) return@update current
+            var shuffled = featured.shuffled()
+            var attempts = 0
+            while (shuffled == featured && attempts < 5) {
+                shuffled = featured.shuffled()
+                attempts++
+            }
+            current.copy(plugins = current.plugins.copy(featured = shuffled))
+        }
+    }
+
+    /** Optimistic on/off for a pack or connector; rolls back and shows why when the server refuses. */
+    fun togglePlugin(id: String) {
+        val repo = repository ?: return
+        val hub = _uiState.value.plugins
+        if (id in hub.busyIds) return
+        val target = hub.items.firstOrNull { it.id == id } ?: hub.featured.firstOrNull { it.id == id } ?: return
+        val desired = !target.connected
+        _uiState.update { current ->
+            current.copy(
+                plugins =
+                    current.plugins
+                        .copy(busyIds = current.plugins.busyIds + id, toggleError = null)
+                        .withPluginConnected(id, desired),
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val result = repo.togglePlugin(id = id, enabled = desired)
+                if (repo !== repository) return@launch
+                val confirmed = result.plugin?.connected ?: result.enabled
+                _uiState.update { current ->
+                    current.copy(
+                        plugins =
+                            current.plugins
+                                .copy(busyIds = current.plugins.busyIds - id)
+                                .withPluginConnected(id, confirmed, result.plugin),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (repo !== repository) return@launch
+                val message =
+                    if ((e as? ApiError)?.status == 503 && target.type == PluginType.Connector) {
+                        UiText.StringResource(R.string.plugins_hub_toggle_paused)
+                    } else if (e is ApiError) {
+                        UiText.DynamicString(e.userMessage)
+                    } else {
+                        UiText.StringResource(R.string.plugins_hub_toggle_failed)
+                    }
+                _uiState.update { current ->
+                    current.copy(
+                        plugins =
+                            current.plugins
+                                .copy(busyIds = current.plugins.busyIds - id, toggleError = message)
+                                .withPluginConnected(id, target.connected),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun PluginsHubUiState.withPluginConnected(
+        id: String,
+        connected: Boolean,
+        fresh: PluginItem? = null,
+    ): PluginsHubUiState {
+        val before = (items.firstOrNull { it.id == id } ?: featured.firstOrNull { it.id == id })?.connected
+
+        fun update(item: PluginItem): PluginItem =
+            if (item.id != id) {
+                item
+            } else {
+                (fresh ?: item).copy(connected = connected)
+            }
+        val delta =
+            when {
+                before == null || before == connected -> 0
+                connected -> 1
+                else -> -1
+            }
+        return copy(
+            items = items.map(::update),
+            featured = featured.map(::update),
+            connectedCount = (connectedCount + delta).coerceAtLeast(0),
+        )
+    }
+
+    private fun pluginsError(e: Throwable?): UiText =
+        if (e is ApiError) {
+            UiText.DynamicString(e.userMessage)
+        } else {
+            UiText.StringResource(R.string.plugins_hub_load_failed)
+        }
+
     companion object {
         private const val ALL_CATEGORY = "all"
+        private val PLUGINS_UNAVAILABLE_STATUSES = setOf(404, 501, 503)
         private val GITHUB_REPO_PATTERN = Regex("""^https://github\.com/[^/\s]+/[^/\s]+/?$""")
         private val NON_SLUG_CHARS = Regex("[^a-z0-9]+")
 

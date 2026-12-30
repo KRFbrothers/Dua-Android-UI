@@ -991,6 +991,52 @@
     <string name="skill_library_template_content_desc">Draft clear posts, announcements, and release notes in a consistent voice.</string>
     <string name="skill_library_template_study_title">Study Notes</string>
     <string name="skill_library_template_study_desc">Turn lectures, PDFs, or articles into structured revision notes and quizzes.</string>
+    <!-- Plugins Hub (Settings > Skills, Browse tab) -->
+    <string name="plugins_hub_title">Plugins</string>
+    <string name="plugins_hub_close_cd">Close plugins</string>
+    <plurals name="plugins_hub_connected_count">
+        <item quantity="one">%1$d connected</item>
+        <item quantity="other">%1$d connected</item>
+    </plurals>
+    <string name="plugins_hub_connected_cd">%1$s. Show only connected plugins</string>
+    <string name="plugins_hub_play_cd">Play featured plugins</string>
+    <string name="plugins_hub_pause_cd">Pause featured plugins</string>
+    <string name="plugins_hub_shuffle_cd">Shuffle featured plugins</string>
+    <string name="plugins_hub_filter_all">All</string>
+    <string name="plugins_hub_filter_connected">Connected</string>
+    <string name="plugins_hub_filter_packs">Skill Packs</string>
+    <string name="plugins_hub_filter_connectors">Connectors</string>
+    <string name="plugins_hub_filter_files">Files &amp; Docs</string>
+    <string name="plugins_hub_start_here">Start here</string>
+    <plurals name="plugins_hub_pack_meta">
+        <item quantity="one">Plugin · %1$d skill</item>
+        <item quantity="other">Plugin · %1$d skills</item>
+    </plurals>
+    <string name="plugins_hub_connector_meta">Direct Remote MCP · %1$s</string>
+    <string name="plugins_hub_transport_streamable_http">Streamable HTTP</string>
+    <string name="plugins_hub_transport_remote">Remote</string>
+    <string name="plugins_hub_connect">Connect</string>
+    <string name="plugins_hub_connected">Connected</string>
+    <string name="plugins_hub_add">Add</string>
+    <string name="plugins_hub_added">Added</string>
+    <string name="plugins_hub_connect_cd">Connect %1$s</string>
+    <string name="plugins_hub_disconnect_cd">Disconnect %1$s</string>
+    <string name="plugins_hub_add_cd">Add %1$s</string>
+    <string name="plugins_hub_remove_cd">Remove %1$s</string>
+    <string name="plugins_hub_open_cd">View details for %1$s</string>
+    <string name="plugins_hub_search_hint">Search plugins &amp; skills</string>
+    <string name="plugins_hub_search_clear_cd">Clear search</string>
+    <string name="plugins_hub_not_available">Plugins Hub is not available yet. Your skill catalog is shown below.</string>
+    <string name="plugins_hub_load_failed">Could not load plugins.</string>
+    <string name="plugins_hub_toggle_failed">Could not update this plugin. Try again.</string>
+    <string name="plugins_hub_toggle_paused">Connectors are paused on this server right now.</string>
+    <string name="plugins_hub_empty">No plugins found.</string>
+    <string name="plugins_hub_retry">Retry</string>
+    <string name="plugins_hub_loading">Loading plugins…</string>
+    <string name="plugins_hub_loading_more">Loading more…</string>
+    <string name="plugins_hub_included_skills">Included skills</string>
+    <string name="plugins_hub_security_connector">Remote MCP over %1$s. No sign-in details are stored on this phone.</string>
+    <string name="plugins_hub_security_pack">Skill pack. Adding it turns on its skills for you.</string>
     <string name="chat_skill_searching">Searching skills…</string>
     <string name="chat_skill_loading">Loading skill…</string>
     <!-- Agent catalog (GET /api/agents/catalog) -->
