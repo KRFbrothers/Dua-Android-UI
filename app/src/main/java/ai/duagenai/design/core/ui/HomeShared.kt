@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.network.LocalIsOnline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -215,6 +216,31 @@ internal fun AgentKindBadge(
                 .background(if (team) scheme.primaryContainer else scheme.surfaceVariant, CircleShape)
                 .padding(horizontal = spacing.smd, vertical = spacing.xxs)
                 .testTag(if (team) "agent_kind_team" else "agent_kind_personal"),
+    )
+}
+
+/** Compact tonal pill showing a non-AUTO default [EngineRuntime] on an agent card. */
+@Composable
+internal fun EngineRuntimeBadge(
+    runtime: EngineRuntime,
+    modifier: Modifier = Modifier,
+) {
+    if (runtime == EngineRuntime.AUTO) return
+    val scheme = MaterialTheme.colorScheme
+    val spacing = LocalDuaGenAISpacing.current
+    val label = engineRuntimeLabel(runtime)
+    val cd = stringResource(R.string.agent_runtime_badge_cd, label)
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = scheme.onSecondaryContainer,
+        maxLines = 1,
+        modifier =
+            modifier
+                .background(scheme.secondaryContainer, CircleShape)
+                .padding(horizontal = spacing.smd, vertical = spacing.xxs)
+                .semantics { contentDescription = cd }
+                .testTag("agent_runtime_badge_${runtime.apiValue}"),
     )
 }
 

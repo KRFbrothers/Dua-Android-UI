@@ -93,6 +93,14 @@
     <string name="chat_thinking_level_low_summary">Fast responses, light reasoning</string>
     <string name="chat_thinking_level_medium_summary">Balanced speed and depth</string>
     <string name="chat_thinking_level_high_summary">Deep reasoning for complex tasks</string>
+    <string name="chat_engine_title">Engine</string>
+    <string name="chat_engine_auto">Auto</string>
+    <string name="chat_engine_langgraph">LangGraph</string>
+    <string name="chat_engine_mastra">Mastra</string>
+    <string name="chat_engine_maf">MAF</string>
+    <string name="chat_engine_auto_summary">Routes via Dua-Backend (ADK default)</string>
+    <string name="chat_engine_lab_summary">Routes via %1$s (falls back to ADK if offline)</string>
+    <string name="agent_runtime_badge_cd">Engine: %1$s</string>
     <string name="chat_send_cd">Send message</string>
     <string name="chat_stop_cd">Stop</string>
     <!-- Floating chat card: a chat that goes on after it was left -->

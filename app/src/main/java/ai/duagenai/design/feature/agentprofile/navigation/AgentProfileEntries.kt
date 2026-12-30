@@ -10,6 +10,7 @@ import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.ui.SharedAgents
 import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.ui.SharedConversations
@@ -191,13 +192,20 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
     }
     entry<DuaNavKey.AgentSettings> { key ->
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
+        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         val owner = if (isOfficialAgentThread(key.agentId)) OFFICIAL_AGENT_ID else key.agentId
         val agent = agentsState.agents.firstOrNull { it.id == key.agentId || it.id == owner }
+        val runtimeKey = agent?.id ?: owner
+        val savedRuntime =
+            settingsState.agentEngineRuntimes[runtimeKey]
+                ?: EngineRuntime.AUTO
         DuaAgentSettingsScreen(
             agentId = key.agentId,
             agentName = agent?.name ?: key.name,
             description = agent?.description.orEmpty(),
             avatar = agent?.avatar,
+            engineRuntime = savedRuntime,
+            onSaveEngineRuntime = { runtime -> settingsViewModel.setAgentEngineRuntime(runtimeKey, runtime) },
             onBack = navigator::popBack,
             onSave = { name, description, avatar ->
                 agent != null &&

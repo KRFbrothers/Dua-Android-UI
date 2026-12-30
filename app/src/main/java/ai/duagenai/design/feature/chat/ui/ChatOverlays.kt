@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
@@ -906,6 +907,7 @@ internal fun ChatComposerSheetsHost(
     onSelectMode: (String) -> Unit,
     onSelectThinkingLevel: (String?) -> Unit,
     onShowComingSoon: () -> Unit,
+    onSelectEngineRuntime: (EngineRuntime?) -> Unit = {},
     readingMode: ReadingMode = ReadingMode.Default,
     onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
 ) {
@@ -1052,6 +1054,8 @@ internal fun ChatComposerSheetsHost(
                 thinkingOptions = thinkingLevelOptions,
                 selectedThinkingLevel = uiState.selectedThinkingLevel,
                 onSelectThinkingLevel = onSelectThinkingLevel,
+                selectedEngineRuntime = uiState.effectiveEngineRuntime,
+                onSelectEngineRuntime = { runtime -> onSelectEngineRuntime(runtime) },
                 readingMode = readingMode,
                 onSelectReadingMode = onSelectReadingMode,
             )

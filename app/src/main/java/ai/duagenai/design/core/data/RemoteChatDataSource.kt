@@ -4,6 +4,7 @@ import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.AnsweredBy
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -411,6 +412,51 @@ interface ChatDataSource {
             replyLanguage = replyLanguage,
         )
 
+    /** [streamMessage] with an optional backend [runtimeHint] (`auto`, `langgraph`, `mastra`, `maf`). */
+    suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
+        replyLanguage: String?,
+        memory: String?,
+        runtimeHint: String?,
+    ): String =
+        streamMessage(
+            chatId = chatId,
+            text = text,
+            skills = skills,
+            history = history,
+            conversationId = conversationId,
+            onChunk = onChunk,
+            onAgentDone = onAgentDone,
+            onProgress = onProgress,
+            onApproval = onApproval,
+            agentMode = agentMode,
+            files = files,
+            onSuggestion = onSuggestion,
+            viaApi = viaApi,
+            contextActions = contextActions,
+            onMemoryFact = onMemoryFact,
+            onThinking = onThinking,
+            thinkingLevel = thinkingLevel,
+            replyLanguage = replyLanguage,
+            memory = memory,
+        )
+
     /** Submits an approve/reject decision for a pending Agent approval (`POST /api/agent/action`). */
     suspend fun submitAgentAction(
         approvalId: String,
@@ -600,6 +646,51 @@ class RemoteChatDataSource(
         replyLanguage: String?,
         memory: String?,
     ): String =
+        streamMessage(
+            chatId = chatId,
+            text = text,
+            skills = skills,
+            history = history,
+            conversationId = conversationId,
+            onChunk = onChunk,
+            onAgentDone = onAgentDone,
+            onProgress = onProgress,
+            onApproval = onApproval,
+            agentMode = agentMode,
+            files = files,
+            onSuggestion = onSuggestion,
+            viaApi = viaApi,
+            contextActions = contextActions,
+            onMemoryFact = onMemoryFact,
+            onThinking = onThinking,
+            thinkingLevel = thinkingLevel,
+            replyLanguage = replyLanguage,
+            memory = memory,
+            runtimeHint = null,
+        )
+
+    override suspend fun streamMessage(
+        chatId: String,
+        text: String,
+        skills: Set<String>,
+        history: List<SavedMessage>,
+        conversationId: String?,
+        onChunk: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        onAgentDone: (agentId: String?, agentName: String?) -> Unit,
+        onProgress: (ChatProgressEvent) -> Unit,
+        onApproval: (PendingAgentApproval) -> Unit,
+        agentMode: String?,
+        files: List<ChatFilePayload>,
+        onSuggestion: (AgentSuggestion) -> Unit,
+        viaApi: Boolean,
+        contextActions: List<String>,
+        onMemoryFact: (String) -> Unit,
+        onThinking: (agentId: String?, agentName: String?, delta: String) -> Unit,
+        thinkingLevel: String?,
+        replyLanguage: String?,
+        memory: String?,
+        runtimeHint: String?,
+    ): String =
         withContext(Dispatchers.IO) {
             val isEngine = isOfficialAgentThread(chatId) && !viaApi
             val autoAgent = coroutineContext[AutoAgentTurn]
@@ -619,6 +710,7 @@ class RemoteChatDataSource(
                     replyLanguage = replyLanguage,
                     memory = memory,
                     autoAgent = autoAgent,
+                    runtimeHint = runtimeHint,
                 )
             // The server finds the run by its conversation, so a turn without one has nothing to stop there.
             coroutineContext[ReplyRun]?.takeIf { payload.has("conversation_id") }?.let { payload.put("runId", it.id) }
@@ -713,7 +805,7 @@ class RemoteChatDataSource(
             )
         }
 
-    private fun buildChatPayload(
+    internal fun buildChatPayload(
         chatId: String,
         text: String,
         skills: Set<String>,
@@ -728,6 +820,7 @@ class RemoteChatDataSource(
         replyLanguage: String? = null,
         memory: String? = null,
         autoAgent: AutoAgentTurn? = null,
+        runtimeHint: String? = null,
     ): JSONObject {
         val isEngine = isOfficialAgentThread(chatId) && !viaApi
         // The prior turns go first on both processes: neither backend loads the
@@ -776,6 +869,11 @@ class RemoteChatDataSource(
             agentMode?.let { payload.put("agentMode", it) }
             // Dua-Backend engine `thinkingLevel` (`low`/`medium`/`high`); omitted so the server decides.
             if (thinkingLevel in THINKING_LEVELS) payload.put("thinkingLevel", thinkingLevel)
+            // Dua-Backend runtime selector (`auto`/`langgraph`/`mastra`/`maf`); falls back to ADK if off.
+            val normalizedRuntime = runtimeHint?.trim()?.lowercase()
+            if (normalizedRuntime != null && EngineRuntime.entries.any { it.apiValue == normalizedRuntime }) {
+                payload.put("runtimeHint", normalizedRuntime)
+            }
             // Dua-Backend engine `replyLanguage` (a fixed list); omitted so the reply follows the user's language.
             if (replyLanguage in REPLY_LANGUAGES) payload.put("replyLanguage", replyLanguage)
             // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.

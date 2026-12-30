@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.runtime.Immutable
@@ -68,6 +69,10 @@ data class ChatUiState(
     val historyLoadFailed: Boolean = false,
     val selectedMode: String = ChatModes.AUTO,
     val selectedThinkingLevel: String? = null,
+    /** Per-chat override picked in the Auto sheet; null inherits [agentDefaultEngineRuntime]. */
+    val selectedEngineRuntime: EngineRuntime? = null,
+    /** Saved default runtime for this agent from SettingsStore. */
+    val agentDefaultEngineRuntime: EngineRuntime = EngineRuntime.AUTO,
     val contextChips: List<String> = emptyList(),
     /** In-memory thumbnail previews for pending image/camera attachments, keyed by chip label. Never saved in SavedStateHandle. */
     val attachmentThumbnails: Map<String, ImageBitmap> = emptyMap(),
@@ -133,6 +138,9 @@ data class ChatUiState(
 ) {
     /** The error bubble shows only while no reply is pending. */
     val showError: Boolean get() = !errorMessage.isNullOrEmpty() && !isStreaming
+
+    /** Active runtime for this chat: per-chat override if picked, otherwise the agent's saved default. */
+    val effectiveEngineRuntime: EngineRuntime get() = selectedEngineRuntime ?: agentDefaultEngineRuntime
 }
 
 /** Explicit load state for the chat MCP sheet's configured connectors. */

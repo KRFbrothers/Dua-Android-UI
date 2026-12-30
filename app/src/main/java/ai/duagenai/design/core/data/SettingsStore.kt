@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.data
 
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
@@ -88,6 +89,8 @@ interface SettingsRepository {
     val profileTags: Flow<String> get() = flowOf("")
     val mutedAgents: Flow<Set<String>>
     val pinnedAgents: Flow<Set<String>>
+    val agentEngineRuntimes: Flow<Map<String, EngineRuntime>>
+        get() = flowOf(emptyMap())
     val postedNotificationIds: Flow<Set<String>>
         get() = emptyFlow()
 
@@ -145,6 +148,11 @@ interface SettingsRepository {
         on: Boolean,
     )
 
+    suspend fun setAgentEngineRuntime(
+        agentId: String,
+        runtime: EngineRuntime,
+    ) {}
+
     suspend fun forgetAgent(agentId: String)
 
     suspend fun markNotificationIdsPosted(ids: Collection<String>) {}
@@ -177,6 +185,7 @@ class SettingsStore(
     private val googlePhotoUrlKey = stringPreferencesKey("google_photo_url")
     private val mutedAgentsKey = stringSetPreferencesKey("agent_muted_ids")
     private val pinnedAgentsKey = stringSetPreferencesKey("agent_pinned_ids")
+    private val agentEngineRuntimesKey = stringSetPreferencesKey("agent_engine_runtimes")
 
     /**
      * Artifact ids the user bookmarked on the Artifacts tab.
@@ -532,11 +541,37 @@ class SettingsStore(
         }
     }
 
+    override val agentEngineRuntimes: Flow<Map<String, EngineRuntime>> =
+        context.settingsDataStore.data.map { prefs ->
+            decodeAgentEngineRuntimes(prefs[agentEngineRuntimesKey].orEmpty())
+        }
+
+    override suspend fun setAgentEngineRuntime(
+        agentId: String,
+        runtime: EngineRuntime,
+    ) {
+        val cleanId = agentId.trim()
+        if (cleanId.isEmpty() || '=' in cleanId || '\n' in cleanId) return
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeAgentEngineRuntimes(prefs[agentEngineRuntimesKey].orEmpty()).toMutableMap()
+            if (runtime == EngineRuntime.AUTO) {
+                current.remove(cleanId)
+            } else {
+                current[cleanId] = runtime
+            }
+            prefs[agentEngineRuntimesKey] = encodeAgentEngineRuntimes(current)
+        }
+    }
+
     /** Drops every per-agent flag of [agentId] (the agent was deleted). */
     override suspend fun forgetAgent(agentId: String) {
         context.settingsDataStore.edit { prefs ->
             prefs[mutedAgentsKey] = prefs[mutedAgentsKey].orEmpty() - agentId
             prefs[pinnedAgentsKey] = prefs[pinnedAgentsKey].orEmpty() - agentId
+            val currentRuntimes = decodeAgentEngineRuntimes(prefs[agentEngineRuntimesKey].orEmpty())
+            if (agentId in currentRuntimes) {
+                prefs[agentEngineRuntimesKey] = encodeAgentEngineRuntimes(currentRuntimes - agentId)
+            }
         }
     }
 
@@ -565,6 +600,7 @@ class SettingsStore(
                 prefs.remove(autoAgentKey)
                 prefs.remove(mutedAgentsKey)
                 prefs.remove(pinnedAgentsKey)
+                prefs.remove(agentEngineRuntimesKey)
                 prefs.remove(bookmarkedArtifactsKey)
                 prefs.remove(seenArtifactsKey)
                 prefs.remove(postedNotificationIdsKey)
@@ -584,6 +620,28 @@ class SettingsStore(
     }
 
     companion object {
+        /** Parses `"<agentId>=<apiValue>"` entries, dropping blanks, [EngineRuntime.AUTO], and unknown values. */
+        internal fun decodeAgentEngineRuntimes(entries: Set<String>): Map<String, EngineRuntime> =
+            buildMap {
+                entries.forEach { raw ->
+                    val sep = raw.indexOf('=')
+                    if (sep <= 0 || sep >= raw.lastIndex) return@forEach
+                    val id = raw.substring(0, sep).trim()
+                    val runtime = EngineRuntime.fromApiValue(raw.substring(sep + 1))
+                    if (id.isNotEmpty() && runtime != EngineRuntime.AUTO) put(id, runtime)
+                }
+            }
+
+        /** Encodes non-[EngineRuntime.AUTO] agent defaults as `"<agentId>=<apiValue>"` strings. */
+        internal fun encodeAgentEngineRuntimes(runtimes: Map<String, EngineRuntime>): Set<String> =
+            buildSet {
+                runtimes.forEach { (id, runtime) ->
+                    val clean = id.trim()
+                    val validId = clean.isNotEmpty() && '=' !in clean && '\n' !in clean
+                    if (validId && runtime != EngineRuntime.AUTO) add("$clean=${runtime.apiValue}")
+                }
+            }
+
         /** Folder under [Context.getFilesDir] holding the one profile photo. */
         const val PHOTO_DIR = "profile"
 

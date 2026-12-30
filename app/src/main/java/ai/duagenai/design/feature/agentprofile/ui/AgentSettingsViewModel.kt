@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agentprofile.ui
 
+import ai.duagenai.design.core.model.EngineRuntime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,6 +80,8 @@ fun AgentSettingsRoute(
     description: String,
     avatar: String?,
     modifier: Modifier = Modifier,
+    engineRuntime: EngineRuntime = EngineRuntime.AUTO,
+    onSaveEngineRuntime: ((EngineRuntime) -> Unit)? = null,
     onBack: () -> Unit = {},
     onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
 ) {
@@ -90,6 +93,8 @@ fun AgentSettingsRoute(
         description = description,
         avatar = avatar,
         modifier = modifier,
+        engineRuntime = engineRuntime,
+        onSaveEngineRuntime = onSaveEngineRuntime,
         onBack = onBack,
         onSave = onSave,
         saving = state.saving,

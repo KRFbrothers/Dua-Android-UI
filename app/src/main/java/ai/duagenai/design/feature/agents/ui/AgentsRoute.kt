@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.agents.ui
 
+import ai.duagenai.design.core.model.EngineRuntime
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun AgentsRoute(
     viewModel: AgentsViewModel,
     modifier: Modifier = Modifier,
+    agentEngineRuntimes: Map<String, EngineRuntime> = emptyMap(),
     onCreateAgent: () -> Unit = {},
     /** The top bar's search circle: opens Global search. */
     onOpenSearch: () -> Unit = {},
@@ -33,6 +35,7 @@ fun AgentsRoute(
     AgentsScreen(
         modifier = modifier,
         agents = uiState.agents,
+        agentEngineRuntimes = agentEngineRuntimes,
         agentsState = uiState.loadState,
         onRetry = viewModel::retry,
         onSignIn = onSignIn,

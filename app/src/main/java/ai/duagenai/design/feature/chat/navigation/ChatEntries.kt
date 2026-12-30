@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.data.TaskAttention
@@ -16,6 +17,7 @@ import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.NextActionDue
 import ai.duagenai.design.core.model.ReadingMode
@@ -224,6 +226,10 @@ internal fun ChatThread(
             readingMode = settingsState.readingMode,
             onSelectReadingMode = settingsViewModel::setReadingMode,
             autoAgent = settingsState.autoAgent,
+            agentDefaultEngineRuntime =
+                settingsState.agentEngineRuntimes[
+                    if (isDuaAiConversation) OFFICIAL_AGENT_ID else (threadAgent?.id ?: chatId),
+                ] ?: EngineRuntime.AUTO,
             onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
             onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
             onOpenAutomations = {

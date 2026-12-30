@@ -18,6 +18,7 @@ import ai.duagenai.design.core.designsystem.LocalReadingMode
 import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.Message
 import ai.duagenai.design.core.model.ReadingMode
@@ -384,6 +385,8 @@ fun ChatScreen(
     onSelectMode: (String) -> Unit = {},
     /** Picks a [ChatThinkingLevels] value, or null for Automatic. */
     onSelectThinkingLevel: (String?) -> Unit = {},
+    /** Picks a per-chat [EngineRuntime] override, or null to inherit the agent's default. */
+    onSelectEngineRuntime: (EngineRuntime?) -> Unit = {},
     onBack: () -> Unit = {},
     enabledSkillIds: Set<String> = emptySet(),
     onToggleSkill: (String) -> Unit = {},
@@ -1214,6 +1217,7 @@ fun ChatScreen(
         },
         onSelectMode = onSelectMode,
         onSelectThinkingLevel = onSelectThinkingLevel,
+        onSelectEngineRuntime = onSelectEngineRuntime,
         onShowComingSoon = showComingSoon,
         readingMode = readingMode,
         onSelectReadingMode = onSelectReadingMode,

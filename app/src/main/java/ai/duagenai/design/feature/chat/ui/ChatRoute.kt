@@ -8,6 +8,7 @@ import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.SkillsRepository
 import ai.duagenai.design.core.data.SpaceSavedEvent
 import ai.duagenai.design.core.model.AgentItem
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
@@ -73,6 +74,8 @@ fun ChatRoute(
     replyLanguage: String? = null,
     /** Settings > "Choose agents automatically". */
     autoAgent: Boolean = true,
+    /** Saved default [EngineRuntime] for this agent from SettingsStore. */
+    agentDefaultEngineRuntime: EngineRuntime = EngineRuntime.AUTO,
     transcriptStore: ChatTranscriptStore = viewModel(),
     /** Keeps a reply running after this chat is left; the nav host passes the activity's. */
     chatSessions: ChatSessions = viewModel(),
@@ -220,6 +223,7 @@ fun ChatRoute(
     // The reply language is chosen on the agent's profile (Chat info) and kept in Settings.
     LaunchedEffect(replyLanguage) { viewModel.selectReplyLanguage(replyLanguage) }
     LaunchedEffect(autoAgent) { viewModel.setAutoAgent(autoAgent) }
+    LaunchedEffect(agentDefaultEngineRuntime) { viewModel.setAgentDefaultEngineRuntime(agentDefaultEngineRuntime) }
 
     // The composer's draft, keyed on chatId so drafts do not leak between
     // threads. Hydrated from ChatTranscriptStore (in-memory + SharedPreferences)
@@ -338,6 +342,7 @@ fun ChatRoute(
         onShowSnackbar = viewModel::showSnackbar,
         onSelectMode = viewModel::selectMode,
         onSelectThinkingLevel = viewModel::selectThinkingLevel,
+        onSelectEngineRuntime = viewModel::selectEngineRuntime,
         onBack = onBack,
         enabledSkillIds = skills,
         onToggleSkill = toggleSkill,

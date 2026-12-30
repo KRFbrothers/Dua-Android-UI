@@ -263,6 +263,12 @@ internal class ChatReplyRunner(
                             // Memory / Recall go to Dua AI's engine only; an @mention turn goes to Node.
                             contextActions = if (official && !viaApi) contextActions else emptyList(),
                             memory = memory,
+                            runtimeHint =
+                                if (official && !viaApi) {
+                                    uiState.value.effectiveEngineRuntime.apiValue
+                                } else {
+                                    null
+                                },
                             onMemoryFact = { fact ->
                                 if (official) {
                                     uiState.update { state ->
