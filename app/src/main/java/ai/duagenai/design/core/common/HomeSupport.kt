@@ -33,8 +33,7 @@ private val DEFAULT_CHAT_TITLES = setOf(DUA_THREAD_TITLE, DUA_AI_OLD_TITLE, "New
 internal fun hasDefaultChatTitle(
     title: String,
     isGroup: Boolean = false,
-): Boolean =
-    !isGroup && title.trim().let { it.isEmpty() || it in DEFAULT_CHAT_TITLES }
+): Boolean = !isGroup && title.trim().let { it.isEmpty() || it in DEFAULT_CHAT_TITLES }
 
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
