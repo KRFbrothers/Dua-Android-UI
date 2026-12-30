@@ -16,6 +16,7 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.model.visibleAgentsTabs
 import ai.duagenai.design.core.ui.AgentAvatar
@@ -26,6 +27,7 @@ import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSearchField
+import ai.duagenai.design.core.ui.EngineRuntimeBadge
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.MinTouchTarget
@@ -94,6 +96,7 @@ import androidx.compose.ui.unit.dp
 fun AgentsScreen(
     modifier: Modifier = Modifier,
     agents: List<AgentItem> = emptyList(),
+    agentEngineRuntimes: Map<String, EngineRuntime> = emptyMap(),
     /**
      * Load state for the roster. Null treats [agents] as already loaded, so
      * existing previews and tests keep working. The nav host passes the real
@@ -382,6 +385,7 @@ fun AgentsScreen(
                                                         val agent = visible[idx]
                                                         AgentCard(
                                                             agent = agent,
+                                                            runtime = agentEngineRuntimes[agent.id] ?: EngineRuntime.AUTO,
                                                             onChat = { onOpenChat(agent.id, agent.name) },
                                                             onManage = { onManageAgent(agent.id, agent.name) },
                                                         )
@@ -721,6 +725,7 @@ private fun AgentCard(
     onChat: () -> Unit,
     onManage: () -> Unit,
     modifier: Modifier = Modifier,
+    runtime: EngineRuntime = EngineRuntime.AUTO,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -762,6 +767,9 @@ private fun AgentCard(
                         // Hidden behind DuaFeatures.agentKindBadge so a long name is not cut.
                         if (DuaFeatures.agentKindBadge && !agent.isOfficial) {
                             AgentKindBadge(team = agent.isTeam, modifier = Modifier.padding(start = spacing.smd))
+                        }
+                        if (runtime != EngineRuntime.AUTO) {
+                            EngineRuntimeBadge(runtime = runtime, modifier = Modifier.padding(start = spacing.smd))
                         }
                     }
                     Text(

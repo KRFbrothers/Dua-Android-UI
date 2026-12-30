@@ -6,6 +6,29 @@ import ai.duagenai.design.core.data.CATALOG_PAGE_SIZE
 import ai.duagenai.design.core.data.Identifiable
 
 /**
+ * Execution runtime hint sent as `runtimeHint` on `POST /api/agent/chat`
+ * (matching `RUNTIME_HINTS` in Dua-Backend `apps/api/src/runtimes/types.mjs`).
+ * Non-[AUTO] runtimes fall back to ADK server-side when disabled or offline.
+ */
+enum class EngineRuntime(
+    val apiValue: String,
+) {
+    AUTO("auto"),
+    LANGGRAPH("langgraph"),
+    MASTRA("mastra"),
+    MAF("maf"),
+    ;
+
+    companion object {
+        /** Parses a stored or wire runtime value, defaulting to [AUTO] when null or unknown. */
+        fun fromApiValue(raw: String?): EngineRuntime {
+            val normalized = raw?.trim()?.lowercase() ?: return AUTO
+            return entries.firstOrNull { it.apiValue == normalized } ?: AUTO
+        }
+    }
+}
+
+/**
  * A character look for an agent avatar: the Dua Bot with a mood, a background tint, headwear, eyewear
  * and one handheld item. It travels as one backend string, `look:<mood>.<background>.<headwear>.<eyewear>.<item>`
  * (`dua_agents.avatar`), or an agent carries a small picture as a `data:image/...;base64,...` value instead.

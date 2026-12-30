@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
@@ -31,6 +32,7 @@ data class SettingsUiState(
     val profileTags: String = "",
     override val mutedAgents: Set<String> = emptySet(),
     override val pinnedAgents: Set<String> = emptySet(),
+    override val agentEngineRuntimes: Map<String, EngineRuntime> = emptyMap(),
     val signedIn: Boolean = false,
 ) : SharedSettingsState {
     val themeModeLabel: String get() = themeMode.label

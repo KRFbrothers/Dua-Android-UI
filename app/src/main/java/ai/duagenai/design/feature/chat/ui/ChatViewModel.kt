@@ -27,6 +27,7 @@ import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.SavedMessage
 import ai.duagenai.design.core.model.SkillItem
@@ -142,6 +143,10 @@ class ChatViewModel(
                 messages = transcriptStore.threads.value[chatId] ?: initialSeed,
                 selectedMode = saved[KEY_MODE] ?: ChatModes.AUTO,
                 selectedThinkingLevel = saved.get<String>(KEY_THINKING_LEVEL)?.takeIf { it in ChatThinkingLevels.all },
+                selectedEngineRuntime =
+                    saved.get<String>(KEY_ENGINE_RUNTIME)?.let { raw ->
+                        EngineRuntime.entries.firstOrNull { it.apiValue == raw.trim().lowercase() }
+                    },
                 replyLanguage = saved.get<String>(KEY_REPLY_LANGUAGE)?.takeIf { it in ChatReplyLanguages.all },
                 contextChips =
                     transcriptStore
@@ -635,6 +640,20 @@ class ChatViewModel(
     }
 
     /**
+     * Picks a per-chat [EngineRuntime] override, or null to inherit the agent's saved default.
+     * Persisted on [SavedStateHandle] like [selectThinkingLevel].
+     */
+    fun selectEngineRuntime(runtime: EngineRuntime?) {
+        saved[KEY_ENGINE_RUNTIME] = runtime?.apiValue
+        _uiState.update { it.copy(selectedEngineRuntime = runtime) }
+    }
+
+    /** Syncs the agent's saved default [EngineRuntime] from Settings without clearing a per-chat override. */
+    fun setAgentDefaultEngineRuntime(runtime: EngineRuntime) {
+        _uiState.update { it.copy(agentDefaultEngineRuntime = runtime) }
+    }
+
+    /**
      * Picks a [ChatReplyLanguages] value in the chat info drawer, or null to follow the user's language.
      * Persisted on [SavedStateHandle] like [selectThinkingLevel].
      */
@@ -866,6 +885,7 @@ class ChatViewModel(
         private const val KEY_SAVED_CONVERSATION_ID = "chat_saved_conversation_id"
         private const val KEY_MODE = "chat_selected_mode"
         private const val KEY_THINKING_LEVEL = "chat_thinking_level"
+        private const val KEY_ENGINE_RUNTIME = "chat_engine_runtime"
         private const val KEY_REPLY_LANGUAGE = "chat_reply_language"
         private const val KEY_ERROR = "chat_error_text"
         private const val KEY_RETRY = "chat_retry_text"

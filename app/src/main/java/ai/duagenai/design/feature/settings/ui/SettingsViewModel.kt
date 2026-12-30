@@ -7,6 +7,7 @@ import ai.duagenai.design.core.auth.SessionWiper
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.ThemeMode
@@ -122,6 +123,7 @@ class SettingsViewModel(
                 launch { store.profileTags.collect { v -> _uiState.update { it.copy(profileTags = v) } } }
                 launch { store.mutedAgents.collect { v -> _uiState.update { it.copy(mutedAgents = v) } } }
                 launch { store.pinnedAgents.collect { v -> _uiState.update { it.copy(pinnedAgents = v) } } }
+                launch { store.agentEngineRuntimes.collect { v -> _uiState.update { it.copy(agentEngineRuntimes = v) } } }
                 launch { refreshGooglePhoto(store) }
             }
     }
@@ -328,6 +330,11 @@ class SettingsViewModel(
         agentId: String,
         on: Boolean,
     ) = launchWrite { it.setAgentPinned(agentId, on) }
+
+    override fun setAgentEngineRuntime(
+        agentId: String,
+        runtime: EngineRuntime,
+    ) = launchWrite { it.setAgentEngineRuntime(agentId, runtime) }
 
     override fun forgetAgent(agentId: String) = launchWrite { it.forgetAgent(agentId) }
 

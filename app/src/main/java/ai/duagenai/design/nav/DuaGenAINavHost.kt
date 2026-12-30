@@ -646,6 +646,7 @@ fun DuaGenAINavHost(
                                             openSignIn = openSignIn,
                                             agentsViewModel = agentsViewModel,
                                             conversationsRepository = conversationsRepository,
+                                            agentEngineRuntimes = settingsState.agentEngineRuntimes,
                                             teamsPane = { query, padding ->
                                                 AgentTeamsPane(
                                                     viewModel = agentsViewModel,

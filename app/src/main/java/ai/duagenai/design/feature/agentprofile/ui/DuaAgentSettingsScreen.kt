@@ -4,11 +4,13 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.CREATE_AGENT_NAME_MAX_CHARS
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.AgentLook
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.EngineRuntimeSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,8 +52,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
 /**
- * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname and description. Save stays disabled
- * until something changes; [onSave] returns true when it was stored (the caller then goes back).
+ * Dua Warm AgentSettingsScreen: edit an agent's photo, nickname, description, and default
+ * [EngineRuntime]. Save stays disabled until something changes; [onSave] returns true when it was
+ * stored (the caller then goes back).
  */
 @Composable
 internal fun AgentSettingsContent(
@@ -60,6 +63,8 @@ internal fun AgentSettingsContent(
     description: String,
     avatar: String?,
     modifier: Modifier = Modifier,
+    engineRuntime: EngineRuntime = EngineRuntime.AUTO,
+    onSaveEngineRuntime: ((EngineRuntime) -> Unit)? = null,
     onBack: () -> Unit = {},
     /** [avatar] is null when it was not changed. */
     onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
@@ -77,13 +82,17 @@ internal fun AgentSettingsContent(
     val scheme = MaterialTheme.colorScheme
     var name by rememberSaveable { mutableStateOf(agentName) }
     var about by rememberSaveable { mutableStateOf(description) }
+    var pickedRuntimeApi by rememberSaveable(agentId, engineRuntime) { mutableStateOf(engineRuntime.apiValue) }
+    val pickedRuntime = EngineRuntime.fromApiValue(pickedRuntimeApi)
     // The avatar chosen here, until Save. Dua AI keeps its mark, so it has no options (owner 23 Dec 2026).
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val newAvatar = picked?.takeIf { it != (avatar ?: AgentLook.fromSeed(agentId).encode()) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failedMsg = stringResource(R.string.agent_settings_save_failed)
-    val changed = name.trim() != agentName || about.trim() != description || newAvatar != null
+    val profileChanged = name.trim() != agentName || about.trim() != description || newAvatar != null
+    val runtimeChanged = onSaveEngineRuntime != null && pickedRuntime != engineRuntime
+    val changed = profileChanged || runtimeChanged
     val canSave = changed && name.trim().isNotEmpty() && !saving
     Box(modifier.fillMaxSize().background(scheme.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -104,8 +113,18 @@ internal fun AgentSettingsContent(
                 )
                 DuaButton(
                     onClick = {
-                        onSaveRequested(name.trim(), about.trim(), newAvatar, onSave) { ok ->
-                            if (ok) onBack() else scope.launch { snackbar.showSnackbar(failedMsg) }
+                        if (!profileChanged && runtimeChanged) {
+                            onSaveEngineRuntime?.invoke(pickedRuntime)
+                            onBack()
+                        } else {
+                            onSaveRequested(name.trim(), about.trim(), newAvatar, onSave) { ok ->
+                                if (ok) {
+                                    if (runtimeChanged) onSaveEngineRuntime?.invoke(pickedRuntime)
+                                    onBack()
+                                } else {
+                                    scope.launch { snackbar.showSnackbar(failedMsg) }
+                                }
+                            }
                         }
                     },
                     enabled = canSave,
@@ -146,6 +165,14 @@ internal fun AgentSettingsContent(
                         look = bot ?: AgentLook.fromSeed(agentId),
                         selected = bot != null,
                         onLookChange = { picked = it.encode() },
+                    )
+                }
+                if (onSaveEngineRuntime != null) {
+                    EngineRuntimeSection(
+                        selected = pickedRuntime,
+                        onSelect = { pickedRuntimeApi = it.apiValue },
+                        horizontalPadding = false,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
                 Text(
@@ -191,6 +218,8 @@ fun DuaAgentSettingsScreen(
     description: String,
     avatar: String?,
     modifier: Modifier = Modifier,
+    engineRuntime: EngineRuntime = EngineRuntime.AUTO,
+    onSaveEngineRuntime: ((EngineRuntime) -> Unit)? = null,
     onBack: () -> Unit = {},
     /** [avatar] is null when it was not changed. */
     onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
@@ -203,6 +232,8 @@ fun DuaAgentSettingsScreen(
         description = description,
         avatar = avatar,
         modifier = modifier,
+        engineRuntime = engineRuntime,
+        onSaveEngineRuntime = onSaveEngineRuntime,
         onBack = onBack,
         onSave = onSave,
     )

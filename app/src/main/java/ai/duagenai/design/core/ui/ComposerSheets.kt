@@ -7,6 +7,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SkillItem
 import androidx.compose.foundation.BorderStroke
@@ -343,6 +344,8 @@ fun ComposerAgentModeSheet(
     selected: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    selectedEngineRuntime: EngineRuntime? = null,
+    onSelectEngineRuntime: ((EngineRuntime) -> Unit)? = null,
     thinkingOptions: List<AgentModeOption> = emptyList(),
     selectedThinkingLevel: String? = null,
     onSelectThinkingLevel: (String?) -> Unit = {},
@@ -361,6 +364,13 @@ fun ComposerAgentModeSheet(
     ) {
         SheetColumn(title = stringResource(R.string.chat_agent_mode_cd)) {
             AgentModeOptionSegments(options = options, selected = selected, onSelect = onSelect)
+            if (onSelectEngineRuntime != null) {
+                EngineRuntimeSection(
+                    selected = selectedEngineRuntime ?: EngineRuntime.AUTO,
+                    onSelect = onSelectEngineRuntime,
+                    modifier = Modifier.padding(top = spacing.md),
+                )
+            }
             if (thinkingOptions.isNotEmpty()) {
                 Row(
                     modifier =
@@ -437,11 +447,15 @@ private fun AgentModeOptionSegments(
     options: List<AgentModeOption>,
     selected: String,
     onSelect: (String) -> Unit,
+    horizontalPadding: Boolean = true,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val selectedIndex = options.indexOfFirst { it.id == selected }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.gutter),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(if (horizontalPadding) Modifier.padding(horizontal = spacing.gutter) else Modifier),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         DuaSegmentedControl(
@@ -460,6 +474,79 @@ private fun AgentModeOptionSegments(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Localized short label for [runtime] (`Auto`, `LangGraph`, `Mastra`, `MAF`). */
+@Composable
+fun engineRuntimeLabel(runtime: EngineRuntime): String =
+    stringResource(
+        when (runtime) {
+            EngineRuntime.AUTO -> R.string.chat_engine_auto
+            EngineRuntime.LANGGRAPH -> R.string.chat_engine_langgraph
+            EngineRuntime.MASTRA -> R.string.chat_engine_mastra
+            EngineRuntime.MAF -> R.string.chat_engine_maf
+        },
+    )
+
+/** Radio options for the 4-pill Engine runtime selector. */
+@Composable
+fun engineRuntimeOptions(): List<AgentModeOption> =
+    EngineRuntime.entries.map { runtime ->
+        val label = engineRuntimeLabel(runtime)
+        val summary =
+            if (runtime == EngineRuntime.AUTO) {
+                stringResource(R.string.chat_engine_auto_summary)
+            } else {
+                stringResource(R.string.chat_engine_lab_summary, label)
+            }
+        AgentModeOption(id = runtime.apiValue, label = label, summary = summary)
+    }
+
+/**
+ * Reusable 4-pill Engine runtime selector (`Auto | LangGraph | Mastra | MAF`) with
+ * the Lucide `Cpu` header and dynamic routing subtitle. Reuses [AgentModeOptionSegments]
+ * and [DuaSegmentedControl] (48dp touch target, radio semantics).
+ */
+@Composable
+fun EngineRuntimeSection(
+    selected: EngineRuntime,
+    onSelect: (EngineRuntime) -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Boolean = true,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val options = engineRuntimeOptions()
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier.padding(
+                    start = if (horizontalPadding) spacing.gutter else 0.dp,
+                    end = if (horizontalPadding) spacing.gutter else 0.dp,
+                    bottom = spacing.xs,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = DuaIcons.Cpu,
+                contentDescription = null,
+                tint = teamilyPalette().accentText,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(spacing.sm))
+            Text(
+                text = stringResource(R.string.chat_engine_title),
+                style = DuaGenAITextStyles.eyebrow,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        AgentModeOptionSegments(
+            options = options,
+            selected = selected.apiValue,
+            onSelect = { apiValue -> onSelect(EngineRuntime.fromApiValue(apiValue)) },
+            horizontalPadding = horizontalPadding,
+        )
     }
 }
 

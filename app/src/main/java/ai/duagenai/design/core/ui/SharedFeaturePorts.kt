@@ -8,6 +8,7 @@ import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.model.ConversationItem
+import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.PagingState
 import ai.duagenai.design.core.model.ReadingMode
@@ -31,6 +32,9 @@ interface SharedSettingsState {
     val profileUsername: String
     val mutedAgents: Set<String>
     val pinnedAgents: Set<String>
+
+    /** Per-agent default [EngineRuntime] stored locally (missing entries mean [EngineRuntime.AUTO]). */
+    val agentEngineRuntimes: Map<String, EngineRuntime> get() = emptyMap()
 }
 
 /** Cross-feature port to the app-scoped Settings ViewModel. */
@@ -51,6 +55,12 @@ interface SharedSettings {
         agentId: String,
         on: Boolean,
     )
+
+    /** Saves an agent's default [EngineRuntime]; [EngineRuntime.AUTO] clears the override. */
+    fun setAgentEngineRuntime(
+        agentId: String,
+        runtime: EngineRuntime,
+    ) {}
 
     fun forgetAgent(agentId: String)
 }
