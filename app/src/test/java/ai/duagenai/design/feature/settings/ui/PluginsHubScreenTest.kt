@@ -19,7 +19,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -261,7 +261,7 @@ class PluginsHubScreenTest {
 
     @Test
     fun `pagination appends the next plugins page without duplicates`() {
-        val source = FakePluginsSource(pageSize = 2)
+        val source = FakePluginsSource().apply { pageSize = 2 }
         val vm = launch(source)
         assertEquals(2, vm.uiState.value.plugins.items.size)
         assertTrue(vm.uiState.value.plugins.hasMore)
@@ -382,7 +382,7 @@ class PluginsHubScreenTest {
         compose.onNodeWithTag("plugins_marquee_playing").assertExists()
         compose.onNodeWithTag("plugins_marquee_toggle").performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("plugins_marquee_paused")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("plugins_marquee_paused").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("plugins_marquee_paused").assertExists()
         setReduceMotion(true)

@@ -78,6 +78,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -91,8 +95,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -1617,6 +1623,26 @@ private fun PluginsSearchPill(
     val scheme = MaterialTheme.colorScheme
     val hint = stringResource(R.string.plugins_hub_search_hint)
     val textStyle = MaterialTheme.typography.bodyMedium
+    val fieldState = rememberTextFieldState(initialText = query)
+    val currentQuery by rememberUpdatedState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    var lastEmittedQuery by remember { mutableStateOf(query) }
+
+    LaunchedEffect(query) {
+        if (query != lastEmittedQuery && fieldState.text.toString() != query) {
+            fieldState.setTextAndPlaceCursorAtEnd(query)
+        }
+        lastEmittedQuery = query
+    }
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }
+            .collect { newText ->
+                lastEmittedQuery = newText
+                if (newText != currentQuery) {
+                    currentOnQueryChange(newText)
+                }
+            }
+    }
     Surface(
         shape = CircleShape,
         color = Color.Transparent,
@@ -1643,9 +1669,8 @@ private fun PluginsSearchPill(
             )
             Spacer(Modifier.width(spacing.sm))
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
+                state = fieldState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = textStyle.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -1654,9 +1679,9 @@ private fun PluginsSearchPill(
                         .weight(1f)
                         .semantics { contentDescription = hint }
                         .testTag("plugins_search"),
-                decorationBox = { inner ->
+                decorator = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        if (fieldState.text.isEmpty()) {
                             Text(
                                 text = hint,
                                 style = textStyle,
@@ -1664,12 +1689,17 @@ private fun PluginsSearchPill(
                                 maxLines = 1,
                             )
                         }
-                        inner()
+                        innerTextField()
                     }
                 },
             )
-            if (query.isNotEmpty()) {
+            if (fieldState.text.isNotEmpty()) {
                 DuaIconButton(
+                    onClick = {
+                        fieldState.clearText()
+                        lastEmittedQuery = ""
+                        onQueryChange("")
+                    },
                     onClick = { onQueryChange("") },
                     contentDescription = stringResource(R.string.plugins_hub_search_clear_cd),
                     modifier = Modifier.testTag("plugins_search_clear"),
