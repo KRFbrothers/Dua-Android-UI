@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -541,6 +542,30 @@ class HomeScreenTest {
         compose.onNodeWithTag("main_chat_error").assertDoesNotExist()
         compose.onNodeWithTag("main_chat_sign_in").performClick()
         assertEquals(1, signIns)
+    }
+
+    /** Signed out the message box is off; while the chat only failed to open, it still starts a new Dua chat. */
+    @Test
+    fun `the main screen composer sends only when signed in`() {
+        var load by mutableStateOf(MainChatLoad.SignedOut)
+        val sent = mutableListOf<String>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                HomeScreen(mode = HomeMode.Dua, mainChatLoad = load, onSendDuaMessage = { sent += it })
+            }
+        }
+        val attach = compose.activity.getString(R.string.chat_attach_cd)
+        compose
+            .onNodeWithText(compose.activity.getString(R.string.main_chat_composer_signed_out), useUnmergedTree = true)
+            .assertIsDisplayed()
+        compose.onNodeWithContentDescription(attach).assertIsNotEnabled()
+
+        load = MainChatLoad.Failed
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(attach).assertIsEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Plan my week")
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.chat_send_cd)).performClick()
+        assertEquals(listOf("Plan my week"), sent)
     }
 
     @Test
