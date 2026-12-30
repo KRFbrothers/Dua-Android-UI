@@ -28,6 +28,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 16+ (API 36) Live Updates status chip promotion. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Foreground service permissions for Voice Live (Android 14–17). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:name=".DuaGenAIApplication"
@@ -52,6 +56,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".feature.voice.ui.VoiceLiveService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|mediaPlayback" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

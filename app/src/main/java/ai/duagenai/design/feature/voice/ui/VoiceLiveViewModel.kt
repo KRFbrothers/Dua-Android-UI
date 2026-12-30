@@ -67,8 +67,20 @@ data class VoiceLiveUiState(
     val visionSecondsLeft: Int? = null,
     /** True when the session time guard ended the call; the screen offers a 1-tap reconnect. */
     val limitReached: Boolean = false,
+    val audioFocusState: VoiceAudioFocusState = VoiceAudioFocusState.Idle,
     val errorMessage: String? = null,
 )
+
+/** Foreground service commands emitted synchronously by [VoiceLiveViewModel]. */
+sealed interface VoiceLiveServiceCommand {
+    data object Start : VoiceLiveServiceCommand
+
+    data class UpdatePaused(
+        val paused: Boolean,
+    ) : VoiceLiveServiceCommand
+
+    data object Stop : VoiceLiveServiceCommand
+}
 
 /** 16 kHz 16-bit mono PCM microphone. */
 interface VoiceLiveMic {
@@ -88,6 +100,12 @@ interface VoiceLiveSpeaker {
 
     /** Drops everything queued and stops sound at once (barge-in). */
     fun flush()
+
+    /** Pauses playback during transient audio focus loss without tearing down. */
+    fun pause() = Unit
+
+    /** Resumes playback when audio focus is regained. */
+    fun resume() = Unit
 
     fun setMuted(muted: Boolean)
 
@@ -152,6 +170,10 @@ class VoiceLiveViewModel(
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     /** Called at most once per connection on teardown when at least one non-blank spoken turn was captured. */
     private val onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
+    /** Audio focus and API 31+ communication device controller. */
+    private val audioSession: VoiceLiveAudioSession = VoiceLiveAudioSession.NoOp,
+    /** Foreground service commands emitted directly from foreground user actions and teardown. */
+    private val onServiceStateChange: (VoiceLiveServiceCommand) -> Unit = {},
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(VoiceLiveUiState())
     val uiState: StateFlow<VoiceLiveUiState> = _uiState.asStateFlow()
@@ -160,15 +182,20 @@ class VoiceLiveViewModel(
     private val nextTurnId = AtomicLong(1L)
     private val previousTurns = mutableListOf<VoiceTranscriptTurn>()
 
+    @Volatile private var pendingResumptionHandle: String? = null
+
     /** One attempt: the session, its socket and its guard. Events from an older attempt are ignored. */
     private inner class Connection(
         val mode: VoiceLiveMode,
+        val initialResumptionHandle: String? = null,
     ) {
         @Volatile var session: VoiceLiveSession? = null
 
         @Volatile var socket: LiveSocket? = null
 
         @Volatile var setupDone = false
+
+        @Volatile var latestResumptionHandle: String? = initialResumptionHandle
         val ended = AtomicBoolean(false)
         val transcriptHandedOff = AtomicBoolean(false)
         val turns = mutableListOf<VoiceTranscriptTurn>()
@@ -181,10 +208,19 @@ class VoiceLiveViewModel(
 
     /** Starts a call in [mode]. Does nothing while a call is connecting or live. */
     fun start(mode: VoiceLiveMode = VoiceLiveMode.Audio) {
+        startInternal(mode, resumptionHandle = null)
+    }
+
+    private fun startInternal(
+        mode: VoiceLiveMode,
+        resumptionHandle: String?,
+    ) {
         val phase = _uiState.value.phase
         if (phase == VoiceLivePhase.Connecting || phase == VoiceLivePhase.Live) return
-        val connection = Connection(mode)
+        val connection = Connection(mode, initialResumptionHandle = resumptionHandle)
+        pendingResumptionHandle = null
         current = connection
+        onServiceStateChange(VoiceLiveServiceCommand.Start)
         _uiState.update {
             it.copy(
                 phase = VoiceLivePhase.Connecting,
@@ -193,6 +229,7 @@ class VoiceLiveViewModel(
                 modelSpeaking = false,
                 visionSecondsLeft = null,
                 limitReached = false,
+                audioFocusState = VoiceAudioFocusState.Idle,
                 errorMessage = null,
             )
         }
@@ -228,11 +265,27 @@ class VoiceLiveViewModel(
     /** After the time guard or a `goAway`: one tap starts a fresh session with the same camera state. */
     fun reconnect() {
         val wantVision = _uiState.value.cameraOn
-        current?.let { teardown(it, VoicePhaseAfter.Idle) }
-        start(if (wantVision) VoiceLiveMode.Vision else VoiceLiveMode.Audio)
+        val resumeHandle = pendingResumptionHandle
+        current?.let { teardown(it, VoicePhaseAfter.Idle, keepResumptionHandle = true) }
+        startInternal(
+            if (wantVision) VoiceLiveMode.Vision else VoiceLiveMode.Audio,
+            resumptionHandle = resumeHandle,
+        )
     }
 
-    fun setMicMuted(muted: Boolean) = _uiState.update { it.copy(micMuted = muted) }
+    fun setMicMuted(muted: Boolean) {
+        val wasMuted = _uiState.value.micMuted
+        _uiState.update { it.copy(micMuted = muted) }
+        val connection = current ?: return
+        if (!connection.setupDone || connection.ended.get() || wasMuted == muted) return
+        if (muted) {
+            mic.stop()
+            connection.socket?.send(GeminiLiveProtocol.audioStreamEndFrame())
+        } else if (_uiState.value.audioFocusState != VoiceAudioFocusState.TransientPaused) {
+            val rate = connection.session?.audio?.inputSampleRate ?: return
+            mic.start(rate) { chunk -> onMicChunk(connection, chunk) }
+        }
+    }
 
     fun setSpeakerMuted(muted: Boolean) {
         _uiState.update { it.copy(speakerMuted = muted) }
@@ -291,7 +344,7 @@ class VoiceLiveViewModel(
                 val session = connection.session ?: return
                 if (connection.ended.get()) return
                 connection.socket = socket
-                socket.send(GeminiLiveProtocol.setupFrame(session))
+                socket.send(GeminiLiveProtocol.setupFrame(session, connection.initialResumptionHandle))
             }
 
             override fun onMessage(text: String) {
@@ -319,11 +372,29 @@ class VoiceLiveViewModel(
         when (event) {
             GeminiLiveEvent.SetupComplete -> {
                 if (connection.setupDone) return
+                val acquired =
+                    audioSession.acquire(
+                        object : VoiceLiveAudioSessionListener {
+                            override fun onFocusStateChanged(state: VoiceAudioFocusState) {
+                                handleAudioFocus(connection, state)
+                            }
+                        },
+                    )
+                if (!acquired) {
+                    fail(connection, null)
+                    return
+                }
                 connection.setupDone = true
                 _uiState.update { it.copy(phase = VoiceLivePhase.Live) }
                 speaker.start(session.audio.outputSampleRate)
                 speaker.setMuted(_uiState.value.speakerMuted)
-                mic.start(session.audio.inputSampleRate) { chunk -> onMicChunk(connection, chunk) }
+                val focusState = _uiState.value.audioFocusState
+                if (focusState == VoiceAudioFocusState.TransientPaused) {
+                    speaker.pause()
+                    onServiceStateChange(VoiceLiveServiceCommand.UpdatePaused(paused = true))
+                } else if (!_uiState.value.micMuted) {
+                    mic.start(session.audio.inputSampleRate) { chunk -> onMicChunk(connection, chunk) }
+                }
                 if (connection.mode == VoiceLiveMode.Vision && _uiState.value.cameraOn) startCamera(connection)
                 startGuard(connection, session)
             }
@@ -356,8 +427,56 @@ class VoiceLiveViewModel(
                 _uiState.update { it.copy(modelSpeaking = false) }
             }
 
+            is GeminiLiveEvent.SessionResumptionUpdate -> {
+                if (event.resumable && !event.newHandle.isNullOrBlank()) {
+                    connection.latestResumptionHandle = event.newHandle
+                }
+            }
+
             GeminiLiveEvent.GoAway -> {
-                teardown(connection, VoicePhaseAfter.LimitReached)
+                pendingResumptionHandle = connection.latestResumptionHandle
+                teardown(connection, VoicePhaseAfter.LimitReached, keepResumptionHandle = true)
+            }
+        }
+    }
+
+    private fun handleAudioFocus(
+        connection: Connection,
+        state: VoiceAudioFocusState,
+    ) {
+        if (connection.ended.get() || current !== connection) return
+        _uiState.update { it.copy(audioFocusState = state) }
+        when (state) {
+            VoiceAudioFocusState.Active -> {
+                if (connection.setupDone) {
+                    speaker.resume()
+                    onServiceStateChange(VoiceLiveServiceCommand.UpdatePaused(paused = false))
+                    if (!_uiState.value.micMuted) {
+                        val rate = connection.session?.audio?.inputSampleRate ?: return
+                        mic.start(rate) { chunk -> onMicChunk(connection, chunk) }
+                    }
+                }
+            }
+
+            VoiceAudioFocusState.TransientPaused -> {
+                speaker.pause()
+                mic.stop()
+                if (connection.setupDone) {
+                    connection.socket?.send(GeminiLiveProtocol.audioStreamEndFrame())
+                }
+                onServiceStateChange(VoiceLiveServiceCommand.UpdatePaused(paused = true))
+            }
+
+            VoiceAudioFocusState.Lost -> {
+                teardown(connection, VoicePhaseAfter.Ended)
+            }
+
+            VoiceAudioFocusState.Failed -> {
+                fail(connection, null)
+            }
+
+            VoiceAudioFocusState.Idle -> {
+                Unit
             }
         }
     }
@@ -470,14 +589,20 @@ class VoiceLiveViewModel(
         connection: Connection,
         after: VoicePhaseAfter,
         keepCamera: Boolean = false,
+        keepResumptionHandle: Boolean = false,
     ): Boolean {
         if (!connection.ended.compareAndSet(false, true)) return false
         connection.guardJob?.cancel()
+        if (!keepResumptionHandle) {
+            pendingResumptionHandle = null
+        }
         // startJob is left to finish: if the server already minted a session,
         // the `ended` check in start() releases it.
         camera.stop()
         mic.stop()
         speaker.stop()
+        audioSession.release()
+        onServiceStateChange(VoiceLiveServiceCommand.Stop)
         connection.socket?.close()
         connection.session?.let { releaseSession(it.sessionId) }
         var handoffTurns: List<VoiceTranscriptTurn> = emptyList()
@@ -514,6 +639,7 @@ class VoiceLiveViewModel(
                     modelSpeaking = false,
                     visionSecondsLeft = null,
                     limitReached = after == VoicePhaseAfter.LimitReached,
+                    audioFocusState = VoiceAudioFocusState.Idle,
                     transcript = finalTranscript,
                 )
             }
@@ -547,7 +673,7 @@ class VoiceLiveViewModel(
             }
         }
 
-        /** The production wiring: dua-api, the RFC 6455 socket and the device mic, speaker and camera. */
+        /** The production wiring: dua-api, the RFC 6455 socket, device media, focus/routing and FGS. */
         fun create(
             context: Context,
             onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {},
@@ -560,6 +686,22 @@ class VoiceLiveViewModel(
                 speaker = AudioTrackSpeaker(),
                 camera = Camera2FrameSource(appContext),
                 onTranscriptReady = onTranscriptReady,
+                audioSession = PlatformVoiceLiveAudioSession(appContext),
+                onServiceStateChange = { command ->
+                    when (command) {
+                        VoiceLiveServiceCommand.Start -> {
+                            VoiceLiveService.start(appContext)
+                        }
+
+                        is VoiceLiveServiceCommand.UpdatePaused -> {
+                            VoiceLiveService.updatePaused(appContext, command.paused)
+                        }
+
+                        VoiceLiveServiceCommand.Stop -> {
+                            VoiceLiveService.stop(appContext)
+                        }
+                    }
+                },
             )
         }
     }

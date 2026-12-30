@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-249 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+250 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,7 +18,7 @@ Shared code:
 - 39 in `core/ui/`: composables that more than one feature uses.
 - 6 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 137 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 138 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
 - 26 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
@@ -34,7 +34,7 @@ Features, 137 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 4 in `feature/notifications/`: the notifications inbox.
 - 6 in `feature/computers/`: Computers.
 - 3 in `feature/make/`: Make.
-- 6 in `feature/voice/`: Live Voice (Gemini Live).
+- 7 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
 - 13 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
 - 3 in `feature/login/`: sign-in.
@@ -183,7 +183,7 @@ The sign-in screen (`LoginScreen` in `feature/login/ui/LoginScreen.kt`) follows 
 
 ## How it is wired
 
-`FACT:` Live Voice is Gemini Live: `VoiceLiveViewModel` (`feature/voice/ui/VoiceLiveViewModel.kt`) asks dua-api for a session (`RemoteVoiceLiveSessionApi` in `feature/voice/data/VoiceLiveClient.kt`, `POST /api/voice/session` with `mode` `audio` or `vision`, released with `POST /api/voice/session-end`), opens the Gemini socket through `RfcLiveSocket` (`core/network/LiveWebSocket.kt`, a dependency-free RFC 6455 client), requests input and output audio transcription in `GeminiLiveProtocol.setupFrame`, and streams the mic and, in vision mode, 1 fps JPEG camera frames from `feature/voice/ui/VoiceLiveMedia.kt`; `VoiceLiveRoute` feeds the stateless `VoiceLiveScreen` in `VoiceLiveScreen.kt` (top-bar speaker and live captions toggles, scrollable frosted captions panel when enabled, and a 3-control dock with Video, Mute/Unmute and End). On teardown with spoken turns, `VoiceLiveViewModel` emits each connection's turns once and `VoiceLiveRoute` appends them as `SavedMessage` entries into `ChatTranscriptStore`, opening that Dua chat thread on hangup. The ephemeral `token` is never logged, persisted to chat, or shown: `VoiceLiveSession.toString` redacts it.
+`FACT:` Live Voice is Gemini Live: `VoiceLiveViewModel` (`feature/voice/ui/VoiceLiveViewModel.kt`) asks dua-api for a session (`RemoteVoiceLiveSessionApi` in `feature/voice/data/VoiceLiveClient.kt`, `POST /api/voice/session` with `mode` `audio` or `vision`, released with `POST /api/voice/session-end`), opens the Gemini socket through `RfcLiveSocket` (`core/network/LiveWebSocket.kt`, a dependency-free RFC 6455 client), requests input/output audio transcription, `sessionResumption` and `contextWindowCompression` in `GeminiLiveProtocol.setupFrame`, sends `audioStreamEnd` and stops the mic when muted, and streams the mic (with `AcousticEchoCanceler` and `NoiseSuppressor` when available) and, in vision mode, 1 fps JPEG camera frames from `feature/voice/ui/VoiceLiveMedia.kt` while `PlatformVoiceLiveAudioSession` manages `AudioFocusRequest` and API 31+ `setCommunicationDevice` routing and `VoiceLiveService` (`feature/voice/ui/VoiceLiveService.kt`) runs as a `microphone|mediaPlayback` foreground service; `VoiceLiveRoute` feeds the stateless `VoiceLiveScreen` in `VoiceLiveScreen.kt` (top-bar speaker and live captions toggles, scrollable frosted captions panel when enabled, and a 3-control dock with Video, Mute/Unmute and End). On teardown with spoken turns, `VoiceLiveViewModel` emits each connection's turns once and `VoiceLiveRoute` appends them as `SavedMessage` entries into `ChatTranscriptStore`, opening that Dua chat thread on hangup. The ephemeral `token` is never logged, persisted to chat, or shown: `VoiceLiveSession.toString` redacts it.
 
 `FACT:` dependencies are wired by hand, no Hilt or Koin: `DuaGenAIApplication` (the `android:name` of `<application>` in `AndroidManifest.xml`) builds one `DefaultAppContainer` from `core/di/AppContainer.kt`, and `DuaGenAINavHost` reads its repositories from that container, falling back to building them itself under `@Preview`.
 

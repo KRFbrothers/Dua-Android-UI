@@ -9,8 +9,16 @@ import ai.duagenai.design.feature.voice.data.VoiceLiveMode
 import ai.duagenai.design.feature.voice.data.VoiceLiveSession
 import ai.duagenai.design.feature.voice.data.VoiceLiveSessionApi
 import ai.duagenai.design.feature.voice.data.VoiceLiveVideoFormat
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.util.Base64
 import android.view.Surface
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +150,8 @@ class VoiceLiveViewModelTest {
         var rate = 0
         var running = false
         var flushes = 0
+        var pauseCount = 0
+        var resumeCount = 0
         val played = mutableListOf<ByteArray>()
 
         override fun start(sampleRate: Int) {
@@ -157,10 +167,36 @@ class VoiceLiveViewModelTest {
             flushes++
         }
 
+        override fun pause() {
+            pauseCount++
+        }
+
+        override fun resume() {
+            resumeCount++
+        }
+
         override fun setMuted(muted: Boolean) = Unit
 
         override fun stop() {
             running = false
+        }
+    }
+
+    private class FakeAudioSession : VoiceLiveAudioSession {
+        var acquireResult = true
+        var acquireCount = 0
+        var releaseCount = 0
+        var listener: VoiceLiveAudioSessionListener? = null
+
+        override fun acquire(listener: VoiceLiveAudioSessionListener): Boolean {
+            acquireCount++
+            this.listener = listener
+            return acquireResult
+        }
+
+        override fun release() {
+            releaseCount++
+            listener = null
         }
     }
 
@@ -192,6 +228,8 @@ class VoiceLiveViewModelTest {
     private val mic = FakeMic()
     private val speaker = FakeSpeaker()
     private val camera = FakeCamera()
+    private val audioSession = FakeAudioSession()
+    private val serviceCommands = mutableListOf<VoiceLiveServiceCommand>()
 
     private fun viewModel(onTranscriptReady: (List<VoiceTranscriptTurn>) -> Unit = {}) =
         VoiceLiveViewModel(
@@ -203,6 +241,8 @@ class VoiceLiveViewModelTest {
             endScope = CoroutineScope(dispatcher),
             clock = { now },
             onTranscriptReady = onTranscriptReady,
+            audioSession = audioSession,
+            onServiceStateChange = { serviceCommands += it },
         )
 
     private fun realtimeKind(frame: String): String? =
@@ -616,5 +656,206 @@ class VoiceLiveViewModelTest {
         assertEquals(270, Camera2FrameSource.frameRotationDegrees(0, 90, back))
         assertEquals(180, Camera2FrameSource.frameRotationDegrees(0, 180, back))
         assertEquals(90, Camera2FrameSource.frameRotationDegrees(0, 270, back))
+    }
+
+    @Test
+    fun `muting stops mic and sends audioStreamEnd and unmuting restarts mic`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            assertTrue(mic.running)
+
+            vm.setMicMuted(true)
+            assertFalse(mic.running)
+            val endFrame = JSONObject(sockets.socket.sent.last()).getJSONObject("realtimeInput")
+            assertTrue(endFrame.getBoolean("audioStreamEnd"))
+
+            vm.setMicMuted(false)
+            assertTrue(mic.running)
+
+            vm.stop()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `audio focus transient loss pauses audio and keeps service active until gain`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            assertEquals(1, audioSession.acquireCount)
+            assertEquals(listOf(VoiceLiveServiceCommand.Start), serviceCommands)
+
+            audioSession.listener!!.onFocusStateChanged(VoiceAudioFocusState.TransientPaused)
+            assertEquals(VoiceAudioFocusState.TransientPaused, vm.uiState.value.audioFocusState)
+            assertEquals(1, speaker.pauseCount)
+            assertFalse(mic.running)
+            val pausedFrame = JSONObject(sockets.socket.sent.last()).getJSONObject("realtimeInput")
+            assertTrue(pausedFrame.getBoolean("audioStreamEnd"))
+            assertEquals(VoiceLiveServiceCommand.UpdatePaused(paused = true), serviceCommands.last())
+            assertEquals(VoiceLivePhase.Live, vm.uiState.value.phase)
+
+            audioSession.listener!!.onFocusStateChanged(VoiceAudioFocusState.Active)
+            assertEquals(VoiceAudioFocusState.Active, vm.uiState.value.audioFocusState)
+            assertEquals(1, speaker.resumeCount)
+            assertTrue(mic.running)
+            assertEquals(VoiceLiveServiceCommand.UpdatePaused(paused = false), serviceCommands.last())
+
+            vm.stop()
+            advanceUntilIdle()
+            assertEquals(1, audioSession.releaseCount)
+            assertEquals(VoiceLiveServiceCommand.Stop, serviceCommands.last())
+        }
+
+    @Test
+    fun `permanent audio focus loss tears down audio, focus, and foreground service`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+
+            audioSession.listener!!.onFocusStateChanged(VoiceAudioFocusState.Lost)
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Ended, vm.uiState.value.phase)
+            assertFalse(mic.running)
+            assertFalse(speaker.running)
+            assertEquals(1, audioSession.releaseCount)
+            assertEquals(VoiceLiveServiceCommand.Stop, serviceCommands.last())
+            assertEquals(listOf("s1"), sessions.ended)
+        }
+
+    @Test
+    fun `failed audio focus request fails call and releases resources`() =
+        runTest(dispatcher) {
+            audioSession.acquireResult = false
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            advanceUntilIdle()
+
+            assertEquals(VoiceLivePhase.Failed, vm.uiState.value.phase)
+            assertFalse(mic.running)
+            assertFalse(speaker.running)
+            assertEquals(1, audioSession.releaseCount)
+            assertEquals(VoiceLiveServiceCommand.Stop, serviceCommands.last())
+        }
+
+    @Test
+    fun `goAway preserves resumable session handle for reconnect`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.start()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            sockets.listener.onMessage("""{"setupComplete":{}}""")
+            sockets.listener.onMessage(
+                """{"sessionResumptionUpdate":{"newHandle":"handle-abc","resumable":true}}""",
+            )
+            sockets.listener.onMessage("""{"goAway":{"timeLeft":"5s"}}""")
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.limitReached)
+
+            vm.reconnect()
+            runCurrent()
+            sockets.listener.onOpen(sockets.socket)
+            val resumed =
+                JSONObject(sockets.socket.sent.single())
+                    .getJSONObject("setup")
+                    .getJSONObject("sessionResumption")
+            assertEquals("handle-abc", resumed.getString("handle"))
+
+            vm.stop()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `audio focus state machine handles granted, delayed, failed, transient, duck, gain, and loss`() {
+        assertEquals(
+            VoiceAudioFocusState.Active,
+            VoiceAudioFocusStateMachine.onRequestResult(AudioManager.AUDIOFOCUS_REQUEST_GRANTED),
+        )
+        assertEquals(
+            VoiceAudioFocusState.TransientPaused,
+            VoiceAudioFocusStateMachine.onRequestResult(AudioManager.AUDIOFOCUS_REQUEST_DELAYED),
+        )
+        assertEquals(
+            VoiceAudioFocusState.Failed,
+            VoiceAudioFocusStateMachine.onRequestResult(AudioManager.AUDIOFOCUS_REQUEST_FAILED),
+        )
+        assertEquals(
+            VoiceAudioFocusState.TransientPaused,
+            VoiceAudioFocusStateMachine.onFocusChange(
+                VoiceAudioFocusState.Active,
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            ),
+        )
+        assertEquals(
+            VoiceAudioFocusState.TransientPaused,
+            VoiceAudioFocusStateMachine.onFocusChange(
+                VoiceAudioFocusState.Active,
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+            ),
+        )
+        assertEquals(
+            VoiceAudioFocusState.Active,
+            VoiceAudioFocusStateMachine.onFocusChange(
+                VoiceAudioFocusState.TransientPaused,
+                AudioManager.AUDIOFOCUS_GAIN,
+            ),
+        )
+        assertEquals(
+            VoiceAudioFocusState.Lost,
+            VoiceAudioFocusStateMachine.onFocusChange(
+                VoiceAudioFocusState.Active,
+                AudioManager.AUDIOFOCUS_LOSS,
+            ),
+        )
+    }
+
+    @Test
+    fun `selectPreferredCommunicationDevice prioritizes wired, usb, bluetooth, speaker, then earpiece`() {
+        val earpiece = VoiceAudioDevice(id = 1, type = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+        val speakerDev = VoiceAudioDevice(id = 2, type = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val sco = VoiceAudioDevice(id = 3, type = AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        val usb = VoiceAudioDevice(id = 4, type = AudioDeviceInfo.TYPE_USB_DEVICE)
+        val wired = VoiceAudioDevice(id = 5, type = AudioDeviceInfo.TYPE_WIRED_HEADSET)
+
+        assertNull(selectPreferredCommunicationDevice(emptyList()))
+        assertEquals(earpiece, selectPreferredCommunicationDevice(listOf(earpiece)))
+        assertEquals(speakerDev, selectPreferredCommunicationDevice(listOf(earpiece, speakerDev)))
+        assertEquals(sco, selectPreferredCommunicationDevice(listOf(earpiece, speakerDev, sco)))
+        assertEquals(usb, selectPreferredCommunicationDevice(listOf(earpiece, speakerDev, sco, usb)))
+        assertEquals(wired, selectPreferredCommunicationDevice(listOf(earpiece, speakerDev, sco, usb, wired)))
+    }
+
+    @Test
+    fun `VoiceLiveService declares microphone and mediaPlayback foreground service types`() {
+        val expectedApi30 =
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        assertEquals(expectedApi30, VoiceLiveService.foregroundServiceTypesForSdk(Build.VERSION_CODES.R))
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            VoiceLiveService.foregroundServiceTypesForSdk(Build.VERSION_CODES.Q),
+        )
+        assertEquals(0, VoiceLiveService.foregroundServiceTypesForSdk(Build.VERSION_CODES.P))
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val info =
+            context.packageManager.getServiceInfo(
+                ComponentName(context, VoiceLiveService::class.java),
+                PackageManager.GET_META_DATA,
+            )
+        assertEquals(expectedApi30, info.foregroundServiceType)
     }
 }

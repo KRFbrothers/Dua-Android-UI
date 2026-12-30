@@ -238,6 +238,12 @@
     <!-- m:ss clock, not a count, so a plural does not apply. -->
     <string name="voice_live_camera_time_left" tools:ignore="PluralsCandidate">%1$s · %2$d:%3$02d left</string>
     <string name="voice_live_switch_camera_cd">Switch front or back camera</string>
+    <string name="voice_live_notif_channel_name">Voice Live session</string>
+    <string name="voice_live_notif_channel_desc">Keeps an active Voice Live call running smoothly</string>
+    <string name="voice_live_notif_title">Voice Live active</string>
+    <string name="voice_live_notif_text">Listening and speaking with Dua Gen AI</string>
+    <string name="voice_live_notif_paused_text">Audio paused</string>
+    <string name="voice_live_notif_stop">End</string>
     <!-- Quick Actions (ComposerPlusSheet) -->
     <string name="quick_actions_title">Quick Actions</string>
     <string name="quick_actions_close_cd">Close quick actions</string>
