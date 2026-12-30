@@ -2,42 +2,37 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ChatChannel
-import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.TeamilyMotion
-import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +41,6 @@ import androidx.compose.material3.DismissibleNavigationDrawer
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,26 +54,25 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -92,13 +85,14 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,12 +105,13 @@ import kotlinx.coroutines.launch
 /* ============================================================================
  *  Dua — Sidebar drawer (canvas `Sidebar`)
  *
- *    Dua mark · "Dua AI"
- *    channels (Dua-Duet `ChannelsDrawerSheet`): the Everything card, which opens the
- *      Everything Hub (owner decision 28 Dec 2026), then the
- *      other channels on a branch line, ungrouped first, then each group
- *    Make (Computers is in the dock, owner decision 28 Dec 2026; tasks
- *      moved to the Everything Hub, owner decision 22 Dec 2026)
+ *    Dua's name in the glass pill of a chat's top bar
+ *    one clean list (owner decision 30 Dec 2026): Everything, which opens the
+ *      Everything Hub (owner decision 28 Dec 2026), then Next Actions, Schedule,
+ *      Notifications and Make (Computers is in the dock, owner decision 28 Dec
+ *      2026; tasks are in the Everything Hub, owner decision 22 Dec 2026)
+ *    Channels, with "+" for a new one (Dua-Duet `ChannelsDrawerSheet`):
+ *      ungrouped first, then each group under its name
  *    footer: Me avatar · green "Chat" pill (new chat) · settings circle
  *
  *  No chat history and no search here (owner decision, 10 Dec 2026): chats
@@ -139,6 +134,9 @@ enum class DrawerDestination(
 ) {
     NewChat(R.string.drawer_dest_new_chat),
     Me(R.string.drawer_dest_me),
+    NextActions(R.string.next_actions_title),
+    Schedule(R.string.schedule_title),
+    Notifications(R.string.notifications_title),
     Make(R.string.dua_bar_make),
 }
 
@@ -342,11 +340,14 @@ fun SidebarHost(
  * @param onOpenProfile fired by the footer settings circle (opens Settings).
  * @param userName the signed-in name; its first letter fills the Me avatar.
  * @param userPhotoPath the profile photo, shown in the Me avatar when set.
- * @param channels the owner's chat channels (Everything first, server order);
- *   empty signed out, and then only the Everything card is drawn.
+ * @param channels the owner's chat channels (Everything first, server order); empty signed out, and until they
+ *   are read.
+ * @param channelsLoadEnded whether the last read of [channels] is over: an empty list then could not be read.
  * @param onOpenChannel opens a channel's chat.
- * @param onNewChannel the "New channel" row at the end of the channel tree.
- * @param onOpenEverything the Everything card, there signed out too: opens the Everything Hub.
+ * @param onNewChannel the "+" beside Channels.
+ * @param onRetryChannels reads [channels] again after a failure.
+ * @param onSignIn the signed-out Sidebar's button in place of the channels.
+ * @param onOpenEverything the Everything row, there signed out too: opens the Everything Hub.
  */
 @Composable
 fun SidebarDrawer(
@@ -357,8 +358,11 @@ fun SidebarDrawer(
     userName: String = "",
     userPhotoPath: String? = null,
     channels: List<ChatChannel> = emptyList(),
+    channelsLoadEnded: Boolean = false,
     onOpenChannel: (ChatChannel) -> Unit = {},
     onNewChannel: () -> Unit = {},
+    onRetryChannels: () -> Unit = {},
+    onSignIn: () -> Unit = {},
     onOpenEverything: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
@@ -377,71 +381,53 @@ fun SidebarDrawer(
     ) {
         Box(Modifier.fillMaxHeight()) {
             Column(Modifier.fillMaxHeight().navigationBarsPadding()) {
-                // ---------- Dua mark + "Dua AI" ----------
-                Row(
+                // ---------- Dua's name ----------
+                ChatNamePill(
+                    name = stringResource(R.string.dua_ai_title),
+                    onClick = null,
+                    onClickLabel = null,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(start = spacing.lg, end = spacing.lg, top = spacing.lg, bottom = spacing.smd),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .size(sizes.touchTarget)
-                            .clip(CircleShape)
-                            .background(palette.primarySoft),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        DuaMark(size = 28.dp)
-                    }
-                    Spacer(Modifier.width(spacing.s12))
-                    Text(
-                        text = stringResource(R.string.dua_ai_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .semantics { heading() }
-                                .testTag("drawer_title"),
-                    )
-                    Spacer(Modifier.width(spacing.smd))
-                    VerifiedCheck()
-                }
-
-                HorizontalDivider(
-                    color = palette.border,
-                    modifier = Modifier.padding(horizontal = spacing.lg),
+                            .padding(start = spacing.lg, end = spacing.lg, top = spacing.smd)
+                            .testTag("drawer_title")
+                            .semantics(mergeDescendants = true) {},
+                    verified = true,
+                    duaFace = true,
                 )
 
-                // ---------- channels, then rows ----------
+                // ---------- the list: places first, then channels ----------
                 LazyColumn(
-                    modifier = Modifier.weight(1f).padding(horizontal = spacing.smd),
+                    modifier = Modifier.weight(1f).drawerListFade(palette.bgCanvas),
+                    contentPadding =
+                        PaddingValues(
+                            start = spacing.s12,
+                            end = spacing.s12,
+                            top = DrawerListTopFade,
+                            bottom = DrawerListBottomFade,
+                        ),
                 ) {
-                    item(key = "drawer_channels") {
-                        ChannelsTree(
-                            channels = channels,
-                            onOpenChannel = onOpenChannel,
-                            onNewChannel = onNewChannel,
-                            onOpenEverything = onOpenEverything,
-                        )
-                    }
-                    item(key = "drawer_channels_divider") {
-                        HorizontalDivider(
-                            color = palette.border,
-                            modifier = Modifier.padding(horizontal = spacing.smd, vertical = spacing.smd),
+                    item(key = "drawer_everything") {
+                        EverythingRow(
+                            title = channels.firstOrNull { it.everything }?.title.orEmpty(),
+                            onClick = onOpenEverything,
                         )
                     }
                     items(drawerRows()) { destination ->
-                        DrawerNavItem(
-                            destination = destination,
+                        DrawerRow(
+                            title = stringResource(destination.labelRes),
                             onClick = { onSelect(destination) },
-                        )
+                        ) { DrawerRowIcon(destination.icon()) }
                     }
+                    channelItems(
+                        signedIn = signedIn,
+                        channels = channels,
+                        loadEnded = channelsLoadEnded,
+                        onOpenChannel = onOpenChannel,
+                        onNewChannel = onNewChannel,
+                        onRetry = onRetryChannels,
+                        onSignIn = onSignIn,
+                    )
                 }
 
                 // ---------- footer: Me · new chat · settings ----------
@@ -523,315 +509,329 @@ fun SidebarDrawer(
     }
 }
 
-/** One row (canvas `dw-srow`): outline icon, label, and a "Soon" chip on coming-soon rows. */
-@Composable
-private fun DrawerNavItem(
-    destination: DrawerDestination,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .sizeIn(minHeight = sizes.touchTarget)
-                .padding(start = spacing.smd, end = spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val icon =
-            when (destination) {
-                DrawerDestination.Make -> DuaIcons.SquarePen
-
-                // Not rows: the footer's avatar and new-chat circle.
-                DrawerDestination.Me, DrawerDestination.NewChat -> DuaIcons.SquarePen
-            }
-        val ink = scheme.onSurface
-        Icon(icon, contentDescription = null, modifier = Modifier.size(sizes.iconLg), tint = ink)
-        Spacer(Modifier.width(spacing.s12))
-        Text(
-            text = stringResource(destination.labelRes),
-            style = DuaGenAITextStyles.cardTitle,
-            color = ink,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-/** Channel tiles and the Everything card, as Dua-Duet `ChannelsDrawerSheet` draws them. */
 private val DrawerChatPillHeight = 58.dp
-private val EverythingTileSize = 34.dp
-private val ChannelTileSize = 32.dp
+
+/** The column of every row's icon or tile, so all names start on one line. */
+private val DrawerIconColumn = 32.dp
 private val ChannelTileIconSize = 18.dp
-private val ChannelBranchWidth = 22.dp
 
 /** How much of a channel's own colour fills its tile. */
 private const val CHANNEL_TILE_ALPHA = 0.16f
 
-/**
- * The channel tree: the Everything card (tap opens the Everything Hub, its arrow folds the other channels away), then
- * the other channels on a branch line, ungrouped first and then each group under its name.
- */
-@Composable
-private fun ChannelsTree(
-    channels: List<ChatChannel>,
-    onOpenChannel: (ChatChannel) -> Unit,
-    onNewChannel: () -> Unit,
-    onOpenEverything: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val scheme = MaterialTheme.colorScheme
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val reduceMotion = rememberReduceMotion()
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (reduceMotion) snap() else TeamilyMotion.standardSpring(),
-        label = "channels_chevron",
-    )
-    val everything = channels.firstOrNull { it.everything }
-    val others = channels.filter { it !== everything }
+/** Rows fade out just below the name pill and above the footer; at rest the first and last row are clear of it. */
+private val DrawerListTopFade = 16.dp
+private val DrawerListBottomFade = 32.dp
 
-    Column(Modifier.fillMaxWidth().padding(top = spacing.smd)) {
-        val title = everything?.title.orEmpty().ifBlank { stringResource(R.string.drawer_everything_title) }
-        val needsOwner = LocalTasksAttention.current
-        val openCd = if (needsOwner) stringResource(R.string.needs_you_cd, title) else title
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = scheme.surfaceVariant,
-            border = BorderStroke(1.dp, palette.border),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .clickable(role = Role.Button, onClick = onOpenEverything)
-                            .testTag("drawer_channel_everything")
-                            .semantics { contentDescription = openCd }
-                            .padding(start = spacing.s14, end = spacing.smd, top = spacing.md, bottom = spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                ) {
-                    Surface(
-                        shape = TeamilyChannelTileShape,
-                        color = scheme.primary,
-                        contentColor = scheme.onPrimary,
-                        modifier = Modifier.size(EverythingTileSize),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                DuaIcons.Layers,
-                                contentDescription = null,
-                                modifier = Modifier.size(ChannelTileIconSize),
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = scheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (needsOwner) DuaAttentionDot(Modifier.testTag("drawer_everything_dot"))
-                        }
-                        Text(
-                            text =
-                                if (expanded || channels.isEmpty()) {
-                                    stringResource(R.string.drawer_everything_subtitle)
-                                } else {
-                                    pluralStringResource(R.plurals.drawer_channels_hidden, others.size, others.size)
-                                },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (channels.isNotEmpty()) {
-                    val foldRes =
-                        if (expanded) {
-                            R.string.drawer_everything_expanded_cd
-                        } else {
-                            R.string.drawer_everything_collapsed_cd
-                        }
-                    val foldCd = stringResource(foldRes, title)
-                    Box(
-                        Modifier
-                            .size(width = LocalDuaGenAISizes.current.strokeThin, height = EverythingTileSize)
-                            .background(palette.border),
-                    )
-                    IconButton(
-                        onClick = { expanded = !expanded },
-                        modifier =
-                            Modifier
-                                .padding(end = spacing.xs)
-                                .testTag("drawer_channels_fold")
-                                .semantics { contentDescription = foldCd },
-                    ) {
-                        Icon(
-                            DuaIcons.ChevronDown,
-                            contentDescription = null,
-                            tint = scheme.onSurface,
-                            modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg).rotate(chevronRotation),
-                        )
-                    }
-                }
-            }
-        }
-
-        DuaAnimatedVisibility(visible = expanded && channels.isNotEmpty(), reduceMotion = reduceMotion) {
-            Column(Modifier.fillMaxWidth().padding(top = spacing.smd)) {
-                val ungrouped = others.filter { it.group.isNullOrBlank() }
-                val groups = others.filter { !it.group.isNullOrBlank() }.groupBy { it.group.orEmpty() }
-                ungrouped.forEach { channel ->
-                    ChannelRow(channel, isLast = false, onOpen = { onOpenChannel(channel) })
-                }
-                groups.forEach { (group, members) ->
-                    ChannelGroupLabel(group)
-                    members.forEach { channel ->
-                        ChannelRow(channel, isLast = false, onOpen = { onOpenChannel(channel) })
-                    }
-                }
-                NewChannelRow(onClick = onNewChannel)
-            }
-        }
-    }
-}
-
-private val TeamilyChannelTileShape = DuagenAIShapeTokens.iconTile
-
-/** A group name on the branch line, above that group's channels. */
-@Composable
-private fun ChannelGroupLabel(group: String) {
-    val spacing = LocalDuaGenAISpacing.current
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        ChannelBranchConnector(lineColor = teamilyPalette().border, tick = false, isLast = false)
-        Text(
-            text = group.uppercase(),
-            style = DuaGenAITextStyles.sectionLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .padding(start = spacing.md, top = spacing.smd, bottom = spacing.xs)
-                    .semantics { heading() }
-                    .testTag("drawer_channel_group_$group"),
+private fun Modifier.drawerListFade(canvas: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val top = DrawerListTopFade.toPx()
+        val bottom = DrawerListBottomFade.toPx()
+        val clear = canvas.copy(alpha = 0f)
+        drawRect(
+            brush = Brush.verticalGradient(listOf(canvas, clear), startY = 0f, endY = top),
+            size = Size(size.width, top),
+        )
+        drawRect(
+            brush = Brush.verticalGradient(listOf(clear, canvas), startY = size.height - bottom, endY = size.height),
+            topLeft = Offset(0f, size.height - bottom),
+            size = Size(size.width, bottom),
         )
     }
-}
 
-/** One channel on the branch line : the icon on a soft tile in the channel's colour, title, subtitle. */
+private fun DrawerDestination.icon(): ImageVector =
+    when (this) {
+        DrawerDestination.NextActions -> DuaIcons.ListChecks
+
+        DrawerDestination.Schedule -> DuaIcons.Clock
+
+        DrawerDestination.Notifications -> DuaIcons.Bell
+
+        DrawerDestination.Make -> DuaIcons.WandSparkles
+
+        // Not rows: the footer's avatar and new-chat pill.
+        DrawerDestination.Me, DrawerDestination.NewChat -> DuaIcons.SquarePen
+    }
+
+/** One row of the list: [leading] in the icon column, the title in up to two lines, and one line of [subtitle]. */
 @Composable
-private fun ChannelRow(
-    channel: ChatChannel,
-    isLast: Boolean,
-    onOpen: () -> Unit,
+private fun DrawerRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String = "",
+    titleEnd: (@Composable () -> Unit)? = null,
+    leading: @Composable () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
     val scheme = MaterialTheme.colorScheme
-    val title = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        ChannelBranchConnector(lineColor = palette.border, tick = true, isLast = isLast)
-        Row(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .testTag("drawer_channel_${channel.id}")
-                    .sizeIn(minHeight = LocalDuaGenAISizes.current.touchTarget)
-                    .clip(MaterialTheme.shapes.large)
-                    .clickable(role = Role.Button, onClick = onOpen)
-                    .padding(horizontal = spacing.md, vertical = spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
-        ) {
-            Surface(
-                shape = TeamilyChannelTileShape,
-                color = channelTint(channel.color).copy(alpha = CHANNEL_TILE_ALPHA),
-                modifier = Modifier.size(ChannelTileSize),
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(DuagenAIShapeTokens.field)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                .padding(spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Box(Modifier.size(DrawerIconColumn), contentAlignment = Alignment.Center) { leading() }
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(channelIconRes(channel.icon)),
-                        contentDescription = null,
-                        tint = channelTint(channel.color),
-                        modifier = Modifier.size(ChannelTileIconSize),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = DuaGenAITextStyles.chatRowTitle,
                     color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                titleEnd?.invoke()
+            }
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = DuaGenAITextStyles.snippet,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (channel.subtitle.isNotBlank()) {
-                    Text(
-                        text = channel.subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerRowIcon(icon: ImageVector) =
+    Icon(
+        icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+    )
+
+/** Everything: opens the Everything Hub, and has a dot while a task waits for the owner. */
+@Composable
+private fun EverythingRow(
+    title: String,
+    onClick: () -> Unit,
+) {
+    val name = title.ifBlank { stringResource(R.string.drawer_everything_title) }
+    val needsOwner = LocalTasksAttention.current
+    val openCd = if (needsOwner) stringResource(R.string.needs_you_cd, name) else name
+    DrawerRow(
+        title = name,
+        subtitle = stringResource(R.string.drawer_everything_subtitle),
+        onClick = onClick,
+        modifier = Modifier.testTag("drawer_channel_everything").semantics { contentDescription = openCd },
+        titleEnd = { if (needsOwner) DuaAttentionDot(Modifier.testTag("drawer_everything_dot")) },
+    ) { DrawerRowIcon(DuaIcons.Layers) }
+}
+
+/**
+ * The Channels heading and what is under it: the channels, ungrouped first and then each group under its name, or why
+ * there are none. The list the phone already has stays when a later read fails.
+ */
+private fun LazyListScope.channelItems(
+    signedIn: Boolean,
+    channels: List<ChatChannel>,
+    loadEnded: Boolean,
+    onOpenChannel: (ChatChannel) -> Unit,
+    onNewChannel: () -> Unit,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    // The server always sends the Everything channel, so an empty list was not read.
+    val read = channels.isNotEmpty()
+    item(key = "drawer_channels_title") { ChannelsHeading(onNewChannel = onNewChannel.takeIf { read }) }
+    when {
+        !read && !signedIn -> {
+            item(key = "drawer_channels_signed_out") {
+                ChannelsNote(
+                    text = stringResource(R.string.drawer_channels_signed_out),
+                    action = stringResource(R.string.main_chat_sign_in),
+                    onAction = onSignIn,
+                    modifier = Modifier.testTag("drawer_channels_signed_out"),
+                )
+            }
+        }
+
+        !read && loadEnded -> {
+            item(key = "drawer_channels_error") {
+                ChannelsNote(
+                    text = stringResource(R.string.drawer_channels_error),
+                    action = stringResource(R.string.action_retry),
+                    onAction = onRetry,
+                    modifier = Modifier.testTag("drawer_channels_error"),
+                    actionCd = stringResource(R.string.drawer_channels_retry_cd),
+                    failed = true,
+                )
+            }
+        }
+
+        !read -> {
+            item(key = "drawer_channels_loading") { ChannelsLoading() }
+        }
+
+        channels.all { it.everything } -> {
+            item(key = "drawer_channels_empty") {
+                ChannelsNote(
+                    text = stringResource(R.string.drawer_channels_empty),
+                    modifier = Modifier.testTag("drawer_channels_empty"),
+                )
+            }
+        }
+
+        else -> {
+            val (ungrouped, grouped) = channels.filterNot { it.everything }.partition { it.group.isNullOrBlank() }
+            items(ungrouped, key = { "drawer_channel_${it.id}" }) { ChannelRow(it, onOpenChannel) }
+            grouped.groupBy { it.group.orEmpty() }.forEach { (group, members) ->
+                item(key = "drawer_channel_group_$group") { ChannelGroupLabel(group) }
+                items(members, key = { "drawer_channel_${it.id}" }) { ChannelRow(it, onOpenChannel) }
+            }
+        }
+    }
+}
+
+/** "Channels" and the "+" that makes one, once the channels are read. */
+@Composable
+private fun ChannelsHeading(onNewChannel: (() -> Unit)?) {
+    val spacing = LocalDuaGenAISpacing.current
+    val touchTarget = LocalDuaGenAISizes.current.touchTarget
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = spacing.smd, start = spacing.smd).heightIn(min = touchTarget),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.drawer_channels_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (onNewChannel != null) {
+            val newChannelCd = stringResource(R.string.drawer_new_channel)
+            IconButton(
+                onClick = onNewChannel,
+                modifier =
+                    Modifier
+                        .size(touchTarget)
+                        .testTag("drawer_new_channel_button")
+                        .semantics { contentDescription = newChannelCd },
+            ) { DrawerRowIcon(DuaIcons.Plus) }
+        }
+    }
+}
+
+/** What stands in place of the channels, with a button when there is something to do about it. */
+@Composable
+private fun ChannelsNote(
+    text: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    actionCd: String? = action,
+    failed: Boolean = false,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = spacing.smd, vertical = spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        DuaStatusMessage(
+            text = text,
+            style = DuaGenAITextStyles.chatReply,
+            liveRegionMode = if (failed) LiveRegionMode.Assertive else LiveRegionMode.Polite,
+        )
+        if (action != null) {
+            DuaButton(
+                onClick = onAction,
+                variant = DuaButtonVariant.Tonal,
+                modifier =
+                    Modifier
+                        .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                        .semantics { contentDescription = actionCd.orEmpty() },
+            ) { Text(text = action, style = DuaGenAITextStyles.pillLabel) }
+        }
+    }
+}
+
+/** Three placeholder channels while the first read is on its way. */
+@Composable
+private fun ChannelsLoading() {
+    val spacing = LocalDuaGenAISpacing.current
+    val fill = MaterialTheme.colorScheme.outlineVariant
+    val loadingCd = stringResource(R.string.drawer_channels_loading)
+    Column(
+        Modifier.fillMaxWidth().testTag("drawer_channels_loading").semantics {
+            contentDescription = loadingCd
+            liveRegion = LiveRegionMode.Polite
+        },
+    ) {
+        listOf(112.dp to 148.dp, 84.dp to null, 96.dp to null).forEach { (title, subtitle) ->
+            Row(
+                modifier = Modifier.padding(spacing.smd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+            ) {
+                Box(Modifier.size(DrawerIconColumn).background(fill, DuagenAIShapeTokens.iconTile))
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    Box(Modifier.size(width = title, height = 12.dp).background(fill, CircleShape))
+                    if (subtitle != null) {
+                        Box(Modifier.size(width = subtitle, height = 10.dp).background(fill, CircleShape))
+                    }
                 }
             }
         }
     }
 }
 
-/** Dua-Duet `drawer_new_channel_button`: the last branch, a "+" tile and "New channel". */
+/** A group's name, above that group's channels. */
 @Composable
-private fun NewChannelRow(onClick: () -> Unit) {
+private fun ChannelGroupLabel(group: String) {
     val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        ChannelBranchConnector(lineColor = palette.border, tick = true, isLast = true)
-        Row(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .testTag("drawer_new_channel_button")
-                    .sizeIn(minHeight = LocalDuaGenAISizes.current.touchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .padding(horizontal = spacing.md, vertical = spacing.smd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+    Text(
+        text = group,
+        style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier
+                .padding(start = spacing.smd, end = spacing.smd, top = spacing.smd, bottom = spacing.xs)
+                .semantics { heading() }
+                .testTag("drawer_channel_group_$group"),
+    )
+}
+
+/** One channel: its icon on a soft tile in the channel's colour, title, subtitle. */
+@Composable
+private fun ChannelRow(
+    channel: ChatChannel,
+    onOpen: (ChatChannel) -> Unit,
+) {
+    DrawerRow(
+        title = channel.title.ifBlank { stringResource(R.string.drawer_channel_untitled) },
+        subtitle = channel.subtitle,
+        onClick = { onOpen(channel) },
+        modifier = Modifier.testTag("drawer_channel_${channel.id}"),
+    ) {
+        Surface(
+            shape = DuagenAIShapeTokens.iconTile,
+            color = channelTint(channel.color).copy(alpha = CHANNEL_TILE_ALPHA),
+            modifier = Modifier.size(DrawerIconColumn),
         ) {
-            Surface(
-                shape = TeamilyChannelTileShape,
-                color = palette.accentSoft,
-                contentColor = palette.accentText,
-                modifier = Modifier.size(ChannelTileSize),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(ChannelTileIconSize))
-                }
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(channelIconRes(channel.icon)),
+                    contentDescription = null,
+                    tint = channelTint(channel.color),
+                    modifier = Modifier.size(ChannelTileIconSize),
+                )
             }
-            Text(
-                text = stringResource(R.string.drawer_new_channel),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
         }
     }
 }
@@ -928,42 +928,6 @@ internal fun channelTint(key: String): Color {
         "violet" -> palette.tileViolet
         "pink" -> palette.tilePink
         else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-}
-
-/** Dua-Duet `ChannelBranchConnector`: the tree line beside a channel; the last one curves into its row. */
-@Composable
-private fun ChannelBranchConnector(
-    lineColor: Color,
-    tick: Boolean,
-    isLast: Boolean,
-) {
-    Canvas(Modifier.width(ChannelBranchWidth).fillMaxHeight()) {
-        val strokePx = 1.5.dp.toPx()
-        val x = size.width * 0.45f
-        val midY = size.height * 0.5f
-        if (!isLast) {
-            drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokePx, cap = StrokeCap.Round)
-            if (tick) {
-                drawLine(
-                    lineColor,
-                    Offset(x, midY),
-                    Offset(size.width, midY),
-                    strokeWidth = strokePx,
-                    cap = StrokeCap.Round,
-                )
-            }
-        } else {
-            val corner = 6.dp.toPx()
-            val path =
-                Path().apply {
-                    moveTo(x, 0f)
-                    lineTo(x, (midY - corner).coerceAtLeast(0f))
-                    quadraticTo(x, midY, x + corner, midY)
-                    lineTo(size.width, midY)
-                }
-            drawPath(path, lineColor, style = Stroke(width = strokePx, cap = StrokeCap.Round))
-        }
     }
 }
 

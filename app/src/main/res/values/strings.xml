@@ -732,10 +732,14 @@
     <string name="drawer_chat_pill">Chat</string>
     <string name="drawer_everything_title">Everything</string>
     <string name="drawer_everything_subtitle">Tasks and canvases</string>
-    <string name="drawer_everything_expanded_cd">%1$s, channels shown. Tap to hide them</string>
-    <string name="drawer_everything_collapsed_cd">%1$s, channels hidden. Tap to show them</string>
     <string name="drawer_channel_untitled">Untitled channel</string>
     <string name="drawer_new_channel">New channel</string>
+    <string name="drawer_channels_title">Channels</string>
+    <string name="drawer_channels_empty">No channels yet. Tap + to make the first one.</string>
+    <string name="drawer_channels_signed_out">Your channels show here once you sign in.</string>
+    <string name="drawer_channels_loading">Loading channels…</string>
+    <string name="drawer_channels_error">Your channels could not load.</string>
+    <string name="drawer_channels_retry_cd">Retry loading channels</string>
     <string name="channel_info_rules">Saved rules</string>
     <string name="chat_rule_saved">Rule saved: %1$s</string>
     <string name="schedule_channel_banner">Schedules of %1$s. A new one runs as Dua and posts its result in this channel.</string>
@@ -805,10 +809,6 @@
     <string name="channel_color_violet">Violet</string>
     <string name="channel_color_pink">Pink</string>
     <string name="channel_color_gray">Gray</string>
-    <plurals name="drawer_channels_hidden">
-        <item quantity="one">%d channel hidden</item>
-        <item quantity="other">%d channels hidden</item>
-    </plurals>
     <!-- Memory TalkBack -->
     <string name="memory_filter_cd">Filter: %1$s</string>
     <string name="memory_open_source_cd">Open source in browser</string>

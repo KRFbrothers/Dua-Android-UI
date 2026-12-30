@@ -6752,6 +6752,25 @@ class DuaGenAINavHostTest {
         assertVisible("Family group")
     }
 
+    /** Next Actions, Schedule and Notifications open from the Sidebar (owner decision 30 Dec 2026); Back returns Home. */
+    @Test
+    fun theSidebarPlacesOpenTheirScreens() {
+        launch()
+        listOf(
+            "Next Actions" to DuaNavKey.NextActions(),
+            "Schedule" to DuaNavKey.Schedule,
+            "Notifications" to DuaNavKey.NotificationInbox,
+        ).forEach { (label, key) ->
+            openDrawerIfClosed()
+            compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
+            compose.waitForIdle()
+            assertEquals(key, currentKey())
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
+            assertEquals(DuaNavKey.Home, currentKey())
+        }
+    }
+
     // ------------------------------------------------------------- labels
 
     /*
