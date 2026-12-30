@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.notifications.DuaNotificationManager
 import ai.duagenai.design.nav.MainActivity
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -157,6 +158,8 @@ class VoiceLiveService : Service() {
         @Volatile var onStopRequested: (() -> Unit)? = null
 
         /** Matching `ServiceCompat.startForeground` flags for the manifest service type. */
+        // Callers pass Build.VERSION.SDK_INT; branches guard API 30 and 29.
+        @SuppressLint("InlinedApi")
         internal fun foregroundServiceTypesForSdk(sdkInt: Int): Int =
             when {
                 sdkInt >= Build.VERSION_CODES.R -> {
