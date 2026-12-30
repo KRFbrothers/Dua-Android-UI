@@ -14,6 +14,10 @@ import android.app.Application
 import android.content.ContextWrapper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
@@ -24,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -474,6 +479,102 @@ class VoiceLiveStartButtonTest {
             compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
         } finally {
             compose.mainClock.autoAdvance = true
+            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, previous)
+        }
+    }
+
+    private fun grantedMic() =
+        RuntimePermissionState(
+            granted = true,
+            denied = false,
+            request = {},
+            requestIfUnasked = {},
+            openSettings = {},
+        )
+
+    /** Renders the screen with the given state and returns how many extra times it recomposed in 2s. */
+    private fun extraRecompositionsOverTwoSeconds(
+        micMuted: Boolean,
+        darkTheme: Boolean = false,
+        shortScreen: Boolean = false,
+    ): Int {
+        var compositions = 0
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.setContent {
+                DuaGenAITheme(darkTheme = darkTheme) {
+                    Box(
+                        modifier =
+                            if (shortScreen) {
+                                Modifier.fillMaxWidth().height(380.dp)
+                            } else {
+                                Modifier.fillMaxSize()
+                            },
+                    ) {
+                        VoiceLiveScreen(
+                            onBack = {},
+                            modifier = Modifier.countVoiceLiveCompositions { compositions++ },
+                            uiState =
+                                VoiceLiveUiState(
+                                    phase = VoiceLivePhase.Live,
+                                    micMuted = micMuted,
+                                ),
+                            audioPermission = grantedMic(),
+                        )
+                    }
+                }
+            }
+            compose.mainClock.advanceTimeByFrame()
+            val baseline = compositions
+            assertEquals(1, baseline)
+            compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
+
+            var elapsedMs = 0L
+            while (elapsedMs < 2_000L) {
+                compose.mainClock.advanceTimeBy(50L)
+                compose.mainClock.advanceTimeByFrame()
+                elapsedMs += 50L
+            }
+            compose.onNodeWithTag("voice_live_status").assertIsDisplayed()
+            return compositions - baseline
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun `orb halo renders idle with the mic muted and does not recompose per frame`() {
+        assertEquals(0, extraRecompositionsOverTwoSeconds(micMuted = true))
+    }
+
+    @Test
+    fun `orb halo morphs while active without recomposing VoiceLiveScreen per frame`() {
+        assertEquals(0, extraRecompositionsOverTwoSeconds(micMuted = false))
+    }
+
+    @Test
+    fun `orb halo morphs in dark theme without recomposing VoiceLiveScreen per frame`() {
+        assertEquals(0, extraRecompositionsOverTwoSeconds(micMuted = false, darkTheme = true))
+    }
+
+    @Test
+    fun `compact half-size orb renders and morphs without recomposing per frame`() {
+        assertEquals(0, extraRecompositionsOverTwoSeconds(micMuted = false, shortScreen = true))
+    }
+
+    @Test
+    fun `orb halo stays a calm static shape with reduced motion while active`() {
+        val resolver = compose.activity.contentResolver
+        val previous =
+            Settings.Global.getFloat(
+                resolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        try {
+            assertEquals(0, extraRecompositionsOverTwoSeconds(micMuted = false))
+        } finally {
             Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, previous)
         }
     }

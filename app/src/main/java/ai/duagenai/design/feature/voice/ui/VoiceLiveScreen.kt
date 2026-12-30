@@ -63,9 +63,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,12 +77,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -96,6 +102,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
 
 /**
  * Full-screen Voice Live, on the Voice Live screen: a back button and
@@ -628,10 +635,22 @@ private val CompactVoiceHeight = 420.dp
 private val VoiceOrbBarHeights = listOf(16.dp, 28.dp, 32.dp, 24.dp, 16.dp)
 
 /**
- * Isolated voice orb composable that owns the infinite pulse transition and defers all animated
- * state reads into draw-phase `graphicsLayer` blocks so [VoiceLiveScreen] never recomposes or
- * re-lays out on animation frames.
+ * How far the active halo morphs from [MaterialShapes.Circle] toward
+ * [MaterialShapes.Clover8Leaf]. Below 1 so the clover stays a subtle scallop.
  */
+private val VoiceOrbMorphMax = 0.6f
+
+/**
+ * Isolated voice orb composable that owns the infinite pulse transition and defers all animated
+ * state reads into draw-phase `graphicsLayer` and `drawBehind` blocks so [VoiceLiveScreen] never
+ * recomposes or re-lays out on animation frames.
+ *
+ * The outer and mid halos are a Material 3 Expressive morph ([Morph] from [MaterialShapes.Circle]
+ * to [MaterialShapes.Clover8Leaf]): a soft circle while idle, easing toward a subtle scalloped
+ * clover while the mic is active. With [reduceMotion] no morph animation exists and both halos
+ * stay circles. The 112dp core stays a circle, so the five equaliser bars stay centred inside it.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VoiceLiveOrb(
     orbScale: Float,
@@ -640,9 +659,11 @@ private fun VoiceLiveOrb(
 ) {
     val pulseScaleState: State<Float>?
     val auraAlphaState: State<Float>?
+    val morphState: State<Float>?
     if (reduceMotion) {
         pulseScaleState = null
         auraAlphaState = null
+        morphState = null
     } else {
         val infiniteTransition = rememberInfiniteTransition(label = "VoiceLivePulse")
         pulseScaleState =
@@ -667,6 +688,33 @@ private fun VoiceLiveOrb(
                     ),
                 label = "AuraAlpha",
             )
+        morphState =
+            infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = VoiceOrbMorphMax,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(2400, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "HaloMorph",
+            )
+    }
+
+    // Built once; each frame only reads the morph at the current progress, in the draw phase.
+    val haloMorph =
+        remember {
+            Morph(MaterialShapes.Circle, MaterialShapes.Clover8Leaf)
+        }
+    val haloPath = remember { Path() }
+    val haloColor = MaterialTheme.colorScheme.primaryContainer
+    val drawHalo: DrawScope.() -> Unit = {
+        // Idle, muted or reduced motion: progress 0 is the plain circle.
+        val progress = if (micActive) (morphState?.value ?: 0f) else 0f
+        drawPath(
+            haloMorph.writeHaloPath(haloPath, progress, size.width, size.height),
+            color = haloColor,
+        )
     }
 
     Box(
@@ -682,15 +730,13 @@ private fun VoiceLiveOrb(
                         scaleX = scale
                         scaleY = scale
                         alpha = auraAlphaState?.value ?: 0.45f
-                    }.clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    }.drawBehind(drawHalo),
         )
         Box(
             modifier =
                 Modifier
                     .size(140.dp * orbScale)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .drawBehind(drawHalo),
         )
         Box(
             modifier =
@@ -725,6 +771,35 @@ private fun VoiceLiveOrb(
             }
         }
     }
+}
+
+/**
+ * Fills [out] with this morph at [progress], scaled from the normalised 0..1 shape space into a
+ * [width] x [height] box. MaterialShapes polygons are centred on (0.5, 0.5).
+ */
+private fun Morph.writeHaloPath(
+    out: Path,
+    progress: Float,
+    width: Float,
+    height: Float,
+): Path {
+    out.rewind()
+    val cubics = asCubics(progress)
+    if (cubics.isEmpty()) return out
+    val first = cubics.first()
+    out.moveTo(first.anchor0X * width, first.anchor0Y * height)
+    for (c in cubics) {
+        out.cubicTo(
+            c.control0X * width,
+            c.control0Y * height,
+            c.control1X * width,
+            c.control1Y * height,
+            c.anchor1X * width,
+            c.anchor1Y * height,
+        )
+    }
+    out.close()
+    return out
 }
 
 /**
