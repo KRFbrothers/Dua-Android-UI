@@ -1700,7 +1700,6 @@ private fun PluginsSearchPill(
                         lastEmittedQuery = ""
                         onQueryChange("")
                     },
-                    onClick = { onQueryChange("") },
                     contentDescription = stringResource(R.string.plugins_hub_search_clear_cd),
                     modifier = Modifier.testTag("plugins_search_clear"),
                 ) {
