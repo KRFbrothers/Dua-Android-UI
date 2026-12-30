@@ -79,8 +79,11 @@ internal fun ChatThread(
     chatChannelsRepository: ChatChannelsRepository,
     /** Goes to the main screen, for a link to the Everything channel. */
     onOpenMainChat: () -> Unit,
+    openSignIn: () -> Unit,
     /** Keeps the thread's [ChatViewModel] warm when left idle (primary Everything chat only). */
     retainWhenIdle: Boolean = false,
+    /** Null reads the session; a test that has no server says so itself. */
+    signedInOverride: Boolean? = null,
 ) {
     val chatId = rememberSaveable(key.chatId) { chatSessions.liveChatId(key.chatId) }
     val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
@@ -172,6 +175,7 @@ internal fun ChatThread(
                 ruleSuggestions(ruleTasks, todayActions)
             }
         }
+    val signedIn = TokenStore.session.collectAsStateWithLifecycle().value != null
     CompositionLocalProvider(LocalOpenChannel provides openChannel, LocalThreadAgent provides threadAgent) {
         ChatRoute(
             chatId = chatId,
@@ -247,10 +251,10 @@ internal fun ChatThread(
             highlightText = key.highlightText,
             onOpenTasks = { navigator.navigate(DuaNavKey.Tasks) },
             onOpenSpaceSave = onOpenSpaceSave,
+            onSignIn = openSignIn.takeUnless { signedInOverride ?: signedIn },
         )
     }
     // Signed in, Channel info also lists the channel's schedules (Dua AI triggers with its conversation).
-    val signedIn = TokenStore.session.collectAsStateWithLifecycle().value != null
     LaunchedEffect(channelInfoOpen, signedIn) {
         if (channelInfoOpen && signedIn && channel != null) agentsViewModel.ensureSchedulesLoaded()
     }

@@ -1553,17 +1553,17 @@ claim("6.17", "DuaAgentSkills is removed and 0 hardcoded skill ids remain in app
   };
 });
 
-claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to the shown name Dua Gen AI", () => {
+claim("6.17", "BaseRemoteRepository maps the official agent id dua-ai (no legacy alias) to the shown name Dua", () => {
   const src = read("app/src/main/java/ai/duagenai/design/core/data/BaseRemoteRepository.kt") + read("app/src/main/java/ai/duagenai/design/core/data/ConversationsRepository.kt");
   const ok =
     src.includes('OFFICIAL_AGENT_ID = "dua-ai"') &&
     !src.includes("LEGACY_OFFICIAL_AGENT_ID") &&
     src.includes("isOfficialAgentId(agentId) -> DUA_AI_TITLE") &&
-    read("app/src/main/java/ai/duagenai/design/core/common/HomeSupport.kt").includes('DUA_AI_TITLE = "Dua Gen AI"') &&
-    read("app/src/main/res/values/strings.xml").includes('<string name="dua_ai_title">Dua Gen AI</string>');
+    read("app/src/main/java/ai/duagenai/design/core/common/HomeSupport.kt").includes('DUA_AI_TITLE = "Dua"') &&
+    read("app/src/main/res/values/strings.xml").includes('<string name="dua_ai_title">Dua</string>');
   return {
     ok,
-    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-ai only) to DUA_AI_TITLE, which is Dua Gen AI in code and strings.xml",
+    expected: "BaseRemoteRepository maps isOfficialAgentId (dua-ai only) to DUA_AI_TITLE, which is Dua in code and strings.xml",
     actual: ok ? "found" : "mapping not found",
   };
 });
@@ -1626,7 +1626,7 @@ claim("6.17", "retired official-agent and task names have 0 matches in app/src",
   const stated = src.includes("0 matches for the retired official-agent and task names");
   const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map((needle) => {
     let count = grepOccurrences(needle, ["app/src"]);
-    // The owner-approved "Dua Workspace" splash and onboarding copy contains
+    // The owner-approved "Dua Workspace" title of the main chat contains
     // the retired name as a prefix; the retired name itself remains forbidden.
     if (needle === "Dua Work") count -= grepOccurrences("Dua Workspace", ["app/src"]);
     return `${needle}=${count}`;
@@ -2233,32 +2233,32 @@ claim("1", "Team templates are Dua-Duet MultiAgentTeamCard cards", () => {
   };
 });
 
-claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard", () => {
+claim("6.19", "A user message is Dua-Duet UserChatBubble and a reply is plain text", () => {
   const chat = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatScreen.kt");
   const bubbles = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatBubbles.kt");
-  const cards = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatCards.kt");
+  const home = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/MainChatHome.kt");
   const markdown = read("app/src/main/java/ai/duagenai/design/core/ui/ChatMarkdown.kt");
   const overlays = read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatOverlays.kt");
   const agents = readRules();
   const user = bubbles.slice(bubbles.indexOf("internal fun UserBubble("), bubbles.indexOf("internal fun ChatMessageRow("));
   const agent = bubbles.slice(bubbles.indexOf("internal fun AgentBubble("), bubbles.indexOf("private fun MessageFeedbackBar("));
   const ok = bubbles.includes("internal const val USER_PILL_MAX_CHARS = 44") && user.includes("if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble")
-    && !user.includes("DuaIcons.Check") && agent.includes("color = palette.bgSurface")
-    && agent.includes("shape = DuagenAIShapeTokens.chatBubble")
+    && !user.includes("DuaIcons.Check") && agent.includes("PlainReply(msg = msg") && !agent.includes("bgSurface")
+    && agent.includes("shape = if (marked) DuagenAIShapeTokens.chatBubble else RectangleShape") && agents.includes("A reply is plain text on the canvas")
     && agents.includes("a user message is Duet `UserChatBubble`")
-    && bubbles.slice(bubbles.indexOf("internal fun TypingBubble("), bubbles.indexOf("private fun ThoughtCard(")).includes("DuaTextShimmer(")
+    && bubbles.slice(bubbles.indexOf("internal fun TypingBubble("), bubbles.indexOf("private fun ThoughtCard(")).includes("teamilyPalette().accentText") && !bubbles.includes("DuaTextShimmer(")
     && !bubbles.includes("LinearWavyProgressIndicator(") && !chat.includes("LinearWavyProgressIndicator(")
-    && agents.includes("`TypingBubble` is Duet `StreamingAssistantCard`")
+    && agents.includes("`TypingBubble` is one line with the status in the accent colour")
     && bubbles.includes("private fun ChatActionPill(") && bubbles.includes("tag = \"chat_feedback_copy\"")
     && agents.includes("`MessageFeedbackBar` is Duet's action row")
     && (chat + overlays).split(".chatBarScrim(").length === 4 && overlays.includes("internal val CHAT_BAR_FADE = ") && agents.includes("soft canvas fade (`chatBarScrim`, stops in `CHAT_BAR_FADE`)")
     && chat.includes("solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()") && agents.includes("the status bar's own strip is solid (`solidTop`)")
-    && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("floating = true")
+    && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("private fun ThreadTitle(") && agents.includes("The name is plain text right after Back (`ThreadTitle`")
     && markdown.includes("chatTextParts(block.raw)") && markdown.includes("val body = DuaGenAITextStyles.chatReply")
     && agents.includes("A reply's lists keep their depth (`chatTextParts`")
-    && agent.includes("ChatMoreAction(")
-    && cards.includes("internal fun ChatEmptyCard(") && !cards.includes("private fun ChatStarterChips(") && !chat.includes("private fun ChatStarterChips(")
-    && agents.includes("An empty thread shows `ChatEmptyCard` (Duet `EmptyChannelCard`)")
+    && agent.includes("(isLatest || msg.pinned)") && agents.includes("an older message has none, only its pin while it is pinned (`ChatMoreAction`)")
+    && home.includes("internal fun ChatStarters(") && chat.includes("ChatStarters(")
+    && agents.includes("An empty thread shows `ChatStarters`")
     && /uiState\.isLoadingHistory ->\s*(?:\{\s*)?ListLoadingState\(/.test(chat) && /uiState\.historyLoadFailed ->\s*(?:\{\s*)?ListErrorState\(/.test(chat)
     && agents.includes("`ListErrorState` offers Retry (`reloadHistory`)")
     && read("app/src/main/java/ai/duagenai/design/feature/chat/ui/ChatHistorySync.kt").includes("transcriptStore.addMissedMessages(chatId, enriched)")
@@ -2271,7 +2271,7 @@ claim("6.19", "Chat bubbles follow Dua-Duet UserChatBubble and AssistantChatCard
     && agents.includes("centred inside the capsule's top (`chat_bar_streaming_line`)");
   return {
     ok,
-    expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is a white 20dp card",
+    expected: "UserBubble is a capsule or 20dp card with no tick; AgentBubble is plain text, an older one with no action row",
     actual: ok ? "holds" : "the chat bubbles drifted from AGENTS.md",
   };
 });
@@ -2368,11 +2368,11 @@ claim("6.19", "rule-based suggestions are on and only reach an empty Dua AI chat
   const base = "app/src/main/java/ai/duagenai/design/";
   const features = read(base + "core/common/DuaFeatures.kt");
   const entries = read(base + "feature/chat/navigation/ChatEntries.kt");
-  const cards = read(base + "feature/chat/ui/ChatCards.kt");
+  const home = read(base + "feature/chat/ui/MainChatHome.kt");
   const state = read(base + "feature/chat/ui/ChatUiState.kt");
   const ok = features.includes("var ruleSuggestions: Boolean = true")
     && entries.includes("!DuaFeatures.ruleSuggestions || !isDuaAiConversation")
-    && cards.includes("ruled.ifEmpty { starters }")
+    && home.includes("ruled.ifEmpty { starters }")
     && state.includes("const val RULE_SUGGESTIONS_MAX = 3")
     && !/generate|stream|Client\(/.test(state.slice(state.indexOf("internal fun ruleSuggestions(")))
     && readRules().includes("`DuaFeatures.ruleSuggestions` defaults to `true`");

@@ -8,19 +8,16 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyMarks
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -69,20 +66,6 @@ class MainChatChrome(
 /** Set around the chat that is the main screen; null in every chat opened on top of it. */
 val LocalMainChatChrome = staticCompositionLocalOf<MainChatChrome?> { null }
 
-/** The face beside a chat's name and replies: the thread agent's own avatar, or the Dua mark. */
-@Composable
-fun ThreadMark(
-    size: Dp,
-    contentDescription: String,
-) {
-    val agent = LocalThreadAgent.current
-    if (agent == null) {
-        DuaMark(size = size, contentDescription = contentDescription)
-    } else {
-        DuaAvatar(size = size, seed = agent.id, avatar = agent.avatarOrDefault, contentDescription = contentDescription)
-    }
-}
-
 /** An agent's face: its saved [avatar], the Dua mark for Dua AI while it has none, else the look made from its id. */
 @Composable
 fun AgentAvatar(
@@ -106,11 +89,9 @@ fun AgentAvatar(
 }
 
 /**
- * An agent thread's header, following the approved Chat design: ONE
- * 56dp pill, 16dp from the screen edges, glass fill with a 1dp
- * hairline rim. Inside: back · 32dp avatar + bold name (+ verified) ·
- * the 3-dot button. Tapping the avatar or name opens that agent's profile;
- * the 3-dot button opens its workspace. Every control keeps a 48dp target.
+ * A thread's header: Back, the chat's name as plain text beside it, Search, More. In a chat with an agent the owner
+ * made, that agent's face sits before the name. The name opens the agent's profile, or Channel info in a channel
+ * chat. The main chat has the Sidebar menu in place of Back and is titled "Dua Workspace".
  */
 @Composable
 fun AgentChatHeaderPill(
@@ -126,15 +107,11 @@ fun AgentChatHeaderPill(
     /** Dua threads only: Task history, in the 3-dot menu. */
     onOpenTaskHistory: (() -> Unit)? = null,
 ) {
-    val palette = teamilyPalette()
     val backLabel = stringResource(R.string.back)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
     val workspaceLabel = stringResource(R.string.agent_action_workspace)
     val ink = MaterialTheme.colorScheme.onSurface
 
-    // Dua Warm ChatTopBar: Back circle, name pill with the mascot, More circle.
-    // The `surface-card` pieces carry a hairline; the 44dp visuals sit in 48dp
-    // tap targets.
     Row(
         modifier =
             modifier
@@ -152,10 +129,6 @@ fun AgentChatHeaderPill(
                 Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
-        // Name pill: one tap target that opens the agent's profile. It grows with the
-        // name up to the space left of the buttons, so a long name is not cut early, and a
-        // short one sits centred with the same gap on both sides.
-        // The main chat is simply "Dua": plain text beside the menu, with the same tap (owner decision 29 Dec 2026).
         if (mainChat != null) {
             MainChatTitle(
                 onClick = onOpenProfile,
@@ -163,28 +136,14 @@ fun AgentChatHeaderPill(
                 modifier = Modifier.weight(1f).testTag("chat_name_pill"),
             )
         } else {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                DuaTitlePill(
-                    modifier = Modifier.testTag("chat_name_pill"),
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                ThreadTitle(
+                    name = name,
+                    verified = verified,
                     onClick = onOpenProfile,
                     onClickLabel = profileLabel,
-                    floating = true,
-                ) {
-                    ThreadMark(size = 24.dp, contentDescription = stringResource(R.string.cd_avatar, name))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (verified) {
-                        Spacer(Modifier.width(4.dp))
-                        VerifiedCheck()
-                    }
-                }
+                    modifier = Modifier.testTag("chat_name_pill"),
+                )
             }
         }
         if (onToggleSearch != null) {
@@ -232,10 +191,54 @@ internal fun MainChatTitle(
             text = stringResource(R.string.main_chat_title),
             style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() },
         )
+    }
+}
+
+/** A chat's name in its top bar, two lines at most, after the face of the agent it belongs to. */
+@Composable
+private fun ThreadTitle(
+    name: String,
+    verified: Boolean,
+    onClick: (() -> Unit)?,
+    onClickLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val agent = LocalThreadAgent.current
+    Row(
+        modifier =
+            modifier
+                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                .then(
+                    if (onClick == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+                    },
+                ).padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (agent != null) {
+            AgentAvatar(
+                agentId = agent.id,
+                avatar = agent.avatarOrDefault,
+                size = 28.dp,
+                contentDescription = stringResource(R.string.cd_avatar, name),
+            )
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+        )
+        if (verified) VerifiedCheck()
     }
 }
 
@@ -291,7 +294,7 @@ private fun AgentChatHeaderPillLongDarkPreview() =
     DuaGenAITheme(darkTheme = true) {
         AgentChatHeaderPill(
             agentId = "agent_dua",
-            name = "Dua Gen AI Enterprise Assistant",
+            name = "Dua Enterprise Assistant",
             onBack = {},
             onOpenProfile = {},
             onOpenWorkspace = {},

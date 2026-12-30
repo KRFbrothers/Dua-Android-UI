@@ -9,10 +9,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -30,6 +32,11 @@ import org.robolectric.annotation.Config
 class ChatActionPillsDuetTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** An older message, or one still being written, opens its menu this way. */
+    private fun pressAndHold(text: String) {
+        compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnLongClick)
+    }
 
     @Test
     fun theLatestReplyHasCopyFeedbackRegenerateAndMorePills() {
@@ -99,7 +106,7 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
-    fun anOlderReplyKeepsOnlyMoreAndIsRatedFromItsMenu() {
+    fun anOlderReplyHasNoActionsAndIsRatedFromItsMenu() {
         val rated = mutableListOf<String>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -131,9 +138,9 @@ class ChatActionPillsDuetTest {
         ).forEach { tag ->
             assertEquals(tag, 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
         }
-        assertEquals(2, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)
 
-        compose.onAllNodes(hasTestTag("chat_message_more"))[0].performSemanticsAction(SemanticsActions.OnClick)
+        pressAndHold("Older reply")
         compose.waitForIdle()
         compose.onNodeWithText("Not helpful").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -141,7 +148,7 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
-    fun anOlderReplysMoreSitsOnItsNameRowAndItsMenuShowsPlainText() {
+    fun anOlderRepliesMenuShowsItsPlainText() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
@@ -167,23 +174,25 @@ class ChatActionPillsDuetTest {
             }
         }
         compose.waitForIdle()
-        val more = compose.onAllNodes(hasTestTag("chat_message_more"))[0]
-        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val target = more.fetchSemanticsNode()
-        assertTrue("More is on the name row", target.boundsInRoot.center.y < card.top)
-        assertEquals(48f, target.size.height / compose.density.density, 0.5f)
-
-        more.performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(0, compose.onAllNodes(hasTestTag("chat_message_more")).fetchSemanticsNodes().size)
+        pressAndHold("TL;DR: use GROUP BY")
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithText("**", substring = true).fetchSemanticsNodes().size)
         assertTrue(compose.onAllNodesWithText("TL;DR: use GROUP BY").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
-    fun aChatSavedAsDuaShowsTheAppName() {
+    fun anUnnamedChatIsTitledDuaWithItsCheck() {
         showUnnamedChat()
-        assertEquals(0, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertTrue(compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(1, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Verified", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aChatSavedUnderDuasOldNameIsTitledDua() {
+        showUnnamedChat(title = "Dua Gen AI")
+        assertEquals(1, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -255,7 +264,7 @@ class ChatActionPillsDuetTest {
                 }
             }
             compose.mainClock.advanceTimeBy(1_000)
-            compose.onNodeWithTag("chat_message_more").performSemanticsAction(SemanticsActions.OnClick)
+            pressAndHold("First half")
             compose.mainClock.advanceTimeBy(1_000)
             assertEquals(1, compose.onAllNodesWithText("Save to Space").fetchSemanticsNodes().size)
             assertEquals(0, compose.onAllNodesWithText("Save to Memory").fetchSemanticsNodes().size)
@@ -293,14 +302,14 @@ class ChatActionPillsDuetTest {
     }
 
     /** A new Dua chat, saved with the default title "Dua", with one pinned reply. */
-    private fun showUnnamedChat() {
+    private fun showUnnamedChat(title: String = "Dua") {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 ChatScreen(
                     uiState =
                         ChatUiState(
                             chatId = "dua-actions",
-                            chatTitle = "Dua",
+                            chatTitle = title,
                             messages =
                                 listOf(
                                     SavedMessage(SavedMessage.USER, "Plan my trip", "10:00"),
@@ -327,7 +336,7 @@ class ChatActionPillsDuetTest {
         showAnswered(AnsweredBy.Agent)
         compose.onNodeWithTag("chat_answered_by").assertTextEquals("Agent").assertHasNoClickAction()
         val label = compose.onNodeWithTag("chat_answered_by").fetchSemanticsNode().boundsInRoot
-        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("chat_plain_reply", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val more = compose.onNodeWithTag("chat_message_more").fetchSemanticsNode().boundsInRoot
         assertEquals("right edge", card.right, label.right, 1f)
         assertEquals("same row as the icons", more.center.y, label.center.y, 1f)
@@ -366,7 +375,7 @@ class ChatActionPillsDuetTest {
             }
         assertEquals(tops.toString(), 1, tops.toSet().size)
         val label = compose.onNodeWithTag("chat_answered_by").fetchSemanticsNode()
-        val card = compose.onNodeWithTag("chat_agent_bubble", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("chat_plain_reply", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals("right edge", card.right, label.boundsInRoot.right, 1f)
         assertTrue("not cut", label.boundsInRoot.left >= card.left)
         assertTrue("48dp target", label.size.height / compose.density.density >= 47.5f)

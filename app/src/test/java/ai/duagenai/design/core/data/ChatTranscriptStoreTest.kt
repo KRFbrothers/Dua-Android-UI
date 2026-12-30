@@ -1319,23 +1319,24 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
-    fun `an sse error event shows the error bubble with retry and no empty reply`() {
+    fun `an sse error event marks the message with retry and writes no empty reply`() {
         val (store, transport) =
             showThreadReplying(
                 "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
             )
-        waitForText("The Dua AI engine could not answer right now. Please try again.")
         waitForText("Not sent · Tap to retry")
+        // Said once, on the message (owner decision 30 Dec 2026): no second line with the reason.
+        compose.onNodeWithTag("chat_error_banner").assertDoesNotExist()
         val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
         assertEquals(listOf(SavedMessage.USER), thread.map { it.who })
         assertEquals(1, transport.posts)
     }
 
     @Test
-    fun `an empty stream shows the strings xml empty reply error with retry`() {
+    fun `an empty stream marks the message with retry`() {
         val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
-        waitForText("Dua sent an empty reply. Tap Retry.")
         waitForText("Not sent · Tap to retry")
+        compose.onNodeWithTag("chat_error_banner").assertDoesNotExist()
         assertEquals(
             listOf(SavedMessage.USER),
             store.threads.value[AGENT_CHAT_ID]

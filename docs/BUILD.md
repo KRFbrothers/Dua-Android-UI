@@ -4,7 +4,7 @@ How the app is built, tested, signed and released. `AGENTS.md` is the rulebook a
 
 ## The project
 
-Dua Gen AI is one Gradle module, `:app`, in Kotlin and Jetpack Compose (`rootProject.name = "DuaGenAI"` in `settings.gradle.kts`). The Gradle root is the repo root; there is no `android/` directory. `applicationId` is `ai.krfbrothers.dua` and `namespace` is `ai.duagenai.design`. The app is a UI client for two backends, the Node API and the Python engine; both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen. `README.md` is a real README: what the repo is, requirements, build and test commands, how to point the app at another backend, release signing, what CI runs, and a layout table. The old `documents/M3-design_v01/` design archive was removed (git history keeps it); `app/src/main/java` is the only source.
+The app is one Gradle module, `:app`, in Kotlin and Jetpack Compose (`rootProject.name = "DuaGenAI"` in `settings.gradle.kts`). The Gradle root is the repo root; there is no `android/` directory. `applicationId` is `ai.krfbrothers.dua` and `namespace` is `ai.duagenai.design`. The app is a UI client for two backends, the Node API and the Python engine; both hosts arrive as generated `BuildConfig` fields resolved by `ApiConfig`, never as a literal in a screen. `README.md` is a real README: what the repo is, requirements, build and test commands, how to point the app at another backend, release signing, what CI runs, and a layout table. The old `documents/M3-design_v01/` design archive was removed (git history keeps it); `app/src/main/java` is the only source.
 
 ## Versions and Gradle
 
@@ -73,7 +73,7 @@ Release signing: `signingConfigs` creates a `release` config from `keystore.prop
 
 ## Tests
 
-One 6766-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 37. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
+One 6783-line test class in `nav/`. Robolectric pinned to `@Config(sdk = [34])` in every test file that uses `@Config` while `compileSdk` is 37. Unit tests resolve `android-all-instrumented:14-robolectric-10818077-i7` through Gradle and copy it into the local Maven repository before the tests run.
 
 ## Open items
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -22,7 +23,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,7 +101,7 @@ class MainChatHomeTest {
     @Test
     fun todaysWorkRestsBelowYesterdaysChatAndSendsItsPrompt() {
         open(listOf(question, answer), work)
-        compose.onNodeWithText("Dua").assertIsDisplayed()
+        compose.onNodeWithText("Dua Workspace").assertIsDisplayed()
         compose.onNodeWithText("2 things for today", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(textTop("Yesterday") < textTop("It is on track."))
         assertTrue(textTop("It is on track.") < textTop("Today"))
@@ -133,7 +137,6 @@ class MainChatHomeTest {
     @Test
     fun aRepliesTextIsPlainAndAPressAndHoldOpensTheMenuOfAnOlderOne() {
         open(listOf(question, answer), work)
-        assertEquals(0, count("chat_agent_bubble"))
         assertEquals(0, count("chat_message_more"))
         assertEquals(0, count("chat_user_message_more"))
         compose.onNodeWithText("It is on track.", useUnmergedTree = true).performTouchInput { longClick() }
@@ -177,27 +180,57 @@ class MainChatHomeTest {
     @Test
     fun anEmptyMainChatOffersFourStartersOrTodaysWork() {
         open()
-        assertEquals(0, count("chat_empty_card"))
-        compose.onNodeWithTag("main_chat_starter_0").performClick()
+        compose.onNodeWithTag("chat_starter_0").performClick()
         assertEquals(listOf("Summarize my priorities and suggest next steps."), sent)
-        compose.onNodeWithTag("main_chat_starter_3").assertIsDisplayed()
+        compose.onNodeWithTag("chat_starter_3").assertIsDisplayed()
     }
 
     @Test
     fun aFirstChatWithWorkOpensOnTheCard() {
         open(work = work)
         compose.onNodeWithTag("today_work").assertIsDisplayed()
-        assertEquals(0, count("main_chat_starters"))
+        assertEquals(0, count("chat_starters"))
+    }
+
+    /** Owner decision 30 Dec 2026: only today's work, the menu and the dock belong to the main chat alone. */
+    @Test
+    fun aChatOnTopOfTheMainScreenLooksTheSameWithoutTodaysWork() {
+        open(listOf(question, answer), work, main = false)
+        assertEquals(1, count("chat_plain_reply"))
+        assertEquals(0, count("today_work"))
+        assertEquals(1, count("chat_day_heading"))
+        assertEquals(0, count("chat_user_message_more"))
+        // The chat's name, in the top bar only.
+        assertEquals(1, compose.onAllNodesWithText("Everything", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun aChatOnTopOfTheMainScreenIsAsItWas() {
-        open(listOf(question, answer), work, main = false)
-        assertEquals(1, count("chat_agent_bubble"))
-        assertEquals(0, count("today_work"))
+    fun aChatThatIsAllFromTodayHasNoDayHeading() {
+        open(listOf(question.copy(sentAtMs = now), answer.copy(sentAtMs = now)), main = false)
         assertEquals(0, count("chat_day_heading"))
-        // The chat's name, in the top bar's pill and above the reply.
-        assertEquals(2, compose.onAllNodesWithText("Everything", useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aFailedSendInAChatOnTopIsSaidOnceToo() {
+        state = state.copy(errorMessage = "Something went wrong with this reply. Tap Retry.", failedPrompt = "Hi")
+        open(listOf(question), main = false)
+        assertEquals(1, count("chat_retry_failed"))
+        assertEquals(0, count("chat_error_banner"))
+    }
+
+    /** As on the final boards: 16sp text on 24sp lines, in the owner's message and in the reply. */
+    @Test
+    fun messageTextIsSixteenOnTwentyFour() {
+        open(listOf(question, answer))
+        for (text in listOf("How is the launch?", "It is on track.")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose
+                .onNodeWithText(text, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val style = layouts.single().layoutInput.style
+            assertEquals(text, 16.sp, style.fontSize)
+            assertEquals(text, 24.sp, style.lineHeight)
+        }
     }
 
     @Test

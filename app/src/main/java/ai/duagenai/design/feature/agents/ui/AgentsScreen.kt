@@ -8,6 +8,7 @@ package ai.duagenai.design.feature.agents.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.AgentsUiState
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -31,6 +32,7 @@ import ai.duagenai.design.core.ui.EngineRuntimeBadge
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.MinTouchTarget
+import ai.duagenai.design.core.ui.VerifiedCheck
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -764,6 +766,10 @@ private fun AgentCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
+                        if (isOfficialAgentId(agent.id)) {
+                            Spacer(Modifier.width(spacing.smd))
+                            VerifiedCheck()
+                        }
                         // Personal or Team, from the backend's `kind`; the official agent has neither.
                         // Hidden behind DuaFeatures.agentKindBadge so a long name is not cut.
                         if (DuaFeatures.agentKindBadge && !agent.isOfficial) {

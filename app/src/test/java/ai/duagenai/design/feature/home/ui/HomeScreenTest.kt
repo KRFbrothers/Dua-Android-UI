@@ -158,7 +158,7 @@ class HomeScreenTest {
                 lastMessagePreview = "## **Plan:** 2 * 3 with [Spec](dua://canvas/art_1)",
             )
         assertEquals(
-            "Plan: 2 * 3 with Spec" to "Dua Gen AI",
+            "Plan: 2 * 3 with Spec" to "Dua",
             homeChatRowText(item, failed = false, failedText = "Failed", emptyText = "Tap to open"),
         )
     }

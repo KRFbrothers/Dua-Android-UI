@@ -68,7 +68,7 @@ internal fun List<ConversationItem>.conversationTitleIndex(): Map<String, String
     return titles
 }
 
-/** A saved chat carries the name the chat list gives it: every new one starts as "Dua Gen AI". */
+/** A saved chat carries the name the chat list gives it: every new one starts as "Dua". */
 internal fun List<FloatingChat>.withConversationTitles(titlesById: Map<String, String>): List<FloatingChat> {
     if (isEmpty() || titlesById.isEmpty()) return this
     return map { chat ->
@@ -77,7 +77,7 @@ internal fun List<FloatingChat>.withConversationTitles(titlesById: Map<String, S
     }
 }
 
-/** A saved chat carries the name the chat list gives it: every new one starts as "Dua Gen AI". */
+/** A saved chat carries the name the chat list gives it: every new one starts as "Dua". */
 internal fun List<FloatingChat>.withConversationTitles(conversations: List<ConversationItem>): List<FloatingChat> =
     withConversationTitles(conversations.conversationTitleIndex())
 

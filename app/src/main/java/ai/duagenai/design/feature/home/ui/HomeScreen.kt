@@ -92,7 +92,7 @@ import kotlinx.coroutines.launch
 /* ============================================================================
  *  Home — the two modes, per the confirmed product model
  *
- *  Dua Gen AI is one package: Dua, the official Dua AI agent, and its workspace.
+ *  Dua is one package: Dua, the official Dua AI agent, and its workspace.
  *  The Home UI has two modes:
  *
  *    DUA   = a chatbot. Simple chat, Q&A, no agent work.
@@ -108,7 +108,7 @@ import kotlinx.coroutines.launch
  *
  *    AGENT MODE (agent-home-reference.jpg — the Teamily chat-list home)
  *      • top bar: 48dp circular user avatar (opens the drawer) · brand app
- *        badge + bold "Dua Gen AI" · 48dp circular plus (New chat). NO
+ *        badge + bold "Dua" · 48dp circular plus (New chat). NO
  *        Dua | Agent toggle here: the drawer's "Dua" row switches back.
  *      • search row: 48dp circular filter button + full-width "Search" pill
  *      • ONE filled hero card: Dua AI (cardHeroColor);
@@ -119,7 +119,7 @@ import kotlinx.coroutines.launch
  *
  *  Everything visual comes from the kit's own tokens — Dua Green, Lato,
  *  the 22dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
- *  blue (#2563EB) are deliberately absent: this is Dua Gen AI, not the other
+ *  blue (#2563EB) are deliberately absent: this is Dua, not the other
  *  product.
  *
  *  CUBES — one rule, no exceptions:
@@ -370,7 +370,7 @@ fun HomeScreen(
                 }
             } else {
                 /* ================= AGENT MODE =================
-                 * The reference's chat-list home: badge + "Dua Gen AI" · plus, then filter + Search, then the scrolling list (hero
+                 * The reference's chat-list home: badge + "Dua" · plus, then filter + Search, then the scrolling list (hero
                  * card, Pinned, Chats) with the floating dock drawn OVER it.
                  * No composer. */
 
@@ -555,7 +555,7 @@ fun HomeScreen(
 /* ============================================================================
  *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
  *
- *  Header (avatar · badge + "Dua Gen AI" · plus) → filter + Search pill →
+ *  Header (avatar · badge + "Dua" · plus) → filter + Search pill →
  *  ONE filled hero card (Dua AI) → canvas rows with no card boxes
  *  (Pinned · N → Dua AI ✓ + pinned chats, divider, Chats · N → listed chats) →
  *  floating dock drawn OVER the list, so the last row sits under it.

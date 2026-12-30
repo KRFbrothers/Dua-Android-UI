@@ -336,10 +336,10 @@ object DuaGenAITextStyles {
                 lineHeight = 22.sp,
             )
 
-    /** An agent reply: [chatBody] with 24sp lines, so long text and lists read easily. */
+    /** Message text, the owner's and a reply: 16/24, so long text and lists read easily. */
     val chatReply: TextStyle
         @Composable @ReadOnlyComposable
-        get() = chatBody.copy(lineHeight = 24.sp)
+        get() = chatBody.copy(fontSize = 16.sp, lineHeight = 24.sp)
 
     /** Button / chip label. */
     val button: TextStyle
@@ -535,9 +535,8 @@ object DuaGenAITextStyles {
 /**
  * The chat body text and vertical rhythm for one [ReadingMode].
  *
- * [Balanced][ReadingMode.Balanced] is exactly today's chat: the user's bubble is
- * `bodyLarge` (15/22), a reply is [DuaGenAITextStyles.chatReply] (15/24), the
- * reply card's padding is 16dp and the gap between messages is 10dp.
+ * [Balanced][ReadingMode.Balanced] is the default chat: the user's bubble and a reply are
+ * [DuaGenAITextStyles.chatReply] (16/24) and the gap between messages is 10dp.
  */
 @Immutable
 data class ReadingModeMetrics(
@@ -576,7 +575,7 @@ fun readingModeMetrics(mode: ReadingMode): ReadingModeMetrics {
 
         ReadingMode.Balanced -> {
             ReadingModeMetrics(
-                userBody = userBody,
+                userBody = DuaGenAITextStyles.chatReply,
                 replyBody = replyBody,
                 cardPadding = spacing.lg,
                 messageGap = spacing.md,

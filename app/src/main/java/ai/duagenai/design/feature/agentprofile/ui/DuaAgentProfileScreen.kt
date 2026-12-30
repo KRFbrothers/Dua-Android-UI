@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.briefWhenText
+import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -19,6 +20,7 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
+import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -178,7 +180,7 @@ fun DuaAgentProfileScreen(
 
     Box(modifier.fillMaxSize().background(c.body)) {
         Column(Modifier.fillMaxSize()) {
-            // Dua Warm top bar: Back circle + name pill (same pieces as the chat header).
+            // Dua Warm top bar: Back circle + name pill.
             Row(
                 modifier =
                     Modifier
@@ -257,6 +259,7 @@ fun DuaAgentProfileScreen(
                                     .weight(1f, fill = false)
                                     .semantics { heading() },
                         )
+                        if (isOfficialAgentThread(agentId)) VerifiedCheck()
                         Text(
                             stringResource(R.string.agent_ai_badge),
                             style = MaterialTheme.typography.labelMedium,

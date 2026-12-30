@@ -11,32 +11,33 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * The official agent's shown name (owner decision 23 Dec 2026; it was "Dua AI", which code comments still say).
+ * The official agent's shown name (owner decision 30 Dec 2026; code comments still say "Dua AI").
  * Copy in UI reads from `strings.xml`.
  */
-internal const val DUA_AI_TITLE = "Dua Gen AI"
+internal const val DUA_AI_TITLE = "Dua"
 
-/**
- * The name a screen shows for a chat. A chat with no name of its own is saved as "Dua" ([DUA_THREAD_TITLE]) and
- * reads [DUA_AI_TITLE] everywhere; the saved title does not change. A group keeps the name it was given.
- */
+/** Its name until 30 Dec 2026. Chats and notes saved before then still hold it, so it is read but never shown. */
+internal const val DUA_AI_OLD_TITLE = "Dua Gen AI"
+
+/** A chat's name on screen: one saved under Dua's old name reads [DUA_AI_TITLE]. A group keeps its name. */
 internal fun shownChatTitle(
     title: String,
     isGroup: Boolean = false,
-): String = if (!isGroup && title.trim() == DUA_THREAD_TITLE) DUA_AI_TITLE else title
+): String = if (!isGroup && title.trim() == DUA_AI_OLD_TITLE) DUA_AI_TITLE else title
 
 internal fun shownChatTitle(item: ConversationItem): String = shownChatTitle(item.title, item.isGroup)
+
+private val DEFAULT_CHAT_TITLES = setOf(DUA_THREAD_TITLE, DUA_AI_OLD_TITLE, "New chat")
 
 /** The chat still has the title every new one is saved with, so its title does not tell it apart. */
 internal fun hasDefaultChatTitle(
     title: String,
     isGroup: Boolean = false,
-): Boolean =
-    !isGroup && title.trim().let { it.isEmpty() || it == DUA_THREAD_TITLE || it == DUA_AI_TITLE || it == "New chat" }
+): Boolean = !isGroup && title.trim().let { it.isEmpty() || it in DEFAULT_CHAT_TITLES }
 
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
 internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
-internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua Gen AI \u2014 the official agent of Dua"
+internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua \u2014 the official agent"
 
 internal val ISO_FRACTIONAL_SECONDS_REGEX = Regex("\\.\\d+")
 private val PREVIEW_BLOCK_MARK_REGEX = Regex("^(#{1,6}|>)\\s+")

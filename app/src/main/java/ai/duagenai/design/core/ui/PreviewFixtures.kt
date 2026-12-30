@@ -123,7 +123,7 @@ internal val sampleMemories: List<MemoryItem> =
         MemoryItem(
             id = "mem_brand_green",
             title = "Brand green is #087C45",
-            summary = "Prefers the Dua Gen AI green with the mint accent — never purple or blue.",
+            summary = "Prefers the Dua green with the mint accent — never purple or blue.",
             timestamp = "4 days ago",
             category = "Preference",
             // Deliberately has NO url: it is the memory that makes the long-press

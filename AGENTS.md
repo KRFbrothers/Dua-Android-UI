@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for any agent or human in `Dua-Android-UI`. Dua Gen AI is a private Android app for its owner: Kotlin, Jetpack Compose, one Gradle module, a UI client for two backends in `KRFbrothers/Dua-Backend`. It is installed from this repository's debug APK releases. No store listing, billing or scale work unless the owner asks.
+Rules for any agent or human in `Dua-Android-UI`. Dua is a private Android app for its owner: Kotlin, Jetpack Compose, one Gradle module, a UI client for two backends in `KRFbrothers/Dua-Backend`. It is installed from this repository's debug APK releases. No store listing, billing or scale work unless the owner asks.
 
 **Always**
 - Make the smallest change that does the task, in the existing file.
@@ -125,7 +125,7 @@ Code comments and docs cite these numbers. Do not renumber them.
 
 **6.16 No database here.** A change that adds one also adds the backend repo's migration rules to this file, and ships a migration plus a rollback.
 
-**6.17 One official agent.** Its id is `dua-ai` and its shown name is `Dua Gen AI`. Never add a second official or pinned agent, bring back a retired one, or invent a skill list.
+**6.17 One official agent.** Its id is `dua-ai` and its shown name is `Dua`. Never add a second official or pinned agent, bring back a retired one, or invent a skill list.
 
 **6.18 Tests, lint and R8 run only on GitHub Actions.** The owner's laptop is low on RAM and hangs. Push, open a draft PR, and read the result there.
 

@@ -46,7 +46,7 @@ class OnboardingScreenTest {
     }
 
     private fun assertWelcomeCopy() {
-        compose.onNodeWithText("Welcome to Dua Workspace.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Welcome to Dua.").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Every agent, tool, and idea—organized without the noise.")
             .performScrollTo()
@@ -109,7 +109,7 @@ class OnboardingScreenTest {
         }
 
         val splash = compose.onNodeWithTag("splash").fetchSemanticsNode().boundsInRoot
-        listOf("Dua Workspace", "Always with you.").forEach { text ->
+        listOf("Dua", "Always with you.").forEach { text ->
             val node = compose.onNodeWithText(text)
             node.assertIsDisplayed()
             assertEquals(
@@ -123,13 +123,13 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun launcherLabelIsDuaAndApplicationNameIsUnchanged() {
+    fun launcherLabelAndApplicationNameAreDua() {
         val context = compose.activity
         val pm = context.packageManager
         val activity = pm.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
         assertEquals("Dua", activity.loadLabel(pm).toString())
-        assertEquals("Dua Gen AI", pm.getApplicationLabel(context.applicationInfo).toString())
-        assertEquals("Dua Gen AI", context.getString(R.string.app_name))
+        assertEquals("Dua", pm.getApplicationLabel(context.applicationInfo).toString())
+        assertEquals("Dua", context.getString(R.string.app_name))
     }
 
     @Test

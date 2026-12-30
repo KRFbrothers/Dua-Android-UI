@@ -433,7 +433,8 @@ class ChatSessionsTest {
     fun `a chat still saved as Dua goes by its question on the card`() {
         val card = FloatingChat("chat_1", null, "Dua", FloatingChatStatus.Working, "", question = "Plan my week")
         assertEquals("Plan my week", card.name)
-        assertEquals("Dua Gen AI", card.copy(question = "").name)
+        assertEquals("Dua", card.copy(question = "").name)
+        assertEquals("Dua", card.copy(title = "Dua Gen AI", question = "").name)
         assertEquals("Planner", card.copy(title = "Planner").name)
     }
 

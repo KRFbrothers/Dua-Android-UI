@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `StreamingAssistantCard` while a reply streams, and the thought card with it. */
+/** The accent line while a reply streams, and the thought card with it. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatStreamingDuetTest {
@@ -24,7 +24,7 @@ class ChatStreamingDuetTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun aStreamingReplyShowsTheMutedStreamingCardAndTheThoughtCard() {
+    fun aStreamingReplyShowsItsLineAndTheThoughtCard() {
         compose.mainClock.autoAdvance = false
         try {
             compose.setContent {
@@ -71,7 +71,6 @@ class ChatStreamingDuetTest {
                         LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ },
                     ) {
                         TypingBubble(
-                            chatTitle = "Dua AI",
                             thinking = "Comparing **two** routes for the trip.",
                         )
                     }
@@ -125,7 +124,6 @@ class ChatStreamingDuetTest {
                         LocalThoughtBodyCompositionObserver provides { thoughtBodyCompositions++ },
                     ) {
                         TypingBubble(
-                            chatTitle = "Dua AI",
                             thinking = "Static thought under reduced motion.",
                         )
                     }

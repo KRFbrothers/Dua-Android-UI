@@ -3,7 +3,7 @@ package ai.duagenai.design.core.common
 import androidx.annotation.VisibleForTesting
 
 /* ============================================================================
- *  Dua Gen AI — parts of the app hidden for now (owner decision, 14 Dec 2026)
+ *  Dua — parts of the app hidden for now (owner decision, 14 Dec 2026)
  *
  *  A flag only removes the way IN, so a part comes back by flipping its flag to
  *  `true`. The demo-only screens (agent Mail, API, Live Sites, Connect App and
