@@ -29,7 +29,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -197,151 +196,6 @@ private fun taskStatusLabel(state: DuaTaskState): String =
             DuaTaskState.TimedOut -> R.string.tasks_status_timed_out
         },
     )
-
-/**
- * An empty thread, as Dua-Duet `EmptyChannelCard`: a muted 22dp card with the Clay sparkle
- * and "No messages yet" (the thread's name stays in the top bar only), a hint, then outlined prompt pills ("Ask for next steps →" and the
- * three starters) that send on a tap. Duet's Thinking High / Low pill is not ported.
- * When [suggestions] is not empty (rule-based, `DuaFeatures.ruleSuggestions`), they take the
- * place of those four pills, in the same look; a tap sends the suggestion's prompt.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ChatEmptyCard(
-    onPick: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    suggestions: List<RuleSuggestion> = emptyList(),
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val sizes = LocalDuaGenAISizes.current
-    val palette = teamilyPalette()
-    val nextSteps = stringResource(R.string.chat_next_steps_prompt)
-    val starters =
-        listOf(
-            Triple(stringResource(R.string.chat_next_steps), nextSteps, DuaIcons.Sparkles),
-            Triple(
-                stringResource(R.string.chat_starter_plan_day),
-                stringResource(R.string.chat_starter_plan_day),
-                DuaIcons.Calendar,
-            ),
-            Triple(
-                stringResource(R.string.chat_starter_draft_reply),
-                stringResource(R.string.chat_starter_draft_reply),
-                DuaIcons.SquarePen,
-            ),
-            Triple(
-                stringResource(R.string.chat_starter_brainstorm),
-                stringResource(R.string.chat_starter_brainstorm),
-                DuaIcons.Lightbulb,
-            ),
-        )
-    val ruled =
-        suggestions.map { suggestion ->
-            when (suggestion.kind) {
-                RuleSuggestionKind.RetryTask -> {
-                    Triple(
-                        stringResource(R.string.chat_rule_retry_label, suggestion.title),
-                        stringResource(R.string.chat_rule_retry_prompt, suggestion.title),
-                        DuaIcons.RotateCcw,
-                    )
-                }
-
-                RuleSuggestionKind.StartTask -> {
-                    Triple(
-                        stringResource(R.string.chat_rule_start_label, suggestion.title),
-                        stringResource(R.string.chat_rule_start_prompt, suggestion.title),
-                        DuaIcons.Play,
-                    )
-                }
-
-                RuleSuggestionKind.TodayAction -> {
-                    Triple(
-                        stringResource(R.string.chat_rule_today_label, suggestion.title),
-                        stringResource(R.string.chat_rule_today_prompt, suggestion.title),
-                        DuaIcons.ListChecks,
-                    )
-                }
-            }
-        }
-    val prompts = ruled.ifEmpty { starters }
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .testTag("chat_empty_card"),
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.s20),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-            ) {
-                Icon(
-                    DuaIcons.Sparkles,
-                    contentDescription = null,
-                    tint = palette.accentText,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = stringResource(R.string.chat_empty_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-            }
-            Text(
-                text = stringResource(R.string.chat_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                verticalArrangement = Arrangement.spacedBy(spacing.smd),
-            ) {
-                prompts.forEachIndexed { index, (label, prompt, icon) ->
-                    Surface(
-                        onClick = { onPick(prompt) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(sizes.strokeThin, palette.border),
-                        modifier =
-                            Modifier
-                                .heightIn(min = sizes.touchTarget)
-                                .testTag("chat_empty_prompt_$index"),
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .heightIn(min = sizes.touchTarget)
-                                    .padding(horizontal = spacing.s14),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        ) {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                tint = palette.accentText,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 /**
  * Dua AI's suggested agent under its reply (#3, Teamily-style "bring an agent
@@ -797,7 +651,6 @@ internal fun LazyListScope.chatTrailingItems(
     items(uiState.pendingApprovals, key = { it.id }) { approval ->
         AgentApprovalCard(
             approval = approval,
-            chatTitle = chatTitle,
             onApprove = { onApproveAction(approval.id) },
             onReject = { onRejectAction(approval.id) },
         )
@@ -854,7 +707,7 @@ internal fun LazyListScope.chatTrailingItems(
     }
     if (uiState.isStreaming) {
         item(key = "typing_bubble") {
-            TypingBubble(chatTitle, uiState.progressStatus, uiState.liveCardText, uiState.skillProgress)
+            TypingBubble(uiState.progressStatus, uiState.liveCardText, uiState.skillProgress)
         }
     }
 }

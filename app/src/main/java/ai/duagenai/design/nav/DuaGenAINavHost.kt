@@ -159,6 +159,8 @@ fun DuaGenAINavHost(
     agentsRepositoryOverride: AgentsRepository? = null,
     skillsRepositoryOverride: SkillsRepository? = null,
     chatChannelsRepositoryOverride: ChatChannelsRepository? = null,
+    /** Whether a pushed chat counts as signed in, for a test with no server; null reads the session. */
+    chatSignedInOverride: Boolean? = null,
     networkMonitorOverride: NetworkMonitor? = null,
     pendingNavTarget: DuaNavKey? = null,
     onConsumeNavTarget: () -> Unit = {},
@@ -465,7 +467,9 @@ fun DuaGenAINavHost(
             skillsRepository = skillsRepository,
             chatChannelsRepository = chatChannelsRepository,
             onOpenMainChat = { selectTab(HomeTab.Dua) },
+            openSignIn = openSignIn,
             retainWhenIdle = retainWhenIdle,
+            signedInOverride = chatSignedInOverride,
         )
     }
     val mainChat: (@Composable () -> Unit)? =

@@ -175,13 +175,12 @@
     <!-- Chat Screen Empty State Starters & Typing -->
     <string name="chat_history_loading">Loading messages…</string>
     <string name="chat_history_load_failed">This chat could not load.</string>
+    <string name="chat_signed_out_title">Sign in to use this chat</string>
+    <string name="chat_signed_out_body">Your messages show here once you sign in.</string>
     <string name="chat_history_retry_cd">Retry loading this chat</string>
-    <string name="chat_empty_title">No messages yet</string>
-    <string name="chat_empty_body">Say something below to start the conversation.</string>
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
-    <string name="chat_next_steps">Ask for next steps →</string>
     <string name="chat_next_steps_prompt">Summarize my priorities and suggest next steps.</string>
     <!-- Rule-based suggestions on an empty Dua AI chat (DuaFeatures.ruleSuggestions); %1$s = a task or next action title. -->
     <string name="chat_rule_retry_label">Retry: %1$s</string>

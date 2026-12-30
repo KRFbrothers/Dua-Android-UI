@@ -98,8 +98,10 @@ fun ChatRoute(
     onSelectReadingMode: ((ReadingMode) -> Unit)? = null,
     onOpenTasks: (() -> Unit)? = null,
     onOpenSpaceSave: ((SpaceSavedEvent) -> Unit)? = null,
-    /** Rule-based suggestions for the empty chat card; the caller fills them only for Dua AI chats. */
+    /** Rule-based suggestions for an empty chat; the caller fills them only for Dua AI chats. */
     ruleSuggestions: List<RuleSuggestion> = emptyList(),
+    /** Non-null while signed out: opens sign in, which the chat then asks for. */
+    onSignIn: (() -> Unit)? = null,
 ) {
     val strings =
         ChatStrings(
@@ -372,6 +374,7 @@ fun ChatRoute(
         ruleSuggestions = ruleSuggestions,
         onOpenSpaceSave = onOpenSpaceSave,
         onQuickReply = { reply -> viewModel.send(reply, skills) },
+        onSignIn = onSignIn,
         onRateFeedback = viewModel::submitFeedback,
         onRegenerateMessage = { msg -> viewModel.regenerateReply(msg, skills) },
         onSendVoiceNote = { localPath, fileName, bytes, transcribeFailedMsg ->

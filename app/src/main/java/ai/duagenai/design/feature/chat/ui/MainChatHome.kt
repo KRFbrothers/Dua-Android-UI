@@ -48,9 +48,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 /* ============================================================================
- *  The main chat's own parts (owner decision 29 Dec 2026, "Today first"): the day
- *  headings, today's work, and the starters of an empty main chat. A chat opened
- *  on top of the main screen has none of them.
+ *  The day headings and the starters of an empty chat, and the main chat's own
+ *  today's work (owner decision 29 Dec 2026, "Today first").
  * ==========================================================================*/
 
 /** Which day a message belongs to, as the heading above it says it. */
@@ -329,13 +328,27 @@ private fun TodayWorkFailed(
     }
 }
 
-/** An empty main chat with no work for today: four first messages, one line each, that send on a tap. */
+/**
+ * An empty chat: first messages, one line each, that send on a tap. [suggestions] (rule-based,
+ * `DuaFeatures.ruleSuggestions`) take the place of the four starters.
+ */
 @Composable
-internal fun MainChatStarters(
+internal fun ChatStarters(
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    suggestions: List<RuleSuggestion> = emptyList(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val ruled =
+        suggestions.map { suggestion ->
+            val (label, prompt) =
+                when (suggestion.kind) {
+                    RuleSuggestionKind.RetryTask -> R.string.chat_rule_retry_label to R.string.chat_rule_retry_prompt
+                    RuleSuggestionKind.StartTask -> R.string.chat_rule_start_label to R.string.chat_rule_start_prompt
+                    RuleSuggestionKind.TodayAction -> R.string.chat_rule_today_label to R.string.chat_rule_today_prompt
+                }
+            stringResource(label, suggestion.title) to stringResource(prompt, suggestion.title)
+        }
     val starters =
         listOf(
             stringResource(R.string.main_chat_next_steps) to stringResource(R.string.chat_next_steps_prompt),
@@ -343,14 +356,14 @@ internal fun MainChatStarters(
             stringResource(R.string.chat_starter_draft_reply).let { it to it },
             stringResource(R.string.chat_starter_brainstorm).let { it to it },
         )
-    Column(modifier.fillMaxWidth().padding(horizontal = spacing.xs).testTag("main_chat_starters")) {
+    Column(modifier.fillMaxWidth().padding(horizontal = spacing.xs).testTag("chat_starters")) {
         Text(
             text = stringResource(R.string.main_chat_starters_title),
             style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(bottom = spacing.smd).semantics { heading() },
         )
-        starters.forEachIndexed { index, (label, prompt) ->
+        ruled.ifEmpty { starters }.forEachIndexed { index, (label, prompt) ->
             if (index > 0) HorizontalDivider(color = teamilyPalette().border)
             Box(
                 modifier =
@@ -358,13 +371,15 @@ internal fun MainChatStarters(
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
                         .clickable(role = Role.Button) { onPick(prompt) }
-                        .testTag("main_chat_starter_$index"),
+                        .testTag("chat_starter_$index"),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     text = label,
                     style = DuaGenAITextStyles.chatRowTitle,
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

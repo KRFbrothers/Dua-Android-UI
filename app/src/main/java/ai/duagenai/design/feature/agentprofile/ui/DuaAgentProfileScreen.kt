@@ -178,7 +178,7 @@ fun DuaAgentProfileScreen(
 
     Box(modifier.fillMaxSize().background(c.body)) {
         Column(Modifier.fillMaxSize()) {
-            // Dua Warm top bar: Back circle + name pill (same pieces as the chat header).
+            // Dua Warm top bar: Back circle + name pill.
             Row(
                 modifier =
                     Modifier
