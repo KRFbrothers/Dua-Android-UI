@@ -118,7 +118,7 @@ object ApiConfig {
      * `ENGINE_BASE_URL` still reaches the real engine.
      */
     const val FALLBACK_ENGINE_BASE_URL: String =
-        "https://dua-ai-engine-228305912525.us-central1.run.app"
+        "https://dua-ai-engine-228305912525.asia-south1.run.app"
 
     /**
      * A runtime override for the engine host, or null to use the test JVM property
