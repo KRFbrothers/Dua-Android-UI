@@ -17,8 +17,8 @@ import java.util.TimeZone
 internal const val DUA_AI_TITLE = "Dua Gen AI"
 
 /**
- * The name a screen shows for a chat. A chat with no name of its own is saved as "Dua" ([DUA_THREAD_TITLE]) and
- * reads [DUA_AI_TITLE] everywhere; the saved title does not change. A group keeps the name it was given.
+ * The name a list shows for a chat. A chat with no name of its own is saved as "Dua" ([DUA_THREAD_TITLE]) and
+ * reads [DUA_AI_TITLE] there; the open chat itself says "Dua" (owner decision 30 Dec 2026). A group keeps its name.
  */
 internal fun shownChatTitle(
     title: String,

@@ -4,7 +4,6 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.isOfficialAgentThread
-import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
@@ -450,7 +449,8 @@ fun ChatScreen(
     ) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
-    val chatTitle = shownChatTitle(uiState.chatTitle, uiState.isGroup)
+    // An unnamed chat says "Dua", as the main one does; lists call it by the agent's name (`shownChatTitle`).
+    val chatTitle = uiState.chatTitle
     val isGroup = uiState.isGroup
     val isOfficialAgent = uiState.isOfficialAgent
     val messages = uiState.messages

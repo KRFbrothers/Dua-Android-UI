@@ -180,10 +180,10 @@ class ChatActionPillsDuetTest {
     }
 
     @Test
-    fun aChatSavedAsDuaShowsTheAppName() {
+    fun anUnnamedChatIsTitledDuaLikeTheMainOne() {
         showUnnamedChat()
-        assertEquals(0, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertTrue(compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(1, compose.onAllNodesWithText("Dua", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Dua Gen AI", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
