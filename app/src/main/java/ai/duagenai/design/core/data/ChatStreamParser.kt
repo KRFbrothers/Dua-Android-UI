@@ -4,6 +4,7 @@ import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.core.network.optNonBlankString
 import ai.duagenai.design.core.network.optTrimmedString
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -42,6 +43,7 @@ internal class ChatStreamParser(
     private val onChannelRuleSaved: (rule: String) -> Unit = {},
     private val onAgentSelected: (agentId: String, agentName: String) -> Unit = { _, _ -> },
     private val onAnsweredBy: (agentId: String?, answeredBy: AnsweredBy) -> Unit = { _, _ -> },
+    private val onA2uiSurface: (A2uiSurfaceModel) -> Unit = {},
 ) {
     /** The server's error, once one arrived. */
     var error: ApiError? = null
@@ -52,6 +54,7 @@ internal class ChatStreamParser(
     private var sawData = false
     private var sawDone = false
     private var sawApproval = false
+    private var sawA2uiSurface = false
     private var event: String? = null
     private val teamPlanLabels = mutableMapOf<String, String>()
 
@@ -138,6 +141,13 @@ internal class ChatStreamParser(
                 parseTeamStep(obj)
             }
 
+            "a2ui_surface" -> {
+                parseA2uiSurface(obj)?.let {
+                    sawA2uiSurface = true
+                    onA2uiSurface(it)
+                }
+            }
+
             "approval" -> {
                 parseApprovalEvent(obj)?.let { approval ->
                     sawApproval = true
@@ -197,6 +207,61 @@ internal class ChatStreamParser(
                 error = streamErrorOf(obj)
             }
         }
+    }
+
+    /**
+     * An A2UI v0.9 pilot surface: surfaceId, title, optional subtitle, and items from the strict
+     * catalog (toggle, checklist_item, action_button). Null when the surface itself is unusable.
+     * Unknown item types and malformed items are dropped; lists and strings are capped.
+     */
+    private fun parseA2uiSurface(obj: JSONObject): A2uiSurfaceModel? {
+        val surfaceId = obj.a2uiString("surfaceId", A2UI_ID_MAX) ?: return null
+        val title = obj.a2uiString("title", A2UI_TITLE_MAX) ?: return null
+        val subtitle = obj.a2uiString("subtitle", A2UI_TEXT_MAX)
+        val raw = obj.optJSONArray("items") ?: JSONArray()
+        val items = mutableListOf<A2uiSurfaceItem>()
+        val seen = mutableSetOf<String>()
+        for (index in 0 until minOf(raw.length(), A2UI_ITEMS_SCAN_MAX)) {
+            if (items.size == A2UI_ITEMS_MAX) break
+            val item = raw.optJSONObject(index) ?: continue
+            val id = item.a2uiString("id", A2UI_ID_MAX) ?: continue
+            val label = item.a2uiString("label", A2UI_TEXT_MAX) ?: continue
+            val checked = (item.opt("checked") as? Boolean) ?: false
+            val parsed: A2uiSurfaceItem =
+                when (item.opt("type") as? String) {
+                    "toggle" -> {
+                        A2uiSurfaceItem.Toggle(id, label, item.a2uiString("subtitle", A2UI_TEXT_MAX), checked)
+                    }
+
+                    "checklist_item" -> {
+                        A2uiSurfaceItem.ChecklistItem(id, label, checked)
+                    }
+
+                    "action_button" -> {
+                        val actionName = item.a2uiString("actionName", A2UI_ID_MAX) ?: continue
+                        A2uiSurfaceItem.ActionButton(id, label, actionName, item.a2uiPayload())
+                    }
+
+                    else -> {
+                        continue
+                    }
+                }
+            if (seen.add(id)) items += parsed
+        }
+        return A2uiSurfaceModel(surfaceId = surfaceId, title = title, subtitle = subtitle, items = items)
+    }
+
+    private fun JSONObject.a2uiString(
+        key: String,
+        max: Int,
+    ): String? = (opt(key) as? String)?.trim()?.take(max)?.ifEmpty { null }
+
+    /** The action payload as an opaque JSON string, dropped when missing or longer than [A2UI_PAYLOAD_MAX]. */
+    private fun JSONObject.a2uiPayload(): String? {
+        val value = opt("payload") ?: return null
+        if (value == JSONObject.NULL) return null
+        val text = if (value is String) value else value.toString()
+        return text.takeIf { it.length <= A2UI_PAYLOAD_MAX }
     }
 
     private fun parseTeamPlan(obj: JSONObject) {
@@ -334,7 +399,9 @@ internal class ChatStreamParser(
             onAgentDone(null, null)
             return reply
         }
-        if (text.isEmpty() && !sawApproval) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        if (text.isEmpty() && !sawApproval && !sawA2uiSurface) {
+            throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
+        }
         return text.toString()
     }
 
@@ -501,4 +568,73 @@ internal fun plainChatText(body: String): String {
     val reply = obj.optString("text")
     if (reply.isBlank()) throw ChatReplyException(ChatReplyException.Reason.EMPTY_REPLY)
     return reply
+}
+
+/** Most items one A2UI surface shows. */
+internal const val A2UI_ITEMS_MAX = 12
+private const val A2UI_ITEMS_SCAN_MAX = 48
+private const val A2UI_ID_MAX = 64
+private const val A2UI_TITLE_MAX = 120
+private const val A2UI_TEXT_MAX = 200
+private const val A2UI_PAYLOAD_MAX = 2_000
+
+/** Most surfaces kept per chat. */
+private const val A2UI_SURFACES_PER_CHAT_MAX = 3
+
+/** One item of an [A2uiSurfaceModel], from the strict pilot catalog. */
+internal sealed interface A2uiSurfaceItem {
+    val id: String
+    val label: String
+
+    data class Toggle(
+        override val id: String,
+        override val label: String,
+        val subtitle: String?,
+        val checked: Boolean,
+    ) : A2uiSurfaceItem
+
+    data class ChecklistItem(
+        override val id: String,
+        override val label: String,
+        val checked: Boolean,
+    ) : A2uiSurfaceItem
+
+    data class ActionButton(
+        override val id: String,
+        override val label: String,
+        val actionName: String,
+        val payload: String?,
+    ) : A2uiSurfaceItem
+}
+
+/** A bounded A2UI action card for one chat. */
+internal data class A2uiSurfaceModel(
+    val surfaceId: String,
+    val title: String,
+    val subtitle: String?,
+    val items: List<A2uiSurfaceItem>,
+)
+
+/**
+ * The A2UI surfaces each chat received, in memory only. [RemoteChatDataSource] stores a reply's
+ * surfaces under its chat id, and the chat's trailing cards show that chat's surfaces.
+ */
+internal object A2uiSurfaceStore {
+    private val surfaces = kotlinx.coroutines.flow.MutableStateFlow<Map<String, List<A2uiSurfaceModel>>>(emptyMap())
+
+    val all: kotlinx.coroutines.flow.StateFlow<Map<String, List<A2uiSurfaceModel>>> = surfaces
+
+    fun put(
+        chatId: String,
+        surface: A2uiSurfaceModel,
+    ) {
+        surfaces.update { current ->
+            val kept = current[chatId].orEmpty().filterNot { it.surfaceId == surface.surfaceId }
+            current + (chatId to (kept + surface).takeLast(A2UI_SURFACES_PER_CHAT_MAX))
+        }
+    }
+
+    fun clear() {
+        surfaces.value = emptyMap()
+    }
 }

@@ -2019,6 +2019,71 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `a2ui surface parses beside text and team events`() {
+        val surfaces = mutableListOf<A2uiSurfaceModel>()
+        val progress = mutableListOf<ChatProgressEvent>()
+        val text = StringBuilder()
+        val parser =
+            ChatStreamParser(
+                onText = { _, _, delta -> text.append(delta) },
+                onProgress = { progress += it },
+                onA2uiSurface = { surfaces += it },
+            )
+        parser
+            .accept(
+                """data: {"type":"team_plan","route":"team","plan":[{"agentId":"agent-a","agentName":"Researcher","task":"Compare"}]}""",
+            )
+        parser
+            .accept(
+                """data: {"type":"a2ui_surface","surfaceId":"s1","title":"Trip","subtitle":"Pick and confirm","items":[{"type":"toggle","id":"t1","label":"Notify me","subtitle":"Every morning","checked":true},{"type":"checklist_item","id":"c1","label":"Book train"},{"type":"action_button","id":"b1","label":"Confirm","actionName":"confirm_trip","payload":{"trip":"goa"}},{"type":"video","id":"v1","label":"Unknown"}]}""",
+            )
+        parser.accept("""data: {"type":"team_step","agentId":"agent-a","agentName":"Researcher","status":"done"}""")
+        parser.accept("""data: {"type":"text","delta":"Hello"}""")
+
+        assertEquals("Hello", text.toString())
+        assertEquals(listOf("active", "done"), progress.map { it.state })
+        assertEquals(1, surfaces.size)
+        val surface = surfaces.single()
+        assertEquals("s1", surface.surfaceId)
+        assertEquals("Trip", surface.title)
+        assertEquals("Pick and confirm", surface.subtitle)
+        assertEquals(
+            listOf(
+                A2uiSurfaceItem.Toggle("t1", "Notify me", "Every morning", true),
+                A2uiSurfaceItem.ChecklistItem("c1", "Book train", false),
+                A2uiSurfaceItem.ActionButton("b1", "Confirm", "confirm_trip", """{"trip":"goa"}"""),
+            ),
+            surface.items,
+        )
+        assertEquals("Hello", parser.finish())
+    }
+
+    @Test
+    fun `broken and unknown a2ui components are ignored and items are capped`() {
+        val surfaces = mutableListOf<A2uiSurfaceModel>()
+        val parser = ChatStreamParser(onA2uiSurface = { surfaces += it })
+        parser.accept("data: {not json")
+        parser.accept("""data: {"type":"a2ui_surface","title":"No id","items":[]}""")
+        parser
+            .accept(
+                """data: {"type":"a2ui_surface","surfaceId":"s2","title":"Mixed","items":["x",{"type":"checklist_item","label":"No id"},{"type":"action_button","id":"b","label":"No action"},{"type":"checklist_item","id":"c1","label":"Kept"}]}""",
+            )
+        parser
+            .accept(
+                """data: {"type":"a2ui_surface","surfaceId":"s3","items":[{"type":"toggle","id":"t","label":"No title"}]}""",
+            )
+        parser
+            .accept(
+                """data: {"type":"a2ui_surface","surfaceId":"s4","title":"Many","items":[{"type":"checklist_item","id":"i0","label":"Item 0"},{"type":"checklist_item","id":"i1","label":"Item 1"},{"type":"checklist_item","id":"i2","label":"Item 2"},{"type":"checklist_item","id":"i3","label":"Item 3"},{"type":"checklist_item","id":"i4","label":"Item 4"},{"type":"checklist_item","id":"i5","label":"Item 5"},{"type":"checklist_item","id":"i6","label":"Item 6"},{"type":"checklist_item","id":"i7","label":"Item 7"},{"type":"checklist_item","id":"i8","label":"Item 8"},{"type":"checklist_item","id":"i9","label":"Item 9"},{"type":"checklist_item","id":"i10","label":"Item 10"},{"type":"checklist_item","id":"i11","label":"Item 11"},{"type":"checklist_item","id":"i12","label":"Item 12"},{"type":"checklist_item","id":"i13","label":"Item 13"},{"type":"checklist_item","id":"i14","label":"Item 14"},{"type":"checklist_item","id":"i15","label":"Item 15"},{"type":"checklist_item","id":"i16","label":"Item 16"},{"type":"checklist_item","id":"i17","label":"Item 17"},{"type":"checklist_item","id":"i18","label":"Item 18"},{"type":"checklist_item","id":"i19","label":"Item 19"}]}""",
+            )
+
+        assertEquals(2, surfaces.size)
+        assertEquals(listOf("c1"), surfaces[0].items.map { it.id })
+        assertEquals(A2UI_ITEMS_MAX, surfaces[1].items.size)
+        assertEquals("", parser.finish())
+    }
+
+    @Test
     fun `team plan creates active steps and truncates task labels`() {
         val progress = mutableListOf<ChatProgressEvent>()
         val parser = ChatStreamParser(onProgress = { progress += it })

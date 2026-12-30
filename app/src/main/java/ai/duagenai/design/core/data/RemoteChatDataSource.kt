@@ -740,6 +740,7 @@ class RemoteChatDataSource(
                     onChannelRuleSaved = { rule -> ruleSink?.onSaved?.invoke(rule) },
                     onAgentSelected = { id, name -> autoAgent?.onSelected?.invoke(id, name) },
                     onAnsweredBy = { agentId, answeredBy -> answeredSink?.onAnswered?.invoke(agentId, answeredBy) },
+                    onA2uiSurface = { surface -> A2uiSurfaceStore.put(chatId, surface) },
                 )
 
             try {
