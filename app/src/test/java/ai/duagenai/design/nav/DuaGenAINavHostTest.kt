@@ -5741,7 +5741,7 @@ class DuaGenAINavHostTest {
     fun aRegularAgentsHeaderOpensItsOwnProfile() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
-        assertVisibleDescCount("Open agent workspace", 1)
+        assertVisibleDescCount("More options", 1)
         assertVisible(AGENT_COMPOSER_HINT)
         clickVisibleText("Webpage Developer")
 
@@ -5815,7 +5815,7 @@ class DuaGenAINavHostTest {
         assertVisible("Q4 Planning")
         assertNotVisible("Webpage Developer")
         // A group has no agent workspace: the shared ChatTopBar shows no 3-dot button.
-        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
+        assertVisibleDescCount("More options", 0)
         assertNotVisible(CHAT_MARKER)
     }
 
@@ -5837,7 +5837,7 @@ class DuaGenAINavHostTest {
         assertNotVisible(CHAT_MARKER)
         assertNotVisible("Invite")
         assertVisible("Q4 Planning")
-        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
+        assertVisibleDescCount("More options", 0)
     }
 
     /** A person's thread uses the shared ChatTopBar with no agent button: no Invite, no 3-dot workspace button. */
@@ -5847,15 +5847,17 @@ class DuaGenAINavHostTest {
         openChatFromDrawer(CHATS.first { it.chatId == "chat_david_park" })
         assertVisible("David Park")
         assertNotVisible("Invite")
-        compose.onNodeWithContentDescription("Open agent workspace").assertDoesNotExist()
+        assertVisibleDescCount("More options", 0)
     }
 
-    /** The header's 3-dot button opens that agent's workspace. */
+    /** The header's 3-dot menu opens that agent's workspace. */
     @Test
     fun theHeaderThreeDotOpensThatAgentsWorkspace() {
         launch()
         openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
-        compose.onNodeWithContentDescription("Open agent workspace").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Open agent workspace").performClick()
         compose.waitForIdle()
         assertEquals(
             DuaNavKey.AgentWorkspace("chat_webpage_developer", "Webpage Developer", WorkspaceTabs.HUB),
