@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +55,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -87,10 +85,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -101,7 +96,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.hazeSource
@@ -750,27 +744,17 @@ fun ChatScreen(
             topBar = {
                 // Every thread (Dua AI, agents, people, groups) uses the same
                 // ChatTopBar: Back, name, Search, More. Only the name changes. The
-                // band is a soft fade, so a message dims as it passes behind the glass.
+                // band is solid behind the name and fades out just below, so no message shows through it.
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     Column(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .chatTopBarFadeScrim(
-                                    canvas = canvas,
-                                    statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
-                                ).chatBarScrim(
+                                .chatBarScrim(
                                     canvas = canvas,
                                     // The search row's bare text reaches the band's edge, so it stays on solid colour.
-                                    fadeInside =
-                                        if (searchOpen) {
-                                            0.dp
-                                        } else {
-                                            LocalDuaGenAISizes.current.touchTarget +
-                                                spacing.lg
-                                        },
+                                    fadeInside = if (searchOpen) 0.dp else spacing.smd,
                                     fadeOutside = spacing.md,
-                                    solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
                                 ).testTag("chat_top_bar"),
                     ) {
                         if (selectedIndices.isNotEmpty()) {
@@ -1372,31 +1356,3 @@ internal fun showsWriter(
         else -> writer != ownAgentId
     }
 }
-
-/** How far the top bar's fade reaches below the status bar, over the floating pills and a little past them. */
-private val CHAT_TOP_BAR_FADE_HEIGHT = 36.dp
-
-/**
- * A soft vertical fade behind the floating top-bar pills (Back, name, Search, More): the canvas colour under the
- * status bar, easing to clear [CHAT_TOP_BAR_FADE_HEIGHT] below it, so scrolled text softens in the gaps between the
- * pills instead of peeking through sharply. It only paints: no pointer input, no blur node, and it sits on the top
- * bar, outside the list's `hazeSource`, so the glass blur is untouched.
- */
-private fun Modifier.chatTopBarFadeScrim(
-    canvas: Color,
-    statusBar: Dp,
-): Modifier =
-    drawBehind {
-        val end = (statusBar + CHAT_TOP_BAR_FADE_HEIGHT).toPx()
-        drawRect(
-            brush =
-                Brush.verticalGradient(
-                    0f to canvas,
-                    (statusBar.toPx() / end).coerceIn(0f, 1f) to canvas,
-                    1f to Color.Transparent,
-                    startY = 0f,
-                    endY = end,
-                ),
-            size = Size(size.width, end),
-        )
-    }

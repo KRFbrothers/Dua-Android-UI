@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -191,6 +192,13 @@ class ChatHeaderNameTest {
             .onNodeWithText("Everything", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertFalse(layouts.single().isLineEllipsized(0))
+        // As large as Home's title (owner decision 30 Dec 2026).
+        assertEquals(
+            20.sp,
+            layouts
+                .single()
+                .layoutInput.style.fontSize,
+        )
     }
 
     @Test
