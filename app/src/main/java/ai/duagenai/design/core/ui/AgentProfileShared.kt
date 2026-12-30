@@ -188,10 +188,10 @@ internal fun MainChatTitle(
 /**
  * A chat's name in its top bar: a glass pill, so messages that scroll behind it leave the name readable (owner
  * decision 30 Dec 2026). First comes the face of the [agent] it belongs to, or Dua's mark with [duaFace]; people and
- * groups have none. The name is a heading, two lines at most.
+ * groups have none. The name is a heading, two lines at most. The Sidebar says "Dua" in the same pill.
  */
 @Composable
-private fun ChatNamePill(
+internal fun ChatNamePill(
     name: String,
     onClick: (() -> Unit)?,
     onClickLabel: String?,

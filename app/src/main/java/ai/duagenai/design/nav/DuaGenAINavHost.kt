@@ -508,6 +508,7 @@ fun DuaGenAINavHost(
                         userName = settingsState.profileName,
                         userPhotoPath = settingsState.profilePhotoPath,
                         channels = chatChannels,
+                        channelsLoadEnded = channelsLoadEnded,
                         onOpenChannel = { channel ->
                             scope.launch { drawerState.close() }
                             // A channel is a Dua AI conversation: `dua-<uuid>` opens it as a Dua thread with
@@ -516,6 +517,11 @@ fun DuaGenAINavHost(
                             navigator.openChat(chatId = "dua-${channel.id}", title = channel.title)
                         },
                         onNewChannel = resolvedShellViewModel::openNewChannelDialog,
+                        onRetryChannels = { scope.launch { chatChannelsRepository.load() } },
+                        onSignIn = {
+                            scope.launch { drawerState.close() }
+                            openSignIn()
+                        },
                         onOpenEverything = {
                             scope.launch { drawerState.close() }
                             // Straight above Home, like a dock tab, so Back returns Home.
@@ -528,6 +534,20 @@ fun DuaGenAINavHost(
                                 DrawerDestination.NewChat -> {
                                     navigator.resetToHome()
                                     navigator.openNewDuaChat()
+                                }
+
+                                DrawerDestination.NextActions -> {
+                                    navigator.navigate(DuaNavKey.NextActions(), singleTop = true)
+                                }
+
+                                DrawerDestination.Schedule -> {
+                                    // Every schedule, not the agent's or channel's that was open last.
+                                    agentsViewModel.openSchedule(agentId = null)
+                                    navigator.navigate(DuaNavKey.Schedule, singleTop = true)
+                                }
+
+                                DrawerDestination.Notifications -> {
+                                    navigator.navigate(DuaNavKey.NotificationInbox, singleTop = true)
                                 }
 
                                 DrawerDestination.Make -> {

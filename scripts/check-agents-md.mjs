@@ -1880,7 +1880,7 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
     && host.includes('openChat(chatId = "dua-${channel.id}"')
     && drawer.includes("drawer_new_channel_button")
     && read("app/src/main/java/ai/duagenai/design/core/ui/NewChannelDialog.kt").includes("Dua-Duet `NewChannelDialog`")
-    && agents.includes("The tree ends with \"New channel\", which opens `NewChannelDialog`")
+    && agents.includes("The \"Channels\" heading ends with \"+\" (New channel), which opens `NewChannelDialog`")
     && read("app/src/main/java/ai/duagenai/design/feature/chat/navigation/ChatEntries.kt").includes("ChannelInfoSheet(")
     && read("app/src/main/java/ai/duagenai/design/core/data/ChatChannelsRepository.kt").includes("suspend fun deleteRule(")
     && agents.includes("In a channel's chat the name pill opens `ChannelInfoSheet`")
@@ -1893,7 +1893,7 @@ claim("1", "the Sidebar draws the owner's chat channels as Dua-Duet ChannelsDraw
     && read("app/src/main/java/ai/duagenai/design/nav/DuaGenAINavHost.kt").includes("SidebarHost(");
   return {
     ok,
-    expected: "SidebarDrawer draws the Everything card and channels from /api/chat-channels; a channel opens dua-<id>",
+    expected: "SidebarDrawer draws the Everything row and channels from /api/chat-channels; a channel opens dua-<id>",
     actual: ok ? "holds" : "the Sidebar channels drifted from AGENTS.md",
   };
 });
@@ -2253,7 +2253,7 @@ claim("6.19", "A user message is Dua-Duet UserChatBubble and a reply is plain te
     && agents.includes("`MessageFeedbackBar` is Duet's action row")
     && (chat + overlays).split(".chatBarScrim(").length === 4 && overlays.includes("internal val CHAT_BAR_FADE = ") && agents.includes("soft canvas fade (`chatBarScrim`, stops in `CHAT_BAR_FADE`)")
     && chat.includes("solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()") && agents.includes("the status bar's own strip is solid (`solidTop`)")
-    && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("private fun ChatNamePill(") && agents.includes("The name sits in a glass pill right after Back (`ChatNamePill`")
+    && read("app/src/main/java/ai/duagenai/design/core/ui/AgentProfileShared.kt").includes("internal fun ChatNamePill(") && agents.includes("The name sits in a glass pill right after Back (`ChatNamePill`")
     && markdown.includes("chatTextParts(block.raw)") && markdown.includes("val body = DuaGenAITextStyles.chatReply")
     && agents.includes("A reply's lists keep their depth (`chatTextParts`")
     && agent.includes("(isLatest || msg.pinned)") && agents.includes("an older message has none, only its pin while it is pinned (`ChatMoreAction`)")
