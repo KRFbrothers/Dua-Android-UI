@@ -16,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -32,10 +33,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -542,6 +546,16 @@ class HomeScreenTest {
         load = MainChatLoad.SignedOut
         compose.waitForIdle()
         compose.onNodeWithTag("main_chat_error").assertDoesNotExist()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(compose.activity.getString(R.string.main_chat_signed_out_body))
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(
+            16.sp,
+            layouts
+                .single()
+                .layoutInput.style.fontSize,
+        )
         compose.onNodeWithTag("main_chat_sign_in").performClick()
         assertEquals(1, signIns)
     }

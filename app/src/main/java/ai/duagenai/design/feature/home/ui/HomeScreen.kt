@@ -16,6 +16,7 @@ package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.ConversationsUiState
+import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.MaxContentWidth
@@ -614,6 +615,7 @@ private fun MainChatStatus(
                         actionLabel = stringResource(R.string.main_chat_sign_in),
                         onAction = onSignIn,
                         actionTestTag = "main_chat_sign_in",
+                        bodyStyle = DuaGenAITextStyles.chatReply,
                     )
                 }
             }
