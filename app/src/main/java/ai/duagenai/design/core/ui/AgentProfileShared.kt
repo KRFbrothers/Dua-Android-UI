@@ -8,6 +8,8 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.frostedChromeShadow
+import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.model.AgentItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -88,8 +92,8 @@ fun AgentAvatar(
 }
 
 /**
- * A thread's header: Back, the chat's name as plain text beside it, Search, More. In a chat with an agent the owner
- * made, that agent's face sits before the name. The name opens the agent's profile, or Channel info in a channel
+ * A thread's header: Back, the chat's name in a glass pill after the face of whoever answers, and one circle: a
+ * menu with Search and the chat's other actions. The name opens the agent's profile, or Channel info in a channel
  * chat. The main chat has the Sidebar menu in place of Back and is titled "Dua Workspace".
  */
 @Composable
@@ -98,17 +102,18 @@ fun AgentChatHeaderPill(
     name: String,
     onBack: () -> Unit,
     onOpenProfile: (() -> Unit)?,
-    /** This agent's workspace, behind the 3-dot button. Null (people, groups) leaves it out. */
+    /** This agent's workspace, in the 3-dot menu. Null (people, groups) leaves it out. */
     onOpenWorkspace: (() -> Unit)?,
     modifier: Modifier = Modifier,
     verified: Boolean = isOfficialAgentThread(agentId),
+    /** Dua answers here, so its mark is the face, unless the chat has an agent of its own. */
+    duaFace: Boolean = isOfficialAgentThread(agentId),
     onToggleSearch: (() -> Unit)? = null,
     /** Dua threads only: Task history, in the 3-dot menu. */
     onOpenTaskHistory: (() -> Unit)? = null,
 ) {
     val backLabel = stringResource(R.string.back)
     val profileLabel = stringResource(R.string.agent_open_profile, name)
-    val workspaceLabel = stringResource(R.string.agent_action_workspace)
     val ink = MaterialTheme.colorScheme.onSurface
 
     Row(
@@ -128,24 +133,32 @@ fun AgentChatHeaderPill(
                 Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
-        if (mainChat != null) {
-            MainChatTitle(
-                onClick = onOpenProfile,
-                onClickLabel = profileLabel,
-                modifier = Modifier.weight(1f).testTag("chat_name_pill"),
-            )
-        } else {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                ThreadTitle(
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            val pill = Modifier.testTag("chat_name_pill")
+            if (mainChat != null) {
+                MainChatTitle(onClick = onOpenProfile, onClickLabel = profileLabel, modifier = pill)
+            } else {
+                ChatNamePill(
                     name = name,
-                    verified = verified,
                     onClick = onOpenProfile,
                     onClickLabel = profileLabel,
-                    modifier = Modifier.testTag("chat_name_pill"),
+                    modifier = pill,
+                    verified = verified,
+                    agent = LocalThreadAgent.current,
+                    duaFace = duaFace,
                 )
             }
         }
-        if (onToggleSearch != null) {
+        // One circle at the right, so the name keeps its room: Search alone, or a menu when there is more.
+        // Invite (New Group) and Chat info (reply language) live on the agent's profile.
+        if (onOpenTaskHistory != null || onOpenWorkspace != null) {
+            HeaderMoreMenu(
+                ink = ink,
+                onSearch = onToggleSearch,
+                onOpenTaskHistory = onOpenTaskHistory,
+                onOpenWorkspace = onOpenWorkspace,
+            )
+        } else if (onToggleSearch != null) {
             DuaIconButton(
                 onClick = onToggleSearch,
                 contentDescription = stringResource(R.string.chat_search_cd),
@@ -153,63 +166,47 @@ fun AgentChatHeaderPill(
                 Icon(DuaIcons.Search, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
-        // A Dua thread has two more actions, so they share a menu and the name keeps its room.
-        // Another agent has only its workspace, which the 3-dot button opens directly.
-        // Invite (New Group) and Chat info (reply language) live on the agent's profile.
-        if (onOpenTaskHistory != null) {
-            HeaderMoreMenu(ink = ink, onOpenTaskHistory = onOpenTaskHistory, onOpenWorkspace = onOpenWorkspace)
-        } else if (onOpenWorkspace != null) {
-            DuaIconButton(onClick = onOpenWorkspace, contentDescription = workspaceLabel) {
-                Icon(DuaIcons.MoreHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-            }
-        }
     }
 }
 
-/** The main chat's name in its top bar, a heading; a tap opens Channel info when there is one. */
+/** The main chat's name in its top bar, after Dua's mark; a tap opens Channel info when there is one. */
 @Composable
 internal fun MainChatTitle(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
 ) {
-    Box(
-        modifier =
-            modifier
-                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
-                .then(
-                    if (onClick == null) {
-                        Modifier
-                    } else {
-                        Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
-                    },
-                ).padding(horizontal = 4.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(
-            text = stringResource(R.string.main_chat_title),
-            style = DuaGenAITextStyles.innerTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() },
-        )
-    }
+    ChatNamePill(
+        name = stringResource(R.string.main_chat_title),
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        modifier = modifier,
+        duaFace = true,
+    )
 }
 
-/** A chat's name in its top bar, two lines at most, after the face of the agent it belongs to. */
+/**
+ * A chat's name in its top bar: a glass pill, so messages that scroll behind it leave the name readable (owner
+ * decision 30 Dec 2026). First comes the face of the [agent] it belongs to, or Dua's mark with [duaFace]; people and
+ * groups have none. The name is a heading, two lines at most.
+ */
 @Composable
-private fun ThreadTitle(
+private fun ChatNamePill(
     name: String,
-    verified: Boolean,
     onClick: (() -> Unit)?,
-    onClickLabel: String,
+    onClickLabel: String?,
     modifier: Modifier = Modifier,
+    verified: Boolean = false,
+    agent: AgentItem? = null,
+    duaFace: Boolean = false,
 ) {
-    val agent = LocalThreadAgent.current
+    val hasFace = agent != null || duaFace
     Row(
         modifier =
             modifier
+                .frostedChromeShadow(ChatNamePillShape)
+                .frostedGlass(ChatNamePillShape)
+                .clip(ChatNamePillShape)
                 .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
                 .then(
                     if (onClick == null) {
@@ -217,7 +214,7 @@ private fun ThreadTitle(
                     } else {
                         Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
                     },
-                ).padding(horizontal = 4.dp),
+                ).padding(start = if (hasFace) 10.dp else 18.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -225,9 +222,11 @@ private fun ThreadTitle(
             AgentAvatar(
                 agentId = agent.id,
                 avatar = agent.avatarOrDefault,
-                size = 28.dp,
+                size = ChatFaceSize,
                 contentDescription = stringResource(R.string.cd_avatar, name),
             )
+        } else if (duaFace) {
+            DuaMark(size = ChatFaceSize)
         }
         Text(
             text = name,
@@ -241,11 +240,17 @@ private fun ThreadTitle(
     }
 }
 
-/** A Dua thread's 3-dot button: Task history and, when there is one, the agent's workspace. */
+/** Fully round at one line of name, and still a rounded card at two. */
+private val ChatNamePillShape = RoundedCornerShape(24.dp)
+
+private val ChatFaceSize = 28.dp
+
+/** A chat's 3-dot button: Search and, where the chat has them, Task history and the agent's workspace. */
 @Composable
 private fun HeaderMoreMenu(
     ink: Color,
-    onOpenTaskHistory: () -> Unit,
+    onSearch: (() -> Unit)?,
+    onOpenTaskHistory: (() -> Unit)?,
     onOpenWorkspace: (() -> Unit)?,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -254,21 +259,20 @@ private fun HeaderMoreMenu(
             Icon(DuaIcons.MoreHorizontal, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.chat_task_history_title)) },
-                onClick = {
-                    open = false
-                    onOpenTaskHistory()
-                },
-            )
-            if (onOpenWorkspace != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.agent_action_workspace)) },
-                    onClick = {
-                        open = false
-                        onOpenWorkspace()
-                    },
-                )
+            listOf(
+                R.string.chat_search_cd to onSearch,
+                R.string.chat_task_history_title to onOpenTaskHistory,
+                R.string.agent_action_workspace to onOpenWorkspace,
+            ).forEach { (label, action) ->
+                if (action != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        onClick = {
+                            open = false
+                            action()
+                        },
+                    )
+                }
             }
         }
     }

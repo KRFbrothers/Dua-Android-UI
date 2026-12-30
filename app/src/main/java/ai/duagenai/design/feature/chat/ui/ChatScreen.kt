@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -128,7 +130,7 @@ import kotlinx.coroutines.launch
  *  HEADERS — the two pinned agents
  *  -------------------------------
  *  EVERY agent thread (built-in or made, see [isAgentChatId]) gets the agent
- *  header pill ([AgentChatHeaderPill]): back · avatar + badge · name · Invite.
+ *  header pill ([AgentChatHeaderPill]): back · avatar + name + badge · More.
  *  Avatar / name open that agent's profile, Invite its New Group; the
  *  workspace is one tap further, on the profile's robot action. Dua threads,
  *  people and groups keep the plain top bar with their own cube avatar.
@@ -743,8 +745,8 @@ fun ChatScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 // Every thread (Dua AI, agents, people, groups) uses the same
-                // ChatTopBar: Back, name, Search, More. Only the name changes. The
-                // band is solid behind the name and fades out just below, so no message shows through it.
+                // ChatTopBar: Back, the name in a glass pill, More. Only the name changes. The
+                // band is a soft fade, so a message dims as it passes behind the glass.
                 CompositionLocalProvider(LocalGlassSource provides glassSource) {
                     Column(
                         modifier =
@@ -753,8 +755,15 @@ fun ChatScreen(
                                 .chatBarScrim(
                                     canvas = canvas,
                                     // The search row's bare text reaches the band's edge, so it stays on solid colour.
-                                    fadeInside = if (searchOpen) 0.dp else spacing.smd,
+                                    fadeInside =
+                                        if (searchOpen) {
+                                            0.dp
+                                        } else {
+                                            LocalDuaGenAISizes.current.touchTarget +
+                                                spacing.lg
+                                        },
                                     fadeOutside = spacing.md,
+                                    solidTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
                                 ).testTag("chat_top_bar"),
                     ) {
                         if (selectedIndices.isNotEmpty()) {
@@ -788,6 +797,7 @@ fun ChatScreen(
                                 verified =
                                     (onOpenAgentProfile != null && isOfficialAgentThread(chatId)) ||
                                         (isOfficialAgent && !isGroup && chatTitle == DUA_AI_TITLE),
+                                duaFace = !isGroup && (isOfficialAgent || isOfficialAgentThread(chatId)),
                                 onToggleSearch =
                                     if (signedOut) {
                                         null

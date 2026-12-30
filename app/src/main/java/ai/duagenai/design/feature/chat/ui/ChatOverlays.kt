@@ -166,27 +166,28 @@ internal fun ScrollToBottomButton(
 }
 
 /**
- * How strong [chatBarScrim] is behind the composer, from clear at its messages' side (0) to its full strength (1).
- * Behind a control's text it is 0.8 or more, so a message is only sensed there.
+ * How strong [chatBarScrim] is, from clear at its messages' side (0) to its full strength (1). Behind a control's
+ * text it is 0.8 or more, so a message is only sensed there. Only the status bar's own strip is solid.
  */
 internal val CHAT_BAR_FADE = listOf(0f to 0f, 0.25f to 0.7f, 0.5f to 0.86f, 1f to 0.92f)
 
 /**
  * The scrim behind the chat's top bar, or its composer with [atBottom]: strongest at the screen's or keyboard's edge.
- * It fades from [fadeInside] within the band to clear [fadeOutside] past it, where the first or last message rests.
- * The composer fades along [CHAT_BAR_FADE]. The top bar is solid above its fade, so no message shows through the
- * clock or the chat's name, which has no glass of its own (owner decision 30 Dec 2026).
+ * It fades along [CHAT_BAR_FADE] from [fadeInside] within the band, one row of controls, to clear [fadeOutside] past
+ * it, where the first or last message rests. With no [fadeInside] the whole band is solid. The top [solidTop], the
+ * status bar, hides messages fully, so none shows through the clock; that eases into the fade over [fadeOutside].
  */
 internal fun Modifier.chatBarScrim(
     canvas: Color,
     fadeInside: Dp,
     fadeOutside: Dp,
     atBottom: Boolean = false,
+    solidTop: Dp = 0.dp,
 ): Modifier =
     drawBehind {
         val solid = if (atBottom) fadeInside.toPx() else size.height - fadeInside.toPx()
         val clear = if (atBottom) -fadeOutside.toPx() else size.height + fadeOutside.toPx()
-        val fade = if (atBottom) CHAT_BAR_FADE else listOf(0f to 0f, 1f to 1f)
+        val fade = if (fadeInside > 0.dp) CHAT_BAR_FADE else listOf(0f to 0f, 1f to 1f)
         val stops = fade.map { (at, alpha) -> at to canvas.copy(alpha = alpha) }
         drawRect(
             // The stops run from the messages' side, so the gradient does too: upwards behind the top bar.
@@ -194,6 +195,20 @@ internal fun Modifier.chatBarScrim(
             topLeft = Offset(0f, if (atBottom) clear else 0f),
             size = Size(size.width, size.height + fadeOutside.toPx()),
         )
+        if (solidTop > 0.dp) {
+            val eased = (solidTop + fadeOutside).toPx()
+            drawRect(
+                brush =
+                    Brush.verticalGradient(
+                        0f to canvas,
+                        solidTop.toPx() / eased to canvas,
+                        1f to canvas.copy(alpha = 0f),
+                        startY = 0f,
+                        endY = eased,
+                    ),
+                size = Size(size.width, eased),
+            )
+        }
     }
 
 /**

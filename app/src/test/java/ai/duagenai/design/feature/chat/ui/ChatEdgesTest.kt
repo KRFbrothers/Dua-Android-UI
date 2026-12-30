@@ -108,13 +108,19 @@ class ChatEdgesTest {
     fun theNameStartsRightAfterBackAndTakesNoMoreRoomThanItNeeds() {
         val name = tagged("chat_name_pill")
         assertDp(8f, name.left - described(R.string.back).right)
-        assertTrue(name.right < described(R.string.chat_search_cd).left - 8.dp)
+        assertTrue(name.right < described(R.string.tasks_detail_more_cd).left - 8.dp)
     }
 
     @Test
-    fun theTopBarButtonsDoNotTouch() {
-        val gap = described(R.string.tasks_detail_more_cd).left - described(R.string.chat_search_cd).right
-        assertDp(8f, gap)
+    fun theTopBarHasOneCircleAtTheRightAndTheNameIsAsTallAsIt() {
+        val more = described(R.string.tasks_detail_more_cd)
+        assertDp(411f - 16f, more.right)
+        val name = tagged("chat_name_pill")
+        assertDp(more.top.value, name.top)
+        assertDp(more.bottom.value, name.bottom)
+        compose
+            .onNodeWithContentDescription(compose.activity.getString(R.string.chat_search_cd))
+            .assertDoesNotExist()
     }
 }
 
@@ -166,7 +172,10 @@ class ChatHeaderNameTest {
 
     private val opened = mutableListOf<String>()
 
-    private fun header(onOpenTaskHistory: (() -> Unit)?) {
+    private fun header(
+        onOpenTaskHistory: (() -> Unit)?,
+        onOpenWorkspace: (() -> Unit)? = { opened += "workspace" },
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 AgentChatHeaderPill(
@@ -174,9 +183,9 @@ class ChatHeaderNameTest {
                     name = "Everything",
                     onBack = {},
                     onOpenProfile = {},
-                    onOpenWorkspace = { opened += "workspace" },
+                    onOpenWorkspace = onOpenWorkspace,
                     verified = false,
-                    onToggleSearch = {},
+                    onToggleSearch = { opened += "search" },
                     onOpenTaskHistory = onOpenTaskHistory,
                 )
             }
@@ -202,22 +211,35 @@ class ChatHeaderNameTest {
     }
 
     @Test
-    fun theMoreMenuHasTaskHistoryAndTheWorkspace() {
+    fun theMoreMenuHasSearchTaskHistoryAndTheWorkspace() {
         header(onOpenTaskHistory = { opened += "history" })
-        for (item in listOf(R.string.chat_task_history_title, R.string.agent_action_workspace)) {
+        useEach(R.string.chat_search_cd, R.string.chat_task_history_title, R.string.agent_action_workspace)
+        assertEquals(listOf("search", "history", "workspace"), opened)
+    }
+
+    private fun useEach(vararg items: Int) {
+        for (item in items) {
             compose.onNodeWithContentDescription(string(R.string.tasks_detail_more_cd)).performClick()
             compose.waitForIdle()
             compose.onNodeWithText(string(item)).performClick()
             compose.waitForIdle()
             compose.onNodeWithText(string(item)).assertDoesNotExist()
         }
-        assertEquals(listOf("history", "workspace"), opened)
     }
 
     @Test
-    fun withoutTaskHistoryTheButtonOpensTheWorkspaceDirectly() {
+    fun withoutTaskHistoryTheMenuHasSearchAndTheWorkspace() {
         header(onOpenTaskHistory = null)
-        compose.onNodeWithContentDescription(string(R.string.agent_action_workspace)).performClick()
-        assertEquals(listOf("workspace"), opened)
+        useEach(R.string.chat_search_cd, R.string.agent_action_workspace)
+        assertEquals(listOf("search", "workspace"), opened)
+    }
+
+    /** People and groups have nothing but Search, so the circle is Search itself. */
+    @Test
+    fun withOnlySearchTheCircleSearchesAtOnce() {
+        header(onOpenTaskHistory = null, onOpenWorkspace = null)
+        compose.onNodeWithContentDescription(string(R.string.tasks_detail_more_cd)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(string(R.string.chat_search_cd)).performClick()
+        assertEquals(listOf("search"), opened)
     }
 }
