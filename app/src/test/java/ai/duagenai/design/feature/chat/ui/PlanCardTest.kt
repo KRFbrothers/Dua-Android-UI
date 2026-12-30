@@ -1,10 +1,14 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.data.A2uiSurfaceItem
+import ai.duagenai.design.core.data.A2uiSurfaceModel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -118,5 +122,43 @@ class PlanCardTest {
         compose.onNodeWithText("Running").assertIsDisplayed()
         compose.onNodeWithText("Cancelled").assertIsDisplayed()
         compose.onNodeWithTag("plan_card_start").assertDoesNotExist()
+    }
+
+    @Test
+    fun a2uiRowsToggleLocallyAndActionSendsTheUpdatedState() {
+        val surface =
+            A2uiSurfaceModel(
+                surfaceId = "s1",
+                title = "Trip",
+                subtitle = "Pick and confirm",
+                items =
+                    listOf(
+                        A2uiSurfaceItem.Toggle("t1", "Notify me", "Every morning", false),
+                        A2uiSurfaceItem.ChecklistItem("c1", "Book train", false),
+                        A2uiSurfaceItem.ActionButton("b1", "Confirm", "confirm_trip", null),
+                    ),
+            )
+        val actions = mutableListOf<A2uiActionEvent>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                A2uiSurfaceCard(surface = surface, onAction = { actions += it })
+            }
+        }
+        compose.onNodeWithText("Trip").assertIsDisplayed()
+        compose.onNodeWithTag("a2ui_toggle_t1").assertIsOff()
+        compose.onNodeWithTag("a2ui_toggle_t1").performClick()
+        compose.onNodeWithTag("a2ui_check_c1").performClick()
+        compose.onNodeWithTag("a2ui_toggle_t1").assertIsOn()
+        compose.onNodeWithTag("a2ui_check_c1").assertIsOn()
+
+        compose.onNodeWithTag("a2ui_action_b1").performClick()
+        assertEquals(1, actions.size)
+        assertEquals("s1", actions[0].surfaceId)
+        assertEquals("confirm_trip", actions[0].actionName)
+        assertEquals(mapOf("t1" to true, "c1" to true), actions[0].state)
+        assertEquals(
+            """{"type":"a2ui_action","surfaceId":"s1","actionName":"confirm_trip","payload":null,"state":{"c1":true,"t1":true}}""",
+            a2uiActionMessage(actions[0]),
+        )
     }
 }
