@@ -553,14 +553,16 @@ private val MANAGED_AGENTS = listOf("Code Reviewer", "Backend Architect", "DevOp
  * A thread now starts EMPTY — no seeded dialogue. Each test that counts
  * bubble cubes sends one message first and waits for the canned offline
  * reply, so the thread holds one user bubble and one agent bubble. The
- * user bubble has no avatar. Only the agent reply draws the bot mark,
- * beside the one in the header.
+ * user bubble has no avatar. Only the line that asks for sign-in carries
+ * the chat's name.
  */
 private const val THREAD_BUBBLE_CUBES = 1
 
-/** What a signed-out send shows in the thread (R.string.chat_sign_in_required). */
+/** What a send with no token shows in the thread (R.string.chat_sign_in_required). */
 private const val SIGN_IN_REQUIRED = "Sign in from Settings to send messages."
-private const val THREAD_HEADER_CUBES = 1
+
+/** The top bar shows a face only for an agent the owner made; these chats have none loaded. */
+private const val THREAD_HEADER_CUBES = 0
 
 /**
  * A data source that fails its first [failures] fetches, then succeeds.
@@ -855,6 +857,8 @@ class DuaGenAINavHostTest {
         agentsRepositoryOverride: AgentsRepository? = null,
         skillsRepositoryOverride: SkillsRepository? = null,
         chatChannelsRepositoryOverride: ai.duagenai.design.core.data.ChatChannelsRepository? = null,
+        // These tests have no server and no token, but most need a chat they can type in.
+        chatSignedIn: Boolean = true,
     ) {
         compose.setContent {
             backStack = rememberNavBackStack(DuaNavKey.Home)
@@ -871,6 +875,7 @@ class DuaGenAINavHostTest {
                     agentsRepositoryOverride = agentsRepositoryOverride,
                     skillsRepositoryOverride = skillsRepositoryOverride,
                     chatChannelsRepositoryOverride = chatChannelsRepositoryOverride,
+                    chatSignedInOverride = chatSignedIn,
                 )
             }
         }
@@ -4285,7 +4290,7 @@ class DuaGenAINavHostTest {
     /**
      * Agent's thread shows the conversation AND the composer.
      *
-     * A thread starts honestly empty — "No messages yet" — and the shared
+     * A thread starts honestly empty, with first messages to pick, and the shared
      * `ChatBar` pill sits under it so the conversation can start. Both
      * halves are asserted, because "the composer is there" is only meaningful
      * if the conversation it belongs to is still there.
@@ -4305,7 +4310,7 @@ class DuaGenAINavHostTest {
 
         // …and the pain area is the honest empty thread, not a scripted
         // dialogue. Saying something fills it — that flow has its own test.
-        assertVisible("No messages yet")
+        assertVisible("Start with one of these")
 
         // The composer is there, with ChatBar's empty-thread hint.
         assertComposer(AGENT_COMPOSER_HINT)
@@ -4544,6 +4549,18 @@ class DuaGenAINavHostTest {
         )
         assertVisibleDescCount(STOP_LABEL, 0)
         assertVisibleDescCount(THREAD_VOICE_LABEL, 1)
+    }
+
+    /** Signed out a chat cannot be used: it asks for sign in, and its button opens that screen. */
+    @Test
+    fun aSignedOutChatAsksForSignIn() {
+        launch(chatSignedIn = false)
+        openChatFromDrawer(CHATS.first { it.chatId == "chat_webpage_developer" })
+        assertVisible("Sign in to use this chat")
+        assertSignedOutComposer()
+        compose.onNodeWithTag("chat_sign_in").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Login, currentKey())
     }
 
     /** Back from Agent's thread lands on Agent's home, not on Dua's. */
@@ -5668,7 +5685,7 @@ class DuaGenAINavHostTest {
         assertEquals(AGENT_CHAT_ID, chatKey.chatId)
         assertEquals(DUA_AI_TITLE, chatKey.title)
         assertVisible(DUA_AI_TITLE)
-        assertVisible("No messages yet")
+        assertVisible("Start with one of these")
         compose.onNode(hasSetTextAction()).performTextInput("Plan our sprint")
         compose.onNodeWithContentDescription(SEND_LABEL).performClick()
         compose.waitUntil(timeoutMillis = 5_000) {

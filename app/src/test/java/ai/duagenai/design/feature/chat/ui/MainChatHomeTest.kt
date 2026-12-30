@@ -133,7 +133,6 @@ class MainChatHomeTest {
     @Test
     fun aRepliesTextIsPlainAndAPressAndHoldOpensTheMenuOfAnOlderOne() {
         open(listOf(question, answer), work)
-        assertEquals(0, count("chat_agent_bubble"))
         assertEquals(0, count("chat_message_more"))
         assertEquals(0, count("chat_user_message_more"))
         compose.onNodeWithText("It is on track.", useUnmergedTree = true).performTouchInput { longClick() }
@@ -177,27 +176,42 @@ class MainChatHomeTest {
     @Test
     fun anEmptyMainChatOffersFourStartersOrTodaysWork() {
         open()
-        assertEquals(0, count("chat_empty_card"))
-        compose.onNodeWithTag("main_chat_starter_0").performClick()
+        compose.onNodeWithTag("chat_starter_0").performClick()
         assertEquals(listOf("Summarize my priorities and suggest next steps."), sent)
-        compose.onNodeWithTag("main_chat_starter_3").assertIsDisplayed()
+        compose.onNodeWithTag("chat_starter_3").assertIsDisplayed()
     }
 
     @Test
     fun aFirstChatWithWorkOpensOnTheCard() {
         open(work = work)
         compose.onNodeWithTag("today_work").assertIsDisplayed()
-        assertEquals(0, count("main_chat_starters"))
+        assertEquals(0, count("chat_starters"))
+    }
+
+    /** Owner decision 30 Dec 2026: only today's work, the menu and the dock belong to the main chat alone. */
+    @Test
+    fun aChatOnTopOfTheMainScreenLooksTheSameWithoutTodaysWork() {
+        open(listOf(question, answer), work, main = false)
+        assertEquals(1, count("chat_plain_reply"))
+        assertEquals(0, count("today_work"))
+        assertEquals(1, count("chat_day_heading"))
+        assertEquals(0, count("chat_user_message_more"))
+        // The chat's name, in the top bar only.
+        assertEquals(1, compose.onAllNodesWithText("Everything", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun aChatOnTopOfTheMainScreenIsAsItWas() {
-        open(listOf(question, answer), work, main = false)
-        assertEquals(1, count("chat_agent_bubble"))
-        assertEquals(0, count("today_work"))
+    fun aChatThatIsAllFromTodayHasNoDayHeading() {
+        open(listOf(question.copy(sentAtMs = now), answer.copy(sentAtMs = now)), main = false)
         assertEquals(0, count("chat_day_heading"))
-        // The chat's name, in the top bar's pill and above the reply.
-        assertEquals(2, compose.onAllNodesWithText("Everything", useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aFailedSendInAChatOnTopIsSaidOnceToo() {
+        state = state.copy(errorMessage = "Something went wrong with this reply. Tap Retry.", failedPrompt = "Hi")
+        open(listOf(question), main = false)
+        assertEquals(1, count("chat_retry_failed"))
+        assertEquals(0, count("chat_error_banner"))
     }
 
     @Test

@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `UserChatBubble` (capsule or card) and `AssistantChatCard` (muted card). */
+/** Dua-Duet `UserChatBubble` (capsule or card) and the plain reply beside it. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ChatBubblesDuetTest {
@@ -27,7 +27,7 @@ class ChatBubblesDuetTest {
         compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
-    fun aShortLineIsACapsuleALongOneACardAndTheReplyAMutedCard() {
+    fun aShortLineIsACapsuleALongOneACardAndTheReplyPlainText() {
         val messages =
             listOf(
                 SavedMessage(SavedMessage.USER, "Hi Dua", "9:00"),
@@ -46,7 +46,7 @@ class ChatBubblesDuetTest {
         compose.waitForIdle()
         assertEquals(1, count("chat_user_pill"))
         assertEquals(1, count("chat_user_card"))
-        assertEquals(1, count("chat_agent_bubble"))
+        assertEquals(1, count("chat_plain_reply"))
     }
 
     /** The server keeps only the agent's id, so a reopened chat takes the name from the owner's agents. */

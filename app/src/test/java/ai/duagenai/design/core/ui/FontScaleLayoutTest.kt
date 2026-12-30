@@ -178,7 +178,6 @@ class FontScaleLayoutTest {
             Box(Modifier.width(160.dp)) {
                 ScaledTheme(scale) {
                     DuaTitlePill(
-                        floating = true,
                         modifier = Modifier.testTag("title_pill"),
                     ) {
                         Text(

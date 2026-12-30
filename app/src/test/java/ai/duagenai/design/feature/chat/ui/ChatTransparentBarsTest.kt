@@ -382,7 +382,7 @@ class ChatTransparentBarsTest {
         compose.waitForIdle()
         val edge = tagged("chat_list").bottom
         assertTrue(edge - tagged("chat_bar_capsule").bottom >= NAVIGATION_BAR.dp)
-        assertTrue(tagged("chat_agent_bubble").bottom > edge)
+        assertTrue(tagged("chat_plain_reply").bottom > edge)
         assertEquals(0, strongestInk(60.dp, edge - (NAVIGATION_BAR / 4).dp, reach = (NAVIGATION_BAR / 4).dp))
     }
 
