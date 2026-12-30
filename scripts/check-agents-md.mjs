@@ -1626,7 +1626,7 @@ claim("6.17", "retired official-agent and task names have 0 matches in app/src",
   const stated = src.includes("0 matches for the retired official-agent and task names");
   const counts = ["dua-work", "dua-agent", "Dua Work", "/api/orhan"].map((needle) => {
     let count = grepOccurrences(needle, ["app/src"]);
-    // The owner-approved "Dua Workspace" splash and onboarding copy contains
+    // The owner-approved "Dua Workspace" title of the main chat contains
     // the retired name as a prefix; the retired name itself remains forbidden.
     if (needle === "Dua Work") count -= grepOccurrences("Dua Workspace", ["app/src"]);
     return `${needle}=${count}`;

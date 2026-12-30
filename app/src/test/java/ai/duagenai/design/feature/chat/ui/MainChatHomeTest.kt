@@ -101,7 +101,7 @@ class MainChatHomeTest {
     @Test
     fun todaysWorkRestsBelowYesterdaysChatAndSendsItsPrompt() {
         open(listOf(question, answer), work)
-        compose.onNodeWithText("Dua").assertIsDisplayed()
+        compose.onNodeWithText("Dua Workspace").assertIsDisplayed()
         compose.onNodeWithText("2 things for today", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(textTop("Yesterday") < textTop("It is on track."))
         assertTrue(textTop("It is on track.") < textTop("Today"))

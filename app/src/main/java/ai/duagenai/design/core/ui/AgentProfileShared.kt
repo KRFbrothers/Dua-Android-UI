@@ -91,7 +91,7 @@ fun AgentAvatar(
 /**
  * A thread's header: Back, the chat's name as plain text beside it, Search, More. In a chat with an agent the owner
  * made, that agent's face sits before the name. The name opens the agent's profile, or Channel info in a channel
- * chat. The main chat has the Sidebar menu in place of Back and is simply "Dua".
+ * chat. The main chat has the Sidebar menu in place of Back and is titled "Dua Workspace".
  */
 @Composable
 fun AgentChatHeaderPill(
@@ -191,7 +191,7 @@ internal fun MainChatTitle(
             text = stringResource(R.string.main_chat_title),
             style = DuaGenAITextStyles.innerTitle,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() },
         )

@@ -46,7 +46,7 @@ class OnboardingScreenTest {
     }
 
     private fun assertWelcomeCopy() {
-        compose.onNodeWithText("Welcome to Dua Workspace.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Welcome to Dua.").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Every agent, tool, and idea—organized without the noise.")
             .performScrollTo()
@@ -109,7 +109,7 @@ class OnboardingScreenTest {
         }
 
         val splash = compose.onNodeWithTag("splash").fetchSemanticsNode().boundsInRoot
-        listOf("Dua Workspace", "Always with you.").forEach { text ->
+        listOf("Dua", "Always with you.").forEach { text ->
             val node = compose.onNodeWithText(text)
             node.assertIsDisplayed()
             assertEquals(

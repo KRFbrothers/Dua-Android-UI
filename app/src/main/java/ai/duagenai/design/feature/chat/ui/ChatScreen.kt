@@ -449,7 +449,7 @@ fun ChatScreen(
     ) -> Unit = { _, _, _, _, _ -> },
 ) {
     val chatId = uiState.chatId
-    // An unnamed chat says "Dua", as the main one does; lists call it by the agent's name (`shownChatTitle`).
+    // An unnamed chat says "Dua"; lists call it by the agent's name (`shownChatTitle`).
     val chatTitle = uiState.chatTitle
     val isGroup = uiState.isGroup
     val isOfficialAgent = uiState.isOfficialAgent
@@ -651,7 +651,7 @@ fun ChatScreen(
                 },
             )
         }
-    val duaName = stringResource(R.string.main_chat_title)
+    val duaName = stringResource(R.string.chat_writer_dua)
     val writerName: (SavedMessage) -> String = { msg ->
         val name = otherAgentId(msg)?.let { agentsById[it]?.name ?: msg.agentName }
         name?.takeIf { it.isNotBlank() } ?: duaName

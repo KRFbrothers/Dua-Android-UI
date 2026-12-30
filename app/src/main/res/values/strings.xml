@@ -29,8 +29,9 @@
     <string name="main_chat_signed_out_title">Sign in to chat with Dua</string>
     <string name="main_chat_signed_out_body">Your main chat opens here once you sign in.</string>
     <string name="main_chat_sign_in">Go to sign in</string>
-    <!-- The main chat's name in its top bar, its first messages, and today's work on it. -->
-    <string name="main_chat_title">Dua</string>
+    <!-- The main chat's name in its top bar (the only place with this name), its first messages, and today's work on it. -->
+    <string name="main_chat_title">Dua Workspace</string>
+    <string name="chat_writer_dua">Dua</string>
     <string name="main_chat_composer_signed_out">Sign in to send messages</string>
     <string name="main_chat_starters_title">Start with one of these</string>
     <string name="main_chat_next_steps">Ask for next steps</string>
@@ -1127,9 +1128,9 @@
     <string name="build_open_pr">Open PR %1$s</string>
     <string name="build_hint">Dua does not write anything by itself. A draft PR is made only when you tap Create PR, and you do the merge. Build is for the owner only for now.</string>
     <!-- Splash and first-run welcome screen -->
-    <string name="splash_title">Dua Workspace</string>
+    <string name="splash_title">Dua</string>
     <string name="splash_tagline">Always with you.</string>
-    <string name="onboarding_welcome_title">Welcome to Dua Workspace.</string>
+    <string name="onboarding_welcome_title">Welcome to Dua.</string>
     <string name="onboarding_welcome_body">Every agent, tool, and idea—organized without the noise.</string>
     <string name="onboarding_welcome_resume">Pick up where you left off, or start something new.</string>
     <string name="onboarding_enter_workspace">Enter Workspace</string>
