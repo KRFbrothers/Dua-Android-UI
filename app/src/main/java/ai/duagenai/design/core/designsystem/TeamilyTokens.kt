@@ -335,6 +335,15 @@ object FloatingChatColors {
     val onControl = DuagenAIInkDark
 }
 
+/** Today's work on the main chat (owner decision 29 Dec 2026): one forest green card, the same in light and dark. */
+object TodayPanelColors {
+    val fill = DuagenAIGreen
+    val ink = DuagenAIGreenOn
+    val inkMuted = DuagenAIGreenOnMuted
+    val line = DuagenAIGreenOn.copy(alpha = 0.16f)
+    val outline = DuagenAIGreenOn.copy(alpha = 0.55f)
+}
+
 /** Shared component corner radii. */
 object TeamilyShapes {
     /** 4dp — a small tag on a Space artifact row ("Agent", the type). */

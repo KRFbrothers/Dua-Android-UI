@@ -27,11 +27,12 @@ import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaEmptyState
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaMenuCircle
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
+import ai.duagenai.design.core.ui.MainChatTitle
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDictation
 import androidx.annotation.StringRes
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -318,10 +320,14 @@ fun HomeScreen(
                                     ),
                                 ).padding(bottom = spacing.s12),
                     ) {
-                        DuaMenuCircle(
-                            onClick = onOpenDrawer,
+                        Row(
                             modifier = Modifier.padding(horizontal = spacing.homeGutter, vertical = spacing.s12),
-                        )
+                            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            DuaMenuCircle(onClick = onOpenDrawer)
+                            MainChatTitle()
+                        }
                     }
                     // Floating frosted bottom scrim (matches 01_home_dua_mode_light --bottom-scrim).
                     Column(
@@ -343,6 +349,16 @@ fun HomeScreen(
                             onOpenVoiceLive = onOpenVoiceLive,
                             snackbarHostState = snackbarHostState,
                             modifier = Modifier.testTag("dua_home_composer"),
+                            // Nothing can be sent before a sign-in, so the message box says so and is off.
+                            enabled = mainChatLoad != MainChatLoad.SignedOut,
+                            placeholder =
+                                stringResource(
+                                    if (mainChatLoad == MainChatLoad.SignedOut) {
+                                        R.string.main_chat_composer_signed_out
+                                    } else {
+                                        R.string.dua_home_composer_hint
+                                    },
+                                ),
                         )
                         Spacer(Modifier.height(4.dp))
                         HomeBottomNav(
@@ -573,9 +589,10 @@ private fun MainChatStatus(
         ) {
             when (load) {
                 MainChatLoad.Loading -> {
-                    DuaLoadingIndicator(
+                    ListLoadingState(
                         contentDescription = stringResource(R.string.main_chat_opening),
-                        modifier = Modifier.testTag("main_chat_loading"),
+                        testTag = "main_chat_loading",
+                        asMessages = true,
                     )
                 }
 
@@ -618,6 +635,7 @@ internal fun DuaHomeComposer(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.dua_home_composer_hint),
+    enabled: Boolean = true,
 ) {
     val draft = rememberTextFieldState()
     val scope = rememberCoroutineScope()
@@ -634,6 +652,7 @@ internal fun DuaHomeComposer(
     ChatBar(
         state = draft,
         placeholder = placeholder,
+        enabled = enabled,
         onSend = {
             val text = draft.text.toString().trim()
             if (text.isNotEmpty()) {

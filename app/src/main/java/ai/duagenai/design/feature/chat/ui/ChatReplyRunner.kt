@@ -135,7 +135,16 @@ internal class ChatReplyRunner(
                 skipAgentText = AGENT_REPLY,
             )
         if (recordUser) {
-            transcriptStore.append(chatId, SavedMessage(SavedMessage.USER, text, nowLabel(), audioPath = userAudioPath))
+            transcriptStore.append(
+                chatId,
+                SavedMessage(
+                    SavedMessage.USER,
+                    text,
+                    nowLabel(),
+                    audioPath = userAudioPath,
+                    sentAtMs = System.currentTimeMillis(),
+                ),
+            )
             syncMessages()
             setChips(emptyList())
             uiState.update { it.copy(attachedMemories = emptyList()) }

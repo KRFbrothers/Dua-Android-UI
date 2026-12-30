@@ -9,6 +9,7 @@ import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.SpaceSavedEvent
+import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.designsystem.DuaAnimatedVisibility
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -466,6 +467,17 @@ fun ChatScreen(
     // A failed send is marked on the owner's own message; the reason sits in the banner.
     val lastUserMessage = uiState.messages.lastOrNull { it.who == SavedMessage.USER }
     val retryOnBubble = showError && retryText.isNotEmpty() && lastUserMessage != null
+    // The main chat says it once, on the message (owner decision 29 Dec 2026).
+    val mainChat = LocalMainChatChrome.current
+    val showErrorBanner = showError && !(mainChat != null && retryOnBubble)
+    // Today's work rests under today's heading: above the first message of today, or at the end before there is one.
+    val dayStarts =
+        remember(messages, mainChat != null) {
+            if (mainChat == null) emptyMap() else chatDayStarts(messages, System.currentTimeMillis())
+        }
+    val hasTodayWork = mainChat != null && (ruleSuggestions.isNotEmpty() || mainChat.workFailed)
+    val todayWorkAtEnd =
+        hasTodayWork && messages.isNotEmpty() && streamingMessage == null && ChatDay.Today !in dayStarts.values
     val skills = enabledSkillIds
     val toggleSkill = onToggleSkill
 
@@ -479,7 +491,6 @@ fun ChatScreen(
         }
     // On the main screen a scroll up to older messages folds the dock into one circle beside the composer
     // (owner decision 28 Dec 2026). A tap on the circle, or the end of the chat, brings the dock back.
-    val mainChat = LocalMainChatChrome.current
     var dockFolded by remember { mutableStateOf(false) }
     val foldDockOnScroll =
         remember(listState, scrollToBottomThresholdPx) {
@@ -591,7 +602,8 @@ fun ChatScreen(
             (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
             (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
             (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
-            (if (showError) 1 else 0) +
+            (if (showErrorBanner) 1 else 0) +
+            (if (todayWorkAtEnd) 1 else 0) +
             (if (agentTyping) 1 else 0)
 
     // Keep the newest message in view, but only while the reader is already at
@@ -631,6 +643,18 @@ fun ChatScreen(
                 },
             )
         }
+    val todayWork: @Composable () -> Unit = {
+        TodayWork(
+            work = ruleSuggestions,
+            enabled = !agentTyping,
+            onPick = { prompt ->
+                followBottom = true
+                onQuickReply(prompt)
+            },
+            onOpenTasks = onOpenTasks,
+            onRetryLoad = { mainChat?.onRetryWork?.invoke() },
+        )
+    }
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect {
             if (it is DragInteraction.Start) followBottom = false
@@ -1025,7 +1049,12 @@ fun ChatScreen(
                             top = inner.calculateTopPadding() + spacing.md,
                             bottom = inner.calculateBottomPadding() + spacing.md,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(readingModeMetrics(readingMode).messageGap),
+                    // The main chat's newest part rests on the composer, near the thumb, even when it is short.
+                    verticalArrangement =
+                        Arrangement.spacedBy(
+                            readingModeMetrics(readingMode).messageGap,
+                            if (mainChat != null) Alignment.Bottom else Alignment.Top,
+                        ),
                 ) {
                     if (messages.isEmpty() && streamingMessage == null && pendingApprovals.isEmpty() &&
                         uiState.planCards.isEmpty() &&
@@ -1041,6 +1070,7 @@ fun ChatScreen(
                                         contentDescription = stringResource(R.string.chat_history_loading),
                                         modifier = Modifier.fillMaxWidth(),
                                         testTag = "chat_history_loading",
+                                        asMessages = mainChat != null,
                                     )
                                 }
 
@@ -1050,9 +1080,33 @@ fun ChatScreen(
                                         onRetry = onRetryHistory,
                                         retryContentDescription = stringResource(R.string.chat_history_retry_cd),
                                         signInContentDescription = stringResource(R.string.action_sign_in),
-                                        modifier = Modifier.fillMaxWidth().padding(top = spacing.xxl),
+                                        modifier =
+                                            if (mainChat != null) {
+                                                Modifier.fillParentMaxHeight().fillMaxWidth()
+                                            } else {
+                                                Modifier.fillMaxWidth().padding(top = spacing.xxl)
+                                            },
                                         testTag = "chat_history_error",
                                     )
+                                }
+
+                                hasTodayWork && ruleSuggestions.isNotEmpty() -> {
+                                    Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                        ChatDayHeading(ChatDay.Today)
+                                        todayWork()
+                                    }
+                                }
+
+                                mainChat != null -> {
+                                    Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                        if (hasTodayWork) todayWork()
+                                        MainChatStarters(
+                                            onPick = { prompt ->
+                                                followBottom = true
+                                                onQuickReply(prompt)
+                                            },
+                                        )
+                                    }
                                 }
 
                                 else -> {
@@ -1079,31 +1133,55 @@ fun ChatScreen(
                             previous != null &&
                                 previous.who == SavedMessage.AGENT &&
                                 prevAgentName == msgAgentName
-                        val isLatest = streamingMessage == null && index == messages.lastIndex
+                        // With today's work under it, yesterday's last reply is an older one.
+                        val isLatest = streamingMessage == null && index == messages.lastIndex && !todayWorkAtEnd
                         val msgId = msg.serverId
                         val audioPath = msg.audioPath
-                        ChatMessageRow(
-                            msg = msg,
-                            state =
-                                ChatMessageRowState(
-                                    index = index,
-                                    isLatest = isLatest,
-                                    isStreamingLatest = isLatest && uiState.isStreaming,
-                                    isSearchMatch = index == focusedMatchIndex,
-                                    selectionActive = selectedIndices.isNotEmpty(),
-                                    isSelected = index in selectedIndices,
-                                    showHeader = msg.who == SavedMessage.AGENT && !continues,
-                                    senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
-                                    showRetry = retryOnBubble && msg === lastUserMessage,
-                                    feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
-                                    feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
-                                    isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
-                                    audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
-                                    transcribingAudio =
-                                        audioPath != null && audioPath in uiState.transcribingAudioPaths,
-                                ),
-                            actions = rowActions,
-                        )
+                        val row: @Composable () -> Unit = {
+                            ChatMessageRow(
+                                msg = msg,
+                                state =
+                                    ChatMessageRowState(
+                                        index = index,
+                                        isLatest = isLatest,
+                                        isStreamingLatest = isLatest && uiState.isStreaming,
+                                        isSearchMatch = index == focusedMatchIndex,
+                                        selectionActive = selectedIndices.isNotEmpty(),
+                                        isSelected = index in selectedIndices,
+                                        showHeader =
+                                            msg.who == SavedMessage.AGENT && !continues &&
+                                                (mainChat == null || isOtherAgent(msg)),
+                                        senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
+                                        showRetry = retryOnBubble && msg === lastUserMessage,
+                                        feedbackRating = msgId?.let { uiState.feedbackRatings[it] },
+                                        feedbackBusy = msgId != null && msgId in uiState.feedbackBusyIds,
+                                        isPlayingAudio = audioPath != null && voiceNote.playingAudioPath == audioPath,
+                                        audioTranscript = audioPath?.let { uiState.audioTranscripts[it] },
+                                        transcribingAudio =
+                                            audioPath != null && audioPath in uiState.transcribingAudioPaths,
+                                    ),
+                                actions = rowActions,
+                            )
+                        }
+                        val day = dayStarts[index]
+                        if (mainChat == null) {
+                            row()
+                        } else {
+                            // One item per message, so an index in the list is still a message's index.
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                if (day != null) ChatDayHeading(day)
+                                if (day == ChatDay.Today && hasTodayWork) todayWork()
+                                Box(Modifier.padding(horizontal = spacing.xs)) { row() }
+                            }
+                        }
+                    }
+                    if (todayWorkAtEnd) {
+                        item(key = "today_work") {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                ChatDayHeading(ChatDay.Today)
+                                todayWork()
+                            }
+                        }
                     }
                     if (streamingMessage != null) {
                         item(
@@ -1127,7 +1205,9 @@ fun ChatScreen(
                                         isSearchMatch = false,
                                         selectionActive = selectedIndices.isNotEmpty(),
                                         isSelected = false,
-                                        showHeader = streamingMessage.who == SavedMessage.AGENT && !continues,
+                                        showHeader =
+                                            streamingMessage.who == SavedMessage.AGENT && !continues &&
+                                                (mainChat == null || isOtherAgent(streamingMessage)),
                                         senderTitle = msgAgentName?.takeIf { it.isNotBlank() } ?: chatTitle,
                                         showRetry = false,
                                         feedbackRating = null,
@@ -1145,6 +1225,7 @@ fun ChatScreen(
                         chatTitle = chatTitle,
                         draftState = draftState,
                         retryOnBubble = retryOnBubble,
+                        showErrorBanner = showErrorBanner,
                         onApproveAction = onApproveAction,
                         onRejectAction = onRejectAction,
                         onSaveMemoryFact = onSaveMemoryFact,
@@ -1251,6 +1332,10 @@ fun ChatScreen(
         onDetachMemory = onDetachMemory,
     )
 }
+
+/** A reply in the main chat from an agent that is not Dua keeps its name, so it is clear who wrote it. */
+private fun isOtherAgent(message: SavedMessage): Boolean =
+    !message.agentId.isNullOrBlank() && !isOfficialAgentId(message.agentId)
 
 /** How far the top bar's fade reaches below the status bar, over the floating pills and a little past them. */
 private val CHAT_TOP_BAR_FADE_HEIGHT = 36.dp

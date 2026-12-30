@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-250 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+251 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,9 +18,9 @@ Shared code:
 - 39 in `core/ui/`: composables that more than one feature uses.
 - 6 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 138 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 139 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
-- 26 in `feature/chat/`: the chat thread.
+- 27 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
@@ -57,7 +57,9 @@ The app opens on the Everything chat (owner decision 24 Dec 2026): `DuaNavKey.Ho
 
 The main chat counts as left while another screen covers it (`LeftWhenHidden` in `feature/home/navigation/HomeEntries.kt`), so a reply that is still running there gets its floating card like any other chat.
 
-Until that chat can open, `HomeScreen` draws a stand-in (`MainChatStatus`): opening, failed with Retry, or Sign in (`MainChatLoad`), with the menu circle, `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`) and the dock. The Everything Hub is `EverythingHubScreen` in `EverythingHubScreen.kt`, opened by the Sidebar's Everything card (owner decision 28 Dec 2026) with its entry in `feature/home/navigation/HomeEntries.kt`; it keeps the dock with no tab lit, and Back returns Home.
+The main chat is "Today first" (owner decision 29 Dec 2026, `feature/chat/ui/MainChatHome.kt`); every part below shows only there, and a chat opened on top keeps the look described under it. Its top bar says "Dua" as plain text (`MainChatTitle`), with the same tap to Channel info. Each day starts with a heading (`ChatDayHeading`, from `sentAtMs` on `SavedMessage`). Under Today, `TodayWork` lists up to three things from the same rules as the empty chat card (`ruleSuggestions`) on one forest green card: a task that did not finish (Retry), one that waits (Start), then today's Next Actions (Help); a button sends that prompt, All tasks opens All tasks, and the buttons wait while a reply is written. It rests at the end of the chat until the first message of the day, and today's messages go on below it. With no work it is not there; if the tasks could not load, one line with Retry takes its place. A reply is plain text with no card, avatar or name (a reply from another agent keeps its name), and an older message has no 3-dot: a press and hold opens the same menu. A failed send is said once, on the message, so its reason (such as a timeout) is not shown; a reply that stopped halfway has its own line under it. An empty main chat with no work shows four one-line starters (`MainChatStarters`).
+
+Until that chat can open, `HomeScreen` draws a stand-in (`MainChatStatus`): opening, failed with Retry, or Sign in (`MainChatLoad`), with the menu circle and "Dua", `DuaHomeComposer` (the shared `ChatBar` with the "Message Dua" hint, whose Send opens a new Dua thread with the text through `onSendDuaMessage`; signed out it is off, with faded icons and "Sign in to send messages") and the dock. The Everything Hub is `EverythingHubScreen` in `EverythingHubScreen.kt`, opened by the Sidebar's Everything card (owner decision 28 Dec 2026) with its entry in `feature/home/navigation/HomeEntries.kt`; it keeps the dock with no tab lit, and Back returns Home.
 
 The full composer, with its chips, is for chat threads only, the main screen included. Its stand-in and the Everything Hub have one quick composer, `DuaHomeComposer` in `HomeScreen.kt` (owner decision 19 Dec 2026, Dua-Duet `HomeScreen`): the same `ChatBar`, whose Send starts a new Dua thread; `+` opens Dua AI and the empty-field Voice opens Voice Live.
 

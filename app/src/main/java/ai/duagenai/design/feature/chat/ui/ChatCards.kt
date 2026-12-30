@@ -783,6 +783,7 @@ internal fun LazyListScope.chatTrailingItems(
     chatTitle: String,
     draftState: TextFieldState,
     retryOnBubble: Boolean,
+    showErrorBanner: Boolean,
     onApproveAction: (String) -> Unit,
     onRejectAction: (String) -> Unit,
     onSaveMemoryFact: (String) -> Unit,
@@ -842,7 +843,7 @@ internal fun LazyListScope.chatTrailingItems(
             )
         }
     }
-    if (uiState.showError) {
+    if (showErrorBanner) {
         item(key = "chat_error") {
             ChatErrorBubble(
                 message = uiState.errorMessage.orEmpty(),

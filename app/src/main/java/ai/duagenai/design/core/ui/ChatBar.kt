@@ -333,10 +333,11 @@ fun ChatBar(
                             )
                         }
 
+                        // Off, it is a faded glyph like its neighbours, with no solid circle that asks for a tap.
                         TrailingAction.Voice -> {
                             Triple(
-                                palette.actionBlack,
-                                palette.onAction,
+                                if (enabled) palette.actionBlack else Color.Transparent,
+                                if (enabled) palette.onAction else composerIconTint(enabled = false),
                                 DuaIcons.AudioLines,
                             )
                         }
@@ -367,6 +368,7 @@ fun ChatBar(
                 icon = DuaIcons.WandSparkles,
                 contentDescription = enhanceCd,
                 enabled = enabled && !enhancingPrompt,
+                faded = !enabled,
                 onClick = {
                     haptics.virtualKey()
                     onEnhanceClick()
@@ -666,6 +668,11 @@ private fun ComposerChip(
     }
 }
 
+/** A composer icon's ink, faded while the composer is off (Material's 38% for disabled content). */
+@Composable
+private fun composerIconTint(enabled: Boolean): Color =
+    MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+
 /** One 48dp toolbar button with a bare glyph, as in the Teamily composer. */
 @Composable
 private fun ComposerIconButton(
@@ -674,6 +681,7 @@ private fun ComposerIconButton(
     enabled: Boolean,
     onClick: () -> Unit,
     iconSize: Dp = 22.dp,
+    faded: Boolean = !enabled,
 ) {
     Box(
         modifier =
@@ -687,7 +695,7 @@ private fun ComposerIconButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = composerIconTint(enabled = !faded),
             modifier = Modifier.size(iconSize),
         )
     }

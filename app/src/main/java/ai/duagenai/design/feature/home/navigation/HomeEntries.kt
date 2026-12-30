@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModelProvider
@@ -126,15 +127,24 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
         val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-        // The owner's tasks, read again whenever the main screen opens (signed in only), for the Sidebar menu's dot.
+        // The owner's tasks, read again whenever the main screen opens (signed in only), for the Sidebar menu's dot
+        // and today's work on the main chat.
         val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
-        rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
+        val tasksRead = rememberOwnerTasksRead(sessionKey, remember { RemoteTasksDataSource() })
+        val workFailed = tasksRead.load == HubTasksLoad.Failed
+        val retryWork by rememberUpdatedState(tasksRead.retry)
         val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
         val chat = mainChat()
         if (chat != null && homeState.mode == HomeMode.Dua) {
             val chrome =
-                remember(openDrawer, tabDock) {
-                    MainChatChrome(openDrawer, tabDock) { onOpen -> HomeDockFolded(onClick = onOpen) }
+                remember(openDrawer, tabDock, workFailed) {
+                    MainChatChrome(
+                        onOpenDrawer = openDrawer,
+                        dock = tabDock,
+                        foldedDock = { onOpen -> HomeDockFolded(onClick = onOpen) },
+                        workFailed = workFailed,
+                        onRetryWork = { retryWork() },
+                    )
                 }
             CompositionLocalProvider(LocalMainChatChrome provides chrome) {
                 LeftWhenHidden(chat)
