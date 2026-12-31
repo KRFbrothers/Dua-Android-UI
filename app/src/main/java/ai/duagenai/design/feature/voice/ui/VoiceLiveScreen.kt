@@ -103,6 +103,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.MutableCubic
 
 /**
  * Full-screen Voice Live, on the Voice Live screen: a back button and
@@ -707,12 +708,13 @@ private fun VoiceLiveOrb(
             Morph(MaterialShapes.Circle, MaterialShapes.Clover8Leaf)
         }
     val haloPath = remember { Path() }
+    val haloCubic = remember { MutableCubic() }
     val haloColor = MaterialTheme.colorScheme.primaryContainer
     val drawHalo: DrawScope.() -> Unit = {
         // Idle, muted or reduced motion: progress 0 is the plain circle.
         val progress = if (micActive) (morphState?.value ?: 0f) else 0f
         drawPath(
-            haloMorph.writeHaloPath(haloPath, progress, size.width, size.height),
+            haloMorph.writeHaloPath(haloPath, haloCubic, progress, size.width, size.height),
             color = haloColor,
         )
     }
@@ -779,25 +781,41 @@ private fun VoiceLiveOrb(
  */
 private fun Morph.writeHaloPath(
     out: Path,
+    scratch: MutableCubic,
     progress: Float,
     width: Float,
     height: Float,
 ): Path {
     out.rewind()
-    val cubics = asCubics(progress)
-    if (cubics.isEmpty()) return out
-    val first = cubics.first()
-    out.moveTo(first.anchor0X * width, first.anchor0Y * height)
-    for (c in cubics) {
-        out.cubicTo(
-            c.control0X * width,
-            c.control0Y * height,
-            c.control1X * width,
-            c.control1Y * height,
-            c.anchor1X * width,
-            c.anchor1Y * height,
-        )
+    // forEachCubic reuses [scratch], so every coordinate is copied out during its callback.
+    // One curve is held back to end the last curve exactly where the first one started.
+    var started = false
+    var startX = 0f
+    var startY = 0f
+    var control0X = 0f
+    var control0Y = 0f
+    var control1X = 0f
+    var control1Y = 0f
+    var endX = 0f
+    var endY = 0f
+    forEachCubic(progress, scratch) { c ->
+        if (started) {
+            out.cubicTo(control0X, control0Y, control1X, control1Y, endX, endY)
+        } else {
+            started = true
+            startX = c.anchor0X * width
+            startY = c.anchor0Y * height
+            out.moveTo(startX, startY)
+        }
+        control0X = c.control0X * width
+        control0Y = c.control0Y * height
+        control1X = c.control1X * width
+        control1Y = c.control1Y * height
+        endX = c.anchor1X * width
+        endY = c.anchor1Y * height
     }
+    if (!started) return out
+    out.cubicTo(control0X, control0Y, control1X, control1Y, startX, startY)
     out.close()
     return out
 }
