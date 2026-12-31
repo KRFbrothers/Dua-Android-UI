@@ -6,7 +6,6 @@ import ai.duagenai.design.core.data.A2uiSurfaceStore
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
-import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSwitch
@@ -65,7 +64,7 @@ internal fun LazyListScope.a2uiSurfaceItems(
 }
 
 /**
- * An A2UI v0.9 pilot action card: a glass card with toggle and checklist rows and action buttons.
+ * An A2UI v0.9 pilot action card: a matte card with toggle and checklist rows and action buttons.
  * Taps on rows change only this card's in-memory state. An action button reports [A2uiActionEvent]
  * with the rows' current state.
  */
@@ -77,7 +76,6 @@ internal fun A2uiSurfaceCard(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val scheme = MaterialTheme.colorScheme
-    val palette = teamilyPalette()
     val checked =
         remember(surface) {
             mutableStateMapOf<String, Boolean>().apply {
@@ -92,7 +90,7 @@ internal fun A2uiSurfaceCard(
         }
     Surface(
         shape = TeamilyShapes.card,
-        color = palette.bgGlassSafe,
+        color = scheme.surfaceContainerLow,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             modifier

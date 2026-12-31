@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
-private val ChartBarShape = RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
 private val ChartTextMaxWidth = 112.dp
 private val ChartLineHeight = 160.dp
 
@@ -166,7 +164,7 @@ private fun ChartBars(chart: ReplyChart) {
                         Modifier
                             .fillMaxWidth((point.value / max).toFloat().coerceAtLeast(0.01f))
                             .height(14.dp)
-                            .background(palette.accent, ChartBarShape),
+                            .background(palette.accent, TeamilyShapes.tag),
                     )
                 }
             }
