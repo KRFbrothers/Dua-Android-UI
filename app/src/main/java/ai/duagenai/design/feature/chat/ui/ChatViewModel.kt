@@ -291,6 +291,7 @@ class ChatViewModel(
             conversations = ::conversations,
             isOfficialAgent = { isOfficialAgent },
             isNewThread = { isNewThread },
+            agentId = args.agentId,
             chatTitle = { chatTitle },
             savedConversationId = { savedConversationId },
             setSavedConversationId = { savedConversationId = it },

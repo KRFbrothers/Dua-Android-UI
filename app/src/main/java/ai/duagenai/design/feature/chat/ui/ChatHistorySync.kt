@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.chat.ui
 
+import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
@@ -41,6 +42,8 @@ internal class ChatHistorySync(
     private val conversations: () -> ConversationsDataSource,
     private val isOfficialAgent: () -> Boolean,
     private val isNewThread: () -> Boolean,
+    /** The owner's agent an `agent_<uuid>` chat is with. */
+    private val agentId: String?,
     private val chatTitle: () -> String,
     private val activeServerConversationId: () -> String?,
     private val savedConversationId: () -> String?,
@@ -268,6 +271,8 @@ internal class ChatHistorySync(
         if (isOfficialAgent()) return duaAiConversation(create = true)
         val localId = serverConversationId(chatId) ?: return null
         if (localId == chatId) return null
+        // Without its agent the row would be saved as somebody else's chat.
+        val chatAgentId = if (chatId.startsWith(AGENT_CHAT_PREFIX)) agentId ?: return null else OFFICIAL_AGENT_ID
         return try {
             val stored =
                 withContext(ioDispatcher) {
@@ -275,6 +280,7 @@ internal class ChatHistorySync(
                         ConversationItem(
                             id = chatId,
                             title = chatTitle().trim().take(200).ifBlank { strings.defaultConversationTitle },
+                            agentId = chatAgentId,
                         ),
                     )
                 }

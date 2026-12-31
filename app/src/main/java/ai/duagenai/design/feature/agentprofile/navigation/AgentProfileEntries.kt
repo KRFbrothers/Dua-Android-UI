@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.agentprofile.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsUiState
@@ -244,6 +245,7 @@ internal suspend fun clearAgentHistory(
     matching.forEach { conv ->
         transcriptStore.clear(conv.id)
         transcriptStore.clear("dua-${conv.id}")
+        transcriptStore.clear("$AGENT_CHAT_PREFIX${conv.id}")
     }
 }
 

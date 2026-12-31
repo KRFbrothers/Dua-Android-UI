@@ -36,7 +36,7 @@ internal fun hasDefaultChatTitle(
 ): Boolean = !isGroup && title.trim().let { it.isEmpty() || it in DEFAULT_CHAT_TITLES }
 
 /** Mirrors `R.string.dua_ai_hero_subtitle`; the UI reads the resource. */
-internal const val DUA_AI_HERO_SUBTITLE = "The official agent of Dua"
+internal const val DUA_AI_HERO_SUBTITLE = "Ask Dua anything"
 internal const val DUA_AI_PINNED_SUBTITLE = "I'm Dua \u2014 the official agent"
 
 internal val ISO_FRACTIONAL_SECONDS_REGEX = Regex("\\.\\d+")

@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-253 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+254 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,8 +18,8 @@ Shared code:
 - 39 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 140 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
-- 9 in `feature/home/`: Dua home, Agents chats, the Everything Hub and the dock.
+Features, 141 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+- 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
 - 10 in `feature/artifacts/`: Space, Canvases.
@@ -68,6 +68,12 @@ Every chat thread's composer is `ChatBar` (`core/ui/ChatBar.kt`) in the Dua-Duet
 The floating 3 + 1 bottom bar (Chat, Tasks, Make and the Computers circle) is retired.
 
 The Everything Hub's task list shows loading, error with Retry, signed-out with an inline Sign in prompt (`HubTasksLoad.SignedOut`), or the tasks (`HubTasksLoad`), with Failed in red and Timed out in amber (`hubTaskStatus`); Important lists the top three tasks that need the owner and All tasks counts every open one, a tapped task or canvas opens itself, the search circle opens Global search, and its composer is the same `DuaHomeComposer` with its own hint, above the dock.
+
+Agents chats is one clean list (owner decision 31 Dec 2026, `AgentHomeList` in `feature/home/ui/AgentHomeList.kt`). Its top bar (`ChatsHomeTopBar`) has the History circle, the title, a search circle that opens the field in the same row, and the Agents circle. Dua's own row (`DuaAiHeroCard`) stays fixed under it while the chats scroll, and only a search or a signed-out screen hides it. Then come Pinned and Chats, with no counts: every pinned chat, and the newest chat of each agent (`latestAgentChats`), with the agent's face and name; a chat the owner renamed shows that name, with the agent's before the message. Search matches the chat's name, its agent's name and the last message. A press and hold on a chat has Pin, Share, Rename and Delete. Loading, a failed load (Retry), no chats yet (Choose an agent) and signed out (Go to sign in) each have their own look.
+
+Chat history (`ChatHistoryScreen` in `feature/home/ui/ChatHistoryScreen.kt`, `DuaNavKey.ChatHistory`, owner decision 31 Dec 2026) lists every chat with the owner's agents on one line each: pinned ones first, then by date, with All or Pinned behind the funnel and the same press and hold. It has the 100 newest chats of `GET /api/conversations`; its search also asks the server, so an older chat can be found. "New chat" opens the Agents list as `DuaNavKey.ChooseAgent`, where a tap starts one more chat with that agent.
+
+`FACT:` one agent can have several chats. A new one runs under `agent_<uuid>` (`AGENT_CHAT_PREFIX` in `core/common/AgentProfileSupport.kt`), and its first send saves it on the server under that UUID with the agent's id (`ensureServerConversation` in `ChatHistorySync.kt`). From the Agents list, Search and the profile's agent list an agent opens its newest chat, or a new one when it has none (`openAgentChat` in `nav/DuaNavKeys.kt`).
 
 The clean home canvas (22 Dec 2026) has no Workspace Pulse and no prompt chips; their unused code is deleted (owner decision 22 Dec 2026).
 

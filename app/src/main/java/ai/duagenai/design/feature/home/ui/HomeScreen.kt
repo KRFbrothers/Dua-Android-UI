@@ -21,6 +21,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.teamilyPalette
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.ui.ChatBar
@@ -29,14 +30,14 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaMenuCircle
-import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.MainChatTitle
+import ai.duagenai.design.core.ui.fadeUnderTopRow
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDictation
-import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,13 +59,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -107,16 +105,12 @@ import kotlinx.coroutines.launch
  *      dock under its composer. This file draws only its stand-in: loading,
  *      failed with Retry, or Sign in.
  *
- *    AGENT MODE (agent-home-reference.jpg — the Teamily chat-list home)
- *      • top bar: 48dp circular user avatar (opens the drawer) · brand app
- *        badge + bold "Dua" · 48dp circular plus (New chat). NO
- *        Dua | Agent toggle here: the drawer's "Dua" row switches back.
- *      • search row: 48dp circular filter button + full-width "Search" pill
- *      • ONE filled hero card: Dua AI (cardHeroColor);
- *        tapping it opens the Dua AI thread
- *      • canvas rows with no card boxes: "Pinned · 1" → Dua AI ✓, a thin
- *        divider, then "Chats · N"; both section headers collapse
- *      • bottom: floating capsule dock drawn over the list, as in the reference.
+ *    AGENT MODE (Agents chats, owner decision 31 Dec 2026)
+ *      • top bar: Chat history · "Agents chats" · search · Agents. The Sidebar
+ *        opens by a swipe from the left edge
+ *      • Dua's row, fixed under the bar while the chats scroll
+ *      • "Pinned", then "Chats": the newest chat of each agent
+ *      • bottom: the floating dock, drawn over the list
  *
  *  Everything visual comes from the kit's own tokens — Dua Green, Lato,
  *  the 22dp card radius, the 4dp spacing grid. The mockups' purple (#7C3AED) and
@@ -173,8 +167,10 @@ fun HomeScreen(
     /** Kept for backward compatibility; Me opens from the Sidebar footer. */
     @Suppress("UNUSED_PARAMETER")
     onOpenMe: () -> Unit = {},
-    /** Empty Chats list: "Start a chat" opens a new Dua thread. */
-    onNewChat: () -> Unit = {},
+    /** Agents chats' History circle: opens every chat with the owner's agents. */
+    onOpenHistory: () -> Unit = {},
+    /** Agents chats asks for a sign-in: there are no agent chats without one. */
+    signedOut: Boolean = false,
     /** Bottom navigation. Only Chats / Managed / Space have screens. */
     onSelectTab: (HomeTab) -> Unit = {},
     /**
@@ -197,9 +193,8 @@ fun HomeScreen(
     /** Agent-home conversation search query. Null handler keeps local state. */
     searchQuery: String = "",
     onSearchQueryChange: ((String) -> Unit)? = null,
-    /** Agent-home conversation filter. Null handler keeps local state. */
-    filter: HomeFilter = HomeFilter.All,
-    onFilterChange: ((HomeFilter) -> Unit)? = null,
+    /** The owner's agents, for the name and the face on each chat. */
+    agents: List<AgentItem> = emptyList(),
     /** Filtered conversations supplied by [HomeViewModel]; null filters [conversations] locally. */
     visibleConversations: List<ConversationItem>? = null,
     /**
@@ -238,20 +233,19 @@ fun HomeScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var localSearchQuery by rememberSaveable { mutableStateOf("") }
-    var localFilter by rememberSaveable { mutableStateOf(HomeFilter.All) }
-    var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRenameId by rememberSaveable { mutableStateOf<String?>(null) }
     val activeQuery = if (onSearchQueryChange != null) searchQuery else localSearchQuery
-    val activeFilter = if (onFilterChange != null) filter else localFilter
     val updateQuery: (String) -> Unit = { query ->
         if (onSearchQueryChange != null) onSearchQueryChange(query) else localSearchQuery = query
     }
-    val updateFilter: (HomeFilter) -> Unit = { selected ->
-        if (onFilterChange != null) onFilterChange(selected) else localFilter = selected
+    val searching = mode == HomeMode.Agent && !signedOut && (searchOpen || activeQuery.isNotBlank())
+    val closeSearch = {
+        searchOpen = false
+        updateQuery("")
     }
-    val filterOn = activeFilter != HomeFilter.All
-    val hasActiveFilter = activeQuery.isNotBlank() || filterOn
+    BackHandler(enabled = searching, onBack = closeSearch)
 
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -261,11 +255,11 @@ fun HomeScreen(
             ?: ConversationsUiState.Loaded(conversations)
     val loadedConversations = (effectiveConversationsState as? ConversationsUiState.Loaded)?.conversations.orEmpty()
     val displayedConversations =
-        if (visibleConversations != null && onSearchQueryChange != null && onFilterChange != null) {
+        if (visibleConversations != null && onSearchQueryChange != null) {
             visibleConversations
         } else {
-            remember(loadedConversations, activeQuery, activeFilter) {
-                visibleHomeConversations(loadedConversations, activeQuery, activeFilter)
+            remember(loadedConversations, activeQuery, agents) {
+                visibleHomeConversations(loadedConversations, activeQuery, agents)
             }
         }
 
@@ -371,27 +365,18 @@ fun HomeScreen(
                 }
             } else {
                 /* ================= AGENT MODE =================
-                 * The reference's chat-list home: badge + "Dua" · plus, then filter + Search, then the scrolling list (hero
-                 * card, Pinned, Chats) with the floating dock drawn OVER it.
-                 * No composer. */
-
-                // Chats top bar (canvas `Chats`): filter, search and Agents in one row.
-                // The sidebar opens by a swipe from the left edge (and from Dua home's menu).
+                 * One clean list (owner decision 31 Dec 2026): History, the title, search and Agents, then Dua's own
+                 * row, which never scrolls, then the chats under it with the floating dock over them. No composer. */
                 ChatsHomeTopBar(
+                    searching = searching,
                     query = activeQuery,
                     onQueryChange = updateQuery,
-                    filterActive = filterOn,
-                    onOpenFilter = { filterSheetOpen = true },
+                    onOpenSearch = { searchOpen = true },
+                    onCloseSearch = closeSearch,
+                    onOpenHistory = onOpenHistory,
                     onOpenAgents = { onSelectTab(HomeTab.Managed) },
-                    modifier =
-                        Modifier.padding(
-                            start = spacing.homeGutter,
-                            end = spacing.homeGutter,
-                            top = spacing.md,
-                            bottom = spacing.sm,
-                        ),
                 )
-                // The hero card and the list live in the rounded sheet (canvas `Chats`).
+                if (!searching && !signedOut) DuaAiHeroCard(onClick = onOpenDuaAiChat)
                 // Dock smoothly hides on scroll down and returns on scroll up (01-home-dua).
                 var dockVisible by remember { mutableStateOf(true) }
                 val dockScrollConnection =
@@ -424,25 +409,21 @@ fun HomeScreen(
                         modifier =
                             Modifier
                                 .fillMaxSize()
+                                .fadeUnderTopRow(palette.bgCanvas)
                                 .hazeSource(glassSource)
                                 .testTag("home_pull_to_refresh"),
                     ) {
                         AgentHomeList(
-                            onOpenDuaAiChat = onOpenDuaAiChat,
                             conversationsState = effectiveConversationsState,
                             filteredConversations = displayedConversations,
-                            hasActiveFilter = hasActiveFilter,
+                            agents = agents,
+                            signedOut = signedOut,
                             activeQuery = activeQuery,
-                            activeFilter = activeFilter,
-                            onClearFilter = {
-                                updateQuery("")
-                                updateFilter(HomeFilter.All)
-                            },
                             onOpenListedChat = onOpenListedChat,
                             onTogglePinConversation = onTogglePinConversation,
                             onRequestDeleteConversation = { item -> pendingDeleteId = item.id },
                             onRequestRenameConversation = { item -> pendingRenameId = item.id },
-                            onStartChat = onNewChat,
+                            onChooseAgent = { onSelectTab(HomeTab.Managed) },
                             onRetry = onRetryConversations,
                             onSignIn = onSignIn,
                             modifier = Modifier.fillMaxSize(),
@@ -482,65 +463,17 @@ fun HomeScreen(
                 }
             }
         }
-        if (mode == HomeMode.Agent && filterSheetOpen) {
-            val sheetState =
-                rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                )
-            DuaSheet(
-                onDismissRequest = { filterSheetOpen = false },
-                sheetState = sheetState,
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
-                HomeFilterSheetContent(
-                    filter = activeFilter,
-                    onFilterChange = updateFilter,
-                    onClear = {
-                        updateFilter(HomeFilter.All)
-                        filterSheetOpen = false
-                    },
-                    onDone = { filterSheetOpen = false },
-                )
-            }
-        }
-        val pendingDelete = loadedConversations.firstOrNull { it.id == pendingDeleteId }
-        pendingDelete?.let { item ->
-            DuaAlertDialog(
-                onDismissRequest = { pendingDeleteId = null },
-                title = { Text(stringResource(R.string.home_chat_delete_title)) },
-                text = { Text(stringResource(R.string.home_chat_delete_body, homeChatRowTitle(item))) },
-                confirmButton = {
-                    DuaButton(
-                        variant = DuaButtonVariant.Destructive,
-                        onClick = {
-                            pendingDeleteId = null
-                            onDeleteConversation(item)
-                        },
-                    ) {
-                        Text(stringResource(R.string.action_delete))
-                    }
-                },
-                dismissButton = {
-                    DuaButton(variant = DuaButtonVariant.Outline, onClick = { pendingDeleteId = null }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-        val pendingRename =
-            displayedConversations.firstOrNull { it.id == pendingRenameId }
-                ?: loadedConversations.firstOrNull { it.id == pendingRenameId }
-        pendingRename?.let { item ->
-            ConversationRenameDialog(
-                item = item,
-                onDismiss = { pendingRenameId = null },
-                onConfirm = { newTitle ->
-                    pendingRenameId = null
-                    onRenameConversation(item, newTitle)
-                },
-            )
-        }
+        ConversationDialogs(
+            pendingDelete = loadedConversations.firstOrNull { it.id == pendingDeleteId },
+            pendingRename =
+                displayedConversations.firstOrNull { it.id == pendingRenameId }
+                    ?: loadedConversations.firstOrNull { it.id == pendingRenameId },
+            agents = agents,
+            onDismissDelete = { pendingDeleteId = null },
+            onDismissRename = { pendingRenameId = null },
+            onDelete = onDeleteConversation,
+            onRename = onRenameConversation,
+        )
         SnackbarHost(
             hostState = snackbarHostState,
             modifier =
@@ -552,15 +485,6 @@ fun HomeScreen(
         )
     }
 }
-
-/* ============================================================================
- *  AGENT HOME — the Teamily chat-list layout (agent-home-reference.jpg)
- *
- *  Header (avatar · badge + "Dua" · plus) → filter + Search pill →
- *  ONE filled hero card (Dua AI) → canvas rows with no card boxes
- *  (Pinned · N → Dua AI ✓ + pinned chats, divider, Chats · N → listed chats) →
- *  floating dock drawn OVER the list, so the last row sits under it.
- * ==========================================================================*/
 
 /** Why the main screen cannot show the Everything chat yet. */
 enum class MainChatLoad { Loading, Failed, SignedOut }
@@ -667,6 +591,53 @@ internal fun DuaHomeComposer(
         onVoiceMessageClick = onOpenVoiceLive,
         modifier = modifier,
     )
+}
+
+/** The questions a chat's menu asks, on Agents chats and in Chat history: delete it, or give it a new name. */
+@Composable
+internal fun ConversationDialogs(
+    pendingDelete: ConversationItem?,
+    pendingRename: ConversationItem?,
+    agents: List<AgentItem>,
+    onDismissDelete: () -> Unit,
+    onDismissRename: () -> Unit,
+    onDelete: (ConversationItem) -> Unit,
+    onRename: (ConversationItem, String) -> Unit,
+) {
+    pendingDelete?.let { item ->
+        val agent = agents.firstOrNull { it.id == item.agentId }
+        DuaAlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text(stringResource(R.string.home_chat_delete_title)) },
+            text = { Text(stringResource(R.string.home_chat_delete_body, homeChatRowTitle(item, agent))) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        onDismissDelete()
+                        onDelete(item)
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                DuaButton(variant = DuaButtonVariant.Outline, onClick = onDismissDelete) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+    pendingRename?.let { item ->
+        ConversationRenameDialog(
+            item = item,
+            onDismiss = onDismissRename,
+            onConfirm = { newTitle ->
+                onDismissRename()
+                onRename(item, newTitle)
+            },
+        )
+    }
 }
 
 /**

@@ -1,6 +1,7 @@
 package ai.duagenai.design.core.data
 
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.model.AnsweredBy
@@ -989,14 +990,14 @@ private val CONVERSATION_UUID =
  */
 
 /** Route-id prefixes the app gives a thread it creates locally, each followed by a UUID. */
-private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX)
+private val LOCAL_CONVERSATION_PREFIXES = listOf("dua-", GROUP_CHAT_PREFIX, AGENT_CHAT_PREFIX)
 
 /**
  * The server conversation UUID that belongs to [chatId], or null when there is none.
  *
  * - a UUID [chatId] (a conversation from the server list) is its own id;
  * - a thread the app made (`dua-<uuid>` from Home, `group_<uuid>` from New
- *   Group) keeps the UUID after its prefix, so it is saved on the server under
+ *   Group, `agent_<uuid>` with one of the owner's agents) keeps the UUID after its prefix, so it is saved on the server under
  *   that UUID while the route id keeps its prefix for the UI;
  * - anything else (`chat_…`, `dua-ai`, `made_agent_…`) has none.
  *

@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat.navigation
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.isAgentChatId
 import ai.duagenai.design.core.common.isGroupChatId
@@ -16,6 +17,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.HomeTab
@@ -146,11 +148,14 @@ internal fun ChatThread(
                 }
             }
         }
+    val isAgentThread = chatId.startsWith(AGENT_CHAT_PREFIX)
     val conversationAgentId =
         (conversationsState as? ConversationsUiState.Loaded)
             ?.conversations
-            ?.firstOrNull { it.id == chatId }
+            ?.firstOrNull { it.id == chatId || (isAgentThread && it.id == serverConversationId(chatId)) }
             ?.agentId
+            // A new chat with an agent: the list does not know it yet.
+            ?: key.agentId.takeIf { isAgentThread }
     // An agent the owner made shows its own face and name here; Dua AI's chats keep the Dua mark.
     val threadAgent =
         remoteAgents
@@ -181,6 +186,7 @@ internal fun ChatThread(
             chatId = chatId,
             initialMessage = key.initialMessage?.ifBlank { null },
             isNewThread = key.isNew,
+            agentId = conversationAgentId,
             onConversationSaved = { scope.launch { conversationsRepository.refresh() } },
             isDuaAiConversation = isDuaAiConversation,
             ruleSuggestions = emptyChatSuggestions,
@@ -211,6 +217,10 @@ internal fun ChatThread(
                         }
                     }
 
+                    threadAgent != null -> {
+                        { navigator.navigate(DuaNavKey.AgentProfile(threadAgent.id, threadAgent.name)) }
+                    }
+
                     isAgentChatId(chatId) || remoteAgents.any { it.id == chatId } -> {
                         { navigator.navigate(DuaNavKey.AgentProfile(chatId, shownTitle)) }
                     }
@@ -224,7 +234,15 @@ internal fun ChatThread(
                 if (channel != null) {
                     { navigator.navigate(DuaNavKey.AgentWorkspace(tab = WorkspaceTabs.HUB)) }
                 } else {
-                    { navigator.navigate(DuaNavKey.AgentWorkspace(chatId, shownTitle, WorkspaceTabs.HUB)) }
+                    {
+                        navigator.navigate(
+                            DuaNavKey.AgentWorkspace(
+                                agentId = threadAgent?.id ?: chatId,
+                                name = threadAgent?.name ?: shownTitle,
+                                tab = WorkspaceTabs.HUB,
+                            ),
+                        )
+                    }
                 },
             replyLanguage = settingsState.replyLanguage,
             readingMode = settingsState.readingMode,

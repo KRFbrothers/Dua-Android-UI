@@ -15,6 +15,9 @@ const val MADE_AGENT_PREFIX = "made_agent_"
  */
 const val GROUP_CHAT_PREFIX = "group_"
 
+/** Prefix of a new chat with one of the owner's agents; a UUID follows, so one agent can have several chats. */
+const val AGENT_CHAT_PREFIX = "agent_"
+
 internal fun circle(
     cx: Float,
     cy: Float,

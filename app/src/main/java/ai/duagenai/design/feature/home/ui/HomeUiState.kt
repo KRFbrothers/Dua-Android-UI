@@ -1,48 +1,86 @@
 package ai.duagenai.design.feature.home.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.SharedConversationsState
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 
-/** Agent-home conversation filter choices, applied client-side over loaded rows. */
+/** What Chat history lists. */
 enum class HomeFilter(
     @param:StringRes val labelRes: Int,
 ) {
     All(R.string.home_filter_all),
-    Agents(R.string.home_filter_agents),
     Pinned(R.string.home_filter_pinned),
 }
 
 /**
- * Filters [conversations] by [query] (title or last-message preview) and [filter].
- * Shared by [HomeViewModel] and [ai.duagenai.design.feature.home.ui.HomeScreen]'s standalone fallback.
+ * The owner's agent chats that match [query]: the chat's name, its agent's name or its last message.
+ * Dua AI's chats live on its own screen, never in the Chats list. Shared by [HomeViewModel] and [HomeScreen].
  */
 internal fun visibleHomeConversations(
     conversations: List<ConversationItem>,
     query: String,
-    filter: HomeFilter,
+    agents: List<AgentItem> = emptyList(),
 ): List<ConversationItem> {
     val needle = query.trim()
-    // Dua AI's chats live on its own screen, never in the Chats list.
+    val names = agents.associate { it.id to it.name }
     return conversations.filter { item ->
-        if (isOfficialAgentId(item.agentId)) return@filter false
-        val matchesFilter =
-            when (filter) {
-                HomeFilter.All -> true
-                HomeFilter.Agents -> true
-                HomeFilter.Pinned -> item.pinned
-            }
-        val matchesQuery =
-            needle.isEmpty() ||
-                item.title.contains(needle, ignoreCase = true) ||
-                item.lastMessagePreview.contains(needle, ignoreCase = true)
-        matchesFilter && matchesQuery
+        !isOfficialAgentId(item.agentId) &&
+            (
+                needle.isEmpty() ||
+                    item.title.contains(needle, ignoreCase = true) ||
+                    names[item.agentId].orEmpty().contains(needle, ignoreCase = true) ||
+                    item.lastMessagePreview.contains(needle, ignoreCase = true)
+            )
     }
 }
+
+/** When something last happened in the chat, as epoch milliseconds; 0 when the server did not say. */
+private fun lastActivity(item: ConversationItem): Long =
+    (parseIsoTimestamp(item.lastMessageAt) ?: parseIsoTimestamp(item.createdAt))?.time ?: 0L
+
+/** The newest chat with [agentId], or null when there is none yet. */
+internal fun latestAgentChat(
+    conversations: List<ConversationItem>,
+    agentId: String,
+): ConversationItem? = conversations.filter { it.agentId == agentId && !it.isGroup }.maxByOrNull(::lastActivity)
+
+/**
+ * One row for each agent in [agentIds]: its newest chat, in the order of [conversations]. A pinned chat, a group, and a
+ * chat whose agent is not known (still loading, or deleted) always keep their own row.
+ */
+internal fun latestAgentChats(
+    conversations: List<ConversationItem>,
+    agentIds: Set<String>,
+): List<ConversationItem> {
+    val single = { item: ConversationItem -> !item.isGroup && item.agentId in agentIds }
+    val newest =
+        conversations
+            .filter(single)
+            .groupBy { it.agentId }
+            .mapNotNull { (_, chats) -> chats.maxByOrNull(::lastActivity)?.id }
+            .toSet()
+    return conversations.filter { it.pinned || !single(it) || it.id in newest }
+}
+
+/** Chat history's rows: every matching chat, pinned ones first, then the newest first. */
+internal fun historyChats(
+    conversations: List<ConversationItem>,
+    query: String,
+    filter: HomeFilter,
+    agents: List<AgentItem> = emptyList(),
+): List<ConversationItem> =
+    visibleHomeConversations(conversations, query, agents)
+        .filter { filter == HomeFilter.All || it.pinned }
+        .map { it to lastActivity(it) }
+        .sortedWith(
+            compareByDescending<Pair<ConversationItem, Long>> { it.first.pinned }.thenByDescending { it.second },
+        ).map { it.first }
 
 /** Maximum length for a user-entered conversation title. */
 internal const val MAX_CONVERSATION_TITLE_LENGTH = 120
@@ -71,7 +109,8 @@ data class HomeUiState(
     override val conversationsState: ConversationsUiState = ConversationsUiState.Loading,
     override val conversations: List<ConversationItem> = emptyList(),
     val searchQuery: String = "",
-    val filter: HomeFilter = HomeFilter.All,
+    /** The owner's agents, for the name and the face on each chat. */
+    val agents: List<AgentItem> = emptyList(),
     val visibleConversations: List<ConversationItem> = emptyList(),
     val isRefreshing: Boolean = false,
 ) : SharedConversationsState

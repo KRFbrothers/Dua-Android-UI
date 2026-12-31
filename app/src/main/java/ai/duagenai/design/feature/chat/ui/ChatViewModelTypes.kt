@@ -14,6 +14,7 @@ internal const val KEY_CHIPS = "chat_context_chips"
  *   [initialMessage] is set (a new thread starts empty).
  * @param isNewThread the app just made this thread, so an empty one is really
  *   empty: its history check shows no loading or error.
+ * @param agentId the owner's agent an `agent_<uuid>` chat is with.
  */
 data class ChatArgs(
     val chatId: String,
@@ -24,6 +25,7 @@ data class ChatArgs(
     val initialMessage: String? = null,
     val seed: List<SavedMessage> = emptyList(),
     val isNewThread: Boolean = false,
+    val agentId: String? = null,
 )
 
 /**

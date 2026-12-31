@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.home.ui
 import ai.duagenai.design.core.common.Handle
 import ai.duagenai.design.core.common.savedStateOrNull
 import ai.duagenai.design.core.data.AgentsRepository
+import ai.duagenai.design.core.data.AgentsUiState
 import ai.duagenai.design.core.data.ConversationsRepository
 import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.data.WriteResult
@@ -51,10 +52,6 @@ class HomeViewModel(
                         HomeMode.entries.firstOrNull { it.name == name }
                     } ?: HomeMode.Dua,
                 searchQuery = saved.get<String>(KEY_QUERY).orEmpty(),
-                filter =
-                    saved.get<String>(KEY_FILTER)?.let { name ->
-                        HomeFilter.entries.firstOrNull { it.name == name }
-                    } ?: HomeFilter.All,
             ),
         )
     override val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -110,7 +107,7 @@ class HomeViewModel(
                         it.copy(
                             conversationsState = state,
                             conversations = conversations,
-                            visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter),
+                            visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.agents),
                             isRefreshing = refreshing.also { conversationsRefreshing = it } || agentsRefreshing,
                         )
                     }
@@ -119,18 +116,36 @@ class HomeViewModel(
     }
 
     /**
-     * Agent home's pull-to-refresh also reloads the agents roster (the previous
-     * host behaviour). Bound separately so a token change swaps this too.
+     * The owner's agents: their names and faces are on the chats, and pull-to-refresh reloads
+     * them too. Bound separately so a token change swaps this too.
      */
     fun bindAgents(repository: AgentsRepository) {
         if (repository === boundAgents) return
         boundAgents = repository
+        // Another session's agents must not name this one's chats.
+        _uiState.update { it.copy(agents = emptyList()) }
         agentsRefreshJob?.cancel()
         agentsRefreshJob =
             viewModelScope.launch {
-                repository.isRefreshing.collect { refreshing ->
+                combine(repository.state, repository.isRefreshing) { state, refreshing ->
+                    state to refreshing
+                }.collect { (state, refreshing) ->
                     agentsRefreshing = refreshing
-                    _uiState.update { it.copy(isRefreshing = conversationsRefreshing || refreshing) }
+                    _uiState.update {
+                        val agents =
+                            when (state) {
+                                is AgentsUiState.Loaded -> state.agents
+
+                                // A failed or running reload keeps the names already shown.
+                                else -> it.agents
+                            }
+                        val pool = mergedConversations(it.conversations, it.searchQuery)
+                        it.copy(
+                            agents = agents,
+                            visibleConversations = visibleHomeConversations(pool, it.searchQuery, agents),
+                            isRefreshing = conversationsRefreshing || refreshing,
+                        )
+                    }
                 }
             }
     }
@@ -151,7 +166,7 @@ class HomeViewModel(
             val pool = mergedConversations(it.conversations, query)
             it.copy(
                 searchQuery = query,
-                visibleConversations = visibleHomeConversations(pool, query, it.filter),
+                visibleConversations = visibleHomeConversations(pool, query, it.agents),
             )
         }
         searchJob?.cancel()
@@ -173,34 +188,20 @@ class HomeViewModel(
                 remoteSearchResults = remote
                 _uiState.update {
                     val pool = mergedConversations(it.conversations, it.searchQuery)
-                    it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
+                    it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.agents))
                 }
             }
     }
 
-    fun setFilter(filter: HomeFilter) {
-        saved[KEY_FILTER] = filter.name
-        _uiState.update {
-            val pool = mergedConversations(it.conversations, it.searchQuery)
-            it.copy(
-                filter = filter,
-                visibleConversations = visibleHomeConversations(pool, it.searchQuery, filter),
-            )
-        }
-    }
-
-    fun clearSearchAndFilter() {
-        saved[KEY_QUERY] = ""
-        saved[KEY_FILTER] = HomeFilter.All.name
-        remoteSearchQuery = ""
-        remoteSearchResults = emptyList()
-        searchJob?.cancel()
-        _uiState.update {
-            it.copy(
-                searchQuery = "",
-                filter = HomeFilter.All,
-                visibleConversations = it.conversations,
-            )
+    /** Chats the server finds for [query], for Chat history; empty when it cannot be asked. */
+    suspend fun searchServer(query: String): List<ConversationItem> {
+        val repo = bound ?: return emptyList()
+        return try {
+            repo.filter(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
@@ -260,7 +261,7 @@ class HomeViewModel(
                         }
                     _uiState.update {
                         val pool = mergedConversations(it.conversations, it.searchQuery)
-                        it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.filter))
+                        it.copy(visibleConversations = visibleHomeConversations(pool, it.searchQuery, it.agents))
                     }
                 }
             } catch (e: CancellationException) {
@@ -275,7 +276,6 @@ class HomeViewModel(
     companion object {
         private const val KEY_MODE = "home_mode"
         private const val KEY_QUERY = "home_search_query"
-        private const val KEY_FILTER = "home_filter"
         private const val SEARCH_DEBOUNCE_MS = 300L
         val REPOSITORY_KEY = object : CreationExtras.Key<ConversationsRepository> {}
 

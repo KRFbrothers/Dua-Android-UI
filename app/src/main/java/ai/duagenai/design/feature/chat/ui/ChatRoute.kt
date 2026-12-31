@@ -88,6 +88,8 @@ fun ChatRoute(
     conversationId: String? = null,
     initialMessage: String? = null,
     isNewThread: Boolean = false,
+    /** The agent of an `agent_<uuid>` chat; its first send saves the chat under it. */
+    agentId: String? = null,
     seed: List<SavedMessage> = emptyList(),
     dynamicSkills: List<SkillItem>? = null,
     /** Shows the ChatBar skills icon and its Quick Skills sheet in agent threads. */
@@ -184,6 +186,7 @@ fun ChatRoute(
                     initialMessage = initialMessage,
                     seed = seed,
                     isNewThread = isNewThread,
+                    agentId = agentId,
                 ),
             )
             set(ChatViewModel.TRANSCRIPT_STORE_KEY, transcriptStore)

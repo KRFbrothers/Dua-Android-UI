@@ -32,14 +32,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -332,3 +332,17 @@ private fun DuaSidebarMenuGlyph(
         drawLine(tint, Offset(left, y3), Offset(rightShort, y3), strokeWidth, StrokeCap.Round)
     }
 }
+
+/** How far a page fades out under its top row; at rest its first line starts below that. */
+private val TopRowFade = 8.dp
+
+/** Softens the edge where a page scrolls away under a solid top row, with no visible band. */
+internal fun Modifier.fadeUnderTopRow(canvas: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val height = TopRowFade.toPx()
+        drawRect(
+            brush = Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), startY = 0f, endY = height),
+            size = Size(size.width, height),
+        )
+    }

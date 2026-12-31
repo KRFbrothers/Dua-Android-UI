@@ -4,7 +4,7 @@
     <string name="launcher_label">Dua</string>
     <!-- Official agent (Dua AI) -->
     <string name="dua_ai_title">Dua</string>
-    <string name="dua_ai_hero_subtitle">The official agent of Dua</string>
+    <string name="dua_ai_hero_subtitle">Ask Dua anything</string>
     <!-- Hero card's right-aligned timestamp, 1:1 with the reference. -->
     <string name="dua_ai_pinned_subtitle">I\'m Dua — the official agent</string>
     <!-- Honest empty states: no demo rows stand in for real data -->
@@ -346,14 +346,22 @@
     <string name="home_search_clear_cd">Clear search</string>
     <string name="home_filter_title">Filter chats</string>
     <string name="home_filter_all">All</string>
-    <string name="home_filter_agents">Agents</string>
     <string name="home_filter_pinned">Pinned</string>
-    <string name="home_filter_chip_cd">Filter: %1$s</string>
     <string name="home_no_match_query">No chats match \u201c%1$s\u201d</string>
-    <string name="home_no_match_filter">No %1$s chats</string>
-    <string name="home_no_match_hint">Try a different search or clear the filter.</string>
-    <string name="home_empty_chats_body">Chats you start will appear here.</string>
-    <string name="home_empty_chats_action">Start a chat</string>
+    <string name="home_no_match_hint">Try a different word.</string>
+    <!-- Agents chats and its Chat history (owner decision 31 Dec 2026) -->
+    <string name="agents_chats_search">Search chats</string>
+    <string name="agents_chats_empty_title">No agents chats yet</string>
+    <string name="agents_chats_empty_body">Pick an agent and start talking. The chat will show up here.</string>
+    <string name="agents_chats_choose_agent">Choose an agent</string>
+    <string name="agents_chats_signed_out_title">Sign in to see your chats</string>
+    <string name="agents_chats_signed_out_body">Chats with your agents show up here once you sign in.</string>
+    <string name="chat_history_title">Chat history</string>
+    <string name="chat_history_empty_title">No chat history yet</string>
+    <string name="chat_history_empty_body">Every chat with your agents will be listed here.</string>
+    <string name="chat_history_no_pinned_title">No pinned chats</string>
+    <string name="chat_history_no_pinned_body">Press and hold a chat to pin it.</string>
+    <string name="chat_history_row_cd">%1$s. %2$s. %3$s</string>
     <string name="agents_empty_body">Make an agent for a job you repeat, like reviewing PRs or writing a weekly digest.</string>
     <string name="agents_mode_label">Mode: %1$s</string>
     <!-- Agents tab redesign: switcher, search, cards, empty states -->
@@ -547,8 +555,8 @@
     <string name="home_last_message_failed">Last message failed. Tap to retry.</string>
     <string name="home_section_expanded">Expanded</string>
     <string name="home_section_collapsed">Collapsed</string>
-    <string name="home_section_pinned">Pinned · %1$d</string>
-    <string name="home_section_chats">Chats · %1$d</string>
+    <string name="home_section_pinned">Pinned</string>
+    <string name="home_section_chats">Chats</string>
     <string name="runtimes_title">Runtimes</string>
     <string name="runtimes_settings_subtitle">Backend status</string>
     <string name="runtimes_intro">Checks the live status of the backend services Dua uses.</string>

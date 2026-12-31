@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -59,32 +57,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
-/**
- * The Dua Warm filter glyph: three centred bars, longest on top, drawn in
- * [LocalContentColor]. Shared by the Chats and Agents top bars' filter circle.
- */
-@Composable
-internal fun FilterBarsGlyph() {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    val ink = LocalContentColor.current
-    Column(
-        verticalArrangement = Arrangement.spacedBy(spacing.s3),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        listOf(sizes.filterBarLong, sizes.filterBarMid, sizes.filterBarShort).forEach { w ->
-            Box(
-                modifier =
-                    Modifier
-                        .width(w)
-                        .height(sizes.strokeBar)
-                        .clip(CircleShape)
-                        .background(ink),
-            )
-        }
-    }
-}
 
 /** The dark emerald green verified check with white tick next to "Dua AI", matching Teamily AI. */
 @Composable
@@ -435,6 +407,8 @@ internal fun ListErrorState(
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
     testTag: String? = null,
+    /** Set at the start, as a quiet line with a tonal button, where the rest of the page still works. */
+    inline: Boolean = false,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
@@ -453,22 +427,28 @@ internal fun ListErrorState(
     }
     Box(
         modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (inline) Alignment.TopStart else Alignment.Center,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = spacing.gutter),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (inline) Alignment.Start else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             DuaStatusMessage(
                 text = message,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
+                style = if (inline) DuaGenAITextStyles.chatRowTitle else MaterialTheme.typography.titleMedium,
+                color =
+                    if (inline) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
+                textAlign = if (inline) TextAlign.Start else TextAlign.Center,
                 liveRegionMode = LiveRegionMode.Assertive,
             )
-            Spacer(Modifier.height(spacing.lg))
+            Spacer(Modifier.height(if (inline) spacing.s12 else spacing.lg))
             DuaButton(
+                variant = if (inline) DuaButtonVariant.Tonal else DuaButtonVariant.Primary,
                 onClick = if (retryable) onRetry else onSignIn,
                 modifier =
                     Modifier

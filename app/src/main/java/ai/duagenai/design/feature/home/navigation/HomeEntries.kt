@@ -11,6 +11,7 @@ import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.ui.SharedSettings
+import ai.duagenai.design.feature.home.ui.ChatHistoryRoute
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
 import ai.duagenai.design.feature.home.ui.HomeMode
@@ -107,7 +108,7 @@ private fun LeftWhenHidden(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
 
-/** Registers the main screen and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
+/** Registers the main screen, Chat history and the Everything Hub, the dock's middle tab, which draws the shared [tabDock]. */
 internal fun EntryProviderScope<NavKey>.homeEntries(
     navigator: DuaNavigator,
     openDrawer: () -> Unit,
@@ -123,6 +124,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     artifactsViewModel: SharedArtifacts,
     settingsViewModel: SharedSettings,
     onConversationDeleted: (String) -> Unit,
+    /** Null reads the session; a test that has no server says so itself. */
+    signedInOverride: Boolean? = null,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
@@ -159,7 +162,8 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
                 onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
                 onOpenMe = { navigator.navigate(DuaNavKey.Me) },
-                onNewChat = { navigator.openNewDuaChat() },
+                onOpenHistory = { navigator.navigate(DuaNavKey.ChatHistory, singleTop = true) },
+                signedOut = !(signedInOverride ?: (sessionKey != null)),
                 onSelectTab = onSelectTab,
                 userPhotoPath = settingsState.profilePhotoPath,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
@@ -171,6 +175,18 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 onSignIn = openSignIn,
             )
         }
+    }
+    entry<DuaNavKey.ChatHistory> {
+        val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
+        ChatHistoryRoute(
+            viewModel = homeViewModel,
+            signedOut = !(signedInOverride ?: (sessionKey != null)),
+            onBack = navigator::popBack,
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onNewChat = { navigator.navigate(DuaNavKey.ChooseAgent, singleTop = true) },
+            onSignIn = openSignIn,
+            onConversationDeleted = onConversationDeleted,
+        )
     }
     entry<DuaNavKey.Hub> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
