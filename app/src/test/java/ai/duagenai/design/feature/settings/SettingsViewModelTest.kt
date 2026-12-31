@@ -275,11 +275,14 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             vm.deleteAccount("Could not delete account.")
-            val rawDeleteEvent =
+            assertTrue(vm.uiState.value.deletingAccount)
+            val rawDeleteState =
                 withContext(Dispatchers.Default) {
-                    withTimeout(5_000) { vm.events.first() }
+                    withTimeout(5_000) { vm.uiState.first { it.deleteAccountError != null && !it.deletingAccount } }
                 }
-            assertEquals(SettingsUiEvent.ShowMessage("Could not delete account."), rawDeleteEvent)
+            assertEquals("Could not delete account.", rawDeleteState.deleteAccountError)
+            vm.clearDeleteAccountError()
+            assertEquals(null, vm.uiState.value.deleteAccountError)
 
             val rawResetDeferred = CompletableDeferred<String?>()
             vm.resetPassword(
@@ -297,11 +300,11 @@ class SettingsViewModelTest {
             val apiError = ApiError.forStatus(401, "Account")
             nextError = apiError
             vm.deleteAccount("Could not delete account.")
-            val apiDeleteEvent =
+            val apiDeleteState =
                 withContext(Dispatchers.Default) {
-                    withTimeout(5_000) { vm.events.first() }
+                    withTimeout(5_000) { vm.uiState.first { it.deleteAccountError != null && !it.deletingAccount } }
                 }
-            assertEquals(SettingsUiEvent.ShowMessage(apiError.userMessage), apiDeleteEvent)
+            assertEquals(apiError.userMessage, apiDeleteState.deleteAccountError)
 
             val apiResetDeferred = CompletableDeferred<String?>()
             vm.resetPassword(

@@ -540,7 +540,7 @@ private const val SHARED_OPENER_URL = "https://static.teamily.ai/sites/demo/q3-l
 /** The Profile screen's two inert controls and the reason shown for one. */
 private const val EDIT_PROFILE_LABEL = "Edit profile"
 private const val SIGN_IN_LABEL = "Sign in"
-private const val SETTINGS_EDIT_PROFILE_LABEL = "Edit profile"
+private const val SETTINGS_PROFILE_CARD_TEXT = "Name, about, username and photo"
 private const val SETTINGS_SIGN_IN_LABEL = "Sign in"
 private const val SETTINGS_SIGN_OUT_LABEL = "Sign out"
 
@@ -1113,7 +1113,7 @@ class DuaGenAINavHostTest {
 
     /**
      * Opens Settings the way a user does from the sidebar: the drawer footer
-     * avatar. Profile is reached only from Settings → Edit profile.
+     * avatar. Profile is reached only from the profile card in Settings.
      */
     private fun openSettingsFromDrawer() {
         openDrawer()
@@ -1122,11 +1122,11 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Opens Profile the way a user does: drawer settings circle → Settings → Edit profile.
+     * Opens Profile the way a user does: drawer settings circle → Settings → the profile card.
      */
     private fun openProfileFromDrawer() {
         openSettingsFromDrawer()
-        compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
+        compose.onNodeWithText(SETTINGS_PROFILE_CARD_TEXT).performClick()
         compose.waitForIdle()
     }
 
@@ -1646,7 +1646,7 @@ class DuaGenAINavHostTest {
         compose.onNodeWithContentDescription(DRAWER_PROFILE, substring = true).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Settings, currentKey())
-        compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
+        compose.onNodeWithText(SETTINGS_PROFILE_CARD_TEXT).performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Profile, currentKey())
         assertEquals("profile carries no Demo badge", 0, demoCount())
@@ -4019,29 +4019,29 @@ class DuaGenAINavHostTest {
         )
 
         // SettingsScreen is really on screen, not just the route: its signed-out
-        // header and the Edit profile row are the screen's markers.
+        // header and the profile card are the screen's markers.
         assertVisible("Not signed in")
-        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+        assertVisible(SETTINGS_PROFILE_CARD_TEXT)
         assertVisible(SETTINGS_SIGN_IN_LABEL)
     }
 
     /**
-     * Settings → Edit profile still opens Profile.
+     * The profile card in Settings opens Profile.
      *
      * Profile is reached only this way (or from other Settings entry points),
      * never from the drawer footer settings circle.
      */
     @Test
-    fun settingsEditProfileOpensTheProfileScreen() {
+    fun settingsProfileCardOpensTheProfileScreen() {
         launch()
         openSettingsFromDrawer()
         assertEquals(DuaNavKey.Settings, currentKey())
 
-        compose.onNodeWithText(SETTINGS_EDIT_PROFILE_LABEL).performClick()
+        compose.onNodeWithText(SETTINGS_PROFILE_CARD_TEXT).performClick()
         compose.waitForIdle()
 
         assertEquals(
-            "Edit profile must open the existing profile route",
+            "The profile card must open the existing profile route",
             DuaNavKey.Profile,
             currentKey(),
         )
@@ -4097,7 +4097,7 @@ class DuaGenAINavHostTest {
 
         assertEquals(DuaNavKey.Settings, currentKey())
         assertVisible("Not signed in")
-        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+        assertVisible(SETTINGS_PROFILE_CARD_TEXT)
     }
 
     // ------------------------------------------- Profile picture sheet
@@ -5547,7 +5547,7 @@ class DuaGenAINavHostTest {
 
     /**
      * Signed out, Settings offers Sign in and no Sign out. A token drops the
-     * Sign in row and shows exactly ONE Sign out (Profile & Device).
+     * Sign in row and shows exactly ONE Sign out (Account).
      */
     @Test
     fun settingsAccountRowsFollowTheSessionToken() {
@@ -5558,14 +5558,14 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertVisible(SETTINGS_SIGN_IN_LABEL)
-        assertVisible("Name, about, username and photo")
+        assertVisible(SETTINGS_PROFILE_CARD_TEXT)
         val editEnabled =
             compose
                 .onAllNodes(
-                    hasText(SETTINGS_EDIT_PROFILE_LABEL) and hasClickAction(),
+                    hasText(SETTINGS_PROFILE_CARD_TEXT) and hasClickAction(),
                 ).fetchSemanticsNodes()
                 .count { isOnScreen(it) }
-        assertTrue("Edit profile must open Profile", editEnabled >= 1)
+        assertTrue("The profile card must open Profile", editEnabled >= 1)
         assertEquals(
             "No Sign out while signed out",
             0,
@@ -5575,7 +5575,7 @@ class DuaGenAINavHostTest {
         compose.runOnIdle { TokenStore.token = "session-token" }
         compose.waitForIdle()
 
-        assertNotVisible("Use your Dua account email and password.")
+        assertNotVisible("Use Google or your email")
         compose
             .onAllNodes(hasScrollAction())
             .onFirst()
@@ -6842,14 +6842,14 @@ class DuaGenAINavHostTest {
         assertEquals("expanded width shows the rail", 1, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
         assertEquals("Settings stays open after growing", DuaNavKey.Settings, currentKey())
         assertEquals(stackBefore, backStack.toList())
-        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+        assertVisible(SETTINGS_PROFILE_CARD_TEXT)
 
         compose.runOnUiThread { windowSize.value = DpSize(411.dp, 1000.dp) }
         compose.waitForIdle()
         assertEquals("compact width hides the rail again", 0, onScreenTagCount(ADAPTIVE_NAV_RAIL_TAG))
         assertEquals("Settings stays open after shrinking", DuaNavKey.Settings, currentKey())
         assertEquals(stackBefore, backStack.toList())
-        assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+        assertVisible(SETTINGS_PROFILE_CARD_TEXT)
     }
 
     /** Expanded width: the Sidebar is composed once, in the rail, and its New channel button opens one dialog. */
