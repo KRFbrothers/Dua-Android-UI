@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.BuildConfig
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -18,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `SettingsScreen` top row and muted cards. */
+/** The Settings top row, profile card and Sign in row. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class SettingsDuetHeaderTest {
@@ -62,17 +63,16 @@ class SettingsDuetHeaderTest {
     }
 
     @Test
-    fun theProfileAndAccountSitInMutedCards() {
+    fun theProfileCardOpensProfileAndTheAppVersionIsShown() {
         screen()
-        compose.onNodeWithTag("settings_account_card").assertExists()
-        compose.onNodeWithTag("settings_about_card").assertExists()
+        compose.onNodeWithText("Dua · Version ${BuildConfig.VERSION_NAME}").assertExists()
         compose.onNodeWithTag("settings_profile_card").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, profiles)
     }
 
     @Test
-    fun signedOutShowsOneSignInRowOpeningLoginAndHidesTokenLoginRow() {
+    fun signedOutShowsOneSignInRowOpeningLoginAndNoTokenLoginRowEverShows() {
         TokenStore.token = null
         screen()
         compose.onNodeWithTag("settings_sign_in_row").assertExists()
@@ -84,6 +84,8 @@ class SettingsDuetHeaderTest {
         compose.runOnIdle { TokenStore.token = "session-token" }
         compose.waitForIdle()
         compose.onNodeWithTag("settings_sign_in_row").assertDoesNotExist()
-        compose.onNodeWithTag("settings_token_login_row").assertExists()
+        compose.onNodeWithTag("settings_sign_out_row").assertExists()
+        compose.onNodeWithTag("settings_token_login_row").assertDoesNotExist()
+        compose.onNodeWithText("Token Login").assertDoesNotExist()
     }
 }

@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 31 Dec 2026: Settings is cards in a new order (option 2 of three on the design canvas, called final with all its states the same day). Daily settings come first and Delete Account last, search opens in the top row, and the separate Edit profile row is gone because the profile card opens the same page. The Token Login row is removed; the token form stays under "Advanced" on the sign-in screen.
 - Owner decision 30 Dec 2026: the Sidebar is one clean list (option 1 of three on the design canvas, called final with all its states the same day). Next Actions, Schedule and Notifications, chosen for it on 22 Dec 2026, join Everything and Make above the channels. The Everything card, the branch lines and the arrow that folded the channels away are gone, which replaces that arrow of 28 Dec 2026.
 - Owner decision 30 Dec 2026: the AI is called "Dua", with its verified check, wherever its name shows; "Dua Gen AI" is not shown anywhere. Dua Workspace is Dua's workspace.
 - Owner decision 30 Dec 2026: the name "Dua Workspace" shows only as the main chat's title. The splash and the welcome screen say "Dua", as the launcher does. This replaces the "Dua" title in the 29 Dec 2026 decision below.

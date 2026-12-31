@@ -252,6 +252,9 @@ class SettingsViewModelTest {
         runTest(dispatcher) {
             ApiConfig.overrideBaseUrl = "https://api.example"
             var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
+            // A call can fail before the next line runs, so "deleting" is read while the server is asked.
+            var isDeleting: () -> Boolean = { false }
+            val deletingDuringCalls = mutableListOf<Boolean>()
             val transport =
                 object : HttpTransport {
                     override fun execute(
@@ -259,7 +262,10 @@ class SettingsViewModelTest {
                         url: String,
                         body: String?,
                         token: String?,
-                    ): String = throw nextError
+                    ): String {
+                        deletingDuringCalls += isDeleting()
+                        throw nextError
+                    }
                 }
             val remoteAccount =
                 RemoteAccountDataSource(
@@ -273,13 +279,18 @@ class SettingsViewModelTest {
                     initialIsSignedIn = { true },
                 )
             advanceUntilIdle()
+            isDeleting = { vm.uiState.value.deletingAccount }
+            deletingDuringCalls.clear()
 
             vm.deleteAccount("Could not delete account.")
-            val rawDeleteEvent =
+            val rawDeleteState =
                 withContext(Dispatchers.Default) {
-                    withTimeout(5_000) { vm.events.first() }
+                    withTimeout(5_000) { vm.uiState.first { it.deleteAccountError != null && !it.deletingAccount } }
                 }
-            assertEquals(SettingsUiEvent.ShowMessage("Could not delete account."), rawDeleteEvent)
+            assertEquals("Could not delete account.", rawDeleteState.deleteAccountError)
+            assertEquals(listOf(true), deletingDuringCalls)
+            vm.clearDeleteAccountError()
+            assertEquals(null, vm.uiState.value.deleteAccountError)
 
             val rawResetDeferred = CompletableDeferred<String?>()
             vm.resetPassword(
@@ -297,11 +308,11 @@ class SettingsViewModelTest {
             val apiError = ApiError.forStatus(401, "Account")
             nextError = apiError
             vm.deleteAccount("Could not delete account.")
-            val apiDeleteEvent =
+            val apiDeleteState =
                 withContext(Dispatchers.Default) {
-                    withTimeout(5_000) { vm.events.first() }
+                    withTimeout(5_000) { vm.uiState.first { it.deleteAccountError != null && !it.deletingAccount } }
                 }
-            assertEquals(SettingsUiEvent.ShowMessage(apiError.userMessage), apiDeleteEvent)
+            assertEquals(apiError.userMessage, apiDeleteState.deleteAccountError)
 
             val apiResetDeferred = CompletableDeferred<String?>()
             vm.resetPassword(

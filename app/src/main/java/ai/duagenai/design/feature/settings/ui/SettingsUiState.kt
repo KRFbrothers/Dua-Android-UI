@@ -35,6 +35,10 @@ data class SettingsUiState(
     override val pinnedAgents: Set<String> = emptySet(),
     override val agentEngineRuntimes: Map<String, EngineRuntime> = emptyMap(),
     val signedIn: Boolean = false,
+    /** True from the confirmed Delete Permanently until the server answers. */
+    val deletingAccount: Boolean = false,
+    /** Why the last delete failed; the open dialog shows it. */
+    val deleteAccountError: String? = null,
 ) : SharedSettingsState {
     val themeModeLabel: String get() = themeMode.label
     val notificationsLabel: String get() = notificationSummary(notifications)
