@@ -470,3 +470,4 @@ internal fun PrototypeDoubleChatGlyph(
         if (filled) drawPath(front, color = tint)
         drawPath(front, color = tint, style = stroke)
     }
+}
