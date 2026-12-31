@@ -49,6 +49,7 @@ class TokenStoreUpgradeTest {
     @Before
     @After
     fun clean() {
+        EncryptedTokenStore.allowPlaintextFallbackOverride = null
         TokenStore.clear()
         EncryptedTokenStore.clearToken(context)
         legacy().edit().clear().commit()
@@ -229,6 +230,82 @@ class TokenStoreUpgradeTest {
             ioExecutor.awaitTermination(5, TimeUnit.SECONDS)
             uniqueNoBackupDir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `real devices do not persist plaintext tokens when keystore is unavailable`() {
+        EncryptedTokenStore.allowPlaintextFallbackOverride = false
+        EncryptedTokenStore.saveTokens(context, "tok-secret", "ref-secret")
+
+        val rawPrefs = context.getSharedPreferences(EncryptedTokenStore.PREFS_FILE_NAME, Context.MODE_PRIVATE)
+        assertNull(rawPrefs.getString(EncryptedTokenStore.KEY_AUTH_TOKEN, null))
+        assertNull(rawPrefs.getString(EncryptedTokenStore.KEY_REFRESH_TOKEN, null))
+        assertNull(EncryptedTokenStore.readToken(context))
+        assertNull(EncryptedTokenStore.readRefreshToken(context))
+    }
+
+    @Test
+    fun `real devices drop existing plaintext tokens when reading them`() {
+        val rawPrefs = context.getSharedPreferences(EncryptedTokenStore.PREFS_FILE_NAME, Context.MODE_PRIVATE)
+        rawPrefs
+            .edit()
+            .putString(EncryptedTokenStore.KEY_AUTH_TOKEN, "old-plain-token")
+            .putString(EncryptedTokenStore.KEY_REFRESH_TOKEN, "old-plain-refresh")
+            .commit()
+        EncryptedTokenStore.allowPlaintextFallbackOverride = false
+
+        assertNull(EncryptedTokenStore.readToken(context))
+        assertNull(EncryptedTokenStore.readRefreshToken(context))
+        assertFalse(rawPrefs.contains(EncryptedTokenStore.KEY_AUTH_TOKEN))
+        assertFalse(rawPrefs.contains(EncryptedTokenStore.KEY_REFRESH_TOKEN))
+    }
+
+    @Test
+    fun `real devices drop plaintext DataStore tokens and keep the signed in session in memory`() {
+        val dir = File(context.noBackupFilesDir, "fail_closed_${System.nanoTime()}").apply { mkdirs() }
+        val ctx = RecordingStorageContext(base = context, noBackupDir = dir)
+        val previous = SessionPersistence.swapForTests(null)
+        try {
+            val persistence = SessionPersistence.get(ctx)
+
+            fun storedFile(): String = persistence.file.readBytes().toString(Charsets.ISO_8859_1)
+            runBlocking {
+                // Seed an old plain-text DataStore copy, then remove the SharedPreferences copy.
+                persistence.write("old-datastore-token")
+                assertTrue(storedFile().contains("old-datastore-token"))
+                EncryptedTokenStore.clearToken(ctx)
+
+                EncryptedTokenStore.allowPlaintextFallbackOverride = false
+                assertNull(persistence.read())
+                assertFalse(storedFile().contains("old-datastore-token"))
+
+                persistence.write("new-token")
+                persistence.syncFallbackOnly("new-token")
+                assertNull(persistence.read())
+                assertFalse(storedFile().contains("new-token"))
+
+                TokenStore.rememberRefreshToken("ref-secret")
+                assertEquals("tok-secret", TokenStore.saveEncryptedToken(ctx, "tok-secret"))
+                assertEquals("tok-secret", TokenStore.token)
+                assertEquals("tok-secret", TokenStore.provider.token())
+                assertNull(EncryptedTokenStore.readToken(ctx))
+                assertNull(EncryptedTokenStore.readRefreshToken(ctx))
+            }
+        } finally {
+            SessionPersistence.swapForTests(previous)
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `robolectric allows the plaintext fallback by default`() {
+        assertTrue(
+            android.os.Build.FINGERPRINT
+                .equals("robolectric", ignoreCase = true),
+        )
+        EncryptedTokenStore.saveTokens(context, "tok-test", "ref-test")
+        assertEquals("tok-test", EncryptedTokenStore.readToken(context))
+        assertEquals("ref-test", EncryptedTokenStore.readRefreshToken(context))
     }
 
     private class RecordingStorageContext(

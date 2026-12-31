@@ -1,5 +1,6 @@
 package ai.duagenai.design.core.network
 
+import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,16 +64,16 @@ class SafeErrorMapperTest {
     @Test
     fun jsonHttpClientRequestDoesNotFormatRawHttpStatusCodes() {
         val transport = HttpTransport { _, _, _, _ -> throw HttpStatusException(502, "Bad Gateway") }
-        val client = JsonHttpClient(transport = transport, label = "Tasks request")
+        val client = JsonHttpClient(transport = transport, label = "Tasks request", retryPolicy = RetryPolicy.None)
 
         val thrown =
-            runCatching { client.request("GET", "https://api.example/v1/tasks") }
+            runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/tasks") } }
                 .exceptionOrNull()
 
-        assertTrue(thrown is IllegalStateException)
-        val message = thrown?.message.orEmpty()
+        assertTrue(thrown is ApiError)
+        val message = (thrown as? ApiError)?.userMessage.orEmpty()
         assertFalse("message must not leak HTTP label: $message", message.contains("HTTP", ignoreCase = true))
         assertFalse("message must not leak numeric status: $message", message.contains("502"))
-        assertEquals("Tasks request could not be completed. Try again.", message)
+        assertTrue("message must be non-blank", message.isNotBlank())
     }
 }

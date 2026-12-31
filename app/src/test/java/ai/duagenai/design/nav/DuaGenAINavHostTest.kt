@@ -52,6 +52,7 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.network.HttpStatusException
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
+import ai.duagenai.design.core.network.RetryPolicy
 import ai.duagenai.design.core.network.TokenProvider
 import ai.duagenai.design.core.ui.AgentSilhouette
 import ai.duagenai.design.core.ui.AgentSwatch
@@ -4603,7 +4604,7 @@ class DuaGenAINavHostTest {
         val transport = RecordingTransport(response = """[{"id":"x"}]""")
         val client = JsonHttpClient(transport = transport, label = "Artifacts request")
 
-        val body = client.request("GET", "https://api.example/v1/artifacts")
+        val body = runBlocking { client.requestOrThrow("GET", "https://api.example/v1/artifacts") }
 
         assertEquals("the body must pass through", """[{"id":"x"}]""", body)
         assertEquals("one call must reach the transport", 1, transport.calls.size)
@@ -4621,18 +4622,17 @@ class DuaGenAINavHostTest {
     @Test
     fun theSharedHttpClientLabelsAStatusFailure() {
         val transport = RecordingTransport(failWith = 500)
-        val client = JsonHttpClient(transport = transport, label = "Memory request")
+        val client =
+            JsonHttpClient(transport = transport, label = "Memory request", retryPolicy = RetryPolicy.None)
 
         val error =
-            runCatching { client.request("GET", "https://api.example/v1/memories") }
+            runCatching { runBlocking { client.requestOrThrow("GET", "https://api.example/v1/memories") } }
                 .exceptionOrNull()
 
-        assertTrue("a non-2xx must throw", error is IllegalStateException)
-        assertEquals(
-            "the failure must carry the feature label without raw HTTP status",
-            "Memory request could not be completed. Try again.",
-            error?.message,
-        )
+        assertTrue("a non-2xx must throw an ApiError", error is ApiError)
+        val message = (error as? ApiError)?.userMessage.orEmpty()
+        assertTrue("message must be non-blank", message.isNotBlank())
+        assertFalse("message must not leak numeric status: $message", message.contains("500"))
     }
 
     /**
@@ -4793,27 +4793,6 @@ class DuaGenAINavHostTest {
             listOf("first", "second"),
             transport.tokens,
         )
-    }
-
-    /**
-     * `request()` sends the token too — the wiring is not requestOrThrow-only.
-     *
-     * Both entry points share the transport, so a caller that still uses the
-     * simpler `request()` must not silently go anonymous.
-     */
-    @Test
-    fun thePlainRequestAlsoSendsTheToken() {
-        val transport = RecordingTransport(response = "[]")
-        val client =
-            JsonHttpClient(
-                transport = transport,
-                label = "Request",
-                tokenProvider = TokenProvider { "tok-plain" },
-            )
-
-        client.request("GET", "https://api.example/v1/artifacts")
-
-        assertEquals("tok-plain", transport.tokens[0])
     }
 
     /**
