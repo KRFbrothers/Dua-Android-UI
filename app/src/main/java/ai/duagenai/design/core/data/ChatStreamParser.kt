@@ -578,6 +578,9 @@ private const val A2UI_TITLE_MAX = 120
 private const val A2UI_TEXT_MAX = 200
 private const val A2UI_PAYLOAD_MAX = 2_000
 
+/** Most chats whose A2UI surfaces are kept in memory. */
+private const val A2UI_CHATS_MAX = 20
+
 /** Most surfaces kept per chat. */
 private const val A2UI_SURFACES_PER_CHAT_MAX = 3
 
@@ -630,8 +633,20 @@ internal object A2uiSurfaceStore {
     ) {
         surfaces.update { current ->
             val kept = current[chatId].orEmpty().filterNot { it.surfaceId == surface.surfaceId }
-            current + (chatId to (kept + surface).takeLast(A2UI_SURFACES_PER_CHAT_MAX))
+            val updated = LinkedHashMap(current)
+            // The most recently updated chat moves to the end; the first entries are the oldest.
+            updated.remove(chatId)
+            updated[chatId] = (kept + surface).takeLast(A2UI_SURFACES_PER_CHAT_MAX)
+            while (updated.size > A2UI_CHATS_MAX) {
+                updated.remove(updated.keys.first())
+            }
+            updated
         }
+    }
+
+    /** Drops one chat's surfaces, when its thread is cleared or deleted. */
+    fun remove(chatId: String) {
+        surfaces.update { current -> if (chatId in current) current - chatId else current }
     }
 
     fun clear() {

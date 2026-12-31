@@ -5,6 +5,9 @@ import ai.duagenai.design.core.data.A2uiSurfaceModel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -145,6 +148,16 @@ class PlanCardTest {
             }
         }
         compose.onNodeWithText("Trip").assertIsDisplayed()
+        compose
+            .onNodeWithTag("a2ui_toggle_t1")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Switch))
+        compose
+            .onNodeWithTag("a2ui_check_c1")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Checkbox))
+        compose.onNodeWithTag("a2ui_toggle_t1").assertIsOff()
+        compose.onNodeWithTag("a2ui_toggle_t1").performClick()
+        compose.onNodeWithTag("a2ui_toggle_t1").assertIsOn()
+        compose.onNodeWithTag("a2ui_toggle_t1").performClick()
         compose.onNodeWithTag("a2ui_toggle_t1").assertIsOff()
         compose.onNodeWithTag("a2ui_toggle_t1").performClick()
         compose.onNodeWithTag("a2ui_check_c1").performClick()

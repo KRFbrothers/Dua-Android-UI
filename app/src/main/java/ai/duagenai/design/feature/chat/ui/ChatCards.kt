@@ -23,6 +23,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.DuaSwitch
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -1104,17 +1105,23 @@ private fun A2uiCheckRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Icon(
-            imageVector = if (checked) DuaIcons.CheckSquare else DuaIcons.Square,
-            contentDescription = null,
-            tint = if (checked) scheme.primary else scheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-        )
+        if (role == Role.Checkbox) {
+            Icon(
+                imageVector = if (checked) DuaIcons.CheckSquare else DuaIcons.Square,
+                contentDescription = null,
+                tint = if (checked) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = label, style = DuaGenAITextStyles.chatBody, color = scheme.onSurface)
             if (subtitle != null) {
                 Text(text = subtitle, style = DuaGenAITextStyles.snippet, color = scheme.onSurfaceVariant)
             }
+        }
+        if (role == Role.Switch) {
+            // The whole row is the toggle; the switch only shows its state.
+            DuaSwitch(checked = checked, onCheckedChange = null)
         }
     }
 }

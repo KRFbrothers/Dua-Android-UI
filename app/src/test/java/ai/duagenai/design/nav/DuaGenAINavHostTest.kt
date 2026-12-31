@@ -79,6 +79,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -6870,6 +6871,51 @@ class DuaGenAINavHostTest {
         assertEquals("Settings stays open after shrinking", DuaNavKey.Settings, currentKey())
         assertEquals(stackBefore, backStack.toList())
         assertVisible(SETTINGS_EDIT_PROFILE_LABEL)
+    }
+
+    /** Expanded width: the Sidebar is composed once, in the rail, and its New channel button opens one dialog. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w840dp-h1400dp")
+    fun expandedWidthComposesOneSidebarAndOpensOneNewChannelDialog() {
+        val repository =
+            ai.duagenai.design.core.data.ChatChannelsRepository(
+                ai.duagenai.design.core.data.InMemoryChatChannelsDataSource(
+                    listOf(
+                        ai.duagenai.design.core.data
+                            .ChatChannel(id = "e", title = "Everything", everything = true),
+                    ),
+                ),
+            )
+        launch(chatChannelsRepositoryOverride = repository)
+        compose.onAllNodes(hasTestTag("drawer_title"), useUnmergedTree = true).assertCountEquals(1)
+        compose
+            .onNode(
+                hasTestTag("drawer_title") and
+                    androidx.compose.ui.test
+                        .hasAnyAncestor(hasTestTag(ADAPTIVE_NAV_RAIL_TAG)),
+                useUnmergedTree = true,
+            ).assertExists()
+        assertEquals(
+            "no drawer copy of the Sidebar",
+            1,
+            compose
+                .onAllNodes(hasTestTag("drawer_new_channel_button"), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .size,
+        )
+
+        compose
+            .onNode(
+                hasTestTag("drawer_new_channel_button") and
+                    androidx.compose.ui.test
+                        .hasAnyAncestor(hasTestTag(ADAPTIVE_NAV_RAIL_TAG)),
+            ).performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("new_channel_dialog"), useUnmergedTree = true).assertCountEquals(1)
+
+        compose.onNodeWithTag("new_channel_cancel_button").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("new_channel_dialog"), useUnmergedTree = true).assertCountEquals(0)
     }
 
     // ------------------------------------------------------------- labels
