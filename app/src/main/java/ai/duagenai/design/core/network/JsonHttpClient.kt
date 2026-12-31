@@ -10,7 +10,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -500,45 +499,7 @@ class JsonHttpClient(
     }
 
     /**
-     * Performs one request and returns the response body.
-     *
-     * Throws [IllegalStateException] with a labelled message on a non-2xx
-     * status, and lets a network failure propagate as-is. The repository turns
-     * either into its Error state, so a caller only has to report failure.
-     *
-     * Prefer [requestOrThrow] unless you really only want the body: this method's
-     * failure message is the raw `"<label> failed: HTTP 500"` string, which is
-     * what a caller that forwards `e.message` to the UI will end up showing.
-     *
-     * A [CancellationException] is ALWAYS rethrown untouched: a cancelled
-     * coroutine is not a failed request, and swallowing it would break the
-     * caller's structured concurrency.
-     */
-    fun request(
-        method: String,
-        url: String,
-        body: String? = null,
-        label: String? = null,
-    ): String =
-        try {
-            val token = authToken()
-            try {
-                transport.execute(method, url, body, token)
-            } catch (e: HttpStatusException) {
-                if (e.code != 401) throw e
-                val refresher = sessionRefresher ?: throw e
-                val fresh = runBlocking { refresher.refresh(token) }?.takeIf { it != token } ?: throw e
-                transport.execute(method, url, body, fresh)
-            }
-        } catch (e: CancellationException) {
-            // Never convert cancellation into a failure. Rethrow as-is.
-            throw e
-        } catch (e: HttpStatusException) {
-            throw IllegalStateException("${label ?: this.label} could not be completed. Try again.")
-        }
-
-    /**
-     * Like [request], but reports failure as a typed [ApiError].
+     * Performs one request and reports failure as a typed [ApiError].
      *
      * This is the entry point new code should use: the caller can branch on
      * [ApiError.retryable] to decide whether to offer a Retry action, and can

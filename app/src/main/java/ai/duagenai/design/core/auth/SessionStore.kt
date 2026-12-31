@@ -8,7 +8,9 @@ import ai.duagenai.design.core.network.UrlConnectionTransport
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Base64
+import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -132,10 +134,10 @@ interface SessionBridge {
  *
  * FALLBACK
  * --------
- * When the AndroidKeyStore is unusable (a Robolectric JVM test, a broken OEM
- * keystore) the token is stored as plain app-private text and [isEncrypted]
- * reports false, exactly as the old fallback did. `allowBackup="false"` keeps
- * either form out of backups.
+ * When the AndroidKeyStore is unusable, a Robolectric JVM test stores the token
+ * as plain app-private text. Real devices do not persist it, so the session
+ * lasts only for the current process. [isEncrypted] reports false in both cases.
+ * `allowBackup="false"` keeps either form out of backups.
  *
  * Uses `commit()`, not `apply()`: the token must be on disk before saveToken returns,
  * or a process kill right after sign-in loses it.
@@ -161,6 +163,31 @@ object EncryptedTokenStore {
 
     @Volatile
     private var keystoreUsable: Boolean? = null
+
+    @VisibleForTesting
+    @Volatile
+    internal var allowPlaintextFallbackOverride: Boolean? = null
+
+    /**
+     * Plaintext persistence is allowed only under Robolectric JVM tests where
+     * AndroidKeyStore is absent. Real devices fail closed (in-memory session only).
+     */
+    internal fun canUsePlaintextFallback(): Boolean =
+        allowPlaintextFallbackOverride ?: Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+
+    private fun persistSecret(
+        editor: SharedPreferences.Editor,
+        prefKey: String,
+        secret: String?,
+        key: javax.crypto.SecretKey?,
+    ) {
+        when {
+            secret == null -> editor.remove(prefKey)
+            key != null -> editor.putString(prefKey, encrypt(key, secret))
+            canUsePlaintextFallback() -> editor.putString(prefKey, secret)
+            else -> editor.remove(prefKey)
+        }
+    }
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_FILE_NAME, Context.MODE_PRIVATE)
@@ -255,18 +282,8 @@ object EncryptedTokenStore {
             editor.remove(KEY_AUTH_TOKEN).remove(KEY_REFRESH_TOKEN)
         } else {
             val key = resolveSecretKey()
-            editor.putString(
-                KEY_AUTH_TOKEN,
-                if (key != null) encrypt(key, normalizedToken) else normalizedToken,
-            )
-            if (normalizedRefresh == null) {
-                editor.remove(KEY_REFRESH_TOKEN)
-            } else {
-                editor.putString(
-                    KEY_REFRESH_TOKEN,
-                    if (key != null) encrypt(key, normalizedRefresh) else normalizedRefresh,
-                )
-            }
+            persistSecret(editor, KEY_AUTH_TOKEN, normalizedToken, key)
+            persistSecret(editor, KEY_REFRESH_TOKEN, normalizedRefresh, key)
         }
         editor.commit()
         // Whatever was written, the legacy copy must not outlive it.
@@ -285,7 +302,7 @@ object EncryptedTokenStore {
             editor.remove(KEY_AUTH_TOKEN).remove(KEY_REFRESH_TOKEN)
         } else {
             val key = resolveSecretKey()
-            editor.putString(KEY_AUTH_TOKEN, if (key != null) encrypt(key, normalized) else normalized)
+            persistSecret(editor, KEY_AUTH_TOKEN, normalized, key)
         }
         editor.commit()
         // Whatever was written, the legacy copy must not outlive it.
@@ -305,7 +322,11 @@ object EncryptedTokenStore {
             saveToken(context, legacy)
             return legacy
         }
-        if (!stored.startsWith(CIPHERTEXT_PREFIX)) return TokenStore.normalizeToken(stored)
+        if (!stored.startsWith(CIPHERTEXT_PREFIX)) {
+            if (canUsePlaintextFallback()) return TokenStore.normalizeToken(stored)
+            prefs(context).edit().remove(KEY_AUTH_TOKEN).commit()
+            return null
+        }
         val key = secretKey()
         val plain = key?.let { runCatching { decrypt(it, stored) }.getOrNull() }
         if (plain == null) {
@@ -322,19 +343,19 @@ object EncryptedTokenStore {
     ) {
         val normalized = TokenStore.normalizeToken(token)
         val editor = prefs(context).edit()
-        if (normalized == null) {
-            editor.remove(KEY_REFRESH_TOKEN)
-        } else {
-            val key = resolveSecretKey()
-            editor.putString(KEY_REFRESH_TOKEN, if (key != null) encrypt(key, normalized) else normalized)
-        }
+        val key = if (normalized == null) null else resolveSecretKey()
+        persistSecret(editor, KEY_REFRESH_TOKEN, normalized, key)
         editor.commit()
     }
 
     /** The saved refresh token, or null (none saved, or no longer decryptable). */
     fun readRefreshToken(context: Context): String? {
         val stored = prefs(context).getString(KEY_REFRESH_TOKEN, null) ?: return null
-        if (!stored.startsWith(CIPHERTEXT_PREFIX)) return TokenStore.normalizeToken(stored)
+        if (!stored.startsWith(CIPHERTEXT_PREFIX)) {
+            if (canUsePlaintextFallback()) return TokenStore.normalizeToken(stored)
+            prefs(context).edit().remove(KEY_REFRESH_TOKEN).commit()
+            return null
+        }
         val plain = secretKey()?.let { runCatching { decrypt(it, stored) }.getOrNull() }
         if (plain == null) {
             prefs(context).edit().remove(KEY_REFRESH_TOKEN).commit()
@@ -957,7 +978,7 @@ object TokenStore {
 /**
  * The on-disk copy of the session token: backed by [EncryptedSharedPreferences]
  * via [EncryptedTokenStore]. It is mirrored in plain text to `noBackupFilesDir`
- * only when encryption is unavailable on the device.
+ * only under Robolectric JVM tests, where encryption is unavailable.
  *
  * The file is created in `noBackupFilesDir` (not the default `files/datastore`)
  * so it is excluded from Auto Backup and device transfer without any backup
@@ -985,12 +1006,19 @@ internal class SessionPersistence private constructor(
     suspend fun read(): String? =
         ioMutex.withLock {
             val encrypted = EncryptedTokenStore.readToken(appContext)
-            val fallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
+            val storedFallback = TokenStore.normalizeToken(store.data.first()[tokenKey])
+            val allowPlaintext = EncryptedTokenStore.canUsePlaintextFallback()
+            val fallback =
+                if (storedFallback != null && (allowPlaintext || EncryptedTokenStore.isEncrypted())) {
+                    storedFallback
+                } else {
+                    null
+                }
             val token = encrypted ?: fallback
             if (encrypted == null && fallback != null) {
                 EncryptedTokenStore.saveToken(appContext, fallback)
             }
-            if (fallback != null && EncryptedTokenStore.isEncrypted()) {
+            if (storedFallback != null && (EncryptedTokenStore.isEncrypted() || !allowPlaintext)) {
                 store.edit { prefs -> prefs.remove(tokenKey) }
             }
             token
@@ -1000,15 +1028,18 @@ internal class SessionPersistence private constructor(
      * Saves [token] in [EncryptedSharedPreferences]; null removes it.
      *
      * The DataStore copy in `noBackupFilesDir` is plain text, so it is written
-     * ONLY when encryption is unavailable. When encryption works, any old
-     * plain-text copy is removed instead — keeping it would make the
-     * encryption pointless.
+     * ONLY under Robolectric JVM tests, where encryption is unavailable. When
+     * encryption works, or plaintext storage is not allowed, any old plain-text
+     * copy is removed instead, because keeping it would make the encryption pointless.
      */
     suspend fun write(token: String?) =
         ioMutex.withLock {
             val normalized = TokenStore.normalizeToken(token)
             EncryptedTokenStore.saveToken(appContext, normalized)
-            if (normalized == null || EncryptedTokenStore.isEncrypted()) {
+            if (normalized == null ||
+                EncryptedTokenStore.isEncrypted() ||
+                !EncryptedTokenStore.canUsePlaintextFallback()
+            ) {
                 store.edit { prefs -> prefs.remove(tokenKey) }
             } else {
                 store.edit { prefs -> prefs[tokenKey] = normalized }
@@ -1023,7 +1054,10 @@ internal class SessionPersistence private constructor(
     suspend fun syncFallbackOnly(token: String?) =
         ioMutex.withLock {
             val normalized = TokenStore.normalizeToken(token)
-            if (normalized == null || EncryptedTokenStore.isEncrypted()) {
+            if (normalized == null ||
+                EncryptedTokenStore.isEncrypted() ||
+                !EncryptedTokenStore.canUsePlaintextFallback()
+            ) {
                 store.edit { prefs -> prefs.remove(tokenKey) }
             } else {
                 store.edit { prefs -> prefs[tokenKey] = normalized }

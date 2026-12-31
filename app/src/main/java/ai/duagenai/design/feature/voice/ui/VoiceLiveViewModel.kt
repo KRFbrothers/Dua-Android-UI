@@ -342,6 +342,8 @@ class VoiceLiveViewModel(
                 connection.socket =
                     try {
                         sockets.connect(session.connectUrl(), listenerFor(connection))
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
                         if (shouldFallbackToStandard(connection)) {
                             fallbackToStandard(connection)

@@ -7,10 +7,11 @@
 # Keep the Compose runtime's reflective entry points.
 -keep class androidx.compose.runtime.** { *; }
 
-# org.json is part of the platform, but keep the model classes readable in
-# stack traces when minification is enabled for a release build.
--keepclassmembers class ai.duagenai.design.** {
-    <fields>;
+# Strip verbose and debug logs from minified release and perf builds so
+# exception messages and internal diagnostics never reach production logcat.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
 }
 
 # Tink (pulled in by androidx.security:security-crypto) references
