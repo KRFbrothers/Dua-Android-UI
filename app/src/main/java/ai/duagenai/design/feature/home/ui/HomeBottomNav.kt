@@ -66,7 +66,7 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
  * Chats, Agents chats and Space tabs, and Computers as its own 60dp circle
  * beside it; the Everything Hub opens from the Sidebar. The tabs
  * are icons only (owner decision 22 Dec 2026) and keep their names for TalkBack;
- * the selected tab has a filled glyph on a quiet `dockActive` pill with a thin ring.
+ * the selected tab has a filled glyph on a quiet `dockActive` pill with a soft hairline ring.
  *
  * Internal so the nav host can hand the SAME dock to the tab screens
  * (Agents, Memory, Artifacts) through their `bottomBar` slot.
@@ -89,7 +89,8 @@ internal fun HomeBottomNav(
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
 
     val haptics = rememberDuaHaptics()
-    val selectedRing = Modifier.border(sizes.strokeThin, palette.borderStrong, CircleShape)
+    // Soft oat hairline instead of harsh borderStrong so the active pill blends with frosted glass.
+    val selectedRing = Modifier.border(sizes.strokeThin, palette.border, CircleShape)
     Row(
         // One tab list for TalkBack: the three tabs in the pill and the Computers circle.
         modifier =
@@ -151,7 +152,7 @@ internal fun HomeBottomNav(
                             DockGlyph(
                                 tab = tab,
                                 active = active,
-                                tint = if (active) palette.textPrimary else palette.textSecondary,
+                                tint = if (active) palette.accentText else palette.textSecondary,
                             )
                             if (showDot) {
                                 DuaAttentionDot(
@@ -199,7 +200,7 @@ internal fun HomeBottomNav(
             DockGlyph(
                 tab = HomeTab.Computers,
                 active = computersActive,
-                tint = if (computersActive) palette.textPrimary else palette.textSecondary,
+                tint = if (computersActive) palette.accentText else palette.textSecondary,
             )
         }
     }
