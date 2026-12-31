@@ -20,6 +20,8 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.replyLanguageOptions
 import androidx.compose.foundation.ScrollState
@@ -43,7 +45,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -423,25 +424,21 @@ fun DuaAgentProfileScreen(
                             )
                             when {
                                 instructionsLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_instructions_loading_cd)
-                                    Box(
-                                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier =
-                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
-                                        )
-                                    }
+                                    ListLoadingState(
+                                        contentDescription = stringResource(R.string.agent_instructions_loading_cd),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        rowCount = 2,
+                                    )
                                 }
 
                                 instructionsError != null -> {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(instructionsError, style = DuaGenAITextStyles.snippet, color = c.dangerInk)
-                                        DuaButton(onClick = onRetryInstructions, variant = DuaButtonVariant.Outline) {
-                                            Text(stringResource(R.string.action_retry), maxLines = 1)
-                                        }
-                                    }
+                                    ListErrorState(
+                                        message = instructionsError,
+                                        onRetry = onRetryInstructions,
+                                        retryContentDescription = stringResource(R.string.action_retry),
+                                        signInContentDescription = stringResource(R.string.action_sign_in),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                 }
 
                                 instructionsList.isEmpty() -> {
@@ -505,25 +502,21 @@ fun DuaAgentProfileScreen(
                             )
                             when {
                                 triggersLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_triggers_loading_cd)
-                                    Box(
-                                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier =
-                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
-                                        )
-                                    }
+                                    ListLoadingState(
+                                        contentDescription = stringResource(R.string.agent_triggers_loading_cd),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        rowCount = 2,
+                                    )
                                 }
 
                                 triggersError != null -> {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(triggersError, style = DuaGenAITextStyles.snippet, color = c.dangerInk)
-                                        DuaButton(onClick = onRetryTriggers, variant = DuaButtonVariant.Outline) {
-                                            Text(stringResource(R.string.action_retry), maxLines = 1)
-                                        }
-                                    }
+                                    ListErrorState(
+                                        message = triggersError,
+                                        onRetry = onRetryTriggers,
+                                        retryContentDescription = stringResource(R.string.action_retry),
+                                        signInContentDescription = stringResource(R.string.action_sign_in),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                 }
 
                                 triggersList.isEmpty() -> {

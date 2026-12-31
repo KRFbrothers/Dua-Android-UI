@@ -7,13 +7,13 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -198,18 +197,21 @@ fun DuaAgentArtifactsScreen(
             )
             when {
                 loadError != null -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                        Text(loadError, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
-                        DuaButton(onClick = onRetry, variant = DuaButtonVariant.Outline) {
-                            Text(stringResource(R.string.agent_artifacts_retry))
-                        }
-                    }
+                    ListErrorState(
+                        message = loadError,
+                        onRetry = onRetry,
+                        retryContentDescription = stringResource(R.string.make_artifacts_retry_cd),
+                        signInContentDescription = stringResource(R.string.action_sign_in),
+                        modifier = Modifier.fillMaxWidth(),
+                        retryLabel = stringResource(R.string.agent_artifacts_retry),
+                    )
                 }
 
                 artifacts == null -> {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    ListLoadingState(
+                        contentDescription = stringResource(R.string.make_artifacts_loading),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 shown.isEmpty() -> {

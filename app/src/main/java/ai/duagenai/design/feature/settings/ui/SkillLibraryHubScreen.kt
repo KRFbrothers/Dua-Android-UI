@@ -31,6 +31,8 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.QuickSkillRow
 import ai.duagenai.design.core.ui.QuickSkillsUiState
@@ -1180,32 +1182,22 @@ private fun PluginsHubContent(
         }
         if (state.loading && state.items.isEmpty()) {
             item(key = "plugins_loading") {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = spacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DuaLoadingIndicator(
-                        contentDescription = stringResource(R.string.plugins_hub_loading),
-                    )
-                }
+                ListLoadingState(
+                    contentDescription = stringResource(R.string.plugins_hub_loading),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         state.error?.let { error ->
             item(key = "plugins_error") {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    DuaStatusMessage(
-                        text = error.asString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        liveRegionMode = LiveRegionMode.Assertive,
-                    )
-                    DuaTextButton(onClick = onRetry) {
-                        Text(text = stringResource(R.string.plugins_hub_retry))
-                    }
-                }
+                ListErrorState(
+                    message = error.asString(),
+                    onRetry = onRetry,
+                    retryContentDescription = stringResource(R.string.plugins_hub_retry),
+                    signInContentDescription = stringResource(R.string.action_sign_in),
+                    modifier = Modifier.fillMaxWidth(),
+                    retryLabel = stringResource(R.string.plugins_hub_retry),
+                )
             }
         }
         if (!state.loading && state.error == null && state.items.isEmpty()) {
