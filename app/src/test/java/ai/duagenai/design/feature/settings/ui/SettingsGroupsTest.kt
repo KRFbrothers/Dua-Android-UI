@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.settings.ui
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -117,25 +118,32 @@ class SettingsGroupsTest {
 
     @Test
     fun deletingAsksForTheWordsStaysOpenAndShowsWhyItFailed() {
-        TokenStore.token = "session-token"
         var deleting by mutableStateOf(false)
         var error by mutableStateOf<String?>(null)
         var deletes = 0
+        var dismissals = 0
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                SettingsScreen(
-                    onDeleteAccount = {
+                // The dialog without its window: a text field in a dialog window never goes idle here.
+                DeleteAccountDialogHost(
+                    deleting = deleting,
+                    error = error,
+                    onClearError = { error = null },
+                    onConfirm = {
                         deletes++
                         deleting = true
                     },
-                    deletingAccount = deleting,
-                    deleteAccountError = error,
-                    onClearDeleteAccountError = { error = null },
-                )
+                    onDismiss = { dismissals++ },
+                ) { title, text, confirmButton, dismissButton ->
+                    Column {
+                        title()
+                        text()
+                        confirmButton()
+                        dismissButton()
+                    }
+                }
             }
         }
-        compose.waitForIdle()
-        compose.onNodeWithTag("settings_delete_account_row").performScrollTo().performClick()
         compose.waitForIdle()
         val confirm = compose.onNodeWithTag("delete_account_confirm_button")
         confirm.assertIsNotEnabled()
@@ -155,5 +163,6 @@ class SettingsGroupsTest {
         compose.waitForIdle()
         compose.onNodeWithText("Could not delete account.").assertExists()
         confirm.assertIsEnabled()
+        assertEquals(0, dismissals)
     }
 }

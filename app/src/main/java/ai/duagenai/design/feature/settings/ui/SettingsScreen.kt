@@ -327,13 +327,47 @@ private fun DeleteAccountDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    DeleteAccountDialogHost(
+        deleting = deleting,
+        error = error,
+        onClearError = onClearError,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) { title, text, confirmButton, dismissButton ->
+        DuaAlertDialog(
+            onDismissRequest = { if (!deleting) onDismiss() },
+            title = title,
+            text = text,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton,
+        )
+    }
+}
+
+/**
+ * Everything in the delete dialog but its window. A text field inside a dialog window never goes idle
+ * under Robolectric, so tests give their own [container], as they do for the sign-in dialog.
+ */
+@Composable
+internal fun DeleteAccountDialogHost(
+    deleting: Boolean,
+    error: String?,
+    onClearError: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    container: @Composable (
+        title: @Composable () -> Unit,
+        text: @Composable () -> Unit,
+        confirmButton: @Composable () -> Unit,
+        dismissButton: @Composable () -> Unit,
+    ) -> Unit,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val buttonHeight = Modifier.heightIn(min = LocalDuaGenAISizes.current.touchTarget)
     var typed by rememberSaveable { mutableStateOf("") }
-    DuaAlertDialog(
-        onDismissRequest = { if (!deleting) onDismiss() },
-        title = { Text(stringResource(R.string.settings_delete_account_confirm_title)) },
-        text = {
+    container(
+        { Text(stringResource(R.string.settings_delete_account_confirm_title)) },
+        {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.smd),
@@ -365,7 +399,7 @@ private fun DeleteAccountDialog(
                 }
             }
         },
-        confirmButton = {
+        {
             DuaButton(
                 variant = DuaButtonVariant.Destructive,
                 enabled = !deleting && typed.trim() == DELETE_ACCOUNT_WORDS,
@@ -383,7 +417,7 @@ private fun DeleteAccountDialog(
                 )
             }
         },
-        dismissButton = {
+        {
             DuaButton(
                 variant = DuaButtonVariant.Outline,
                 enabled = !deleting,
