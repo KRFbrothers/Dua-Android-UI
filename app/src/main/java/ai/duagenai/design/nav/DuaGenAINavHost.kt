@@ -5,6 +5,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.SessionWiper
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.LocalFailedChatIds
+import ai.duagenai.design.core.data.A2uiSurfaceStore
 import ai.duagenai.design.core.data.AgentsRepository
 import ai.duagenai.design.core.data.ArtifactsRepository
 import ai.duagenai.design.core.data.ChatChannelsRepository
@@ -267,7 +268,10 @@ fun DuaGenAINavHost(
         )
     }
     LaunchedEffect(transcriptStore, chatSessions) {
-        transcriptStore.threadClearEvents.collect { chatSessions.forget(it) }
+        transcriptStore.threadClearEvents.collect {
+            chatSessions.forget(it)
+            A2uiSurfaceStore.remove(it)
+        }
     }
     LaunchedEffect(transcriptStore) { trackSentPhotos(context.cacheDir, transcriptStore) }
     // The Everything channel's id, kept so the main screen opens at once and offline.
@@ -276,6 +280,7 @@ fun DuaGenAINavHost(
     val clearLocalUiState: () -> Unit = {
         savedMainChannel.value = ""
         enabledSkillsState.value = ""
+        A2uiSurfaceStore.clear()
     }
     val wipeLocalAccountData: suspend (Boolean) -> Unit = { clearToken ->
         SessionWiper.clearLocalAccountData(
@@ -591,16 +596,17 @@ fun DuaGenAINavHost(
                         navigator.navigate(DuaNavKey.Settings)
                     },
                 )
-                if (shellState.newChannelOpen) {
-                    NewChannelDialog(
-                        onDismiss = resolvedShellViewModel::dismissNewChannelDialog,
-                        saving = shellState.newChannelSaving,
-                        failed = shellState.newChannelFailed,
-                        onCreate = { draft ->
-                            resolvedShellViewModel.createChannel(chatChannelsRepository, draft)
-                        },
-                    )
-                }
+            }
+            // Once for both layouts: the phone drawer and the wide-screen rail open the same dialog.
+            if (shellState.newChannelOpen) {
+                NewChannelDialog(
+                    onDismiss = resolvedShellViewModel::dismissNewChannelDialog,
+                    saving = shellState.newChannelSaving,
+                    failed = shellState.newChannelFailed,
+                    onCreate = { draft ->
+                        resolvedShellViewModel.createChannel(chatChannelsRepository, draft)
+                    },
+                )
             }
             AdaptiveDualPane(
                 expanded = expandedLayout,
@@ -622,7 +628,7 @@ fun DuaGenAINavHost(
                     drawerState = drawerState,
                     gesturesEnabled =
                         !expandedLayout && (drawerState.isOpen || navigator.currentKey == DuaNavKey.Home),
-                    drawerContent = sidebarContent,
+                    drawerContent = if (expandedLayout) ({}) else sidebarContent,
                 ) {
                     val failedChatIds by transcriptStore.failedChats.collectAsStateWithLifecycle()
                     val spacing = LocalDuaGenAISpacing.current

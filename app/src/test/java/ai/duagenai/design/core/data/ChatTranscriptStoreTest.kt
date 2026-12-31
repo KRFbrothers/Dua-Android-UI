@@ -2019,6 +2019,53 @@ class ChatTranscriptStoreTest {
     }
 
     @Test
+    fun `a2ui store removes one chat and clears all chats`() {
+        A2uiSurfaceStore.clear()
+        try {
+            val one = A2uiSurfaceModel("s1", "One", null, emptyList())
+            val two = A2uiSurfaceModel("s2", "Two", null, emptyList())
+            A2uiSurfaceStore.put("chat-a", one)
+            A2uiSurfaceStore.put("chat-b", two)
+
+            A2uiSurfaceStore.remove("chat-a")
+            A2uiSurfaceStore.remove("chat-missing")
+            assertEquals(mapOf("chat-b" to listOf(two)), A2uiSurfaceStore.all.value)
+
+            A2uiSurfaceStore.clear()
+            assertTrue(A2uiSurfaceStore.all.value.isEmpty())
+        } finally {
+            A2uiSurfaceStore.clear()
+        }
+    }
+
+    @Test
+    fun `a2ui store keeps the twenty most recently updated chats`() {
+        A2uiSurfaceStore.clear()
+        try {
+            val surface = A2uiSurfaceModel("s1", "One", null, emptyList())
+            for (i in 0 until 20) A2uiSurfaceStore.put("chat-$i", surface)
+            assertEquals(20, A2uiSurfaceStore.all.value.size)
+
+            // Updating the oldest chat makes it the newest, so the next new chat evicts chat-1.
+            A2uiSurfaceStore.put("chat-0", surface.copy(surfaceId = "s2"))
+            assertEquals(
+                "chat-0",
+                A2uiSurfaceStore.all.value.keys
+                    .last(),
+            )
+
+            A2uiSurfaceStore.put("chat-20", surface)
+            val kept = A2uiSurfaceStore.all.value
+            assertEquals(20, kept.size)
+            assertTrue("chat-1" !in kept)
+            assertEquals(listOf("s1", "s2"), kept.getValue("chat-0").map { it.surfaceId })
+            assertEquals("chat-20", kept.keys.last())
+        } finally {
+            A2uiSurfaceStore.clear()
+        }
+    }
+
+    @Test
     fun `a2ui surface parses beside text and team events`() {
         val surfaces = mutableListOf<A2uiSurfaceModel>()
         val progress = mutableListOf<ChatProgressEvent>()
