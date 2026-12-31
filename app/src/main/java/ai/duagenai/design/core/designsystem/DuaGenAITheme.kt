@@ -228,8 +228,8 @@ data class DuaGenAISizes(
     val touchTarget: Dp = 48.dp,
     /** 64dp — a list card's minimum height. */
     val listCardMin: Dp = 64.dp,
-    /** Dua-Duet `DuaBottomNavigation`: 58dp dock capsule and Agents circle. */
-    val dockHeight: Dp = 58.dp,
+    /** Dua-Duet `DuaBottomNavigation`: 60dp dock capsule and Agents circle. */
+    val dockHeight: Dp = 60.dp,
     /** 4dp — the soft lift under floating glass chrome (dock, composer). */
     val chromeShadow: Dp = 4.dp,
     /** 20dp — how far glass chrome blurs what scrolls behind it. */

@@ -39,6 +39,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -470,18 +471,26 @@ class HomeScreenTest {
         assertEquals(listOf(HomeTab.Chats), selected)
     }
 
-    /** With no text beside its icon, Computers is a circle; every tab still has its name for TalkBack. */
+    /**
+     * With no text beside its icon, Computers is a 60dp circle; every tab meets the 48dp touch floor and keeps its
+     * TalkBack name.
+     */
     @Test
     fun theDockIsIconsOnlyAndKeepsItsNames() {
         compose.setContent { DuaGenAITheme(darkTheme = false) { HomeScreen(mode = HomeMode.Dua) } }
         compose.waitForIdle()
         val computers = compose.onNodeWithTag(homeDockTag(HomeTab.Computers)).getUnclippedBoundsInRoot()
+        assertEquals(60f, (computers.bottom - computers.top).value, 0.5f)
         assertEquals((computers.bottom - computers.top).value, (computers.right - computers.left).value, 0.5f)
         listOf(HomeTab.Dua, HomeTab.Chats, HomeTab.Space, HomeTab.Computers).forEach { tab ->
-            compose
-                .onNodeWithTag(homeDockTag(tab))
-                .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
-                .assert(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))
+            val node =
+                compose
+                    .onNodeWithTag(homeDockTag(tab))
+                    .assertContentDescriptionEquals(compose.activity.getString(tab.labelRes))
+                    .assert(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))
+            val bounds = node.getUnclippedBoundsInRoot()
+            val height = bounds.bottom - bounds.top
+            assertTrue("Dock tab $tab height was $height, expected >= 48.dp", height >= 48.dp)
         }
     }
 

@@ -62,8 +62,8 @@ internal fun homeDockTag(tab: HomeTab): String = "home_dock_${tab.name.lowercase
 
 /**
  * The floating bottom dock, shaped as Dua-Duet `DuaBottomNavigation` and laid
- * out as the owner decided on 28 Dec 2026: a 58dp frosted capsule with the
- * Chats, Agents chats and Space tabs, and Computers as its own 58dp circle
+ * out as the owner decided on 28 Dec 2026: a 60dp frosted capsule with the
+ * Chats, Agents chats and Space tabs, and Computers as its own 60dp circle
  * beside it; the Everything Hub opens from the Sidebar. The tabs
  * are icons only (owner decision 22 Dec 2026) and keep their names for TalkBack;
  * the selected tab has a filled glyph on a quiet `dockActive` pill with a thin ring.
