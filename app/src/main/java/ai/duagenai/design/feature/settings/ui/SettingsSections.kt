@@ -2,16 +2,20 @@
 
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.BuildConfig
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.RuntimeProbe
 import ai.duagenai.design.core.data.RuntimeStatus
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.SkillItem
 import ai.duagenai.design.core.ui.DuaAlertDialog
+import ai.duagenai.design.core.ui.DuaAvatar
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaChip
@@ -19,22 +23,23 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaSwitch
-import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.FlowPage
 import ai.duagenai.design.core.ui.ListLoad
 import ai.duagenai.design.core.ui.ListLoadStatus
-import ai.duagenai.design.core.ui.SettingsRow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -57,18 +62,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -80,186 +90,233 @@ import kotlinx.coroutines.launch
  *  Create tiles, which keep the product colours the HTML names for them.
  * ==========================================================================*/
 
-/** One Settings directory row; top level because Compose cannot lower a local class used inside a composable lambda. */
+/** One Settings row; top level because Compose cannot lower a local class used inside a composable lambda. */
 private class DirRow(
     val group: String,
     val title: String,
+    val icon: ImageVector,
     val subtitle: String = "",
-    val trailing: String = "",
     val danger: Boolean = false,
+    /** A row that acts here instead of opening a page has no chevron. */
+    val opensPage: Boolean = true,
     val checked: Boolean? = null,
-    val icon: ImageVector? = null,
-    val onClick: () -> Unit = {},
-)
+    val tag: String,
+    val onClick: () -> Unit,
+) {
+    fun matches(needle: String) = listOf(group, title, subtitle).any { it.lowercase().contains(needle) }
+}
 
+/** The profile card and every Settings row, in groups; while [query] has text, only what matches it. */
 @Composable
 internal fun SettingsDirectory(
+    query: String,
+    displayName: String,
+    photoPath: String?,
+    photoVersion: Long,
     themeLabel: String,
     notificationsLabel: String,
+    onOpenProfile: () -> Unit,
+    onSignIn: () -> Unit,
     onOpenRuntimes: () -> Unit,
     onOpenSkills: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenNotifications: () -> Unit,
-    /** Shows the one "Sign out" row. Only true while a session exists. */
+    /** Shows Sign out and Delete Account, or the one Sign in row while there is no session. */
     signedIn: Boolean,
     /** Persisted task-completion notification toggle. */
-    taskCompletionAlerts: Boolean = true,
-    onToggleTaskCompletionAlerts: (Boolean) -> Unit = {},
+    taskCompletionAlerts: Boolean,
+    onToggleTaskCompletionAlerts: (Boolean) -> Unit,
     /** Persisted "Choose agents automatically" toggle. */
-    autoAgent: Boolean = true,
-    onToggleAutoAgent: (Boolean) -> Unit = {},
+    autoAgent: Boolean,
+    onToggleAutoAgent: (Boolean) -> Unit,
+    onReplayOnboarding: (() -> Unit)?,
     /** Confirmed sign-out: the caller ends the server session and goes Home. */
     onSignOut: () -> Unit,
-    /** App-bar search icon focuses this field. */
-    searchFocusRequester: FocusRequester? = null,
+    /** Opens the delete dialog; nothing is deleted yet. */
+    onDeleteAccount: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    var query by rememberSaveable { mutableStateOf("") }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val needle = query.trim().lowercase()
 
-    val groupAi = stringResource(R.string.settings_group_ai)
-    val groupPreferences = stringResource(R.string.settings_group_preferences)
-    val groupProfile = stringResource(R.string.settings_group_profile)
-    val rows =
-        listOfNotNull(
-            DirRow(
-                groupAi,
-                stringResource(R.string.runtimes_title),
-                stringResource(R.string.runtimes_settings_subtitle),
-                icon = DuaIcons.Monitor,
-                onClick = onOpenRuntimes,
-            ),
-            DirRow(
-                groupAi,
-                stringResource(R.string.settings_row_skill_config),
-                stringResource(R.string.skill_config_settings_subtitle),
-                icon = DuaIcons.Wrench,
-                onClick = onOpenSkills,
-            ),
-            DirRow(
-                groupAi,
-                stringResource(R.string.settings_row_auto_agent),
-                stringResource(R.string.settings_auto_agent_subtitle),
-                checked = autoAgent,
-                onClick = { onToggleAutoAgent(!autoAgent) },
-            ),
-            DirRow(
-                groupPreferences,
-                stringResource(R.string.settings_row_task_alerts),
-                checked = taskCompletionAlerts,
-                onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) },
-            ),
-            DirRow(
-                groupProfile,
-                stringResource(R.string.appearance_title),
-                trailing = themeLabel,
-                icon = DuaIcons.Moon,
-                onClick = onOpenAppearance,
-            ),
-            DirRow(
-                groupProfile,
-                stringResource(R.string.notifications_title),
-                trailing = notificationsLabel,
-                icon = DuaIcons.Bell,
-                onClick = onOpenNotifications,
-            ),
-            // THE one Sign out in the app. Signed out there is nothing to end,
-            // so the row is absent and Settings → Sign in is the way in.
-            if (signedIn) {
-                DirRow(
-                    // Its own card under the groups, with no label.
-                    "",
-                    stringResource(R.string.settings_sign_out_label),
-                    stringResource(R.string.settings_sign_out_row_subtitle),
-                    danger = true,
-                    icon = DuaIcons.LogOut,
-                    onClick = { confirmSignOut = true },
-                )
-            } else {
-                null
-            },
-        )
-    val visible =
-        rows.filter { row ->
-            needle.isEmpty() ||
-                row.group.lowercase().contains(needle) ||
-                row.title.lowercase().contains(needle) ||
-                row.subtitle.lowercase().contains(needle)
+    // Signed in with no name saved is not "Not signed in".
+    val profileName =
+        displayName.ifBlank {
+            stringResource(if (signedIn) R.string.settings_add_name else R.string.profile_not_signed_in)
         }
+    val profileSubtitle = stringResource(R.string.settings_edit_profile_subtitle)
+    val showProfile =
+        listOf(profileName, profileSubtitle, stringResource(R.string.settings_edit_profile_label))
+            .any { it.lowercase().contains(needle) }
 
-    val settingsSearch = stringResource(R.string.settings_search)
-    // Dua-Duet's settings search: the shared search pill.
-    DuaSearchField(
-        query = query,
-        onQueryChange = { query = it },
-        placeholder = settingsSearch,
-        modifier = Modifier.fillMaxWidth(),
-        inputTestTag = "settings_search_input",
-        inputModifier = if (searchFocusRequester != null) Modifier.focusRequester(searchFocusRequester) else Modifier,
-    )
-    if (visible.isEmpty()) {
-        Text(
-            text = stringResource(R.string.flow_no_match),
-            style = DuaGenAITextStyles.rowTitle,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = stringResource(R.string.flow_no_match_hint),
-            style = DuaGenAITextStyles.snippet,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    } else {
-        // Dua-Duet `SettingsScreen` groups: a grey label over one muted 22dp
-        // card (`SettingsDuetCard`), its rows split by hairline dividers.
-        for ((group, groupRows) in visible.groupBy { it.group }) {
-            if (group.isNotEmpty()) {
-                Text(
-                    text = group,
-                    style = DuaGenAITextStyles.snippet,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier =
-                        Modifier
-                            .padding(top = spacing.sm, start = spacing.xs)
-                            .semantics { heading() },
+    val groupGeneral = stringResource(R.string.settings_group_general)
+    val groupAi = stringResource(R.string.settings_group_ai)
+    val groupApp = stringResource(R.string.settings_group_app)
+    val groupAccount = stringResource(R.string.settings_group_account)
+    val rows =
+        buildList {
+            if (!signedIn) {
+                // Its own card under the profile, with no label.
+                add(
+                    DirRow(
+                        group = "",
+                        title = stringResource(R.string.settings_sign_in_label),
+                        subtitle = stringResource(R.string.settings_sign_in_subtitle),
+                        icon = DuaIcons.LogIn,
+                        tag = "settings_sign_in_row",
+                        onClick = onSignIn,
+                    ),
                 )
             }
-            SettingsDuetCard(Modifier.testTag("settings_group_${group.filter { it.isLetter() }.lowercase()}")) {
-                Column {
-                    groupRows.forEachIndexed { index, row ->
-                        if (index > 0) {
-                            DuaDivider()
-                        }
-                        if (row.checked != null) {
-                            DuaSwitchRow(
-                                title = row.title,
-                                checked = row.checked,
-                                onCheckedChange = { row.onClick() },
-                                summary = row.subtitle.ifBlank { null },
-                                contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.s12),
-                            )
-                        } else {
-                            val trailing = row.trailing
-                            SettingsRow(
-                                title = row.title,
-                                subtitle =
-                                    if (trailing.isBlank()) {
-                                        row.subtitle.ifBlank { " " }
-                                    } else {
-                                        if (row.subtitle.isBlank()) trailing else "${row.subtitle} · $trailing"
-                                    },
-                                icon = row.icon,
-                                onClick = row.onClick,
-                                titleColor = if (row.danger) MaterialTheme.colorScheme.error else Color.Unspecified,
-                            )
-                        }
-                    }
+            add(
+                DirRow(
+                    group = groupGeneral,
+                    title = stringResource(R.string.appearance_title),
+                    subtitle = themeLabel,
+                    icon = DuaIcons.Moon,
+                    tag = "settings_appearance_row",
+                    onClick = onOpenAppearance,
+                ),
+            )
+            add(
+                DirRow(
+                    group = groupGeneral,
+                    title = stringResource(R.string.notifications_title),
+                    subtitle = notificationsLabel,
+                    icon = DuaIcons.Bell,
+                    tag = "settings_notifications_row",
+                    onClick = onOpenNotifications,
+                ),
+            )
+            add(
+                DirRow(
+                    group = groupGeneral,
+                    title = stringResource(R.string.settings_row_task_alerts),
+                    icon = DuaIcons.CheckSquare,
+                    checked = taskCompletionAlerts,
+                    tag = "settings_task_alerts_row",
+                    onClick = { onToggleTaskCompletionAlerts(!taskCompletionAlerts) },
+                ),
+            )
+            add(
+                DirRow(
+                    group = groupAi,
+                    title = stringResource(R.string.settings_row_auto_agent),
+                    subtitle = stringResource(R.string.settings_auto_agent_subtitle),
+                    icon = DuaIcons.Bot,
+                    checked = autoAgent,
+                    tag = "settings_auto_agent_row",
+                    onClick = { onToggleAutoAgent(!autoAgent) },
+                ),
+            )
+            add(
+                DirRow(
+                    group = groupAi,
+                    title = stringResource(R.string.settings_row_skill_config),
+                    subtitle = stringResource(R.string.skill_config_settings_subtitle),
+                    icon = DuaIcons.Wrench,
+                    tag = "settings_skills_row",
+                    onClick = onOpenSkills,
+                ),
+            )
+            add(
+                DirRow(
+                    group = groupAi,
+                    title = stringResource(R.string.runtimes_title),
+                    subtitle = stringResource(R.string.runtimes_settings_subtitle),
+                    icon = DuaIcons.Monitor,
+                    tag = "settings_runtimes_row",
+                    onClick = onOpenRuntimes,
+                ),
+            )
+            if (onReplayOnboarding != null) {
+                add(
+                    DirRow(
+                        group = groupApp,
+                        title = stringResource(R.string.settings_replay_onboarding_title),
+                        subtitle = stringResource(R.string.settings_replay_onboarding_subtitle),
+                        icon = DuaIcons.Info,
+                        opensPage = false,
+                        tag = "settings_replay_onboarding_row",
+                        onClick = onReplayOnboarding,
+                    ),
+                )
+            }
+            // THE one Sign out in the app. Signed out there is nothing to end or
+            // delete, so both rows are absent and Settings → Sign in is the way in.
+            if (signedIn) {
+                add(
+                    DirRow(
+                        group = groupAccount,
+                        title = stringResource(R.string.settings_sign_out_label),
+                        subtitle = stringResource(R.string.settings_sign_out_row_subtitle),
+                        icon = DuaIcons.LogOut,
+                        danger = true,
+                        opensPage = false,
+                        tag = "settings_sign_out_row",
+                        onClick = { confirmSignOut = true },
+                    ),
+                )
+                add(
+                    DirRow(
+                        group = groupAccount,
+                        title = stringResource(R.string.settings_delete_account_title),
+                        subtitle = stringResource(R.string.settings_delete_account_subtitle),
+                        icon = DuaIcons.Trash2,
+                        danger = true,
+                        opensPage = false,
+                        tag = "settings_delete_account_row",
+                        onClick = onDeleteAccount,
+                    ),
+                )
+            }
+        }
+    val visible = rows.filter { it.matches(needle) }
+
+    if (showProfile) {
+        SettingsProfileCard(
+            name = profileName,
+            subtitle = profileSubtitle,
+            photoPath = photoPath,
+            photoVersion = photoVersion,
+            onClick = onOpenProfile,
+        )
+    }
+    for ((group, groupRows) in visible.groupBy { it.group }) {
+        if (group.isEmpty()) {
+            Spacer(Modifier.height(spacing.s12))
+        } else {
+            SettingsGroupLabel(group)
+        }
+        SettingsDuetCard(Modifier.testTag("settings_group_${group.filter { it.isLetter() }.lowercase()}")) {
+            Column(Modifier.padding(horizontal = spacing.smd, vertical = spacing.xs)) {
+                groupRows.forEachIndexed { index, row ->
+                    if (index > 0) DuaDivider(Modifier.padding(start = SettingsTextInset, end = spacing.xs))
+                    SettingsListRow(row)
                 }
             }
         }
     }
+    if (!showProfile && visible.isEmpty()) {
+        SettingsNoMatch()
+    }
+    if (needle.isEmpty()) {
+        Text(
+            text =
+                stringResource(
+                    R.string.settings_version,
+                    stringResource(R.string.settings_about_app_name),
+                    BuildConfig.VERSION_NAME,
+                ),
+            style = DuaGenAITextStyles.chatRowTime,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = spacing.lg).testTag("settings_version"),
+        )
+    }
 
     if (confirmSignOut) {
+        val buttonHeight = Modifier.heightIn(min = LocalDuaGenAISizes.current.touchTarget)
         DuaAlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text(stringResource(R.string.settings_sign_out_title)) },
@@ -269,16 +326,187 @@ internal fun SettingsDirectory(
                 )
             },
             confirmButton = {
-                DuaButton(onClick = {
-                    confirmSignOut = false
-                    onSignOut()
-                }) { Text(stringResource(R.string.settings_sign_out_label)) }
+                DuaButton(
+                    onClick = {
+                        confirmSignOut = false
+                        onSignOut()
+                    },
+                    modifier = buttonHeight,
+                ) { Text(stringResource(R.string.settings_sign_out_label)) }
             },
             dismissButton = {
-                DuaButton(variant = DuaButtonVariant.Outline, onClick = {
-                    confirmSignOut = false
-                }) { Text(stringResource(R.string.cancel)) }
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { confirmSignOut = false },
+                    modifier = buttonHeight,
+                ) { Text(stringResource(R.string.cancel)) }
             },
+        )
+    }
+}
+
+/** The icon column of a Settings row, and where its text and its divider start. */
+private val SettingsIconColumn = 32.dp
+private val SettingsTextInset = 48.dp
+
+/** The grey label above a group's card. */
+@Composable
+private fun SettingsGroupLabel(group: String) {
+    val spacing = LocalDuaGenAISpacing.current
+    Text(
+        text = group,
+        style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            Modifier
+                .padding(start = spacing.xs, end = spacing.xs, top = spacing.lg, bottom = spacing.xs)
+                .semantics { heading() },
+    )
+}
+
+/** The owner's photo or mark, their name and a chevron; the whole card opens Profile. */
+@Composable
+private fun SettingsProfileCard(
+    name: String,
+    subtitle: String,
+    photoPath: String?,
+    photoVersion: Long,
+    onClick: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val openProfileLabel = stringResource(R.string.profile_open)
+    val avatarCd = stringResource(if (photoPath != null) R.string.profile_photo_cd else R.string.profile_avatar_cd)
+    SettingsDuetCard {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .testTag("settings_profile_card")
+                    .semantics(mergeDescendants = true) { contentDescription = openProfileLabel }
+                    .padding(spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            DuaAvatar(
+                photoPath = photoPath,
+                photoVersion = photoVersion,
+                size = sizes.avatarCard,
+                contentDescription = avatarCd,
+            )
+            SettingsRowText(
+                title = name,
+                subtitle = subtitle,
+                titleStyle = DuaGenAITextStyles.chatRowTitle.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.weight(1f),
+            )
+            SettingsChevron()
+        }
+    }
+}
+
+/** One row of a group: icon, title over its value or hint, then a switch, a chevron or nothing. */
+@Composable
+private fun SettingsListRow(row: DirRow) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (row.danger) scheme.error else scheme.onSurface
+    val action =
+        if (row.checked != null) {
+            Modifier.toggleable(value = row.checked, role = Role.Switch, onValueChange = { row.onClick() })
+        } else {
+            Modifier.clickable(role = Role.Button, onClick = row.onClick)
+        }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(DuagenAIShapeTokens.field)
+                .then(action)
+                .testTag(row.tag)
+                .heightIn(min = SettingsRowMinHeight)
+                .padding(horizontal = spacing.xs, vertical = spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Box(Modifier.size(SettingsIconColumn), contentAlignment = Alignment.Center) {
+            Icon(row.icon, contentDescription = null, tint = ink, modifier = Modifier.size(sizes.iconLg))
+        }
+        SettingsRowText(
+            title = row.title,
+            subtitle = row.subtitle,
+            titleStyle = DuaGenAITextStyles.chatRowTitle,
+            titleColor = ink,
+            modifier = Modifier.weight(1f),
+        )
+        when {
+            row.checked != null -> DuaSwitch(checked = row.checked, onCheckedChange = null)
+            row.opensPage -> SettingsChevron()
+        }
+    }
+}
+
+private val SettingsRowMinHeight = 56.dp
+
+/** A title of up to two lines over its smaller second text, which may wrap. */
+@Composable
+private fun SettingsRowText(
+    title: String,
+    subtitle: String,
+    titleStyle: TextStyle,
+    modifier: Modifier = Modifier,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Column(modifier) {
+        Text(
+            text = title,
+            style = titleStyle,
+            color = titleColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = DuaGenAITextStyles.snippet,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsChevron() =
+    Icon(
+        DuaIcons.ChevronRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+    )
+
+/** Search found no row. */
+@Composable
+private fun SettingsNoMatch() {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xs, vertical = spacing.lg)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(
+            text = stringResource(R.string.flow_no_match),
+            style = DuaGenAITextStyles.chatRowTitle.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.flow_no_match_hint),
+            style = DuaGenAITextStyles.supportingText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

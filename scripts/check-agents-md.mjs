@@ -2144,17 +2144,18 @@ claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
   };
 });
 
-claim("1", "Settings has the Dua-Duet top row and muted cards", () => {
+claim("1", "Settings has the Back circle, search in the top row and muted cards", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsScreen.kt");
   const agents = readRules();
   const settings = screen.slice(screen.indexOf("fun SettingsScreen("));
   const ok = screen.includes("private fun SettingsHeaderCircle(") && screen.includes("internal fun SettingsDuetCard(")
-    && settings.includes("settings_header_search_button") && settings.includes("settings_account_card")
+    && settings.includes("settings_header_search_button") && settings.includes("DuaSearchField(")
     && !settings.includes("DuaSubScreenTopBar(") && !settings.includes("segmentedShape(")
-    && agents.includes("Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is being moved to Dua-Duet");
+    && !screen.includes("settings_token_login_row")
+    && agents.includes("Settings (`SettingsScreen` in `feature/settings/ui/SettingsScreen.kt`) is one page of cards");
   return {
     ok,
-    expected: "SettingsScreen draws SettingsHeaderCircle and SettingsDuetCard, no sub-screen top bar or segmented shapes",
+    expected: "SettingsScreen draws SettingsHeaderCircle, DuaSearchField and SettingsDuetCard, no sub-screen top bar, segmented shapes or Token Login row",
     actual: ok ? "holds" : "the Settings header drifted from AGENTS.md",
   };
 });
@@ -2174,16 +2175,18 @@ claim("1", "A task tapped in Global search opens its detail sheet", () => {
   };
 });
 
-claim("1", "Settings groups are Dua-Duet muted cards under the search pill", () => {
+claim("1", "Settings rows are muted cards in groups, with the account rows last", () => {
   const sections = read("app/src/main/java/ai/duagenai/design/feature/settings/ui/SettingsSections.kt");
   const agents = readRules();
   const dir = sections.slice(sections.indexOf("internal fun SettingsDirectory("), sections.indexOf("internal fun RuntimesScreen("));
-  const ok = dir.includes("DuaSearchField(") && dir.includes("SettingsDuetCard(") && !dir.includes("DuaTextField(")
+  const ok = dir.includes("SettingsProfileCard(") && dir.includes("SettingsDuetCard(") && !dir.includes("DuaTextField(")
+    && dir.indexOf("settings_delete_account_row") > dir.indexOf("settings_sign_out_row")
+    && dir.indexOf("settings_sign_out_row") > dir.indexOf("settings_replay_onboarding_row")
     && !dir.includes("TeamilyShapes.sheet") && !dir.includes("\"Aap is device se sign out")
-    && agents.includes("Below them `SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) has the shared `DuaSearchField` pill");
+    && agents.includes("`SettingsDirectory` (`feature/settings/ui/SettingsSections.kt`) draws the profile card and every row");
   return {
     ok,
-    expected: "SettingsDirectory uses DuaSearchField and SettingsDuetCard groups, no outlined sheet, no literal subtitle",
+    expected: "SettingsDirectory draws SettingsProfileCard and SettingsDuetCard groups, Delete Account last, no outlined sheet, no literal subtitle",
     actual: ok ? "holds" : "the Settings groups drifted from AGENTS.md",
   };
 });

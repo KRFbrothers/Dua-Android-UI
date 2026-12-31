@@ -48,6 +48,9 @@ fun SettingsRoute(
         onPerformSignOut = { viewModel.signOut() },
         onReplayOnboarding = viewModel::replayOnboarding,
         onDeleteAccount = { viewModel.deleteAccount(deleteFailedMsg) },
+        deletingAccount = uiState.deletingAccount,
+        deleteAccountError = uiState.deleteAccountError,
+        onClearDeleteAccountError = viewModel::clearDeleteAccountError,
         taskCompletionAlerts = uiState.notifications[NotificationSetting.TaskUpdates] != false,
         onToggleTaskCompletionAlerts = { enabled ->
             viewModel.setNotification(NotificationSetting.TaskUpdates, enabled)

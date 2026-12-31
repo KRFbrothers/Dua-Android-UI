@@ -162,9 +162,11 @@
     <string name="profile_camera_denied">Camera permission is needed to take a photo</string>
     <string name="profile_camera_unavailable">No camera app found on this device</string>
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
-    <string name="settings_sign_in_subtitle">Use your Dua account email and password.</string>
+    <string name="settings_sign_in_subtitle">Use Google or your email</string>
     <string name="settings_about_app_name">Dua</string>
-    <string name="settings_about_kit">Design kit · Material 3</string>
+    <string name="settings_version">%1$s · Version %2$s</string>
+    <string name="settings_add_name">Add your name</string>
+    <string name="settings_search_close_cd">Close search</string>
     <!-- Agent header pill / profile / overview -->
     <string name="agent_open_profile">Open %1$s profile</string>
     <string name="agent_action_workspace">Open agent workspace</string>
@@ -586,8 +588,6 @@
     <string name="login_clear_stored_token">Clear Stored Token</string>
     <string name="login_email_action">Continue with Email</string>
     <string name="login_advanced">Advanced: sign in with an API token</string>
-    <string name="settings_token_login_title">Token Login</string>
-    <string name="settings_token_manage_subtitle">Update or clear your saved access token.</string>
     <!-- Sign-in dialog & feedback -->
     <string name="sign_in_title">Sign in</string>
     <string name="sign_in_email_label">Email</string>
@@ -882,8 +882,9 @@
     <string name="skills_config_title">Tool &amp; Skill Configuration</string>
     <string name="skills_search_hint">Search tools and skills</string>
     <string name="settings_group_ai">AI &amp; Agent Setup</string>
-    <string name="settings_group_preferences">Preferences &amp; Security</string>
-    <string name="settings_group_profile">Profile &amp; Device</string>
+    <string name="settings_group_general">General</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_account">Account</string>
     <string name="settings_row_skill_config">Skill Configuration</string>
     <string name="settings_row_auto_agent">Choose agents automatically</string>
     <string name="settings_auto_agent_subtitle">Dua hands a message to one of your agents when it fits</string>
@@ -1469,6 +1470,7 @@
     <string name="settings_delete_account_confirm_body">This erases your chats, agents, memories and canvases permanently. Type DELETE MY ACCOUNT below to confirm.</string>
     <string name="settings_delete_account_hint">Type DELETE MY ACCOUNT</string>
     <string name="settings_delete_account_action">Delete Permanently</string>
+    <string name="settings_delete_account_deleting">Deleting…</string>
     <string name="settings_delete_account_failed">Could not delete account. Check your connection or server settings.</string>
     <string name="settings_replay_onboarding_title">Replay Onboarding Guide</string>
     <string name="settings_replay_onboarding_subtitle">Watch the welcome tour again</string>

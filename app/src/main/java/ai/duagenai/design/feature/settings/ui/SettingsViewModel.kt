@@ -375,9 +375,12 @@ class SettingsViewModel(
 
     /**
      * Permanently deletes the signed-in account (`DELETE /api/account/delete`).
-     * Clears session and emits [SettingsUiEvent.AccountDeleted] on success.
+     * Clears session and emits [SettingsUiEvent.AccountDeleted] on success; a failure goes to
+     * [SettingsUiState.deleteAccountError], for the dialog that is still open.
      */
     fun deleteAccount(failedMessage: String) {
+        if (_uiState.value.deletingAccount) return
+        _uiState.update { it.copy(deletingAccount = true, deleteAccountError = null) }
         viewModelScope.launch {
             try {
                 (account ?: RemoteAccountDataSource()).deleteAccount()
@@ -387,10 +390,14 @@ class SettingsViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.d("SettingsViewModel", "Failed to delete account", e)
-                _events.send(SettingsUiEvent.ShowMessage(e.safeUserMessage(failedMessage)))
+                _uiState.update { it.copy(deleteAccountError = e.safeUserMessage(failedMessage)) }
+            } finally {
+                _uiState.update { it.copy(deletingAccount = false) }
             }
         }
     }
+
+    fun clearDeleteAccountError() = _uiState.update { it.copy(deleteAccountError = null) }
 
     /**
      * Password reset. [onResult] receives the success or failure message so the
