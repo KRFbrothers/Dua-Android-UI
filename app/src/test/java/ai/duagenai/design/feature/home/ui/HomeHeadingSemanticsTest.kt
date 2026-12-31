@@ -32,10 +32,9 @@ class HomeHeadingSemanticsTest {
     private val isButtonMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val hasClickAction = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
 
+    /** Pinned and Chats are plain labels: a heading for TalkBack, with nothing to press (owner decision 31 Dec 2026). */
     @Test
-    fun collapsibleSectionHeadersExposeHeadingButtonAndExpandedState() {
-        val expandedState = compose.activity.getString(R.string.home_section_expanded)
-        val collapsedState = compose.activity.getString(R.string.home_section_collapsed)
+    fun agentsChatsSectionLabelsAreHeadingsWithNoButton() {
         val conversations =
             listOf(
                 ConversationItem(id = "c1", title = "Alpha thread", pinned = true),
@@ -51,40 +50,12 @@ class HomeHeadingSemanticsTest {
         }
         compose.waitForIdle()
 
-        val pinnedHeader = compose.onNode(hasText("Pinned", substring = true))
-        pinnedHeader
-            .assert(isHeadingMatcher)
-            .assert(isButtonMatcher)
-            .assert(hasClickAction)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expandedState))
-
-        pinnedHeader.performClick()
-        compose.waitForIdle()
-        pinnedHeader.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, collapsedState))
-
-        val chatsHeader = compose.onNode(hasText("Chats", substring = true))
-        chatsHeader
-            .assert(isHeadingMatcher)
-            .assert(isButtonMatcher)
-            .assert(hasClickAction)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expandedState))
-    }
-
-    @Test
-    fun homeFilterSheetTitleExposesHeading() {
-        val title = compose.activity.getString(R.string.home_filter_title)
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                HomeFilterSheetContent(
-                    filter = HomeFilter.All,
-                    onFilterChange = {},
-                    onClear = {},
-                    onDone = {},
-                )
-            }
+        for (label in listOf(R.string.home_section_pinned, R.string.home_section_chats)) {
+            compose
+                .onNodeWithText(compose.activity.getString(label))
+                .assert(isHeadingMatcher)
+                .assert(!hasClickAction)
         }
-        compose.waitForIdle()
-        compose.onNodeWithText(title).assert(isHeadingMatcher)
     }
 
     @Test

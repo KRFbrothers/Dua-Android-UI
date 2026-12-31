@@ -5,6 +5,7 @@ import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.parseIsoTimestamp
+import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.MemoryItem
@@ -21,7 +22,27 @@ class HomeChatRowTextTest {
     private fun row(
         item: ConversationItem,
         failed: Boolean = false,
-    ) = homeChatRowText(item, failed = failed, failedText = "Failed", emptyText = "Tap to open")
+        agent: AgentItem? = null,
+    ) = homeChatRowText(item, failed = failed, failedText = "Failed", emptyText = "Tap to open", agent = agent)
+
+    @Test
+    fun aChatWithAnAgent_showsTheAgentsName_untilTheOwnerRenamesIt() {
+        val writer = AgentItem(id = "writer", name = "Writer")
+        val chat =
+            ConversationItem(id = "6", title = "Writer", agentId = "writer", lastMessagePreview = "Draft is ready")
+        assertEquals("Writer" to "Draft is ready", row(chat, agent = writer))
+        assertEquals("Writer" to "Tap to open", row(chat.copy(lastMessagePreview = ""), agent = writer))
+        assertEquals("Writer" to "Failed", row(chat, failed = true, agent = writer))
+        assertEquals(
+            "Diwali post" to "Writer \u00b7 Draft is ready",
+            row(chat.copy(title = "Diwali post"), agent = writer),
+        )
+
+        // Chat history has one line: the chat's own name, else its last message, else the agent.
+        assertEquals("Diwali post", historyRowTitle(chat.copy(title = "Diwali post"), writer))
+        assertEquals("Draft is ready", historyRowTitle(chat, writer))
+        assertEquals("Writer", historyRowTitle(chat.copy(lastMessagePreview = ""), writer))
+    }
 
     @Test
     fun defaultTitle_showsMessageAsTitle_andTheAppNameUnderIt() {

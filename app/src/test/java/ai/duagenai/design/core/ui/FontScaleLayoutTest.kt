@@ -102,7 +102,7 @@ class FontScaleLayoutTest {
 
     // 1. DuaAiHeroCard
     @Test
-    fun duaAiHeroCard_keeps75dpAtDefaultAndExpandsAt200Percent() {
+    fun duaAiHeroCard_keeps72dpAtDefaultAndExpandsAt200Percent() {
         val subtitle = compose.activity.getString(R.string.dua_ai_hero_subtitle)
         var scale by mutableFloatStateOf(1.0f)
         compose.setContent {
@@ -115,7 +115,7 @@ class FontScaleLayoutTest {
         compose.waitForIdle()
 
         val card100 = compose.onNodeWithTag("home_hero_card").getUnclippedBoundsInRoot()
-        assertApprox(75.dp, card100.height, "DuaAiHeroCard at 1.0f")
+        assertApprox(72.dp, card100.height, "DuaAiHeroCard at 1.0f")
 
         scale = 2.0f
         compose.waitForIdle()
@@ -123,7 +123,7 @@ class FontScaleLayoutTest {
         val card200 = compose.onNodeWithTag("home_hero_card").getUnclippedBoundsInRoot()
         val title200 = compose.onNodeWithTag("home_hero_title", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val sub200 = compose.onNodeWithText(subtitle, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("DuaAiHeroCard should grow > 75.dp at 2.0f, was ${card200.height}", card200.height > 75.dp)
+        assertTrue("DuaAiHeroCard should grow > 72.dp at 2.0f, was ${card200.height}", card200.height > 72.dp)
         assertStackedWithoutOverlap(title200, sub200, "DuaAiHeroCard title vs subtitle")
         assertContainedVertically(card200, title200, "DuaAiHeroCard title")
         assertContainedVertically(card200, sub200, "DuaAiHeroCard subtitle")

@@ -107,11 +107,11 @@ class SessionExpiryRecoveryTest {
         }
         compose.waitForIdle()
 
-        // Switch to Agents chats tab so the auth error card with Sign in is visible.
+        // Switch to Agents chats tab so its "Go to sign in" button is visible.
         compose.onNodeWithTag(homeDockTag(HomeTab.Chats)).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("Sign in").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Go to sign in").assertIsDisplayed().performClick()
         compose.waitForIdle()
 
         assertEquals(DuaNavKey.Login, backStack.lastOrNull())
