@@ -2727,6 +2727,13 @@ class ChatViewModelTest {
             val added = mutableListOf<ConversationItem>()
             val conversations =
                 object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                    // The server does not know this chat yet.
+                    override suspend fun fetchMessages(
+                        id: String,
+                        limit: Int,
+                        before: String?,
+                    ): List<SavedMessage> = throw ApiError.forStatus(404, "Messages")
+
                     override suspend fun add(item: ConversationItem): ConversationItem {
                         added += item
                         return item

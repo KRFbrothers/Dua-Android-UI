@@ -5798,12 +5798,12 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
     }
 
-    /** The chat id the Agents list row [name] opens (then back to the list). */
+    /** The id of the agent whose new chat the Agents list row [name] opens (then back to the list). */
     private fun madeAgentIdOf(name: String): String {
         assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
         clickVisibleText(name)
         val chatKey = currentKey() as DuaNavKey.Chat
-        val id = chatKey.chatId
+        val id = checkNotNull(chatKey.agentId) { "the row must open a chat with its agent" }
         compose.runOnUiThread { if (backStack.size > 1) backStack.removeLastOrNull() }
         compose.waitForIdle()
         return id
