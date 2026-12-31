@@ -75,7 +75,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -729,7 +728,7 @@ private fun SkillLibraryCreateTab(
                 maxLines = 6,
                 label = { Text(stringResource(R.string.skill_library_create_label)) },
                 placeholder = { Text(stringResource(R.string.skill_library_create_placeholder)) },
-                shape = RoundedCornerShape(16.dp),
+                shape = TeamilyShapes.lg,
                 modifier =
                     Modifier
                         .fillMaxWidth()

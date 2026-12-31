@@ -299,13 +299,7 @@ fun DuaProfileMonogram(
     ) {
         Text(
             text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
-            style =
-                MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize =
-                        androidx.compose.ui.unit
-                            .TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
-                ),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = palette.textPrimary,
         )
     }

@@ -8,6 +8,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyMarks
+import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.model.AgentItem
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -204,9 +204,9 @@ internal fun ChatNamePill(
     Row(
         modifier =
             modifier
-                .frostedChromeShadow(ChatNamePillShape)
-                .frostedGlass(ChatNamePillShape)
-                .clip(ChatNamePillShape)
+                .frostedChromeShadow(TeamilyShapes.card)
+                .frostedGlass(TeamilyShapes.card)
+                .clip(TeamilyShapes.card)
                 .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
                 .then(
                     if (onClick == null) {
@@ -239,9 +239,6 @@ internal fun ChatNamePill(
         if (verified) VerifiedCheck()
     }
 }
-
-/** Fully round at one line of name, and still a rounded card at two. */
-private val ChatNamePillShape = RoundedCornerShape(24.dp)
 
 private val ChatFaceSize = 28.dp
 
