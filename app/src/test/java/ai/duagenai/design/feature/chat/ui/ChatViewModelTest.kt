@@ -2720,6 +2720,67 @@ class ChatViewModelTest {
             assertTrue(vm.uiState.value.historyLoadFailed)
         }
 
+    /** Without this the row belonged to nobody, and the server answered without the agent's instructions. */
+    @Test
+    fun `the first send of a new agent chat saves it under that agent`() =
+        runTest(dispatcher) {
+            val added = mutableListOf<ConversationItem>()
+            val conversations =
+                object : ConversationsDataSource by InMemoryConversationsDataSource() {
+                    // The server does not know this chat yet.
+                    override suspend fun fetchMessages(
+                        id: String,
+                        limit: Int,
+                        before: String?,
+                    ): List<SavedMessage> = throw ApiError.forStatus(404, "Messages")
+
+                    override suspend fun add(item: ConversationItem): ConversationItem {
+                        added += item
+                        return item
+                    }
+                }
+
+            fun sendIn(
+                uuid: String,
+                agentId: String?,
+            ) {
+                val factory =
+                    viewModelFactory {
+                        initializer {
+                            ChatViewModel(
+                                args =
+                                    ChatArgs(
+                                        chatId = "agent_$uuid",
+                                        chatTitle = "Writer",
+                                        isNewThread = true,
+                                        agentId = agentId,
+                                    ),
+                                transcriptStore = ChatTranscriptStore(),
+                                strings = strings,
+                                chatDataSource = ModeRecordingSource(),
+                                conversationsSource = conversations,
+                                ioDispatcher = dispatcher,
+                                sessionToken = { "signed-in" },
+                                fetchRemoteSkills = { emptyList() },
+                            )
+                        }
+                    }
+                val vm = ViewModelProvider(viewModelStore, factory)["vm-agent-${created++}", ChatViewModel::class.java]
+                vm.start(emptySet())
+                advanceUntilIdle()
+                vm.send("Hello", emptySet())
+                advanceUntilIdle()
+            }
+
+            sendIn("11111111-1111-4111-8111-111111111150", agentId = "writer-agent")
+            assertEquals(listOf("writer-agent"), added.map { it.agentId })
+            assertEquals("Writer", added.single().title)
+
+            // An agent that is not known yet: nothing is saved under a wrong one.
+            sendIn("11111111-1111-4111-8111-111111111151", agentId = null)
+            assertEquals(1, added.size)
+        }
+
     @Test
     fun `a thread that was never saved is simply empty`() =
         runTest(dispatcher) {

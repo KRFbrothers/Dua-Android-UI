@@ -2,8 +2,6 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.core.data.SettingsStore
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AgentLook
 import android.graphics.Bitmap
@@ -13,7 +11,6 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -24,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -203,44 +199,6 @@ internal fun decodeAvatarPicture(
             }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
     }.getOrNull()
-
-/**
- * A circular avatar with an optional status mini-badge at its bottom-end.
- * The badge is ringed in [ring] (the surface behind it) so it reads as a badge.
- */
-@Composable
-fun DuaBadgedAvatar(
-    ring: Color,
-    miniBadge: Boolean,
-    size: Dp,
-    mini: (@Composable () -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    val spacing = LocalDuaGenAISpacing.current
-    // The default badge is resolved HERE, not in the parameter list: a default
-    // argument cannot read a composition local, so `sizes` is not in scope
-    // there. Null means "use the standard badge".
-    val badge: @Composable () -> Unit = mini ?: { DuaMark(size = sizes.avatarBadge) }
-    val badgeSize = if (size > sizes.controlButton) sizes.avatarBadgeLg else sizes.avatarBadgeSm
-    Box(Modifier.size(size + spacing.xs)) {
-        Box(Modifier.align(Alignment.TopStart).size(size).clip(CircleShape)) { content() }
-        if (miniBadge) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(badgeSize)
-                        .clip(CircleShape)
-                        .background(ring)
-                        .padding(spacing.xxxs),
-                contentAlignment = Alignment.Center,
-            ) {
-                badge()
-            }
-        }
-    }
-}
 
 /**
  * The user's own face at 32dp: the photo or chosen look when there is one,

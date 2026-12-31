@@ -736,6 +736,7 @@ fun DuaGenAINavHost(
                                                     artifactsViewModel = artifactsViewModel,
                                                     settingsViewModel = settingsViewModel,
                                                     onConversationDeleted = transcriptStore::clear,
+                                                    signedInOverride = chatSignedInOverride,
                                                 )
                                                 agentsEntries(
                                                     navigator = navigator,

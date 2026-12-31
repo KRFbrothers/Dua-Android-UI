@@ -231,16 +231,6 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theHeroCardStartsAndEndsWithTheSearchRow() {
-        home(dark = false)
-        val hero = compose.onNodeWithTag("home_hero_card").getUnclippedBoundsInRoot()
-        val filter = compose.onNodeWithContentDescription("Filter").getUnclippedBoundsInRoot()
-        val agents = compose.onNodeWithTag("chats_home_agents").getUnclippedBoundsInRoot()
-        assertEquals(filter.left.value, hero.left.value, 0.5f)
-        assertEquals(agents.right.value, hero.right.value, 0.5f)
-    }
-
-    @Test
     fun rendersInDarkMode() {
         home(dark = true)
         compose.onNodeWithTag("home_hero_card").assertIsDisplayed()
@@ -395,28 +385,26 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `tapping empty state new chat button triggers onNewChat`() {
-        var newChatTriggered = false
+    fun `the empty state opens Agents to choose one`() {
+        val selected = mutableListOf<HomeTab>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversationsState = ConversationsUiState.Loaded(emptyList()),
-                    onNewChat = { newChatTriggered = true },
+                    onSelectTab = { selected += it },
                 )
             }
         }
         compose.waitForIdle()
 
-        val actionLabel = compose.activity.getString(R.string.home_empty_chats_action)
-        compose.onNodeWithTag("home_empty_chats_state").assertIsDisplayed()
         compose
-            .onNodeWithText(actionLabel)
+            .onNodeWithText(compose.activity.getString(R.string.agents_chats_choose_agent))
             .assertIsDisplayed()
             .performClick()
         compose.waitForIdle()
 
-        assertTrue(newChatTriggered)
+        assertEquals(listOf(HomeTab.Managed), selected)
     }
 
     @Test
@@ -594,7 +582,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `search filters conversations and shows clearable no match state`() {
+    fun `search filters conversations and Back clears a search with no match`() {
         val sampleConversations =
             listOf(
                 ConversationItem(
@@ -616,19 +604,21 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Sprint planning").assertIsDisplayed()
 
+        compose.onNodeWithTag("home_search_open").performClick()
         compose.onNodeWithTag("home_search_input").performTextInput("zzzz")
         compose.waitForIdle()
         compose.onNodeWithTag("home_no_match_state").assertIsDisplayed()
         compose.onNodeWithText("Sprint planning").assertDoesNotExist()
 
-        compose.onNodeWithTag("home_clear_filter_button").performClick()
+        compose.onNodeWithTag("home_search_close").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Sprint planning").assertIsDisplayed()
         compose.onNodeWithTag("home_no_match_state").assertDoesNotExist()
     }
 
+    /** Owner decision 31 Dec 2026: Dua's row stays at the top while the chats scroll under it. */
     @Test
-    fun `Chats home hero card scrolls up with the conversation list`() {
+    fun `Dua's row stays in place while the chats scroll`() {
         val many =
             (1..20).map { idx ->
                 ConversationItem(
@@ -648,20 +638,19 @@ class HomeScreenTest {
         }
         compose.waitForIdle()
 
-        val initialTop =
-            compose
-                .onNodeWithTag("home_hero_card")
-                .fetchSemanticsNode()
-                .boundsInRoot.top
+        val before = compose.onNodeWithTag("home_hero_card").getUnclippedBoundsInRoot()
         compose.onNodeWithTag("home_pull_to_refresh").performTouchInput { swipeUp() }
         compose.waitForIdle()
 
-        val nodesAfter =
+        compose.onNodeWithText("Conversation 1").assertDoesNotExist()
+        compose.onNodeWithTag("home_hero_card").assertIsDisplayed()
+        assertEquals(
+            before.top.value,
             compose
-                .onAllNodes(
-                    androidx.compose.ui.test
-                        .hasTestTag("home_hero_card"),
-                ).fetchSemanticsNodes()
-        assertTrue(nodesAfter.isEmpty() || nodesAfter.first().boundsInRoot.top < initialTop)
+                .onNodeWithTag("home_hero_card")
+                .getUnclippedBoundsInRoot()
+                .top.value,
+            0.5f,
+        )
     }
 }

@@ -1,9 +1,13 @@
 package ai.duagenai.design.nav
 
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
+import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.data.isOfficialAgentId
+import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.feature.home.ui.HomeMode
+import ai.duagenai.design.feature.home.ui.latestAgentChat
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
@@ -13,6 +17,9 @@ const val DUA_THREAD_TITLE = "Dua"
 
 /** Generates a fresh, never-reused chat id for a new Dua thread. */
 fun newDuaChatId(): String = "dua-${java.util.UUID.randomUUID()}"
+
+/** A fresh chat id for one more chat with one of the owner's agents. */
+internal fun newAgentChatId(): String = "$AGENT_CHAT_PREFIX${java.util.UUID.randomUUID()}"
 
 /** Tab ids for [DuaNavKey.AgentWorkspace]. */
 object WorkspaceTabs {
@@ -50,6 +57,12 @@ sealed interface DuaNavKey : NavKey {
 
     @Serializable data object Agents : DuaNavKey
 
+    /** Every chat with the owner's agents, from the History circle on Agents chats. */
+    @Serializable data object ChatHistory : DuaNavKey
+
+    /** The Agents list, where a tap starts a new chat with that agent. */
+    @Serializable data object ChooseAgent : DuaNavKey
+
     @Serializable data object Memory : DuaNavKey
 
     @Serializable data object Artifacts : DuaNavKey
@@ -65,6 +78,8 @@ sealed interface DuaNavKey : NavKey {
         val highlightText: String? = null,
         /** Made by [DuaNavigator.openNewDuaChat]: nothing is saved yet, so nothing is awaited. */
         val isNew: Boolean = false,
+        /** Made by [DuaNavigator.openAgentChat]: the owner's agent this new chat is with. */
+        val agentId: String? = null,
     ) : DuaNavKey
 
     @Serializable
@@ -270,6 +285,28 @@ class DuaNavigator(
                 highlightText = highlightText?.takeIf { it.isNotBlank() },
             ),
         )
+    }
+
+    /**
+     * Opens the newest of [conversations] with one of the owner's agents, or a new chat when there is none yet or
+     * [startNew] asks for one. The official agent has one thread of its own, so it opens as before.
+     */
+    internal fun openAgentChat(
+        agentId: String,
+        title: String,
+        conversations: List<ConversationItem>,
+        startNew: Boolean = false,
+    ) {
+        if (isOfficialAgentId(agentId)) {
+            openChat(agentId, title)
+            return
+        }
+        val newest = if (startNew) null else latestAgentChat(conversations, agentId)
+        if (newest != null) {
+            openChat(newest.id, title)
+        } else {
+            navigate(DuaNavKey.Chat(chatId = newAgentChatId(), title = title, isNew = true, agentId = agentId))
+        }
     }
 
     fun openNewDuaChat(

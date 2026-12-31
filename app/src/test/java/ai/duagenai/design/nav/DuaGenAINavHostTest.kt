@@ -287,18 +287,15 @@ private const val AGENT_ROLE_LINE = DUA_AI_TITLE
 private const val HERO_SUBTITLE = DUA_AI_HERO_SUBTITLE
 
 /** Agent home's section headers and header brand. */
-private const val PINNED_HEADER = "Pinned \u00b7 1"
-private const val CHATS_HEADER = "Chats \u00b7 0"
+private const val PINNED_HEADER = "Pinned"
+private const val CHATS_HEADER = "Chats"
 
 /**
  * The screen-edge inset Agent home's content shares: `DuaGenAISpacing.homeGutter`
- * (16dp, measured from the Teamily AI Chats screen). The top bar, the search
- * row, the section headers' glyph and the empty state start on this one line.
+ * (16dp, measured from the Teamily AI Chats screen). The top bar, the section
+ * labels and every row's face start on this one line.
  */
 private const val GUTTER_DP = 16f
-
-/** A section header's inner padding (`spacing.sm`) before its glyph. */
-private const val HEADER_INNER_DP = 6f
 
 /** res/values/strings.xml demo_label. */
 private const val DEMO_LABEL = "Demo"
@@ -405,7 +402,7 @@ private const val CLOSE_DRAWER = "Close navigation menu"
 private const val MEMORY_FIRST_ITEM = "Q3 launch is the current priority"
 private const val MEMORY_LAST_ITEM = "Invoice #2211 flagged for review"
 
-/** The filter toggle's content description (`SearchRow` in HomeScreen.kt). */
+/** The Canvases filter button's content description. */
 private const val FILTER_LABEL = "Filter"
 
 /**
@@ -1385,10 +1382,10 @@ class DuaGenAINavHostTest {
         launch()
         switchTo(HomeMode.Agent)
 
-        // The reference's chat-list home: search row, hero card, the (empty)
-        // Chats section, and the floating dock. Dua AI appears once, on the
-        // hero card; the Pinned section is absent because nothing is pinned.
-        assertVisible("Search")
+        // One clean list (owner decision 31 Dec 2026): the top bar, Dua's row, the empty
+        // state and the floating dock. Dua AI appears once, on its own row; with no
+        // chats there is no section to name.
+        compose.onNodeWithTag("home_search_open").assertExists()
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
         assertNotVisible(PINNED_HEADER)
@@ -1400,11 +1397,11 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("home_hero_card").assertExists()
         // The hero card carries the verified badge next to the name.
         assertVisibleDescCount("Verified", 1)
-        assertVisible(CHATS_HEADER)
+        assertNotVisible(CHATS_HEADER)
         compose.onNodeWithTag("home_pull_to_refresh").assertExists()
         // No fake conversations: the section says so, and none of the old
         // sample rows is anywhere on screen.
-        assertVisible("No conversations yet")
+        assertVisible("No agents chats yet")
         for (agent in MANAGED_AGENTS) {
             assertNotVisible(agent)
         }
@@ -1428,12 +1425,12 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Chats home's header, as the canvas `Chats` screen: filter, search and
-     * Agents in one row. No menu circle, no name pill, no toggle. The drawer
-     * opens by a swipe from the left edge.
+     * Agents chats' header (owner decision 31 Dec 2026): History, the title, search and
+     * Agents. No menu circle, no name pill, no toggle. The drawer opens by a swipe from
+     * the left edge.
      */
     @Test
-    fun chatsHomeHeaderIsFilterSearchAndAgentsAndTheDrawerOpensBySwipe() {
+    fun chatsHomeHeaderIsHistoryTitleSearchAndAgentsAndTheDrawerOpensBySwipe() {
         launch()
         switchTo(HomeMode.Agent)
 
@@ -1441,6 +1438,9 @@ class DuaGenAINavHostTest {
         assertEquals(1, visibleTextCount(APP_NAME_TEXT))
         assertNotVisible("Teamily AI")
         assertVisibleDescCount("Open menu", 0)
+        compose.onNodeWithTag("chats_home_history").assertExists()
+        assertVisible("Agents chats")
+        compose.onNodeWithTag("home_search_open").assertExists()
         compose.onNodeWithTag("chats_home_agents").assertExists()
         assertVisibleDescCount("New chat", 0)
         assertVisibleDescCount("Dua mode", 0)
@@ -1571,17 +1571,17 @@ class DuaGenAINavHostTest {
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Chats)).onLast().performClick()
         compose.waitForIdle()
         assertEquals(DuaNavKey.Home, currentKey())
-        // Chats home: filter, search and Agents in one row, Dua AI hero, Chats, dock. No menu circle.
+        // Agents chats: History, title, search and Agents in one row, Dua's row, dock. No menu circle.
         assertVisibleDescCount("Open menu", 0)
         assertEquals(1, visibleTextCount(APP_NAME_TEXT))
         compose.onNodeWithTag("chats_home_agents").assertExists()
-        assertVisible("Search")
+        compose.onNodeWithTag("chats_home_history").assertExists()
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
         // Dua AI lives on the hero card only; no Pinned section without
         // real pinned chats.
         assertNotVisible(PINNED_HEADER)
-        assertVisible(CHATS_HEADER)
+        assertVisible("No agents chats yet")
         for (tab in HomeTab.entries - HomeTab.Managed) assertTrue(visibleDescCount(tab.label) >= 1)
         // Option D: no Dua | Agent pill on Agent home.
         assertVisibleDescCount("Dua mode", 0)
@@ -1597,25 +1597,6 @@ class DuaGenAINavHostTest {
         assertTabSelected(HomeTab.Dua.label)
         assertNotVisible(CHATS_HEADER)
         assertNotVisible(PINNED_HEADER)
-    }
-
-    /** The Chats section header collapses and expands its rows. */
-    @Test
-    fun theSectionHeadersCollapseAndExpand() {
-        launch()
-        switchTo(HomeMode.Agent)
-
-        // No pinned chats exist, so the Pinned section is not drawn at all.
-        assertNotVisible(PINNED_HEADER)
-
-        compose.onNodeWithText(CHATS_HEADER).performClick()
-        compose.waitForIdle()
-        for (agent in MANAGED_AGENTS) assertNotVisible(agent)
-        compose.onNodeWithText(CHATS_HEADER).performClick()
-        compose.waitForIdle()
-        // Expanded again: still no fake rows, just the honest empty line.
-        assertVisible("No conversations yet")
-        for (agent in MANAGED_AGENTS) assertNotVisible(agent)
     }
 
     /**
@@ -1661,7 +1642,7 @@ class DuaGenAINavHostTest {
 
         // Agent home's Chats section: honest empty state, no demo rows.
         switchTo(HomeMode.Agent)
-        assertVisible("No conversations yet")
+        assertVisible("No agents chats yet")
         assertEquals("agent home ships no demo sample", 0, demoCount())
 
         // Agents is empty and honest.
@@ -1886,243 +1867,112 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * Both section headers ("Pinned · 1", "Chats · 0") must be a 48dp-tall,
-     * full-width tap target.
-     *
-     * They used to be `sizeIn(minHeight = 34.dp)` with no `fillMaxWidth`, so the
-     * clickable box was 34dp tall and only as wide as its content (~100dp). Two
-     * consequences, both pinned here:
-     *
-     *   1. 34dp is below the Material 3 / WCAG 2.5.8 48dp minimum touch target.
-     *   2. The empty space to the right of the label looked like part of the
-     *      header row but did nothing when tapped, because the Row wrapped its
-     *      content instead of filling the list width.
-     */
-    @Test
-    fun sectionHeadersAre48dpTallAndFullWidth() {
-        launch()
-        switchTo(HomeMode.Agent)
-
-        val density = compose.density.density
-        val minHeight = 48f * density - 1f
-        val rootWidth =
-            compose
-                .onAllNodes(isRoot())
-                .fetchSemanticsNodes()
-                .first()
-                .boundsInRoot.width
-        // The capsule is inset by the gutter minus its inner padding on each
-        // side, so its glyph starts on the gutter. 1dp of tolerance for rounding.
-        val minWidth = rootWidth - 2f * (GUTTER_DP - HEADER_INNER_DP) * density - 1f
-
-        for (label in listOf(CHATS_HEADER)) {
-            val b =
-                compose
-                    .onNode(hasText(label) and hasClickAction())
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-            assertTrue(
-                "section header \"$label\" must be >= 48dp tall, was ${b.height / density}dp",
-                b.height >= minHeight,
-            )
-            assertTrue(
-                "section header \"$label\" must span the full row width, was " +
-                    "${b.width / density}dp of ${rootWidth / density}dp",
-                b.width >= minWidth,
-            )
-        }
-    }
-
-    /**
-     * Agent home's content starts on ONE left edge, the 16dp home gutter: the
-     * hero card (owner decision 25 Dec 2026, it used to be wider), the section
-     * header's glyph (its capsule's left edge plus the 6dp inner padding) and
-     * the empty state.
+     * Agents chats starts on ONE left edge, the 16dp gutter: the History circle, the section
+     * labels, and the face in Dua's row and in every chat row. A row's press area starts 8dp
+     * before it, so its highlight has room around the face.
      */
     @Test
     fun agentHomeElementsShareOneLeftGutter() {
-        launch()
-        switchTo(HomeMode.Agent)
-
-        val density = compose.density.density
-        val expected = GUTTER_DP * density
-        // 1dp of tolerance: the capsule clip and the avatar ring round by a
-        // fraction of a pixel, and the hero card carries a 0.5dp border.
-        val tolerance = 1f * density
-
-        val heroLeft =
-            compose
-                .onNode(hasTestTag("home_hero_card") and hasClickAction())
-                .fetchSemanticsNode()
-                .boundsInRoot.left
-        val chatsGlyphLeft =
-            compose
-                .onNode(hasText(CHATS_HEADER) and hasClickAction())
-                .fetchSemanticsNode()
-                .boundsInRoot.left + HEADER_INNER_DP * density
-        val emptyLeft =
-            compose
-                .onNodeWithTag("home_empty_chats_state")
-                .fetchSemanticsNode()
-                .boundsInRoot.left
-
-        for ((name, left) in listOf(
-            "hero card" to heroLeft,
-            "Chats header glyph" to chatsGlyphLeft,
-            "empty state" to emptyLeft,
-        )) {
-            assertTrue(
-                "$name must start at the ${GUTTER_DP}dp gutter, was ${left / density}dp",
-                kotlin.math.abs(left - expected) <= tolerance,
-            )
-        }
-    }
-
-    /** Empty Chats: "Start a chat" opens a new Dua thread, it does not stay on Home. */
-    @Test
-    fun emptyChatsStartAChatOpensANewDuaThread() {
-        launch()
-        switchTo(HomeMode.Agent)
-        compose.onNodeWithText("Start a chat").performClick()
-        compose.waitForIdle()
-        val chatKey = currentKey() as DuaNavKey.Chat
-        assertTrue(chatKey.chatId.startsWith("dua-"))
-        assertEquals(DuaNavKey.Home, backStack[backStack.lastIndex - 1])
-    }
-
-    /**
-     * The empty Chats copy sits under the Chats header.
-     *
-     * Centring it in the leftover list height left a large blank between
-     * "Chats · 0" and the message, so the copy looked parked above the dock.
-     * It now follows the header by one section gap (`spacing.lg`, 16dp).
-     */
-    @Test
-    fun emptyChatsStateSitsUnderTheChatsHeader() {
-        launch()
-        switchTo(HomeMode.Agent)
-
-        val density = compose.density.density
-        val viewport =
-            compose
-                .onNodeWithTag("home_pull_to_refresh")
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val headerBottom =
-            compose
-                .onNode(hasText(CHATS_HEADER) and hasClickAction())
-                .fetchSemanticsNode()
-                .boundsInRoot.bottom
-        val empty =
-            compose
-                .onNodeWithTag("home_empty_chats_state")
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val gap = empty.top - headerBottom
-
-        assertTrue(
-            "empty state must sit one section gap under the Chats header, gap was " +
-                "${gap / density}dp",
-            gap in (12f * density)..(24f * density),
-        )
-        assertTrue(
-            "empty state must stay in the top of the list, its top was " +
-                "${(empty.top - viewport.top) / density}dp of ${viewport.height / density}dp",
-            empty.top < viewport.top + viewport.height * 0.45f,
-        )
-    }
-
-    /**
-     * The section divider is part of the Pinned block.
-     *
-     * With no pinned chats it used to draw anyway, a rule with nothing above it
-     * between the hero card and "Chats · 0". It is absent in that state. When a
-     * real pinned chat exists it is inset symmetrically to the header text edge:
-     *
-     *   inset = gutter (14) + header inner padding (6) + icon (13) + xs (4) = 37dp
-     *
-     * Both sides use the same value. The inset is derived from the same constants
-     * the composable uses, so this test fails if either side drifts.
-     */
-    @Test
-    fun sectionDividerIsHiddenWhenNothingIsPinned() {
-        launch()
-        switchTo(HomeMode.Agent)
-        assertEquals(
-            "the divider must be absent when nothing is pinned",
-            0,
-            compose
-                .onAllNodesWithTag("home_section_divider", useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .size,
-        )
-    }
-
-    @Test
-    fun sectionDividerIsInsetToTheContentNotFullBleed() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 HomeScreen(
                     mode = HomeMode.Agent,
                     conversations =
-                        listOf(
-                            ConversationItem(
-                                id = "chat_pin_1",
-                                title = "Launch Checklist",
-                                agentId = "writer-agent",
-                                pinned = true,
-                            ),
-                        ),
+                        listOf(ConversationItem(id = "chat_1", title = "Research Notes", agentId = "writer-agent")),
                 )
             }
         }
         compose.waitForIdle()
 
         val density = compose.density.density
-        val rootWidth =
-            compose
-                .onAllNodes(isRoot())
-                .fetchSemanticsNodes()
-                .first()
-                .boundsInRoot.width
-        val divider =
-            compose
-                .onNodeWithTag("home_section_divider", useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot
+        // 1dp of tolerance for rounding.
+        val tolerance = 1f * density
 
-        // 33dp: the "Pinned"/"Chats" label's left edge (gutter + 13dp glyph +
-        // 4dp gap), used on BOTH sides.
-        val inset = (GUTTER_DP + 13f + 4f) * density
-        val expectedStart = inset
-        val expectedEnd = rootWidth - inset
-        val tolerance = 1.5f * density
+        fun left(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.left
 
-        assertTrue(
-            "divider must start on the header text edge (${expectedStart / density}dp), " +
-                "was ${divider.left / density}dp",
-            kotlin.math.abs(divider.left - expectedStart) <= tolerance,
+        // A 44dp face and a 12dp gap sit between the gutter and a row's text.
+        val textLeft = GUTTER_DP + 44f + 12f
+        for ((name, left, expected) in listOf(
+            Triple("History", left(compose.onNodeWithTag("chats_home_history")), GUTTER_DP),
+            Triple("Chats label", left(compose.onNodeWithText(CHATS_HEADER)), GUTTER_DP),
+            Triple("Dua's row", left(compose.onNodeWithTag("home_hero_card")), GUTTER_DP - 8f),
+            Triple("Dua's name", left(compose.onNodeWithTag("home_hero_title", useUnmergedTree = true)), textLeft),
+            Triple("a chat's name", left(compose.onNodeWithText("Research Notes", useUnmergedTree = true)), textLeft),
+        )) {
+            assertTrue(
+                "$name must start at ${expected}dp, was ${left / density}dp",
+                kotlin.math.abs(left - expected * density) <= tolerance,
+            )
+        }
+    }
+
+    /** With no chats yet, "Choose an agent" opens the Agents list. */
+    @Test
+    fun emptyChatsChooseAnAgentOpensAgents() {
+        launch()
+        switchTo(HomeMode.Agent)
+        compose.onNodeWithText("Choose an agent").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Agents, currentKey())
+        assertEquals(DuaNavKey.Home, backStack[backStack.lastIndex - 1])
+    }
+
+    /** Signed out there are no agent chats, so the page asks for a sign-in and Dua's row steps aside. */
+    @Test
+    fun signedOutAgentsChatsAsksForASignIn() {
+        launch(chatSignedIn = false)
+        switchTo(HomeMode.Agent)
+        assertVisible("Sign in to see your chats")
+        compose.onNodeWithTag("home_hero_card").assertDoesNotExist()
+        compose.onNodeWithText("Go to sign in").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Login, currentKey())
+    }
+
+    /** History opens every agent chat; New chat there picks an agent and starts one more chat with it. */
+    @Test
+    fun chatHistoryOpensAChatAndStartsANewOneWithAnAgent() {
+        val chats =
+            listOf(
+                ConversationItem(
+                    id = "123e4567-e89b-12d3-a456-426614174001",
+                    title = "Writer",
+                    agentId = "writer-agent",
+                    lastMessagePreview = "The newer chat",
+                    lastMessageAt = "2026-12-30T10:00:00Z",
+                ),
+                ConversationItem(
+                    id = "123e4567-e89b-12d3-a456-426614174002",
+                    title = "Writer",
+                    agentId = "writer-agent",
+                    lastMessagePreview = "The older chat",
+                    lastMessageAt = "2026-12-01T10:00:00Z",
+                ),
+            )
+        launch(
+            conversationsRepositoryOverride = ConversationsRepository(InMemoryConversationsDataSource(chats)),
+            agentsRepositoryOverride =
+                AgentsRepository(
+                    InMemoryAgentsDataSource(listOf(AgentItem(id = "writer-agent", name = "Writer"))),
+                ),
         )
-        assertTrue(
-            "divider must end symmetrically at ${expectedEnd / density}dp, " +
-                "was ${divider.right / density}dp",
-            kotlin.math.abs(divider.right - expectedEnd) <= tolerance,
-        )
-        // Symmetry is the point: both insets must be equal, not merely close to
-        // their own expected values.
-        val leftInset = divider.left
-        val rightInset = rootWidth - divider.right
-        assertTrue(
-            "divider insets must be symmetric, left ${leftInset / density}dp vs " +
-                "right ${rightInset / density}dp",
-            kotlin.math.abs(leftInset - rightInset) <= tolerance,
-        )
-        // And it must NOT be full-bleed any more.
-        assertTrue(
-            "divider must not span the full screen width, was " +
-                "${divider.width / density}dp of ${rootWidth / density}dp",
-            divider.width < rootWidth - 2f * GUTTER_DP * density,
-        )
+        switchTo(HomeMode.Agent)
+        assertVisible("The newer chat")
+        assertNotVisible("The older chat")
+
+        compose.onNodeWithTag("chats_home_history").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.ChatHistory, currentKey())
+        assertVisible("The newer chat")
+        compose.onNodeWithText("The older chat").performClick()
+        compose.waitForIdle()
+        assertEquals(chats[1].id, (currentKey() as DuaNavKey.Chat).chatId)
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("chat_history_new_chat").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.ChooseAgent, currentKey())
     }
 
     /**
@@ -2346,77 +2196,21 @@ class DuaGenAINavHostTest {
         assertNotVisible(MEMORY_EMPTY)
     }
 
-    /**
-     * The filter button opens the Home filter sheet and reflects an active
-     * non-All selection in its `selected` semantics.
-     */
+    /** The search circle opens an enabled field in the top row; Back closes it and brings Dua's row back. */
     @Test
-    fun theFilterButtonOpensFilterSheetAndUpdatesSelectedState() {
+    fun theSearchCircleOpensTheFieldAndBackClosesIt() {
         launch()
         switchTo(HomeMode.Agent)
-
-        assertEquals(
-            "the filter must start unselected",
-            0,
-            compose
-                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes()
-                .count { isOnScreen(it) },
-        )
-
-        compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
+        compose.onNodeWithTag("home_search_open").performClick()
         compose.waitForIdle()
-        assertVisible("Filter chats")
-
-        compose.onNodeWithContentDescription("Filter: Agents").performClick()
-        compose.onNodeWithText("Done").performClick()
-        compose.waitForIdle()
-        assertTrue(
-            "choosing a filter must select the filter button",
-            compose
-                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes()
-                .count { isOnScreen(it) } >= 1,
-        )
-
-        compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Clear").performClick()
-        compose.waitForIdle()
-        assertEquals(
-            "clearing the filter must deselect the filter button",
-            0,
-            compose
-                .onAllNodes(hasContentDescription(FILTER_LABEL) and isSelected())
-                .fetchSemanticsNodes()
-                .count { isOnScreen(it) },
-        )
-    }
-
-    /**
-     * The search pill is an enabled text field (no longer an inert placeholder)
-     * and the filter button beside it stays enabled.
-     */
-    @Test
-    fun theSearchPillIsEnabledAndFiltersConversations() {
-        launch()
-        switchTo(HomeMode.Agent)
-
-        val disabled =
-            compose
-                .onAllNodes(hasContentDescription("Search") and isNotEnabled())
-                .fetchSemanticsNodes()
-                .count { isOnScreen(it) }
-        assertEquals("the search field must be enabled", 0, disabled)
         compose.onNodeWithTag("home_search_input").assertIsEnabled()
+        compose.onNodeWithTag("home_hero_card").assertDoesNotExist()
 
-        val filterDisabled =
-            compose
-                .onAllNodes(
-                    hasContentDescription(FILTER_LABEL) and isNotEnabled(),
-                ).fetchSemanticsNodes()
-                .count { isOnScreen(it) }
-        assertEquals("the filter must stay enabled", 0, filterDisabled)
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Home, currentKey())
+        compose.onNodeWithTag("home_search_input").assertDoesNotExist()
+        compose.onNodeWithTag("home_hero_card").assertExists()
     }
 
     @Test
@@ -3487,7 +3281,7 @@ class DuaGenAINavHostTest {
         // Canvas Sidebar: chats live on the Chats tab, the drawer has no history…
         assertNotVisible("Friend groups")
         assertNotVisible("HISTORY")
-        assertNotVisible("No conversations yet")
+        assertNotVisible("No agents chats yet")
 
         // …and none of the old fake rows — titles or their avatars — is drawn.
         for (chat in CHATS) {
@@ -4292,7 +4086,7 @@ class DuaGenAINavHostTest {
         switchTo(HomeMode.Agent)
 
         assertNotVisible("Code Reviewer")
-        assertVisible("No conversations yet")
+        assertVisible("No agents chats yet")
         assertEquals(DuaNavKey.Home, currentKey())
     }
 
@@ -4587,7 +4381,7 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.Home, currentKey())
         // Agent's home, not Dua's: the agent surface is back and the Dua pill is
         // not. The mode is hoisted in the host, so it survives the round trip.
-        assertVisible(CHATS_HEADER)
+        compose.onNodeWithTag("chats_home_history").assertExists()
         assertDuaHomeShown(false)
     }
 
@@ -6004,12 +5798,12 @@ class DuaGenAINavHostTest {
         assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
     }
 
-    /** The chat id the Agents list row [name] opens (then back to the list). */
+    /** The id of the agent whose new chat the Agents list row [name] opens (then back to the list). */
     private fun madeAgentIdOf(name: String): String {
         assertEquals(DuaNavKey.ProfileList(ProfileListKinds.AGENTS), currentKey())
         clickVisibleText(name)
         val chatKey = currentKey() as DuaNavKey.Chat
-        val id = chatKey.chatId
+        val id = checkNotNull(chatKey.agentId) { "the row must open a chat with its agent" }
         compose.runOnUiThread { if (backStack.size > 1) backStack.removeLastOrNull() }
         compose.waitForIdle()
         return id
@@ -6435,12 +6229,11 @@ class DuaGenAINavHostTest {
 
     /**
      * HomeScreen renders Dua AI once (the hero card), includes pinned
-     * conversations in `Pinned \u00b7 <count>`, renders non-pinned conversations
-     * in `Chats \u00b7 <count>`, preserves collapse/expand, and wires the hero
-     * and regular-row clicks.
+     * conversations under `Pinned` and the others under `Chats`, with no counts,
+     * and wires the hero and regular-row clicks.
      */
     @Test
-    fun homeScreenRendersDuaAiHeroPinnedAndRegularChatsAndCollapse() {
+    fun homeScreenRendersDuaAiHeroPinnedAndRegularChats() {
         var duaAiClicks = 0
         val listedClicks = mutableListOf<Pair<String, String>>()
         val items =
@@ -6469,33 +6262,24 @@ class DuaGenAINavHostTest {
         assertVisible(AGENT_ROLE_LINE)
         assertVisible(HERO_SUBTITLE)
         // Dua AI appears exactly once: the hero card. The Pinned section
-        // holds only real pinned chats, so its count is the real one.
+        // holds only real pinned chats.
         assertEquals(
             "Dua AI must render once, on the hero card only",
             1,
             compose.onAllNodesWithText(DUA_AI_TITLE).fetchSemanticsNodes().count { isOnScreen(it) },
         )
-        assertVisible("Pinned \u00b7 1")
+        assertVisible(PINNED_HEADER)
         assertVisible("Launch Checklist")
-        assertVisible("Chats \u00b7 2")
+        assertVisible(CHATS_HEADER)
         assertVisible("Research Notes")
         assertVisible("Design Review")
-        assertNotVisible("No conversations yet")
+        assertNotVisible("No agents chats yet")
 
         compose.onNodeWithTag("home_hero_card").performClick()
         compose.onNodeWithText("Research Notes").performClick()
         compose.waitForIdle()
         assertEquals(1, duaAiClicks)
         assertEquals(listOf("chat_reg_1" to "Research Notes"), listedClicks)
-
-        compose.onNodeWithText("Pinned \u00b7 1").performClick()
-        compose.waitForIdle()
-        assertNotVisible("Launch Checklist")
-        assertVisible("Research Notes")
-
-        compose.onNodeWithText("Pinned \u00b7 1").performClick()
-        compose.waitForIdle()
-        assertVisible("Launch Checklist")
     }
 
     /**
@@ -6586,8 +6370,8 @@ class DuaGenAINavHostTest {
         launch(conversationsRepositoryOverride = ConversationsRepository(HangingConversationsDataSource()))
         switchTo(HomeMode.Agent)
         compose.onNodeWithTag("home_conversations_loading").assertExists()
-        assertNotVisible("No conversations yet")
-        assertNotVisible("Start a chat")
+        assertNotVisible("No agents chats yet")
+        assertNotVisible("Choose an agent")
     }
 
     @Test
@@ -6603,8 +6387,8 @@ class DuaGenAINavHostTest {
         compose.onNodeWithTag("home_conversations_error").assertExists()
         assertVisible("Could not load conversations.")
         assertVisible("Retry")
-        assertNotVisible("No conversations yet")
-        assertNotVisible("Start a chat")
+        assertNotVisible("No agents chats yet")
+        assertNotVisible("Choose an agent")
         assertEquals(1, repo.loadCount)
         clickVisibleText("Retry")
         compose.waitForIdle()
@@ -6684,11 +6468,11 @@ class DuaGenAINavHostTest {
             0,
             compose.onAllNodesWithTag("home_conversations_loading").fetchSemanticsNodes().size,
         )
-        assertNotVisible("No conversations yet")
+        assertNotVisible("No agents chats yet")
     }
 
     @Test
-    fun homeSearchAndFilterFilterConversationsAndOfferClear() {
+    fun homeSearchFiltersConversationsAndOffersClear() {
         val items =
             listOf(
                 ConversationItem(id = "chat_pin_1", title = "Sprint planning", agentId = "writer-agent", pinned = true),
@@ -6712,6 +6496,7 @@ class DuaGenAINavHostTest {
         assertVisible("Sprint planning")
         assertVisible("Family group")
 
+        compose.onNodeWithTag("home_search_open").performClick()
         compose.onNodeWithTag("home_search_input").performTextInput("family")
         compose.waitForIdle()
         assertVisible("Family group")
@@ -6722,18 +6507,10 @@ class DuaGenAINavHostTest {
         assertVisible("Sprint planning")
         assertVisible("Family group")
 
-        compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Filter: Pinned").performClick()
-        compose.onNodeWithText("Done").performClick()
-        compose.waitForIdle()
-        assertVisible("Sprint planning")
-        assertNotVisible("Family group")
-
         compose.onNodeWithTag("home_search_input").performTextInput("zzzz")
         compose.waitForIdle()
         compose.onNodeWithTag("home_no_match_state").assertExists()
-        compose.onNodeWithTag("home_clear_filter_button").performClick()
+        compose.onNodeWithTag("home_search_close").performClick()
         compose.waitForIdle()
         assertVisible("Sprint planning")
         assertVisible("Family group")

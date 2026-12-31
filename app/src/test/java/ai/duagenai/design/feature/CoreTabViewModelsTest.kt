@@ -31,7 +31,6 @@ import ai.duagenai.design.feature.artifacts.ui.ArtifactFilter
 import ai.duagenai.design.feature.artifacts.ui.ArtifactViewMode
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsUiEvent
 import ai.duagenai.design.feature.artifacts.ui.ArtifactsViewModel
-import ai.duagenai.design.feature.home.ui.HomeFilter
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.feature.memory.ui.MemoryCategory
@@ -143,7 +142,7 @@ class CoreTabViewModelsTest {
         }
 
     @Test
-    fun `home search and filter narrow visibleConversations and merge remote query hits`() =
+    fun `home search narrows visibleConversations and merges remote query hits`() =
         runTest(dispatcher) {
             val initial =
                 listOf(
@@ -175,22 +174,6 @@ class CoreTabViewModelsTest {
                     .map { it.id },
             )
 
-            vm.setFilter(HomeFilter.Pinned)
-            assertEquals(
-                listOf("c1"),
-                vm.uiState.value.visibleConversations
-                    .map { it.id },
-            )
-
-            vm.setFilter(HomeFilter.Agents)
-            assertEquals(
-                listOf("c1", "c2", "c3"),
-                vm.uiState.value.visibleConversations
-                    .map { it.id },
-            )
-            assertEquals(3, vm.uiState.value.conversations.size)
-
-            vm.setFilter(HomeFilter.All)
             vm.setSearchQuery("sprint")
             assertEquals(
                 listOf("c1"),
@@ -204,9 +187,8 @@ class CoreTabViewModelsTest {
                     .map { it.id },
             )
 
-            vm.clearSearchAndFilter()
+            vm.setSearchQuery("")
             assertEquals("", vm.uiState.value.searchQuery)
-            assertEquals(HomeFilter.All, vm.uiState.value.filter)
             assertEquals(
                 listOf("c1", "c2", "c3"),
                 vm.uiState.value.visibleConversations

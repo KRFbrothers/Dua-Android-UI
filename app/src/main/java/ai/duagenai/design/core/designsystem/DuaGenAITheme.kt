@@ -204,12 +204,12 @@ data class DuaGenAISizes(
     val iconXxl: Dp = 28.dp,
     /** Avatars: 14dp — the mini badge inside a chat avatar. */
     val avatarBadge: Dp = 14.dp,
-    /** 17dp — the mini badge on a 40dp avatar. */
-    val avatarBadgeSm: Dp = 17.dp,
-    /** 18dp — the mini badge on a 46dp avatar. */
-    val avatarBadgeLg: Dp = 18.dp,
     /** 40dp — a list card's, a chat row's and the hero card's avatar. */
     val avatarList: Dp = 40.dp,
+    /** 44dp — a face on Agents chats. */
+    val avatarChat: Dp = 44.dp,
+    /** 32dp — a face in Chat history. */
+    val avatarHistory: Dp = 32.dp,
     /** 48dp — an Agents, team or automation card's leading avatar circle. */
     val avatarCard: Dp = 48.dp,
     /** Controls: 32dp — the selected pill of the Space segmented control and view toggle. */
@@ -237,18 +237,12 @@ data class DuaGenAISizes(
     /** 6dp light / 10dp dark — the expanded Smart Pill's lift (Dua-Duet `DuaSmartPillFab`). */
     val pillShadow: Dp = 6.dp,
     val pillShadowDark: Dp = 10.dp,
-    /** 75dp — the hero card's minimum height (Teamily AI Chats: 75dp). */
-    val heroMin: Dp = 75.dp,
+    /** 72dp — a row's minimum height on Agents chats, Dua's row included. */
+    val chatRowMin: Dp = 72.dp,
+    /** 56dp — a row's minimum height in Chat history, and its New chat button's height. */
+    val historyRowMin: Dp = 56.dp,
     /** Strokes: 1dp — a standard border, and the verified tick's stroke. */
     val strokeThin: Dp = 1.dp,
-    /** 2dp — a filter glyph bar. */
-    val strokeBar: Dp = 2.dp,
-    /** Filter glyph bars (longest on top): 15dp — the filter glyph's top bar. */
-    val filterBarLong: Dp = 15.dp,
-    /** 10dp — the filter glyph's middle bar. */
-    val filterBarMid: Dp = 10.dp,
-    /** 5dp — the filter glyph's bottom bar. */
-    val filterBarShort: Dp = 5.dp,
 )
 
 /** The component-size scale for the current composition. */
@@ -412,6 +406,16 @@ object DuaGenAITextStyles {
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
             )
+
+    /** The name on an Agents chats row: 16/22 semibold. */
+    val chatRowName: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = chatRowTitle.copy(fontWeight = FontWeight.SemiBold)
+
+    /** A plain label above rows ("Pinned", "Chats", "All"): 13/18 semibold. */
+    val listSection: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = snippet.copy(fontWeight = FontWeight.SemiBold)
 
     /** A chat row's timestamp: 12/22 regular. */
     val chatRowTime: TextStyle

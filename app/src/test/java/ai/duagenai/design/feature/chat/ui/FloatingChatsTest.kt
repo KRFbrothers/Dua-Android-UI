@@ -12,7 +12,6 @@ import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.model.SavedMessage
-import ai.duagenai.design.feature.home.ui.HomeFilter
 import ai.duagenai.design.feature.home.ui.HomeMode
 import ai.duagenai.design.feature.home.ui.HomeViewModel
 import ai.duagenai.design.nav.DuaNavKey
@@ -333,7 +332,6 @@ class FloatingChatsTest {
 
             compose.runOnIdle {
                 homeViewModel.setSearchQuery("plan")
-                homeViewModel.setFilter(HomeFilter.Pinned)
                 homeViewModel.setMode(HomeMode.Agent)
             }
             compose.waitForIdle()

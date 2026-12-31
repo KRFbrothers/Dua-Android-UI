@@ -37,6 +37,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
             }
 
             ProfileListKinds.AGENTS -> {
+                val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
                 val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
                 ProfileListScreen(
                     title = stringResource(R.string.search_scope_agents),
@@ -46,7 +47,7 @@ internal fun EntryProviderScope<NavKey>.profileListEntries(
                             fallbackSubtitle = stringResource(R.string.profile_agent_fallback_subtitle),
                         ),
                     onBack = navigator::popBack,
-                    onOpenRow = { row -> navigator.openChat(row.id, row.title) },
+                    onOpenRow = { row -> navigator.openAgentChat(row.id, row.title, homeState.conversations) },
                 )
             }
 

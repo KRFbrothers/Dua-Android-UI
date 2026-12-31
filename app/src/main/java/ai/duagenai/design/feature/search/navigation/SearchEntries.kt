@@ -318,7 +318,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     }
 
                     SearchKind.Agent -> {
-                        navigator.openChat(result.id, result.title)
+                        navigator.openAgentChat(result.id, result.title, homeState.conversations)
                     }
 
                     SearchKind.Space -> {

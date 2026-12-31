@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.agents.navigation
 
 import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.ConversationsUiState
 import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.feature.agents.ui.AgentsRoute
 import ai.duagenai.design.feature.agents.ui.AgentsViewModel
@@ -14,7 +15,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Registers the agents entries (moved unchanged from MainTabEntries.kt). */
+/** Registers the Agents list and the same list for choosing whom to start a new chat with. */
 internal fun EntryProviderScope<NavKey>.agentsEntries(
     navigator: DuaNavigator,
     scope: CoroutineScope,
@@ -24,7 +25,17 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
     teamsPane: @Composable (query: String, contentPadding: PaddingValues) -> Unit,
     agentEngineRuntimes: Map<String, EngineRuntime> = emptyMap(),
 ) {
-    entry<DuaNavKey.Agents> {
+    // Agents opens an agent's newest chat; Choose an agent, from Chat history, always starts a new one.
+    val agentsPage: @Composable (Boolean) -> Unit = { startNew ->
+        val openAgent = { agentId: String, title: String ->
+            navigator.openAgentChat(
+                agentId = agentId,
+                title = title,
+                conversations =
+                    (conversationsRepository.state.value as? ConversationsUiState.Loaded)?.conversations.orEmpty(),
+                startNew = startNew,
+            )
+        }
         AgentsRoute(
             viewModel = agentsViewModel,
             agentEngineRuntimes = agentEngineRuntimes,
@@ -32,10 +43,10 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
             onCreateAgent = { navigator.navigate(DuaNavKey.CreateAgent) },
             onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
             onBack = navigator::popBack,
-            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onOpenChat = openAgent,
             onOpenReadyMadeChat = { chatId, title ->
                 scope.launch { conversationsRepository.refresh() }
-                navigator.openChat(chatId, title)
+                openAgent(chatId, title)
             },
             onManageAgent = { agentId, name ->
                 navigator.navigate(DuaNavKey.AgentWorkspace(agentId, name, WorkspaceTabs.HUB))
@@ -44,4 +55,6 @@ internal fun EntryProviderScope<NavKey>.agentsEntries(
             teamsPane = teamsPane,
         )
     }
+    entry<DuaNavKey.Agents> { agentsPage(false) }
+    entry<DuaNavKey.ChooseAgent> { agentsPage(true) }
 }

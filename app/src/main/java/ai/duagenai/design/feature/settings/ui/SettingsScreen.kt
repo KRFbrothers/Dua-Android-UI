@@ -19,6 +19,7 @@ import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaSearchField
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.fadeUnderTopRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -52,11 +53,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +64,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -301,19 +298,6 @@ private fun SettingsTopRow(
         }
     }
 }
-
-/** How far the page fades out under the top row; at rest the first card starts below it. */
-private val TopRowFade = 8.dp
-
-private fun Modifier.fadeUnderTopRow(canvas: Color): Modifier =
-    drawWithContent {
-        drawContent()
-        val height = TopRowFade.toPx()
-        drawRect(
-            brush = Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), startY = 0f, endY = height),
-            size = Size(size.width, height),
-        )
-    }
 
 /** The words that must be typed before an account can be deleted. The dialog's text names the same words. */
 private const val DELETE_ACCOUNT_WORDS = "DELETE MY ACCOUNT"

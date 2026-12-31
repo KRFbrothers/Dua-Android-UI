@@ -619,6 +619,23 @@ object DuaIcons {
         )
     }
 
+    val History: ImageVector by lazy {
+        lucide(
+            "History",
+            "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+            "M3 3v5h5",
+            "M12 7v5l4 2",
+        )
+    }
+
+    val Funnel: ImageVector by lazy {
+        lucide(
+            "Funnel",
+            "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67" +
+                "A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+        )
+    }
+
     val Pin: ImageVector by lazy {
         lucide(
             "Pin",
