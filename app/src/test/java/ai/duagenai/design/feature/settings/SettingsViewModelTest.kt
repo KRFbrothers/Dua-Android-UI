@@ -252,6 +252,9 @@ class SettingsViewModelTest {
         runTest(dispatcher) {
             ApiConfig.overrideBaseUrl = "https://api.example"
             var nextError: Throwable = IllegalStateException("raw hostname dua-api.internal HTTP 500")
+            // A call can fail before the next line runs, so "deleting" is read while the server is asked.
+            var isDeleting: () -> Boolean = { false }
+            val deletingDuringCalls = mutableListOf<Boolean>()
             val transport =
                 object : HttpTransport {
                     override fun execute(
@@ -259,7 +262,10 @@ class SettingsViewModelTest {
                         url: String,
                         body: String?,
                         token: String?,
-                    ): String = throw nextError
+                    ): String {
+                        deletingDuringCalls += isDeleting()
+                        throw nextError
+                    }
                 }
             val remoteAccount =
                 RemoteAccountDataSource(
@@ -273,14 +279,16 @@ class SettingsViewModelTest {
                     initialIsSignedIn = { true },
                 )
             advanceUntilIdle()
+            isDeleting = { vm.uiState.value.deletingAccount }
+            deletingDuringCalls.clear()
 
             vm.deleteAccount("Could not delete account.")
-            assertTrue(vm.uiState.value.deletingAccount)
             val rawDeleteState =
                 withContext(Dispatchers.Default) {
                     withTimeout(5_000) { vm.uiState.first { it.deleteAccountError != null && !it.deletingAccount } }
                 }
             assertEquals("Could not delete account.", rawDeleteState.deleteAccountError)
+            assertEquals(listOf(true), deletingDuringCalls)
             vm.clearDeleteAccountError()
             assertEquals(null, vm.uiState.value.deleteAccountError)
 
