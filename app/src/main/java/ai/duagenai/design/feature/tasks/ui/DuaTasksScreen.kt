@@ -26,6 +26,8 @@ import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.DuaTopBarCapsule
 import ai.duagenai.design.core.ui.DuaTopBarCapsuleButton
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.taskStateIcon
 import ai.duagenai.design.core.ui.taskStateLabel
@@ -285,27 +287,21 @@ fun DuaTasksScreen(
                 Box(Modifier.fillMaxSize().hazeSource(glassSource)) {
                     when (load) {
                         TasksLoad.Loading -> {
-                            DuaLoadingIndicator(
+                            ListLoadingState(
                                 contentDescription = stringResource(R.string.everything_hub_tasks_loading),
-                                modifier = Modifier.align(Alignment.Center),
+                                modifier = Modifier.fillMaxSize(),
                             )
                         }
 
                         is TasksLoad.Failed -> {
-                            Column(
-                                Modifier.align(Alignment.Center).padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                DuaStatusMessage(
-                                    text = load.message,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
-                                    liveRegionMode = LiveRegionMode.Assertive,
-                                )
-                                DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                                    Text(stringResource(R.string.tasks_retry), color = teamilyPalette().accentText)
-                                }
-                            }
+                            ListErrorState(
+                                message = load.message,
+                                onRetry = onRetry,
+                                retryContentDescription = stringResource(R.string.everything_hub_tasks_retry_cd),
+                                signInContentDescription = stringResource(R.string.action_sign_in),
+                                modifier = Modifier.fillMaxSize(),
+                                retryLabel = stringResource(R.string.tasks_retry),
+                            )
                         }
 
                         TasksLoad.SignedOut -> {

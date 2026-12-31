@@ -343,6 +343,7 @@ internal fun ListLoadingState(
     modifier: Modifier = Modifier,
     testTag: String? = null,
     asMessages: Boolean = false,
+    rowCount: Int = SkeletonRowWidths.size,
 ) {
     Box(
         modifier =
@@ -360,7 +361,9 @@ internal fun ListLoadingState(
             if (asMessages) {
                 SkeletonMessages()
             } else {
-                SkeletonRowWidths.forEach { (title, line) -> SkeletonRow(title, line) }
+                SkeletonRowWidths.take(rowCount.coerceIn(1, SkeletonRowWidths.size)).forEach { (title, line) ->
+                    SkeletonRow(title, line)
+                }
             }
             Text(
                 text = contentDescription,
@@ -435,6 +438,7 @@ internal fun ListErrorState(
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
     testTag: String? = null,
+    retryLabel: String = stringResource(R.string.action_retry),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
@@ -477,9 +481,11 @@ internal fun ListErrorState(
             ) {
                 Text(
                     text =
-                        stringResource(
-                            if (retryable) R.string.action_retry else R.string.action_sign_in,
-                        ),
+                        if (retryable) {
+                            retryLabel
+                        } else {
+                            stringResource(R.string.action_sign_in)
+                        },
                     style = DuaGenAITextStyles.button,
                 )
             }

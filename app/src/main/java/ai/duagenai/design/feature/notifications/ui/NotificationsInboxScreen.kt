@@ -14,9 +14,8 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaTextButton
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -45,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -155,26 +153,21 @@ fun NotificationsInboxScreen(
 
                 when {
                     error != null -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(space.smd)) {
-                            DuaStatusMessage(
-                                text = error.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.error,
-                                liveRegionMode = LiveRegionMode.Assertive,
-                            )
-                            DuaTextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
-                                Text(stringResource(R.string.notifications_retry))
-                            }
-                        }
+                        ListErrorState(
+                            message = error.orEmpty(),
+                            onRetry = onRetry,
+                            retryContentDescription = stringResource(R.string.notifications_retry),
+                            signInContentDescription = stringResource(R.string.action_sign_in),
+                            modifier = Modifier.fillMaxWidth(),
+                            retryLabel = stringResource(R.string.notifications_retry),
+                        )
                     }
 
                     list == null -> {
-                        Box(
-                            Modifier.fillMaxWidth().padding(space.lg),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            DuaLoadingIndicator(contentDescription = stringResource(R.string.notifications_loading_cd))
-                        }
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.notifications_loading_cd),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
 
                     else -> {

@@ -14,9 +14,9 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaMenuCircle
-import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.feature.computers.data.ComputerItem
 import ai.duagenai.design.feature.computers.data.PairCode
 import android.content.ClipData
@@ -60,7 +60,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -158,23 +157,22 @@ fun ComputersScreen(
                     }
 
                     ComputersUiState.Loading -> {
-                        Box(
-                            Modifier.fillMaxWidth().padding(space.lg).testTag("computers_loading"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            DuaLoadingIndicator(contentDescription = stringResource(R.string.computers_loading_cd))
-                        }
+                        ListLoadingState(
+                            contentDescription = stringResource(R.string.computers_loading_cd),
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "computers_loading",
+                        )
                     }
 
                     is ComputersUiState.Error -> {
-                        DuaStatusMessage(
-                            text = uiState.message ?: stringResource(R.string.computers_load_error),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.error,
-                            liveRegionMode = LiveRegionMode.Assertive,
-                            modifier = Modifier.padding(horizontal = space.xs),
+                        ListErrorState(
+                            message = uiState.message ?: stringResource(R.string.computers_load_error),
+                            onRetry = onRetry,
+                            retryContentDescription = stringResource(R.string.computers_retry),
+                            signInContentDescription = stringResource(R.string.action_sign_in),
+                            modifier = Modifier.fillMaxWidth(),
+                            retryLabel = stringResource(R.string.computers_retry),
                         )
-                        LinkText(stringResource(R.string.computers_retry), onRetry)
                     }
 
                     is ComputersUiState.Success -> {

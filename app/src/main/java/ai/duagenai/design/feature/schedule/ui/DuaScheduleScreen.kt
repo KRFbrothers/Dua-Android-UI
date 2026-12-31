@@ -22,11 +22,11 @@ import ai.duagenai.design.core.ui.DuaEmptyIcon
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
-import ai.duagenai.design.core.ui.DuaLoadingIndicator
-import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
+import ai.duagenai.design.core.ui.ListErrorState
+import ai.duagenai.design.core.ui.ListLoadingState
 import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -241,32 +239,22 @@ fun DuaScheduleScreen(
                             }
 
                             ScheduleLoad.Loading -> {
-                                Box(Modifier.fillMaxWidth().padding(spacing.lg), contentAlignment = Alignment.Center) {
-                                    DuaLoadingIndicator(
-                                        contentDescription = stringResource(R.string.schedule_loading_cd),
-                                        modifier = Modifier.testTag("schedule_loading"),
-                                    )
-                                }
+                                ListLoadingState(
+                                    contentDescription = stringResource(R.string.schedule_loading_cd),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "schedule_loading",
+                                )
                             }
 
                             is ScheduleLoad.Failed -> {
-                                Column(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    DuaStatusMessage(
-                                        text = load.message,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = scheme.onSurfaceVariant,
-                                        liveRegionMode = LiveRegionMode.Assertive,
-                                    )
-                                    DuaTextButton(onClick = onRetry, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
-                                        Text(
-                                            stringResource(R.string.schedule_retry),
-                                            color = teamilyPalette().accentText,
-                                        )
-                                    }
-                                }
+                                ListErrorState(
+                                    message = load.message,
+                                    onRetry = onRetry,
+                                    retryContentDescription = stringResource(R.string.automation_retry_cd),
+                                    signInContentDescription = stringResource(R.string.action_sign_in),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    retryLabel = stringResource(R.string.schedule_retry),
+                                )
                             }
 
                             is ScheduleLoad.Loaded -> {
