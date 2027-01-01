@@ -1316,7 +1316,13 @@
     <string name="tasks_action_stop">Stop</string>
     <string name="tasks_action_cancel_task">Cancel task</string>
     <string name="tasks_retry_cd">Load your tasks again</string>
-    <string name="tasks_detail_steps_title">Steps</string>
+    <plurals name="tasks_steps_earlier">
+        <item quantity="one">%1$d earlier step</item>
+        <item quantity="other">%1$d earlier steps</item>
+    </plurals>
+    <string name="tasks_steps_hide">Hide steps</string>
+    <string name="tasks_step_more">Show all of this step</string>
+    <string name="tasks_step_less">Show less of this step</string>
     <string name="tasks_step_working">Working now</string>
     <string name="tasks_step_pending">Not started</string>
     <string name="tasks_step_skipped">Skipped</string>
@@ -1326,9 +1332,9 @@
     <string name="tasks_done_empty">Nothing finished yet.</string>
     <string name="tasks_no_match">No tasks match \u201c%1$s\u201d</string>
     <string name="tasks_row_open_cd">Open %1$s</string>
-    <string name="tasks_detail_close_cd">Close task</string>
     <string name="tasks_detail_more_cd">More options</string>
     <string name="tasks_detail_copy">Copy what Dua wrote</string>
+    <string name="tasks_detail_share">Share what Dua wrote</string>
     <string name="tasks_detail_copied">Copied</string>
     <string name="tasks_detail_retry">Retry</string>
     <string name="tasks_detail_failed_title">Why it stopped</string>

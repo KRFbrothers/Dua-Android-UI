@@ -34,6 +34,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -111,6 +113,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -168,7 +171,7 @@ fun DuaTasksScreen(
     bottomBar: (@Composable () -> Unit)? = null,
     onBack: () -> Unit = {},
     onSignIn: () -> Unit = {},
-    /** A task to open in its detail sheet as soon as it is loaded ([TaskOpenRequest]). */
+    /** A task to open on its page as soon as it is loaded ([TaskOpenRequest]). */
     openTaskRequest: String? = null,
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
@@ -187,9 +190,9 @@ fun DuaTasksScreen(
             newTaskOpen = false
         }
     }
-    // The task whose detail sheet is open; the sheet reads the live task from [load].
+    // The task whose page is open; the page reads the live task from [load].
     var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
-    // A task asked for from outside (Global search): open its sheet once the list has it.
+    // A task asked for from outside (Global search): open its page once the list has it.
     LaunchedEffect(openTaskRequest, load) {
         val requested = openTaskRequest ?: return@LaunchedEffect
         val loaded = load as? TasksLoad.Loaded ?: return@LaunchedEffect
@@ -242,8 +245,20 @@ fun DuaTasksScreen(
                 1f to scheme.background.copy(alpha = 0.92f),
             )
         }
+    val openTask = openTaskId?.let { id -> (load as? TasksLoad.Loaded)?.tasks?.firstOrNull { it.id == id } }
+    // Kept so the page still has its task while it fades out.
+    var shownTask by remember { mutableStateOf(openTask) }
+    LaunchedEffect(openTask) { if (openTask != null) shownTask = openTask }
     Box(modifier.fillMaxSize().background(scheme.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        // Under an open task the list keeps its place, but a screen reader must not reach it.
+        val behindPage = if (openTask != null) Modifier.clearAndSetSemantics {} else Modifier
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(behindPage)
+                .statusBarsPadding()
+                .imePadding(),
+        ) {
             TasksTopBar(
                 searching = searching && !signedOut,
                 query = query,
@@ -408,6 +423,23 @@ fun DuaTasksScreen(
                 }
             }
         }
+        // Before the snackbar, so a failed Start, Stop or Retry is still told on the page.
+        DuaAnimatedVisibility(
+            visible = openTask != null,
+            enter = fadeIn() + slideInVertically { it / 12 },
+            exit = fadeOut() + slideOutVertically { it / 12 },
+        ) {
+            (openTask ?: shownTask)?.let { task ->
+                TaskPage(
+                    task = task,
+                    nowMs = nowMs,
+                    busy = task.id in busyTaskIds,
+                    onAction = onTaskAction?.let { handler -> { action -> handler(task, action) } },
+                    onOpenStudio = onOpenStudio?.let { handler -> { handler(task) } },
+                    onDismiss = { openTaskId = null },
+                )
+            }
+        }
         SnackbarHost(
             snackbar,
             Modifier
@@ -438,17 +470,6 @@ fun DuaTasksScreen(
                     onCreate = { prompt -> add(prompt) },
                 )
             }
-        }
-        val openTask = openTaskId?.let { id -> (load as? TasksLoad.Loaded)?.tasks?.firstOrNull { it.id == id } }
-        if (openTask != null) {
-            TaskDetailSheet(
-                task = openTask,
-                nowMs = nowMs,
-                busy = openTask.id in busyTaskIds,
-                onAction = onTaskAction?.let { handler -> { action -> handler(openTask, action) } },
-                onOpenStudio = onOpenStudio?.let { handler -> { handler(openTask) } },
-                onDismiss = { openTaskId = null },
-            )
         }
     }
 }
@@ -800,7 +821,7 @@ private fun TaskSectionLabel(text: String) {
 
 /**
  * One task: its state's icon, the name, where it stands with its time, why it stopped, and one labelled button
- * ([TaskRunPill]). With large text the button goes under the words. A tap opens [TaskDetailSheet].
+ * ([TaskRunPill]). With large text the button goes under the words. A tap opens [TaskPage].
  */
 @Composable
 private fun TaskRow(

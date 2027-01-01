@@ -2172,17 +2172,18 @@ claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   };
 });
 
-claim("6.19", "A Tasks row opens the task detail sheet", () => {
-  const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
+claim("6.19", "A Tasks row opens the task on its own page", () => {
+  const page = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskPage.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
-  const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("DuaSheet(")
-    && screen.includes("TaskDetailSheet(") && screen.includes("onOpen = { openTaskId = task.id }")
-    && agents.includes("A tap on a row opens `TaskDetailSheet`");
+  const ok = page.includes("internal fun TaskPage(") && page.includes("BackHandler(onBack = onDismiss)")
+    && !page.includes("DuaSheet(")
+    && screen.includes("TaskPage(") && screen.includes("onOpen = { openTaskId = task.id }")
+    && agents.includes("A tap on a row opens the task on its own page, `TaskPage`");
   return {
     ok,
-    expected: "TaskDetailSheet in TaskDetailSheet.kt, opened from a DuaTasksScreen row",
-    actual: ok ? "holds" : "the task detail sheet drifted from AGENTS.md",
+    expected: "TaskPage in TaskPage.kt, opened from a DuaTasksScreen row",
+    actual: ok ? "holds" : "the task page drifted from docs/SCREENS.md",
   };
 });
 

@@ -283,6 +283,17 @@ class DuaTasksClientTest {
     }
 
     @Test
+    fun aTaskKeepsWhatEachStepWrote() {
+        val task =
+            parseSingleDuaTask(
+                """{"task":{"id":"t1","title":"Trip","steps":[{"title":"Find","status":"completed","output":"**Goa**\nis warm"},{"status":"completed","output":"no title"},{"title":"Write","status":"pending","output":""},{"title":"Old"}]}}""",
+            )
+        assertEquals(listOf("Find", "Write", "Old"), task?.steps)
+        // A step without a title is left out, and its text with it, so the two lists stay in step.
+        assertEquals(listOf("**Goa**\nis warm", "", ""), task?.stepOutputs)
+    }
+
+    @Test
     fun aTaskKeepsTheStateOfEachStepAndItsTimes() {
         val running =
             parseSingleDuaTask(

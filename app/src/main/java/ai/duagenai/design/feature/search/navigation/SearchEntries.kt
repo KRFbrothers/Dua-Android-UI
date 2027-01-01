@@ -330,7 +330,7 @@ internal fun EntryProviderScope<NavKey>.searchEntries(
                     }
 
                     SearchKind.Task -> {
-                        // Dua-Duet `onOpenTask`: All tasks opens this task's detail sheet.
+                        // Dua-Duet `onOpenTask`: All tasks opens this task's page.
                         TaskOpenRequest.request(result.id)
                         navigator.navigate(DuaNavKey.Tasks, singleTop = true)
                     }

@@ -21,6 +21,8 @@ data class DuaTask(
     val steps: List<String> = emptyList(),
     /** The state of each step in [steps], in the same order. */
     val stepStates: List<DuaTaskStepState> = emptyList(),
+    /** What each step in [steps] wrote (markdown), in the same order. Blank until the step completes. */
+    val stepOutputs: List<String> = emptyList(),
     /** The finished document (`artifact.text`, markdown). Blank until the task completes. */
     val result: String = "",
     /** When the task was started, or 0 while it has not run. */
