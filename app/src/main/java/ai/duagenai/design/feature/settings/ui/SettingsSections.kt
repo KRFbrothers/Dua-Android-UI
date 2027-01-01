@@ -307,6 +307,7 @@ internal fun SettingsDirectory(
                     R.string.settings_version,
                     stringResource(R.string.settings_about_app_name),
                     BuildConfig.VERSION_NAME,
+                    BuildConfig.VERSION_CODE,
                 ),
             style = DuaGenAITextStyles.chatRowTime,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
