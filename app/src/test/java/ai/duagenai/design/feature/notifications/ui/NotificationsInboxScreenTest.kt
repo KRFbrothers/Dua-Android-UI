@@ -26,6 +26,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.Date
+import java.util.TimeZone
 
 /** Notifications inbox: Today / Earlier groups, unread filter, mark read, errors. */
 @RunWith(AndroidJUnit4::class)
@@ -48,13 +50,25 @@ class NotificationsInboxScreenTest {
         )
     private val marked = mutableListOf<String>()
 
-    private fun screen(load: suspend () -> List<NotificationItem> = { items }) {
+    private val utc = TimeZone.getTimeZone("UTC")
+    private val ist = TimeZone.getTimeZone("Asia/Kolkata")
+
+    private fun screen(
+        load: suspend () -> List<NotificationItem> = { items },
+        zone: TimeZone = utc,
+        today: String = "2026-12-07",
+    ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                NotificationsInboxScreen(load = load, markRead = {
-                    marked += it
-                    true
-                }, today = "2026-12-07")
+                NotificationsInboxScreen(
+                    load = load,
+                    markRead = {
+                        marked += it
+                        true
+                    },
+                    zone = zone,
+                    today = today,
+                )
             }
         }
         compose.waitForIdle()
@@ -65,7 +79,7 @@ class NotificationsInboxScreenTest {
         screen()
         compose.onNodeWithText("TODAY").assertIsDisplayed()
         compose.onNodeWithText("Unread · 2").assertIsDisplayed()
-        compose.onNodeWithText("09:15").assertIsDisplayed()
+        compose.onNodeWithText("9:15 AM").assertIsDisplayed()
         compose.onNodeWithText("EARLIER").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("2026-12-05").performScrollTo().assertIsDisplayed()
     }
@@ -103,8 +117,52 @@ class NotificationsInboxScreenTest {
     fun helpersReadStatusAndDay() {
         assertTrue(items[0].isUnread)
         assertFalse(items[1].isUnread)
-        assertTrue(items[0].isFrom("2026-12-07"))
-        assertFalse(items[2].isFrom("2026-12-07"))
+        assertTrue(items[0].isFrom("2026-12-07", utc))
+        assertFalse(items[2].isFrom("2026-12-07", utc))
+    }
+
+    @Test
+    fun istEarlyMorningBoundaryGroupsPreviousUtcDayAsTodayAndFormatsLocalTime() {
+        // 2026-12-07T20:00:00Z == 2026-12-08 01:30 AM IST (inside 00:00–05:30 IST window).
+        val nowAt0130Ist = Date(1796673600000L)
+        val todayIst = localToday(now = nowAt0130Ist, zone = ist)
+        assertEquals("2026-12-08", todayIst)
+
+        // 2026-12-07T19:30:00Z == 2026-12-08 01:00 AM IST -> Today in IST, previous day in UTC.
+        val earlyMorningIst =
+            NotificationItem("n_ist_today", "Midnight summary", "Done.", "unread", "2026-12-07T19:30:00Z")
+        // 2026-12-07T18:00:00Z == 2026-12-07 11:30 PM IST -> Earlier in IST, same day in UTC.
+        val lateNightIst =
+            NotificationItem("n_ist_earlier", "Late report", "Done.", "read", "2026-12-07T18:00:00Z")
+        // 2026-12-05T19:30:00Z == 2026-12-06 01:00 AM IST -> Earlier date shifts to 2026-12-06 in IST.
+        val earlierUtcCrossDay =
+            NotificationItem("n_ist_older", "Older sync", "Done.", "read", "2026-12-05T19:30:00Z")
+
+        assertTrue(earlyMorningIst.isFrom(todayIst, ist))
+        assertFalse(lateNightIst.isFrom(todayIst, ist))
+        assertFalse(earlierUtcCrossDay.isFrom(todayIst, ist))
+
+        assertEquals("1:00 AM", formatNotificationTime(earlyMorningIst.createdAt, isToday = true, zone = ist))
+        assertEquals("2026-12-07", formatNotificationTime(lateNightIst.createdAt, isToday = false, zone = ist))
+        assertEquals("2026-12-06", formatNotificationTime(earlierUtcCrossDay.createdAt, isToday = false, zone = ist))
+    }
+
+    @Test
+    fun inboxRendersIstLocalClockAndTodayGroupingBetweenMidnightAnd0530Ist() {
+        val nowAt0130Ist = Date(1796673600000L) // 2026-12-07T20:00:00Z == 2026-12-08 01:30 AM IST
+        val todayIst = localToday(now = nowAt0130Ist, zone = ist)
+        val boundaryItems =
+            listOf(
+                NotificationItem("n1", "Early IST alert", "Ran at 1 AM IST.", "unread", "2026-12-07T19:30:00Z"),
+                NotificationItem("n2", "Late IST alert", "Ran at 11:30 PM IST.", "read", "2026-12-07T18:00:00Z"),
+            )
+        screen(load = { boundaryItems }, zone = ist, today = todayIst)
+
+        compose.onNodeWithText("TODAY").assertIsDisplayed()
+        compose.onNodeWithText("1:00 AM").assertIsDisplayed()
+        compose.onNodeWithText("19:30").assertDoesNotExist()
+        compose.onNodeWithText("EARLIER").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("2026-12-07").performScrollTo().assertIsDisplayed()
     }
 
     @Test

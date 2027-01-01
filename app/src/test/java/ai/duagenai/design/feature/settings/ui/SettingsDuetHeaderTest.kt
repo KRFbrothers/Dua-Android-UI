@@ -65,7 +65,7 @@ class SettingsDuetHeaderTest {
     @Test
     fun theProfileCardOpensProfileAndTheAppVersionIsShown() {
         screen()
-        compose.onNodeWithText("Dua · Version ${BuildConfig.VERSION_NAME}").assertExists()
+        compose.onNodeWithText("Dua · Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").assertExists()
         compose.onNodeWithTag("settings_profile_card").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(1, profiles)

@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.cronSummaryText
+import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -70,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import java.util.TimeZone
 
 /**
  * What the Schedule screen shows. [Demo] is signed out: no saved rows.
@@ -113,6 +115,7 @@ fun DuaScheduleScreen(
     draftPrompt: String? = null,
     onDraftConsumed: () -> Unit = {},
     message: String? = null,
+    zone: TimeZone = TimeZone.getDefault(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -294,6 +297,7 @@ fun DuaScheduleScreen(
                                                         editing = trigger.id
                                                     },
                                                     onDelete = onDelete?.let { { pendingDeleteId = trigger.id } },
+                                                    zone = zone,
                                                 )
                                             } else {
                                                 DuaSwitchRow(
@@ -458,6 +462,7 @@ private fun ScheduleTriggerCard(
     onRun: (() -> Unit)?,
     onEdit: () -> Unit,
     onDelete: (() -> Unit)?,
+    zone: TimeZone = TimeZone.getDefault(),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) }
@@ -508,9 +513,9 @@ private fun ScheduleTriggerCard(
                 }
             }
         }
-        if (!trigger.lastRunAt.isNullOrBlank()) {
+        trigger.lastRunAt?.let { formatLastRunAt(it, zone) }?.let { lastRun ->
             Text(
-                text = stringResource(R.string.automation_last_run, trigger.lastRunAt),
+                text = stringResource(R.string.automation_last_run, lastRun),
                 style = DuaGenAITextStyles.snippet,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, bottom = spacing.s12),

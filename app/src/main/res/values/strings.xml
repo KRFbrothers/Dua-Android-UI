@@ -144,7 +144,7 @@
     <string name="agent_clear_history">Clear Chat History</string>
     <string name="agent_delete">Delete agent</string>
     <string name="agent_clear_confirm_title">Clear chat history?</string>
-    <string name="agent_clear_confirm_body">All messages with %1$s will be removed from this device.</string>
+    <string name="agent_clear_confirm_body">All your chats with this agent will be deleted everywhere. This can\'t be undone.</string>
     <string name="agent_clear_confirm">Clear</string>
     <string name="agent_history_cleared">Chat history cleared</string>
     <string name="agent_clear_history_failed">Could not clear chat history. Try again.</string>
@@ -162,7 +162,7 @@
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
     <string name="settings_sign_in_subtitle">Use Google or your email</string>
     <string name="settings_about_app_name">Dua</string>
-    <string name="settings_version">%1$s · Version %2$s</string>
+    <string name="settings_version">%1$s · Version %2$s (%3$d)</string>
     <string name="settings_add_name">Add your name</string>
     <string name="settings_search_close_cd">Close search</string>
     <!-- Agent header pill / profile / overview -->
@@ -832,7 +832,6 @@
     <string name="memory_open_source_cd">Open source in browser</string>
     <string name="memory_copy_text_cd">Copy memory text</string>
     <string name="memory_share_cd">Share memory</string>
-    <string name="memory_scope_cd">%1$s %2$s</string>
     <string name="memory_delete_cd">Delete %1$s</string>
     <string name="memory_card_cd">Memory: %1$s</string>
     <string name="memory_topic_cd">Topic: %1$s</string>
@@ -899,8 +898,6 @@
         <item quantity="one">%1$s, %2$d connection. Open memory page</item>
         <item quantity="other">%1$s, %2$d connections. Open memory page</item>
     </plurals>
-    <string name="memory_scope_make_global">Make Global</string>
-    <string name="memory_scope_make_group">Make Group</string>
     <string name="memory_menu_expanded">Expanded</string>
     <string name="memory_menu_collapsed">Collapsed</string>
     <!-- Create Agent TalkBack -->

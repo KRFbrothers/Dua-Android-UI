@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.TimeZone
 
 /**
  * The Schedule screen signed in: it lists the owner's Dua AI schedules with their time in
@@ -191,5 +192,28 @@ class ScheduleTriggersTest {
         compose.onNodeWithTag("schedule_delete_confirm").performClick()
         compose.waitForIdle()
         assertEquals(listOf("t1"), deleted)
+    }
+
+    @Test
+    fun `schedule card formats last run timestamp in local IST timezone across UTC midnight`() {
+        val ist = TimeZone.getTimeZone("Asia/Kolkata")
+        val withLastRun = brief.copy(lastRunAt = "2026-12-07T19:30:00Z")
+        val withUnreadableLastRun =
+            brief.copy(id = "t2", prompt = "Evening brief", lastRunAt = "not-a-timestamp")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaScheduleScreen(
+                    onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(withLastRun, withUnreadableLastRun)),
+                    onSave = { _, _, _, _ -> },
+                    zone = ist,
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Last run: 8 Dec, 1:00 AM").assertExists()
+        compose.onNodeWithText("2026-12-07T19:30:00Z", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("not-a-timestamp", substring = true).assertDoesNotExist()
     }
 }

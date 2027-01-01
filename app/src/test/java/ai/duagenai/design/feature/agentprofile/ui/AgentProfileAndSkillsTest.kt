@@ -483,6 +483,10 @@ class AgentProfileAndSkillsTest {
         compose.onNodeWithText("Clear Chat History").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Clear chat history?").assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "All your chats with this agent will be deleted everywhere. This can't be undone.",
+            ).assertIsDisplayed()
         compose.onNodeWithText("Clear").performClick()
         compose.waitForIdle()
         assertEquals(1, cleared)
