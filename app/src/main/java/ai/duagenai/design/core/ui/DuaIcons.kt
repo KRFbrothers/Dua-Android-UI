@@ -22,15 +22,6 @@ import androidx.compose.ui.unit.dp
  */
 object DuaIcons {
     // --- Lucide: Navigation and top bar ---
-    val Menu: ImageVector by lazy {
-        lucide(
-            "Menu",
-            "M4 5h16",
-            "M4 12h16",
-            "M4 19h16",
-        )
-    }
-
     val ArrowLeft: ImageVector by lazy {
         lucide(
             "ArrowLeft",
@@ -296,14 +287,6 @@ object DuaIcons {
     }
 
     // --- Lucide: Tabs and drawer ---
-    val Home: ImageVector by lazy {
-        lucide(
-            "Home",
-            "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
-            "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-        )
-    }
-
     val MessageSquare: ImageVector by lazy {
         lucide(
             "MessageSquare",
@@ -329,14 +312,6 @@ object DuaIcons {
             "M20 2v4",
             "M22 4h-4",
             "M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z",
-        )
-    }
-
-    val Folder: ImageVector by lazy {
-        lucide(
-            "Folder",
-            "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4" +
-                "a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
         )
     }
 
@@ -954,14 +929,6 @@ object DuaIcons {
             "RotateCcw",
             "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
             "M3 3v5h5",
-        )
-    }
-
-    val FastForward: ImageVector by lazy {
-        lucide(
-            "FastForward",
-            "M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z",
-            "M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z",
         )
     }
 

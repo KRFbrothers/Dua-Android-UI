@@ -3,7 +3,6 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.AccountProfile
 import ai.duagenai.design.core.model.AccountSessionSnapshot
-import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.model.RealtimeConfig
 import ai.duagenai.design.core.network.ApiConfig
@@ -359,18 +358,6 @@ class RemoteAccountDataSource(
                     )
             }
             out
-        }
-
-    /** Fetches the owner's Dua AI tasks (`GET /api/tasks`, owner-only on the server). */
-    suspend fun fetchDuaTasks(): List<DuaTask> =
-        withContext(Dispatchers.IO) {
-            val body =
-                client.requestOrThrow(
-                    method = "GET",
-                    url = ApiConfig.url("/api/tasks"),
-                    label = "Tasks",
-                )
-            parseDuaTasks(body)
         }
 
     /** Marks a notification as read. */

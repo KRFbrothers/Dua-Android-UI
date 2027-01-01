@@ -410,9 +410,10 @@ class CoreTabViewModelsTest {
                     .cronExpr,
             )
 
-            vm.toggleTrigger(
+            vm.setTriggerEnabled(
                 vm.uiState.value.triggers
                     .single(),
+                false,
             )
             advanceUntilIdle()
             assertFalse(
@@ -484,7 +485,7 @@ class CoreTabViewModelsTest {
                 vm.uiState.value.allTriggers
                     .orEmpty()
                     .first { it.prompt == "Evening brief" }
-            vm.toggleListedTrigger(evening)
+            vm.setTriggerEnabled(evening, false)
             advanceUntilIdle()
             assertFalse(
                 vm.uiState.value.allTriggers
