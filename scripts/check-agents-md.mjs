@@ -2172,17 +2172,18 @@ claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   };
 });
 
-claim("6.19", "A Tasks row opens the task detail sheet", () => {
-  const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
+claim("6.19", "A Tasks row opens the task on its own page", () => {
+  const page = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskPage.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
-  const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("DuaSheet(")
-    && screen.includes("TaskDetailSheet(") && screen.includes("onOpen = { openTaskId = task.id }")
-    && agents.includes("A tap on a row opens `TaskDetailSheet`");
+  const ok = page.includes("internal fun TaskPage(") && page.includes("BackHandler(onBack = onDismiss)")
+    && !page.includes("DuaSheet(")
+    && screen.includes("TaskPage(") && screen.includes("onOpen = { openTaskId = task.id }")
+    && agents.includes("A tap on a row opens the task on its own page, `TaskPage`");
   return {
     ok,
-    expected: "TaskDetailSheet in TaskDetailSheet.kt, opened from a DuaTasksScreen row",
-    actual: ok ? "holds" : "the task detail sheet drifted from AGENTS.md",
+    expected: "TaskPage in TaskPage.kt, opened from a DuaTasksScreen row",
+    actual: ok ? "holds" : "the task page drifted from docs/SCREENS.md",
   };
 });
 
@@ -2202,17 +2203,17 @@ claim("1", "Settings has the Back circle, search in the top row and muted cards"
   };
 });
 
-claim("1", "A task tapped in Global search opens its detail sheet", () => {
+claim("1", "A task tapped in Global search opens its page", () => {
   const data = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const tasksEntries = read("app/src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt");
   const agents = readRules();
   const ok = data.includes("object TaskOpenRequest") && screen.includes("LaunchedEffect(openTaskRequest, load)")
     && tasksEntries.includes("onOpenTaskRequestHandled = TaskOpenRequest::consume")
-    && agents.includes("with its detail sheet open (`TaskOpenRequest`");
+    && agents.includes("with its page open (`TaskOpenRequest`");
   return {
     ok,
-    expected: "TaskOpenRequest set by search, consumed by DuaTasksScreen to open TaskDetailSheet",
+    expected: "TaskOpenRequest set by search, consumed by DuaTasksScreen to open TaskPage",
     actual: ok ? "holds" : "opening a task from search drifted from AGENTS.md",
   };
 });

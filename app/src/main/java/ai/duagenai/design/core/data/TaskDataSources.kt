@@ -70,6 +70,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
     val stepsArr = o.optJSONArray("steps")
     val stepTitles = ArrayList<String>()
     val stepStates = ArrayList<DuaTaskStepState>()
+    val stepOutputs = ArrayList<String>()
     val thoughts =
         if (stepsArr != null && stepsArr.length() > 0) {
             (0 until stepsArr.length())
@@ -78,6 +79,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
                     val stepTitle = stepObj.optString("title").ifBlank { stepObj.optString("agent") }
                     if (stepTitle.isBlank()) return@mapNotNull null
                     stepTitles += stepTitle
+                    stepOutputs += stepObj.optTrimmedString("output").orEmpty()
                     val stepStatus = stepObj.optString("status")
                     stepStates +=
                         when (stepStatus) {
@@ -103,6 +105,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         thoughtsSummary = thoughts,
         steps = stepTitles,
         stepStates = stepStates,
+        stepOutputs = stepOutputs,
         result = artifactObj?.optTrimmedString("text").orEmpty(),
         startedAtMs = o.optLong("startedAtMs", 0L),
         endedAtMs = o.optLong("finishedAtMs", 0L).takeIf { it > 0L } ?: o.optLong("stoppedAtMs", 0L),
@@ -137,7 +140,7 @@ interface DuaTasksClient {
 }
 
 /**
- * A task another screen asked All tasks to open in its detail sheet, such as a
+ * A task another screen asked All tasks to open on its page, such as a
  * task tapped in Global search (Dua-Duet `GlobalSearchSheet` `onOpenTask`). The
  * Tasks screen opens it once the task is loaded and then calls [consume].
  */

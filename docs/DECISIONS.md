@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 2 Jan 2027: a task opens on its own page in place of the bottom sheet (approved on the design canvas). Its steps stand on one line with what each found, and a finished task folds its earlier steps. The app now reads `steps[].output`, which the server already sent. No reply to a task yet: the backend has no call for it.
 - Owner decision 2 Jan 2027: a long press on the app icon offers New chat, Voice and Tasks (approved on the design canvas). The phone draws the list; the app gives the labels and icons.
 - Owner decision 2 Jan 2027: a reply's menu gets Share, and Copy and Share give clean text without markdown marks (approved on the design canvas).
 - Owner decision 2 Jan 2027: four one-tap follow-ups under Dua's last reply (approved on the design canvas). They show only when Dua sent no quick replies of its own, so there is never a second row of chips.
