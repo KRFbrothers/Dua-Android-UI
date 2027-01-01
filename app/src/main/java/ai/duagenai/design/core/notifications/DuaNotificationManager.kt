@@ -8,6 +8,7 @@ import ai.duagenai.design.core.model.defaultNotificationState
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.MainActivity
+import ai.duagenai.design.nav.newDuaChatId
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -339,6 +340,11 @@ class DuaNotificationManager(
         const val NAV_TARGET_NOTIFICATIONS = "notifications"
         const val NAV_TARGET_CHAT_PREFIX = "chat:"
 
+        // The app icon's shortcuts (res/xml/shortcuts.xml).
+        const val NAV_TARGET_NEW_CHAT = "new_chat"
+        const val NAV_TARGET_VOICE = "voice"
+        const val NAV_TARGET_TASKS = "tasks"
+
         private const val TEST_LIVE_RUN_ID = "test-live-demo"
 
         fun brandAccentColor(context: Context): Int = ContextCompat.getColor(context, R.color.dua_brand_accent)
@@ -401,8 +407,11 @@ class DuaNotificationManager(
         ): DuaNavKey? {
             val cleaned = target?.trim().orEmpty()
             if (cleaned.isEmpty()) return null
-            if (cleaned == NAV_TARGET_NOTIFICATIONS) {
-                return DuaNavKey.NotificationInbox
+            when (cleaned) {
+                NAV_TARGET_NOTIFICATIONS -> return DuaNavKey.NotificationInbox
+                NAV_TARGET_NEW_CHAT -> return DuaNavKey.Chat(chatId = newDuaChatId(), isNew = true)
+                NAV_TARGET_VOICE -> return DuaNavKey.VoiceLive
+                NAV_TARGET_TASKS -> return DuaNavKey.Tasks
             }
             if (cleaned.startsWith(NAV_TARGET_CHAT_PREFIX)) {
                 val chatId = cleaned.removePrefix(NAV_TARGET_CHAT_PREFIX).trim()
