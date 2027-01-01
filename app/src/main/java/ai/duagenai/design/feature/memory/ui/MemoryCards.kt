@@ -75,7 +75,6 @@ internal fun MemoryRow(
     badge: MemoryBadge?,
     onOpen: () -> Unit,
     onLongPress: () -> Unit,
-    onToggleScope: () -> Unit,
     onForget: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -87,7 +86,6 @@ internal fun MemoryRow(
     val lines = if (largeText) 2 else 1
     val rowCd = stringResource(R.string.memory_card_cd, memory.title)
     val longClickLabel = stringResource(R.string.memory_options_long_click_label)
-    val scopeLabel = memoryScopeLabel(memory)
     val forgetLabel = stringResource(R.string.memory_forget)
     val deleteLabel = stringResource(R.string.action_delete)
     SpaceSwipeToDeleteBox(onSwipeDelete = onDelete) {
@@ -105,10 +103,6 @@ internal fun MemoryRow(
                         contentDescription = rowCd
                         customActions =
                             listOf(
-                                CustomAccessibilityAction(scopeLabel) {
-                                    onToggleScope()
-                                    true
-                                },
                                 CustomAccessibilityAction(forgetLabel) {
                                     onForget()
                                     true
@@ -191,13 +185,6 @@ internal fun MemoryRow(
 
 /** How many tags a row shows; the page shows them all. */
 private const val ROW_TAGS = 2
-
-/** "Make Group" for a memory every chat may use, "Make Global" for one kept to a group. */
-@Composable
-internal fun memoryScopeLabel(memory: MemoryItem): String =
-    stringResource(
-        if (memory.scope.startsWith("group")) R.string.memory_scope_make_global else R.string.memory_scope_make_group,
-    )
 
 /** A topic's folding header: "Work · 3". [count] is null while the server has more than is loaded. */
 @Composable

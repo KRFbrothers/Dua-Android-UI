@@ -1,11 +1,20 @@
 package ai.duagenai.design.core.notifications
 
+import ai.duagenai.design.DuaGenAIApplication
+import ai.duagenai.design.core.auth.EncryptedTokenStore
+import ai.duagenai.design.core.auth.SessionPersistence
+import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.common.DUA_AI_TITLE
+import ai.duagenai.design.core.data.RemoteAccountDataSource
 import ai.duagenai.design.core.data.SettingsRepository
+import ai.duagenai.design.core.di.DefaultAppContainer
 import ai.duagenai.design.core.model.NotificationItem
 import ai.duagenai.design.core.model.NotificationSetting
 import ai.duagenai.design.core.model.ThemeMode
 import ai.duagenai.design.core.model.defaultNotificationState
+import ai.duagenai.design.core.network.ApiConfig
+import ai.duagenai.design.core.network.HttpTransport
+import ai.duagenai.design.core.network.JsonHttpClient
 import ai.duagenai.design.nav.DUA_THREAD_TITLE
 import ai.duagenai.design.nav.DuaNavKey
 import android.Manifest
@@ -17,6 +26,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.ListenableWorker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -313,6 +323,101 @@ class DuaNotificationManagerTest {
             DuaNotificationManager.parseNotificationNavKey(savedIntent),
         )
     }
+
+    @Test
+    fun workerRunSync_hydratesSavedSessionBeforeQueryingServerWithoutMainActivity() =
+        runBlocking {
+            val duaApp = app as DuaGenAIApplication
+            val previousContainer = duaApp.container
+            val receivedTokens = mutableListOf<String?>()
+            val notifId = "bg-hydrated-${System.nanoTime()}"
+            val transport =
+                HttpTransport { _, _, _, token ->
+                    receivedTokens += token
+                    """{"notifications":[{"id":"$notifId","title":"Background Alert",""" +
+                        """"body":"Synced cold","status":"unread"}]}"""
+                }
+            val testContainer =
+                DefaultAppContainer(
+                    context = duaApp,
+                    accountDataSourceOverride =
+                        RemoteAccountDataSource(
+                            client = JsonHttpClient(transport = transport, tokenProvider = TokenStore.provider),
+                        ),
+                    realtimeClientOverride = null,
+                )
+            val previousPersistence = SessionPersistence.swapForTests(null)
+
+            try {
+                // Simulate a cold-started WorkManager process where MainActivity never ran.
+                TokenStore.resetPersistenceForTests()
+                TokenStore.clear()
+                EncryptedTokenStore.saveTokens(duaApp, "saved-bg-token", "saved-bg-refresh")
+                assertFalse(TokenStore.isSignedIn)
+
+                ApiConfig.overrideBaseUrl = "https://api.example"
+                duaApp.container = testContainer
+
+                val result = NotificationSyncWorker.runSync(duaApp)
+
+                assertEquals(ListenableWorker.Result.success(), result)
+                assertTrue(TokenStore.isSignedIn)
+                assertEquals("saved-bg-token", TokenStore.token)
+                assertEquals(listOf<String?>("saved-bg-token"), receivedTokens)
+                assertEquals(1, shadowOf(nm).allNotifications.size)
+            } finally {
+                duaApp.container = previousContainer
+                ApiConfig.overrideBaseUrl = null
+                TokenStore.resetPersistenceForTests()
+                TokenStore.clear()
+                EncryptedTokenStore.clearToken(duaApp)
+                SessionPersistence.swapForTests(previousPersistence)
+            }
+        }
+
+    @Test
+    fun workerRunSync_skipsServerQueryWhenNoSavedSessionExists() =
+        runBlocking {
+            val duaApp = app as DuaGenAIApplication
+            val previousContainer = duaApp.container
+            val receivedTokens = mutableListOf<String?>()
+            val transport =
+                HttpTransport { _, _, _, token ->
+                    receivedTokens += token
+                    """{"notifications":[]}"""
+                }
+            val testContainer =
+                DefaultAppContainer(
+                    context = duaApp,
+                    accountDataSourceOverride =
+                        RemoteAccountDataSource(
+                            client = JsonHttpClient(transport = transport, tokenProvider = TokenStore.provider),
+                        ),
+                    realtimeClientOverride = null,
+                )
+            val previousPersistence = SessionPersistence.swapForTests(null)
+
+            try {
+                TokenStore.resetPersistenceForTests()
+                TokenStore.clear()
+                EncryptedTokenStore.clearToken(duaApp)
+                ApiConfig.overrideBaseUrl = "https://api.example"
+                duaApp.container = testContainer
+
+                val result = NotificationSyncWorker.runSync(duaApp)
+
+                assertEquals(ListenableWorker.Result.success(), result)
+                assertFalse(TokenStore.isSignedIn)
+                assertTrue(receivedTokens.isEmpty())
+            } finally {
+                duaApp.container = previousContainer
+                ApiConfig.overrideBaseUrl = null
+                TokenStore.resetPersistenceForTests()
+                TokenStore.clear()
+                EncryptedTokenStore.clearToken(duaApp)
+                SessionPersistence.swapForTests(previousPersistence)
+            }
+        }
 }
 
 private class FakeNotificationSettingsRepository : SettingsRepository {

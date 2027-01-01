@@ -104,7 +104,6 @@ fun MemoryRoute(
         onRetry = viewModel::retry,
         onDelete = viewModel::delete,
         onForget = viewModel::forget,
-        onToggleScope = viewModel::toggleScope,
         onShowSnackbar = viewModel::showSnackbar,
         onOpenInNewTab = onOpenInNewTab,
         onShare = onShare,

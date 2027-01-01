@@ -41,9 +41,10 @@ class AgentSettingsViewModel : ViewModel() {
     fun save(
         name: String,
         description: String,
+        systemPrompt: String,
         avatar: String?,
         scope: CoroutineScope,
-        save: suspend (name: String, description: String, avatar: String?) -> Boolean,
+        save: suspend (name: String, description: String, systemPrompt: String, avatar: String?) -> Boolean,
         onSaved: (Boolean) -> Unit,
     ) {
         if (_uiState.value.saving) return
@@ -51,7 +52,7 @@ class AgentSettingsViewModel : ViewModel() {
         scope.launch {
             val ok =
                 try {
-                    save(name, description, avatar)
+                    save(name, description, systemPrompt, avatar)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -80,10 +81,12 @@ fun AgentSettingsRoute(
     description: String,
     avatar: String?,
     modifier: Modifier = Modifier,
+    systemPrompt: String = "",
     engineRuntime: EngineRuntime = EngineRuntime.AUTO,
     onSaveEngineRuntime: ((EngineRuntime) -> Unit)? = null,
     onBack: () -> Unit = {},
-    onSave: suspend (name: String, description: String, avatar: String?) -> Boolean = { _, _, _ -> true },
+    onSave: suspend (name: String, description: String, systemPrompt: String, avatar: String?) -> Boolean =
+        { _, _, _, _ -> true },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -93,13 +96,14 @@ fun AgentSettingsRoute(
         description = description,
         avatar = avatar,
         modifier = modifier,
+        systemPrompt = systemPrompt,
         engineRuntime = engineRuntime,
         onSaveEngineRuntime = onSaveEngineRuntime,
         onBack = onBack,
         onSave = onSave,
         saving = state.saving,
-        onSaveRequested = { name, about, picked, save, onSaved ->
-            viewModel.save(name, about, picked, scope, save, onSaved)
+        onSaveRequested = { name, about, instructions, picked, save, onSaved ->
+            viewModel.save(name, about, instructions, picked, scope, save, onSaved)
         },
     )
 }

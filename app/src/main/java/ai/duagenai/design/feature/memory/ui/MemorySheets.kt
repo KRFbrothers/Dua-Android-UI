@@ -241,7 +241,7 @@ internal fun MemoryFilterSheet(
 /**
  * Everything that can be done with a memory, for a `SpaceActionSheet`: press and hold on its row, and
  * the 3-dot menu of its page. An action that cannot work is left out. A page Dua writes cannot be
- * forgotten, deleted or moved to a group, because the next Update writes it again.
+ * forgotten or deleted, because the next Update writes it again.
  */
 @Composable
 internal fun memoryActions(
@@ -253,14 +253,12 @@ internal fun memoryActions(
     onShare: () -> Unit,
     onSaveFile: () -> Unit,
     onVersions: () -> Unit,
-    onToggleScope: () -> Unit,
     /** Null while nothing is unread, and on the page's own menu. */
     onMarkAllRead: (() -> Unit)?,
     onForget: () -> Unit,
     onDelete: () -> Unit,
 ): List<SpaceAction> {
     val own = !memory.isGeneratedPage
-    val scopeLabel = memoryScopeLabel(memory)
     return listOfNotNull(
         onOpenSourceChat?.let {
             SpaceAction(
@@ -311,17 +309,6 @@ internal fun memoryActions(
             tag = "memory_action_history",
             onClick = onVersions,
         ),
-        if (own) {
-            SpaceAction(
-                icon = DuaIcons.Users,
-                label = scopeLabel,
-                contentDescription = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title),
-                tag = "memory_action_scope",
-                onClick = onToggleScope,
-            )
-        } else {
-            null
-        },
         onMarkAllRead?.let {
             SpaceAction(
                 icon = DuaIcons.Check,

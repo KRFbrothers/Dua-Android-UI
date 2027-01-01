@@ -111,6 +111,7 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             pinned = id in settingsState.pinnedAgents,
             onPinnedChange = { on -> settingsViewModel.setAgentPinned(id, on) },
             skillsList = remoteSkills.orEmpty().filter { it.enabled },
+            systemPrompt = matchedAgent?.systemPrompt.orEmpty(),
             replyLanguage = settingsState.replyLanguage,
             onReplyLanguageChange = if (isOfficialAgentId(id)) settingsViewModel::setReplyLanguage else null,
             canDelete =
@@ -204,14 +205,20 @@ internal fun EntryProviderScope<NavKey>.agentProfileEntries(
             agentId = key.agentId,
             agentName = agent?.name ?: key.name,
             description = agent?.description.orEmpty(),
+            systemPrompt = agent?.systemPrompt.orEmpty(),
             avatar = agent?.avatar,
             engineRuntime = savedRuntime,
             onSaveEngineRuntime = { runtime -> settingsViewModel.setAgentEngineRuntime(runtimeKey, runtime) },
             onBack = navigator::popBack,
-            onSave = { name, description, avatar ->
+            onSave = { name, description, systemPrompt, avatar ->
                 agent != null &&
                     agentsRepository.update(
-                        agent.copy(name = name, description = description, avatar = avatar ?: agent.avatar),
+                        agent.copy(
+                            name = name,
+                            description = description,
+                            systemPrompt = systemPrompt,
+                            avatar = avatar ?: agent.avatar,
+                        ),
                     ) is WriteResult.Success
             },
         )
