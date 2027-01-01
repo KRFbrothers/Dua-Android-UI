@@ -84,6 +84,12 @@ jobs:
     if: (github.event.action != 'edited' || github.event.changes.base != null) && needs.changes.outputs.run_gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Restore the Gradle cache of the release workflow's `test` job, which holds
+      # the unit test jars. Without this, setup-gradle picks the newest cache of any
+      # job, usually `build-and-publish`, and the Robolectric jar is downloaded again
+      # on every run, which fails when Maven Central answers 429 Too Many Requests.
+      GRADLE_BUILD_ACTION_CACHE_KEY_JOB: test
 
     steps:
       - name: Check out the repository

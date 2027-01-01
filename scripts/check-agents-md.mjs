@@ -916,6 +916,12 @@ claim("3", "debug-apk-release.yml skips repeated unit tests only for identical c
     actual: ok ? "present" : `missing=[${missing.join(", ")}] runStep=${runStep}`,
   };
 });
+claim("3", "pr-checks.yml unit-tests restores the Gradle cache of the release test job", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const match = src.match(/^  unit-tests:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const ok = Boolean(match && /^      GRADLE_BUILD_ACTION_CACHE_KEY_JOB: test$/m.test(match[1]));
+  return { ok, expected: "GRADLE_BUILD_ACTION_CACHE_KEY_JOB: test on unit-tests", actual: ok ? "present" : "missing" };
+});
 claim("1", "pr-checks.yml skips Gradle and ktlint only for the listed non-app paths", () => {
   const src = read(".github/workflows/pr-checks.yml");
   const ok =
