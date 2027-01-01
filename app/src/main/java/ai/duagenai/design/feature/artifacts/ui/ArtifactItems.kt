@@ -68,11 +68,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * One canvas as a row: the type tile or the picture, the title, then who made it, what it is and
- * when it was opened or made, and the bookmark. A hairline under it, no card.
+ * One canvas as a row: the type tile or the picture, the title, then what it is and when it was
+ * opened or made ("Web page · 29 Dec"), and the bookmark. A hairline under it, no card.
  *
  * The whole row opens the canvas; press and hold opens its actions ([artifactActions]). With large
- * text the title takes two lines and the badges give way to a plain "Web page · 29 Dec".
+ * text the title takes two lines.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
