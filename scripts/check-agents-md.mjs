@@ -2203,17 +2203,17 @@ claim("1", "Settings has the Back circle, search in the top row and muted cards"
   };
 });
 
-claim("1", "A task tapped in Global search opens its detail sheet", () => {
+claim("1", "A task tapped in Global search opens its page", () => {
   const data = read("app/src/main/java/ai/duagenai/design/core/data/TaskDataSources.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const tasksEntries = read("app/src/main/java/ai/duagenai/design/feature/tasks/navigation/TasksEntries.kt");
   const agents = readRules();
   const ok = data.includes("object TaskOpenRequest") && screen.includes("LaunchedEffect(openTaskRequest, load)")
     && tasksEntries.includes("onOpenTaskRequestHandled = TaskOpenRequest::consume")
-    && agents.includes("with its detail sheet open (`TaskOpenRequest`");
+    && agents.includes("with its page open (`TaskOpenRequest`");
   return {
     ok,
-    expected: "TaskOpenRequest set by search, consumed by DuaTasksScreen to open TaskDetailSheet",
+    expected: "TaskOpenRequest set by search, consumed by DuaTasksScreen to open TaskPage",
     actual: ok ? "holds" : "opening a task from search drifted from AGENTS.md",
   };
 });
