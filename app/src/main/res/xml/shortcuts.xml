@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The list a long press on the app icon shows. targetPackage is the applicationId in app/build.gradle.kts, and each
+  extra_nav_target is read by DuaNotificationManager.parseNavTarget.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="25">
+
+    <shortcut
+        android:shortcutId="new_chat"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chat"
+        android:shortcutShortLabel="@string/shortcut_new_chat">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="ai.duagenai.design.nav.MainActivity"
+            android:targetPackage="ai.krfbrothers.dua">
+            <extra
+                android:name="extra_nav_target"
+                android:value="new_chat" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/shortcut_voice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="ai.duagenai.design.nav.MainActivity"
+            android:targetPackage="ai.krfbrothers.dua">
+            <extra
+                android:name="extra_nav_target"
+                android:value="voice" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="tasks"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="ai.duagenai.design.nav.MainActivity"
+            android:targetPackage="ai.krfbrothers.dua">
+            <extra
+                android:name="extra_nav_target"
+                android:value="tasks" />
+        </intent>
+    </shortcut>
+</shortcuts>
