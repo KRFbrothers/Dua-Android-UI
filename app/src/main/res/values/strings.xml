@@ -144,7 +144,7 @@
     <string name="agent_clear_history">Clear Chat History</string>
     <string name="agent_delete">Delete agent</string>
     <string name="agent_clear_confirm_title">Clear chat history?</string>
-    <string name="agent_clear_confirm_body">All messages with %1$s will be removed from this device.</string>
+    <string name="agent_clear_confirm_body">All your chats with this agent will be deleted everywhere. This can\'t be undone.</string>
     <string name="agent_clear_confirm">Clear</string>
     <string name="agent_history_cleared">Chat history cleared</string>
     <string name="agent_clear_history_failed">Could not clear chat history. Try again.</string>
