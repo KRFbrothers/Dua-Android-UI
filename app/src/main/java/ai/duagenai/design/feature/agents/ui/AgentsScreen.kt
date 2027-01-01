@@ -137,14 +137,11 @@ fun AgentsScreen(
     /** Non-null shows the "My agents" and "Ready-made" pills on the Agents sub-tab. */
     readyMade: ReadyMadeAgentsState? = null,
     readyMadeActions: ReadyMadeActions = ReadyMadeActions(),
-    /** Non-null shows one agent's schedules in place of the tab. The list is read-only. */
-    automations: AgentAutomationsUi? = null,
     /**
      * Non-null shows the Automations sub-tab. A row passes that agent's id;
      * "Schedule mein kholo" passes null so the Schedule screen shows every agent.
      */
     onOpenSchedule: ((agentId: String?) -> Unit)? = null,
-    onCloseAutomations: () -> Unit = {},
     /**
      * Non-null renders the Agent Teams sub-tab (team templates with Create)
      * for the current search query and list padding. Null keeps the empty
@@ -163,19 +160,6 @@ fun AgentsScreen(
     onCancelWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
     onRetryWorkflowRun: (WorkflowExecutionItem) -> Unit = {},
 ) {
-    if (automations != null) {
-        val agentId = automations.agent.id
-        AgentAutomationsScreen(
-            state = automations,
-            onBack = onCloseAutomations,
-            onOpenSchedule = {
-                onCloseAutomations()
-                onOpenSchedule?.invoke(agentId)
-            },
-            modifier = modifier,
-        )
-        return
-    }
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()

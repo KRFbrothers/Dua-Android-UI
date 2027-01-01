@@ -164,9 +164,6 @@ fun HomeScreen(
      * drawer's mode switch change it; the host applies the change.
      */
     mode: HomeMode = HomeMode.Dua,
-    /** Kept for backward compatibility; Me opens from the Sidebar footer. */
-    @Suppress("UNUSED_PARAMETER")
-    onOpenMe: () -> Unit = {},
     /** Agents chats' History circle: opens every chat with the owner's agents. */
     onOpenHistory: () -> Unit = {},
     /** Agents chats asks for a sign-in: there are no agent chats without one. */
@@ -182,12 +179,9 @@ fun HomeScreen(
      * Opens one of the chat rows. Each row already has a stable id; the
      * host uses the same chat route as the drawer history.
      */
-    @Suppress("UNUSED_PARAMETER")
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     /** Dua home's composer: starts a new Dua thread with the typed prompt. */
     onSendDuaMessage: (String) -> Unit = {},
-    @Suppress("UNUSED_PARAMETER")
-    onOpenCreate: (String) -> Unit = {},
     /** Holding the Smart Pill orb on Dua home opens Voice Live. */
     onOpenVoiceLive: () -> Unit = {},
     /** Agent-home conversation search query. Null handler keeps local state. */
@@ -205,8 +199,6 @@ fun HomeScreen(
     /** Dua mode: why the Everything chat is not open here, and [onRetryMainChat] to try again. */
     mainChatLoad: MainChatLoad = MainChatLoad.SignedOut,
     onRetryMainChat: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER")
-    userPhotoPath: String? = null,
     conversations: List<ConversationItem> = emptyList(),
     /**
      * Load state for the agent-home conversation list and the drawer.

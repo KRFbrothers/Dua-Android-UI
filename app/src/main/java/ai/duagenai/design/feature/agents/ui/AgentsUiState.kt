@@ -1,6 +1,5 @@
 package ai.duagenai.design.feature.agents.ui
 
-import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.data.SkillsUiState
 import ai.duagenai.design.core.model.AgentCatalogItem
 import ai.duagenai.design.core.model.AgentItem
@@ -8,10 +7,8 @@ import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.AgentsTab
 import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.model.ConversationItem
-import ai.duagenai.design.core.model.CreatedTeam
 import ai.duagenai.design.core.model.ScheduleChannel
 import ai.duagenai.design.core.model.SkillItem
-import ai.duagenai.design.core.model.TeamTemplate
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.ui.AgentTeamsState
 import ai.duagenai.design.core.ui.SharedAgentsState
@@ -71,16 +68,10 @@ data class AgentsUiState(
     override val teams: AgentTeamsState = AgentTeamsState(),
     override val skillsState: SkillsUiState? = null,
     override val skills: List<SkillItem>? = null,
-    /** The agent whose schedules are open, or null. */
-    val automationsAgentId: String? = null,
-    val triggers: List<AgentTriggerItem> = emptyList(),
-    val triggersLoading: Boolean = false,
     /** True while a schedule change is in flight, so a second tap does nothing. */
     override val triggerBusy: Boolean = false,
     override val automationsNotice: AutomationsNotice? = null,
     override val automationsError: UiText? = null,
-    /** A starter template's prompt to open the new-schedule form with, or null. */
-    val automationsDraft: String? = null,
     /**
      * Schedule screen filter. Null shows every agent's schedules.
      * Set when Automations opens one agent's schedules.
