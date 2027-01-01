@@ -24,6 +24,9 @@ val DuagenAIGreenOn = Color(0xFFF2EFE9)
 /** The second line on a forest green card: 6.8:1 on [DuagenAIGreen]. */
 val DuagenAIGreenOnMuted = Color(0xFFC9D6CC)
 val DuagenAIGreenSoft = Color(0xFFE1EAE3)
+
+// The owner's own message in a light chat: a step deeper than DuagenAIGreenSoft, which is hard to see on the canvas.
+val DuagenAIUserBubble = Color(0xFFC9DACE)
 val DuagenAIGreenInk = Color(0xFF14452F)
 
 // Hero card / muted surface tint (#EFEBE1), kept separate from DuagenAIGreenSoft (#E1EAE3)

@@ -1,5 +1,6 @@
 package ai.duagenai.design.feature.settings.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
@@ -58,6 +59,13 @@ class SettingsGroupsTest {
         compose.onNodeWithText("Appearance").assertExists()
         compose.onNodeWithTag("settings_profile_card").assertDoesNotExist()
         groups.drop(1).forEach { compose.onNodeWithTag(it).assertDoesNotExist() }
+    }
+
+    /** Android drops a string's outer spaces unless it is quoted, which glued the preview's words together. */
+    @Test
+    fun theAppearancePreviewKeepsTheSpacesAroundItsCode() {
+        assertEquals(" ", compose.activity.getString(R.string.appearance_preview_reply_before).takeLast(1))
+        assertEquals(" ", compose.activity.getString(R.string.appearance_preview_reply_after).take(1))
     }
 
     @Test

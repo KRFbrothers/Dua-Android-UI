@@ -321,6 +321,8 @@ fun DuaSwitchRow(
             horizontal = LocalDuaGenAISpacing.current.lg,
             vertical = LocalDuaGenAISpacing.current.smd,
         ),
+    /** For a title the owner wrote, which can be a whole page long. */
+    titleMaxLines: Int = Int.MAX_VALUE,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -338,6 +340,8 @@ fun DuaSwitchRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
             )
             if (summary != null) {
                 Text(

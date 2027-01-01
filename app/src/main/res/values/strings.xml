@@ -456,8 +456,6 @@
     <string name="artifacts_filter_by_type">Type</string>
     <string name="artifacts_filter_title">Filter canvases</string>
     <string name="artifacts_type_web_page">Web page</string>
-    <string name="artifacts_date_opened">Opened %1$s</string>
-    <string name="artifacts_date_created">Created %1$s</string>
     <string name="artifacts_more_cd">More actions</string>
     <string name="artifacts_action_save">Save</string>
     <string name="artifacts_action_unsave">Remove from Saved</string>
@@ -514,7 +512,6 @@
     <string name="artifacts_view_list">List</string>
     <string name="artifacts_view_grid">Previews</string>
     <string name="artifacts_filter_clear">Clear</string>
-    <string name="artifacts_tag_agent">Agent</string>
     <string name="artifacts_no_match_query">Nothing matches \u201c%1$s\u201d.</string>
     <string name="artifacts_clear_filter_action">Clear filter</string>
     <string name="artifacts_clear_search_action">Clear search</string>
@@ -551,9 +548,9 @@
     <string name="appearance_system_hint">System default follows your device\'s light / dark setting.</string>
     <string name="appearance_preview_title">Preview</string>
     <string name="appearance_preview_cd">Chat preview</string>
-    <string name="appearance_preview_reply_before">Here is a short reply. Inline code like </string>
+    <string name="appearance_preview_reply_before">"Here is a short reply. Inline code like "</string>
     <string name="appearance_preview_reply_code">npm run build</string>
-    <string name="appearance_preview_reply_after"> keeps its own font, and the lines follow your reading mode.</string>
+    <string name="appearance_preview_reply_after">" keeps its own font, and the lines follow your reading mode."</string>
     <string name="appearance_preview_user">Looks good, thanks!</string>
     <string name="appearance_reading_mode">Reading Mode</string>
     <string name="appearance_reading_compact">Compact</string>
@@ -1581,7 +1578,6 @@
     <string name="chat_message_more_cd">Message actions</string>
     <string name="realtime_artifacts_updated">Space updated with a new canvas</string>
     <!-- Space Phase 1 -->
-    <string name="artifacts_tag_user">User</string>
     <string name="artifacts_bookmark_failed">Could not save the bookmark. Try again.</string>
     <string name="artifacts_filter_by_source">Made by</string>
     <string name="artifacts_source_all">All</string>

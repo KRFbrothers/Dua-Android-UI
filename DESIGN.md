@@ -16,6 +16,7 @@ This file holds the palette and the core rules. The rules for single components 
 | Primary and action | `#14452F` Deep Forest Green |
 | On-primary | `#F2EFE9` |
 | Soft container, selected dock tab | `#E1EAE3` Earthy Sage |
+| User bubble | `#C9DACE`, a step deeper than the soft container so it stands out on the canvas |
 | Primary ink | `#1F241F` |
 | Secondary ink | `#5C645C` |
 

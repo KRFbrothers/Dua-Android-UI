@@ -1,8 +1,10 @@
 package ai.duagenai.design.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -71,6 +73,17 @@ class HeroCardTintTest {
         // separate from the neutral hero-card surface.
         assertEquals(Color(0xFFE1EAE3), TeamilyLightPalette.cardSummaryColor)
         assertEquals(Color(0xFF232629), TeamilyDarkPalette.cardSummaryColor)
+    }
+
+    @Test
+    fun userBubble_standsOutFromTheCanvas() {
+        assertEquals(Color(0xFFC9DACE), TeamilyLightPalette.userBubble)
+        assertEquals(Color(0xFF232629), TeamilyDarkPalette.userBubble)
+        listOf(TeamilyLightPalette, TeamilyDarkPalette).forEach { p ->
+            val tones = listOf(p.userBubble.luminance(), p.bgCanvas.luminance())
+            val contrast = (tones.max() + 0.05f) / (tones.min() + 0.05f)
+            assertTrue("bubble on canvas is $contrast", contrast >= 1.2f)
+        }
     }
 
     @Test

@@ -229,7 +229,7 @@ private fun ReadingModePreview(
             Surface(
                 modifier = Modifier.align(Alignment.End).widthIn(max = 320.dp),
                 shape = DuagenAIShapeTokens.chatBubble,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = palette.userBubble,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Text(
