@@ -33,9 +33,6 @@ val DuagenAIMaterialShapes =
 object DuagenAIShapeTokens {
     // --- Dua Warm named radii ----------------------------------------------
 
-    /** Status badges: 7dp. */
-    val statusBadge = RoundedCornerShape(7.dp)
-
     /** Icon tiles and thumbnails: 12dp. */
     val iconTile = RoundedCornerShape(12.dp)
 
@@ -56,8 +53,4 @@ object DuagenAIShapeTokens {
 
     // --- Chat bubbles (legacy aliases) -------------------------------------
     val chatBubbleAgent = RoundedCornerShape(20.dp)
-
-    // --- Task detail sheet -------------------------------------------------
-    // The "What Dua wrote" card: the card radius.
-    val pulseCard = card
 }

@@ -2078,12 +2078,13 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
   const ok = tasks.includes("private fun TasksTopBar(") && !tasks.includes("DuaMenuCircle(") && tasks.includes("tasks_back_button")
     && hub.includes("internal fun EverythingHubScreen(")
     && read("app/src/main/java/ai/duagenai/design/feature/home/navigation/HomeEntries.kt").includes("entry<DuaNavKey.Hub>")
-    && ["fun DuaMenuCircle(", "fun DuaTopBarCapsule(", "fun DuaTopBarCapsuleButton(", "fun DuaProfileMonogram("].every((f) => bar.includes(f))
+    && bar.includes("fun DuaMenuCircle(")
+    && !["fun DuaTopBarCapsule(", "fun DuaTopBarCapsuleButton(", "fun DuaProfileMonogram("].some((f) => bar.includes(f))
     && !home.includes("private fun DuaTopBarCapsuleButton(") && !home.includes("private fun DuaSidebarMenuGlyph(")
     && agents.includes("its top bar is `TasksTopBar`");
   return {
     ok,
-    expected: "TasksTopBar in DuaTasksScreen.kt with Back, no menu; EverythingHubScreen behind DuaNavKey.Hub; menu circle and capsule shared from DuaTopBar.kt, not copied in HomeScreen.kt",
+    expected: "TasksTopBar in DuaTasksScreen.kt with Back, no menu; EverythingHubScreen behind DuaNavKey.Hub; menu circle shared from DuaTopBar.kt, not copied in HomeScreen.kt; the unused capsule and monogram stay deleted",
     actual: ok ? "holds" : "the Tasks top bar drifted from AGENTS.md",
   };
 });
