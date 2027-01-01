@@ -23,6 +23,8 @@ import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.replyAsPlainText
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -747,6 +750,8 @@ internal fun ChatThreadSheetsHost(
     val deleteFailedMsg = stringResource(R.string.chat_delete_msg_failed)
     val forwardSentMsg = stringResource(R.string.chat_forward_sent)
     val forwardFailedMsg = stringResource(R.string.chat_forward_failed)
+    val shareTitle = stringResource(R.string.chat_share_chooser)
+    val context = LocalContext.current
     val messages = uiState.messages
     var pendingDeleteMessage by remember { mutableStateOf<SavedMessage?>(null) }
 
@@ -790,6 +795,20 @@ internal fun ChatThreadSheetsHost(
                 onCopyMessages(listOf(actionMessage))
                 onDismissActionMessage()
             },
+            onShare =
+                if (isReply && !stillWriting) {
+                    {
+                        onDismissActionMessage()
+                        val send =
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, replyAsPlainText(replyText))
+                            }
+                        context.startActivity(Intent.createChooser(send, shareTitle))
+                    }
+                } else {
+                    null
+                },
             onTogglePin =
                 if (!actionMessage.serverId.isNullOrBlank()) {
                     {

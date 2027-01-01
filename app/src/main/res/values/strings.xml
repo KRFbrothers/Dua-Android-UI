@@ -1547,6 +1547,8 @@
     <string name="profile_tags_hint">Comma-separated tags (max 8)</string>
     <string name="profile_sync_failed">Saved on this device; server sync failed.</string>
     <string name="chat_action_copy">Copy</string>
+    <string name="chat_action_share">Share</string>
+    <string name="chat_share_chooser">Share reply</string>
     <string name="chat_action_pin">Pin</string>
     <string name="chat_action_unpin">Unpin</string>
     <string name="chat_action_save_space">Save to Space</string>

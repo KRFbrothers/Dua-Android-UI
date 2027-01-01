@@ -37,6 +37,7 @@ import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.rememberDictation
+import ai.duagenai.design.core.ui.replyAsPlainText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -543,8 +544,8 @@ fun ChatScreen(
         val plain =
             list
                 .joinToString("\n\n") {
-                    ai.duagenai.design.core.common
-                        .replyChartsAsText(it.text)
+                    // What the user typed stays as typed.
+                    if (it.who == SavedMessage.AGENT) replyAsPlainText(it.text) else it.text
                 }.trim()
         if (plain.isNotEmpty()) {
             context
