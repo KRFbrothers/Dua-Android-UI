@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The Tasks tab's Dua-Duet `TasksScreen` top bar: menu, title, and Search / Space / profile. */
+/** The All tasks top row: Back, the title and one search circle. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TasksTopBarTest {
@@ -23,32 +23,32 @@ class TasksTopBarTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun eachTopBarButtonOpensItsPlaceAndBackReplacesTheMenu() {
-        val opened = mutableListOf<String>()
+    fun backLeavesAndTheOnlyOtherButtonSearchesTheTasks() {
+        var backs = 0
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksScreen(
                     load = TasksLoad.Loaded(emptyList()),
-                    filter = TasksFilter.All,
-                    onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
-                    onBack = { opened += "back" },
-                    onOpenSearch = { opened += "search" },
-                    onOpenSettings = { opened += "settings" },
-                    userName = "Fareed Khan",
+                    onBack = { backs++ },
                 )
             }
         }
         compose.onNodeWithTag("tasks_screen_title").assertTextEquals("All tasks")
         compose.onNodeWithContentDescription("Open menu").assertDoesNotExist()
-        compose.onNodeWithText("F").assertExists()
 
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithTag("tasks_global_search_button").performClick()
-        compose.onNodeWithTag("tasks_profile_button").performClick()
+        compose.onNodeWithTag("tasks_search_open").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("back", "search", "settings"), opened)
+        compose.onNodeWithTag("tasks_search_input").assertExists()
+        // Back closes the search first, then leaves.
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(0, backs)
+        compose.onNodeWithTag("tasks_screen_title").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(1, backs)
     }
 
     @Test
@@ -58,8 +58,6 @@ class TasksTopBarTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksScreen(
                     load = TasksLoad.SignedOut,
-                    filter = TasksFilter.All,
-                    onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
                     onSignIn = { signIns++ },
@@ -70,6 +68,10 @@ class TasksTopBarTest {
         compose.onNodeWithTag("tasks_signed_out").assertExists()
         compose.onNodeWithText("Sign in to see your tasks").assertExists()
         compose.onNodeWithText("No tasks yet").assertDoesNotExist()
+        // Nothing here works without a session, so none of it shows.
+        compose.onNodeWithTag("tasks_search_open").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_view_active").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_add_field").assertDoesNotExist()
         compose.onNodeWithTag("tasks_sign_in_button").performClick()
         compose.waitForIdle()
         assertEquals(1, signIns)

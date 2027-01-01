@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `CreateTaskBottomSheet` on Tasks: title and details become one prompt. */
+/** The New task sheet: title and details become one prompt. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class NewTaskSheetTest {

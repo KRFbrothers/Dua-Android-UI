@@ -11,19 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The Today filter keeps only tasks created since the device's midnight. */
+/** Adding a task never starts it. */
 class TasksScreenTest {
-    @Test
-    fun todayKeepsOnlyTasksCreatedSinceMidnight() {
-        val now = 1_800_000_000_000L
-        val tasks =
-            listOf(
-                DuaTask("new", "new", DuaTaskState.Queued, createdAtMs = now - 1_000),
-                DuaTask("old", "old", DuaTaskState.Queued, createdAtMs = now - 3 * 24 * 3_600_000L),
-            )
-        assertEquals(listOf("new"), tasks.createdToday(now).map { it.id })
-    }
-
     @Test
     fun quickAddCreatesAWaitingTaskAndDoesNotStartIt() =
         runBlocking {
@@ -44,7 +33,11 @@ class TasksScreenTest {
                         error("start")
                     }
 
+                    override suspend fun continueTask(taskId: String): DuaTask = error("continue")
+
                     override suspend fun cancel(taskId: String): DuaTask = error("cancel")
+
+                    override suspend fun retry(taskId: String): DuaTask = error("retry")
                 }
 
             val task = createTaskWithoutStarting(client, "Write the notes")

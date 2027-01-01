@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.tasks.navigation
 
 import ai.duagenai.design.core.auth.TokenStore
+import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.RemoteTasksDataSource
 import ai.duagenai.design.core.data.TaskOpenRequest
 import ai.duagenai.design.core.data.createTaskWithoutStarting
@@ -22,13 +23,13 @@ import androidx.navigation3.runtime.NavKey
 internal fun EntryProviderScope<NavKey>.tasksEntries(
     navigator: DuaNavigator,
     tabDock: @Composable () -> Unit = {},
-    userName: String = "",
     openSignIn: () -> Unit = { navigator.navigate(DuaNavKey.Login, singleTop = true) },
 ) {
     entry<DuaNavKey.Tasks> {
         // Signed in: the owner's saved tasks from `/api/tasks*`. Signed out: show an inline sign-in prompt.
         val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
         val tasksSource = remember { RemoteTasksDataSource() }
+        val taskRunner = DuaTaskRunner.shared
         val urlOpener = rememberUrlOpener()
         val openTaskRequest by TaskOpenRequest.taskId.collectAsStateWithLifecycle()
         val signedOut = sessionToken == null
@@ -41,13 +42,15 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
             viewModel = tasksViewModel,
             bottomBar = tabDock,
             onBack = navigator::popBack,
-            onOpenSearch = { navigator.navigate(DuaNavKey.Search, singleTop = true) },
-            onAskDua = { navigator.openNewDuaChat() },
-            onOpenSettings = { navigator.navigate(DuaNavKey.Settings) },
             onSignIn = openSignIn,
             signedOut = signedOut,
-            userName = userName,
-            load = if (sessionToken != null) tasksSource::fetchAll else null,
+            load =
+                if (sessionToken != null) {
+                    // A task whose steps stopped when the app was closed goes on from here.
+                    { tasksSource.fetchAll().onEach(taskRunner::run) }
+                } else {
+                    null
+                },
             onCreateTask =
                 if (sessionToken != null) {
                     { prompt ->
@@ -60,15 +63,15 @@ internal fun EntryProviderScope<NavKey>.tasksEntries(
                 if (sessionToken != null) {
                     { task, action ->
                         when (action) {
-                            DuaTaskAction.Start -> tasksSource.start(task.id)
-                            DuaTaskAction.Continue -> tasksSource.continueTask(task.id)
-                            DuaTaskAction.Cancel -> tasksSource.cancel(task.id)
-                            DuaTaskAction.Retry -> tasksSource.retry(task.id)
+                            DuaTaskAction.Start -> taskRunner.start(task.id)
+                            DuaTaskAction.Cancel -> taskRunner.cancel(task.id)
+                            DuaTaskAction.Retry -> taskRunner.retry(task.id)
                         }
                     }
                 } else {
                     null
                 },
+            taskUpdates = taskRunner.updates,
             onOpenStudio = { task ->
                 if (!urlOpener.open(task.artifactUrl)) {
                     navigator.navigate(DuaNavKey.Artifacts, singleTop = true)

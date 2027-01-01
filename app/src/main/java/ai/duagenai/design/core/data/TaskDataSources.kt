@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.DuaTaskStepState
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -68,6 +69,7 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
     val artifactUrl = artifactObj?.optNonBlankString("url")
     val stepsArr = o.optJSONArray("steps")
     val stepTitles = ArrayList<String>()
+    val stepStates = ArrayList<DuaTaskStepState>()
     val thoughts =
         if (stepsArr != null && stepsArr.length() > 0) {
             (0 until stepsArr.length())
@@ -77,6 +79,13 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
                     if (stepTitle.isBlank()) return@mapNotNull null
                     stepTitles += stepTitle
                     val stepStatus = stepObj.optString("status")
+                    stepStates +=
+                        when (stepStatus) {
+                            "completed" -> DuaTaskStepState.Completed
+                            "failed" -> DuaTaskStepState.Failed
+                            "skipped" -> DuaTaskStepState.Skipped
+                            else -> DuaTaskStepState.Pending
+                        }
                     if (stepStatus.isNotBlank()) "$stepTitle ($stepStatus)" else stepTitle
                 }.joinToString(" · ")
         } else {
@@ -93,13 +102,17 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         artifactUrl = artifactUrl,
         thoughtsSummary = thoughts,
         steps = stepTitles,
+        stepStates = stepStates,
         result = artifactObj?.optTrimmedString("text").orEmpty(),
+        startedAtMs = o.optLong("startedAtMs", 0L),
+        endedAtMs = o.optLong("finishedAtMs", 0L).takeIf { it > 0L } ?: o.optLong("stoppedAtMs", 0L),
     )
 }
 
 /**
  * The task calls the chat plan card and the Tasks screen share.
- * [create] plans a waiting task. [start] is a separate call.
+ * [create] plans a waiting task. [start] is a separate call that only marks it running: each [continueTask]
+ * then runs one step ([DuaTaskRunner] makes those calls). [retry] puts a failed task back to waiting.
  */
 interface DuaTasksClient {
     suspend fun fetchAll(): List<DuaTask>
@@ -116,7 +129,11 @@ interface DuaTasksClient {
 
     suspend fun start(taskId: String): DuaTask
 
+    suspend fun continueTask(taskId: String): DuaTask
+
     suspend fun cancel(taskId: String): DuaTask
+
+    suspend fun retry(taskId: String): DuaTask
 }
 
 /**
@@ -159,6 +176,11 @@ object TaskAttention {
         _tasks.value = tasks
         _loaded.value = true
         _needsOwner.value = tasks.any(::taskNeedsOwner)
+    }
+
+    /** Puts one changed task into the last load, so every screen that reads [tasks] follows a running task. */
+    fun replace(task: DuaTask) {
+        if (_loaded.value) update(_tasks.value.map { if (it.id == task.id) task else it })
     }
 
     fun clear() {
@@ -220,11 +242,11 @@ class RemoteTasksDataSource(
 
     override suspend fun start(taskId: String): DuaTask = action(taskId, "start", "Start task")
 
-    suspend fun continueTask(taskId: String): DuaTask = action(taskId, "continue", "Continue task")
+    override suspend fun continueTask(taskId: String): DuaTask = action(taskId, "continue", "Continue task")
 
     override suspend fun cancel(taskId: String): DuaTask = action(taskId, "cancel", "Cancel task")
 
-    suspend fun retry(taskId: String): DuaTask = action(taskId, "retry", "Retry task")
+    override suspend fun retry(taskId: String): DuaTask = action(taskId, "retry", "Retry task")
 
     private suspend fun action(
         taskId: String,

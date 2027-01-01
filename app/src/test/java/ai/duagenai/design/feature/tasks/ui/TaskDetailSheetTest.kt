@@ -3,8 +3,10 @@ package ai.duagenai.design.feature.tasks.ui
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.DuaTaskStepState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The Dua-Duet task detail sheet opened from a Tasks row. */
+/** The task sheet opened from a Tasks row. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskDetailSheetTest {
@@ -51,7 +53,7 @@ class TaskDetailSheetTest {
     }
 
     @Test
-    fun aFailedTaskShowsItsErrorWhatDuaWroteAndStepsAndRetries() {
+    fun aFailedTaskSaysWhyItStoppedListsItsStepsAndRetries() {
         open(
             DuaTask(
                 id = "f",
@@ -60,21 +62,17 @@ class TaskDetailSheetTest {
                 createdAtMs = 1,
                 error = "Mail server timed out",
                 prompt = "Summarize today's mail",
-                thoughtsSummary = "Read 12 mails, two need a reply.",
-                steps = listOf("Read inbox", "Draft digest"),
+                steps = listOf("Read inbox", "Draft digest", "Send it"),
+                stepStates =
+                    listOf(DuaTaskStepState.Completed, DuaTaskStepState.Failed, DuaTaskStepState.Skipped),
             ),
         )
         compose.onNodeWithText("Summarize today's mail").assertExists()
-        compose.onNodeWithText("Run failed").assertExists()
-        compose.onNodeWithText("What Dua wrote").assertExists()
-        compose.onNodeWithText("Read 12 mails, two need a reply.").assertExists()
-
-        compose.onNodeWithText("Read inbox").assertDoesNotExist()
-        compose.onNodeWithText("2 steps").assertExists()
-        compose.onNodeWithTag("task_view_steps_toggle").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithText("Read inbox").assertExists()
-        compose.onNodeWithText("Hide steps").assertExists()
+        compose.onNodeWithText("Why it stopped").assertExists()
+        // The steps are always listed, each with its own state.
+        compose.onNodeWithTag("task_view_step_0").assertTextEquals("Read inbox", "Done")
+        compose.onNodeWithTag("task_view_step_1").assertTextEquals("Draft digest", "Failed")
+        compose.onNodeWithTag("task_view_step_2").assertTextEquals("Send it", "Skipped")
 
         compose.onNodeWithTag("task_view_retry_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -82,9 +80,19 @@ class TaskDetailSheetTest {
     }
 
     @Test
-    fun aRunningTaskStopsFromTheSheet() {
-        open(DuaTask(id = "r", title = "Draft reply", state = DuaTaskState.Running, createdAtMs = 1))
-        compose.onNodeWithTag("task_view_state_pill").assertExists()
+    fun aRunningTaskShowsItsStepAndStopsFromTheSheet() {
+        open(
+            DuaTask(
+                id = "r",
+                title = "Draft reply",
+                state = DuaTaskState.Running,
+                createdAtMs = 1,
+                steps = listOf("Read", "Write"),
+                stepStates = listOf(DuaTaskStepState.Completed, DuaTaskStepState.Pending),
+            ),
+        )
+        compose.onNodeWithTag("task_view_status").assertTextEquals("Working \u00b7 step 2 of 2")
+        compose.onNodeWithTag("task_view_step_1").assertTextEquals("Write", "Working now")
         compose.onNodeWithTag("task_view_retry_button").assertDoesNotExist()
         compose.onNodeWithTag("task_view_stop_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -92,33 +100,35 @@ class TaskDetailSheetTest {
     }
 
     @Test
-    fun copySummarySaysItWasCopiedAndBackClosesTheSheet() {
+    fun aWaitingTaskStartsOrIsCancelledAndCloseClosesTheSheet() {
         open(DuaTask(id = "q", title = "Plan the trip", state = DuaTaskState.Queued, createdAtMs = 1))
-        compose.onNodeWithTag("task_view_start_button").assertExists()
-        compose.onNodeWithTag("task_view_overflow_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("task_view_start_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("task_view_copy_summary").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("task_view_cancel_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("task_view_copied").assertExists()
+        assertEquals(listOf("q" to DuaTaskAction.Start, "q" to DuaTaskAction.Cancel), calls)
 
-        compose.onNodeWithTag("task_view_back_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("task_view_close").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithTag("task_detail_view_sheet").assertDoesNotExist()
     }
 
     @Test
-    fun aCompletedTaskShowsTheDocumentDuaWrote() {
+    fun aCompletedTaskShowsTheDocumentDuaWroteAndCopiesIt() {
         open(
             DuaTask(
                 id = "d",
                 title = "Trip plan",
                 state = DuaTaskState.Completed,
                 createdAtMs = 1,
-                thoughtsSummary = "Research (done)",
                 result = "Day one: the old city.",
             ),
             byRequest = true,
         )
+        compose.onNodeWithText("What Dua wrote").assertExists()
         compose.onNodeWithText("Day one: the old city.", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("task_view_copy").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithTag("task_view_copied").assertExists()
     }
 }

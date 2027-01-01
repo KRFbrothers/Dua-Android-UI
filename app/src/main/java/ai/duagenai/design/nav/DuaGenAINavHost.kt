@@ -797,7 +797,6 @@ fun DuaGenAINavHost(
                                                 tasksEntries(
                                                     navigator = navigator,
                                                     tabDock = tabDock,
-                                                    userName = settingsState.profileName,
                                                     openSignIn = openSignIn,
                                                 )
                                                 computersEntries(

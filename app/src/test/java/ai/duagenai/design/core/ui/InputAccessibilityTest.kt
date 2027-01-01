@@ -11,7 +11,6 @@ import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.login.ui.SignInDialogFields
 import ai.duagenai.design.feature.settings.ui.ProfileFieldInput
 import ai.duagenai.design.feature.tasks.ui.DuaTasksScreen
-import ai.duagenai.design.feature.tasks.ui.TasksFilter
 import ai.duagenai.design.feature.tasks.ui.TasksLoad
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -181,8 +180,6 @@ class InputAccessibilityTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksScreen(
                     load = TasksLoad.Loaded(emptyList()),
-                    filter = TasksFilter.All,
-                    onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
                 )
