@@ -282,25 +282,6 @@ interface ArtifactsDataSource : RemoteDataSource<ArtifactItem> {
 }
 
 /**
- * `2411724` -> `"2.3 MB"` — the preview caption's size half.
- *
- * Lives here, beside the data it describes, so the caption cannot drift from the
- * [ArtifactItem.sizeBytes] it claims to show. Audit fix #8: the caption is built
- * from the model, never from a hardcoded string.
- */
-internal fun artifactSizeLabel(bytes: Long): String {
-    val kb = 1024.0
-    val mb = kb * 1024.0
-    val gb = mb * 1024.0
-    return when {
-        bytes >= gb -> String.format(java.util.Locale.US, "%.1f GB", bytes / gb)
-        bytes >= mb -> String.format(java.util.Locale.US, "%.1f MB", bytes / mb)
-        bytes >= kb -> String.format(java.util.Locale.US, "%.0f KB", bytes / kb)
-        else -> "$bytes B"
-    }
-}
-
-/**
  * The in-memory data source — the demo set, and the default.
  *
  * It holds the list in a plain `MutableList`, so `add` / `delete` are real

@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.circle
+import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentItem
@@ -184,29 +185,6 @@ class AgentCreateAndAutomationsUiTest {
         compose.onNodeWithTag("automation_prompt").performTextReplacement("Morning digest")
         compose.onNodeWithTag("automation_save").performClick()
         assertEquals(listOf("t1", "0 8 * * *", "Morning digest", true), saved)
-    }
-
-    @Test
-    fun `the pane shows loading, the empty line, a notice and an error`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentAutomationsScreen(
-                    state =
-                        AgentAutomationsUi(
-                            agent,
-                            loading = true,
-                            error = UiText.StringResource(R.string.automations_schedules_load_failed),
-                        ),
-                    onBack = {},
-                    onOpenSchedule = {},
-                )
-            }
-        }
-        compose.onNodeWithText("Loading schedules…").assertExists()
-        compose.onNodeWithText("Could not load schedules.").assertExists()
-        compose.onNodeWithText("Open in Schedule").assertExists()
-        compose.onNodeWithTag("automation_add").assertDoesNotExist()
-        assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

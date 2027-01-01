@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 
 /** Everything the notifications inbox route owns, produced only by [NotificationsViewModel]. */
 data class NotificationsUiState(
@@ -191,7 +192,8 @@ fun NotificationsRoute(
     modifier: Modifier = Modifier,
     markRead: suspend (String) -> Boolean = { true },
     onBack: () -> Unit = {},
-    today: String = utcToday(),
+    zone: TimeZone = TimeZone.getDefault(),
+    today: String = localToday(zone = zone),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
     markScope: CoroutineScope = rememberCoroutineScope(),
 ) {
@@ -230,6 +232,7 @@ fun NotificationsRoute(
         onMarkRead = { id -> viewModel.markReadLocally(setOf(id), markScope) { currentMarkRead(it) } },
         modifier = modifier,
         onBack = onBack,
+        zone = zone,
         today = today,
         openAction = openAction,
     )
@@ -245,7 +248,8 @@ fun NotificationsInboxScreen(
     modifier: Modifier = Modifier,
     markRead: suspend (String) -> Boolean = { true },
     onBack: () -> Unit = {},
-    today: String = utcToday(),
+    zone: TimeZone = TimeZone.getDefault(),
+    today: String = localToday(zone = zone),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
     markScope: CoroutineScope = rememberCoroutineScope(),
 ) {
@@ -256,6 +260,7 @@ fun NotificationsInboxScreen(
         modifier = modifier,
         markRead = markRead,
         onBack = onBack,
+        zone = zone,
         today = today,
         openAction = openAction,
         markScope = markScope,

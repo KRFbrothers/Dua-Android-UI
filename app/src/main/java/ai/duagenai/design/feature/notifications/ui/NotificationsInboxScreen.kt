@@ -1,7 +1,6 @@
 package ai.duagenai.design.feature.notifications.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.data.formatIsoTime
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -55,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import java.util.TimeZone
 
 /**
  * Notifications inbox: back, title and mark-all-read,
@@ -77,7 +77,8 @@ fun NotificationsInboxScreen(
     onMarkRead: (String) -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    today: String = utcToday(),
+    zone: TimeZone = TimeZone.getDefault(),
+    today: String = localToday(zone = zone),
     openAction: (NotificationItem) -> (() -> Unit)? = { null },
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -184,7 +185,7 @@ fun NotificationsInboxScreen(
 
                     else -> {
                         val shown = if (filter == NotificationFilter.Unread) list.filter { it.isUnread } else list
-                        val (todayRows, earlierRows) = shown.partition { it.isFrom(today) }
+                        val (todayRows, earlierRows) = shown.partition { it.isFrom(today, zone) }
                         if (shown.isEmpty()) {
                             DuaEmptyState(
                                 title = stringResource(R.string.space_notifications_empty),
@@ -211,16 +212,15 @@ fun NotificationsInboxScreen(
                                             rows.forEachIndexed { index, item ->
                                                 if (index > 0) DuaDivider()
                                                 val open = openAction(item)
+                                                val isToday = label == R.string.notifications_today
                                                 NotificationRow(
                                                     item = item,
                                                     time =
-                                                        if (item.isFrom(today)) {
-                                                            formatIsoTime(item.createdAt)
-                                                        } else {
-                                                            item.createdAt.take(
-                                                                10,
-                                                            )
-                                                        },
+                                                        formatNotificationTime(
+                                                            createdAt = item.createdAt,
+                                                            isToday = isToday,
+                                                            zone = zone,
+                                                        ),
                                                     opens = open != null,
                                                     onClick = {
                                                         if (item.isUnread) onMarkRead(item.id)

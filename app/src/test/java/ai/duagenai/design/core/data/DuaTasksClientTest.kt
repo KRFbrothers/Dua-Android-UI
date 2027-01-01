@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Tasks screen data: `GET /api/tasks` read through [RemoteAccountDataSource.fetchDuaTasks]. */
+/** Tasks screen data: `GET /api/tasks` read through [RemoteTasksDataSource.fetchAll]. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class DuaTasksClientTest {
@@ -113,13 +113,13 @@ class DuaTasksClientTest {
         """.trimIndent()
 
     @Test
-    fun `fetchDuaTasks calls GET api tasks and maps every lifecycle status`() =
+    fun `fetchAll calls GET api tasks and maps every lifecycle status`() =
         runBlocking {
             val server = FakeServer { listJson }
             val source =
-                RemoteAccountDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+                RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
 
-            val tasks = source.fetchDuaTasks()
+            val tasks = source.fetchAll()
 
             assertEquals(1, server.calls.size)
             assertEquals("GET", server.calls[0].method)

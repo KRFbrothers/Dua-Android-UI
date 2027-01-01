@@ -44,7 +44,6 @@ import ai.duagenai.design.core.model.madeAgentColorKey
 import ai.duagenai.design.core.model.madeAgentLine
 import ai.duagenai.design.core.model.madeAgentName
 import ai.duagenai.design.core.model.madeAgentShapeKey
-import ai.duagenai.design.core.model.plusLine
 import ai.duagenai.design.core.model.profileAgentRows
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.ApiError
@@ -1497,7 +1496,7 @@ class DuaGenAINavHostTest {
         assertEquals(AgentSilhouette.Star, AgentSilhouette.fromKey(madeAgentShapeKey(line)))
         assertEquals(AgentSwatch.Pink, AgentSwatch.fromKey(madeAgentColorKey(line)))
 
-        val stored = plusLine(plusLine("", "Old Agent"), line)
+        val stored = "Old Agent\n$line"
         val titles = profileAgentRows(linesOf(stored)).map { it.title }
         assertTrue(titles.containsAll(listOf("Old Agent", "Research Buddy")))
         assertEquals(null, madeAgentShapeKey("Old Agent"))
@@ -5884,10 +5883,10 @@ class DuaGenAINavHostTest {
         )
         // Deleting the middle keeps the third agent's id.
         val after =
-            linesOf(
+            lines.filterIndexed { i, l ->
                 ai.duagenai.design.core.model
-                    .withoutMadeAgent(legacy, "made_agent_1"),
-            )
+                    .madeAgentId(l, i) != "made_agent_1"
+            }
         assertEquals(
             listOf("made_agent_0", "made_agent_2"),
             after.mapIndexed { i, l ->

@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.briefWhenText
+import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -547,8 +548,11 @@ fun DuaAgentProfileScreen(
                                             val whenText = briefWhenText(trigger)
                                             val pausedLabel = stringResource(R.string.agent_trigger_paused)
                                             val lastRunLabel =
-                                                trigger.lastRunAt?.takeIf { it.isNotBlank() }?.let {
-                                                    stringResource(R.string.automations_last_run, it)
+                                                trigger.lastRunAt?.takeIf { it.isNotBlank() }?.let { raw ->
+                                                    stringResource(
+                                                        R.string.automations_last_run,
+                                                        formatLastRunAt(raw) ?: raw,
+                                                    )
                                                 }
                                             val subtitle =
                                                 buildString {
@@ -697,7 +701,7 @@ fun DuaAgentProfileScreen(
             DuaAlertDialog(
                 onDismissRequest = { confirm = null },
                 title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
-                text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
+                text = { Text(stringResource(R.string.agent_clear_confirm_body)) },
                 confirmButton = {
                     DuaButton(
                         variant = DuaButtonVariant.Destructive,

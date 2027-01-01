@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 /** A cron line read back as plain words. The server reads cron in India time (IST). */
 sealed interface CronSummary {
@@ -102,3 +105,18 @@ private fun stringArrayResourceSafe(
     id: Int,
     index: Int,
 ): String = stringArrayResource(id).getOrElse(index) { "" }
+
+private val LAST_RUN_AT_FORMAT = threadLocal { SimpleDateFormat("d MMM, h:mm a", Locale.US) }
+
+/**
+ * A schedule's last run (a server timestamptz such as `2026-12-14T15:55:00+00:00`) in the phone's
+ * time zone, e.g. "14 Dec, 9:25 PM". Null when it is not an ISO timestamp, so no raw value shows.
+ * SimpleDateFormat, like [formatChatTime], because java.time needs API 26 and minSdk is 24.
+ */
+internal fun formatLastRunAt(
+    raw: String,
+    zone: TimeZone = TimeZone.getDefault(),
+): String? {
+    val at = parseIsoTimestamp(raw) ?: return null
+    return LAST_RUN_AT_FORMAT.get()!!.apply { timeZone = zone }.format(at)
+}

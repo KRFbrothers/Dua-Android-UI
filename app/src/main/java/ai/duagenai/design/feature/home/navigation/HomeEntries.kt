@@ -10,7 +10,6 @@ import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
 import ai.duagenai.design.core.ui.SharedArtifacts
-import ai.duagenai.design.core.ui.SharedSettings
 import ai.duagenai.design.feature.home.ui.ChatHistoryRoute
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.home.ui.HomeDockFolded
@@ -122,14 +121,12 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
     onRetryMainChat: () -> Unit,
     homeViewModel: HomeViewModel,
     artifactsViewModel: SharedArtifacts,
-    settingsViewModel: SharedSettings,
     onConversationDeleted: (String) -> Unit,
     /** Null reads the session; a test that has no server says so itself. */
     signedInOverride: Boolean? = null,
 ) {
     entry<DuaNavKey.Home> {
         val artifactsTabState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
-        val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
         // The owner's tasks, read again whenever the main screen opens (signed in only), for the Sidebar menu's dot
         // and today's work on the main chat.
         val sessionKey by TokenStore.sessionKey.collectAsStateWithLifecycle()
@@ -159,13 +156,10 @@ internal fun EntryProviderScope<NavKey>.homeEntries(
                 onSendDuaMessage = { text ->
                     navigator.openNewDuaChat(title = DUA_THREAD_TITLE, initialMessage = text)
                 },
-                onOpenCreate = { kind -> navigator.navigate(DuaNavKey.Create(kind)) },
                 onOpenVoiceLive = { navigator.navigate(DuaNavKey.VoiceLive) },
-                onOpenMe = { navigator.navigate(DuaNavKey.Me) },
                 onOpenHistory = { navigator.navigate(DuaNavKey.ChatHistory, singleTop = true) },
                 signedOut = !(signedInOverride ?: (sessionKey != null)),
                 onSelectTab = onSelectTab,
-                userPhotoPath = settingsState.profilePhotoPath,
                 hasUnreadSpace = artifactsTabState.hasUnreadSpace,
                 mainChatLoad = mainChatLoad(),
                 onRetryMainChat = onRetryMainChat,
