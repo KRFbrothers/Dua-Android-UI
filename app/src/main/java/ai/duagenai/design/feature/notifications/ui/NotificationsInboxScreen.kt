@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.data.formatIsoTime
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.NotificationItem
@@ -99,7 +100,11 @@ fun NotificationsInboxScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Text(
                     stringResource(R.string.space_notifications_title),

@@ -7,6 +7,7 @@ import ai.duagenai.design.core.common.cronSummaryText
 import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -158,7 +160,12 @@ fun DuaScheduleScreen(
                     onClick = goBack,
                     contentDescription = stringResource(R.string.back),
                 ) {
-                    Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = scheme.onSurface)
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Text(
                     stringResource(R.string.schedule_title),

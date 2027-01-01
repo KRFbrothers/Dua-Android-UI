@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.agentprofile.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.artifactTime
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.teamilyPalette
@@ -14,6 +15,7 @@ import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -111,7 +112,11 @@ fun DuaAgentArtifactsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Text(
                     stringResource(R.string.agent_artifacts_title),
@@ -208,7 +213,9 @@ fun DuaAgentArtifactsScreen(
 
                 artifacts == null -> {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.agent_artifacts_loading_cd),
+                        )
                     }
                 }
 

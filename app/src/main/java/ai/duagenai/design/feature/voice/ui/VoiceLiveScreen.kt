@@ -3,6 +3,7 @@ package ai.duagenai.design.feature.voice.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilySansFontFamily
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
@@ -175,7 +176,11 @@ fun VoiceLiveScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Text(
                     text = stringResource(R.string.voice_live_title),

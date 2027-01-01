@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.make.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.ui.DuaCard
@@ -73,7 +74,14 @@ fun DuaMakeScreen(
                 DuaIconButton(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
-                ) { Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = scheme.onSurface) }
+                ) {
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
+                }
                 Text(
                     stringResource(R.string.make_title),
                     style = DuaGenAITextStyles.innerTitle,

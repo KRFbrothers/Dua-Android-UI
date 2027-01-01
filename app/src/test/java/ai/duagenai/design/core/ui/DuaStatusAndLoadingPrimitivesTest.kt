@@ -3,6 +3,7 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.PagingState
+import ai.duagenai.design.feature.agentprofile.ui.DuaAgentArtifactsScreen
 import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.voice.ui.VoiceLivePhase
 import ai.duagenai.design.feature.voice.ui.VoiceLiveScreen
@@ -236,5 +237,24 @@ class DuaStatusAndLoadingPrimitivesTest {
         compose
             .onNodeWithText("Allow camera access to use camera vision.")
             .assert(assertiveLiveRegion)
+    }
+
+    @Test
+    fun `DuaAgentArtifactsScreen loading indicator exposes contentDescription and Polite live region`() {
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaAgentArtifactsScreen(
+                    agentName = "Dua",
+                    artifacts = null,
+                    onBack = {},
+                    onOpen = {},
+                    onNew = {},
+                )
+            }
+        }
+        compose
+            .onNodeWithContentDescription("Loading canvases")
+            .assert(hasNonBlankContentDescription)
+            .assert(politeLiveRegion)
     }
 }

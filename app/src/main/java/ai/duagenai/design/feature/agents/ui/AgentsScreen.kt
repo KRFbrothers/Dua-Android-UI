@@ -496,7 +496,7 @@ private fun AgentsTopBar(
             contentDescription = stringResource(R.string.back),
             modifier = Modifier.testTag("agents_back"),
         ) {
-            Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+            Icon(DuaIcons.ArrowLeft, contentDescription = null, modifier = Modifier.size(sizes.iconLg))
         }
         Text(
             text = title,
