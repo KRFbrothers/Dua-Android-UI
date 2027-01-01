@@ -4,6 +4,7 @@ import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.network.LocalIsOnline
 import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.MainChatChrome
 import androidx.activity.ComponentActivity
@@ -60,6 +61,7 @@ class MainChatHomeTest {
 
     private var state by mutableStateOf(ChatUiState(chatId = "dua-main", chatTitle = "Everything"))
     private val sent = mutableListOf<String>()
+    private var online by mutableStateOf(true)
     private var openedTasks = 0
     private var retriedWork = 0
 
@@ -80,7 +82,10 @@ class MainChatHomeTest {
             )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                CompositionLocalProvider(LocalMainChatChrome provides chrome.takeIf { main }) {
+                CompositionLocalProvider(
+                    LocalMainChatChrome provides chrome.takeIf { main },
+                    LocalIsOnline provides online,
+                ) {
                     ChatScreen(
                         uiState = state,
                         draftState = TextFieldState(),
@@ -162,6 +167,23 @@ class MainChatHomeTest {
         open(listOf(question))
         assertEquals(1, count("chat_retry_failed"))
         assertEquals(0, count("chat_error_banner"))
+    }
+
+    /** Offline the message says why it waits; once the internet is back the same line offers the retry again. */
+    @Test
+    fun aFailedSendWithNoInternetSaysSoUntilTheInternetIsBack() {
+        val offline = "No internet. Your message hasn't been sent."
+        online = false
+        state = state.copy(errorMessage = "Something went wrong with this reply. Tap Retry.", failedPrompt = "Hi")
+        open(listOf(question))
+        compose.onNodeWithText("How is the launch?", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(offline, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Not sent · Tap to retry", useUnmergedTree = true).assertDoesNotExist()
+
+        online = true
+        compose.waitForIdle()
+        compose.onNodeWithText(offline, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Not sent · Tap to retry", useUnmergedTree = true).assertIsDisplayed()
     }
 
     /** The message went, so nothing is marked "Not sent"; the line under the half reply says what happened. */

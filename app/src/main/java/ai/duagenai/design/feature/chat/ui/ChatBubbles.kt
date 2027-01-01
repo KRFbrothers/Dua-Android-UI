@@ -18,6 +18,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.AnsweredBy
 import ai.duagenai.design.core.model.ReadingMode
 import ai.duagenai.design.core.model.SavedMessage
+import ai.duagenai.design.core.network.LocalIsOnline
 import ai.duagenai.design.core.ui.AgentAvatar
 import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaButton
@@ -1066,7 +1067,14 @@ internal fun UserBubble(
                     )
                     Spacer(Modifier.width(spacing.xs))
                     Text(
-                        text = stringResource(R.string.chat_not_sent_retry),
+                        text =
+                            stringResource(
+                                if (LocalIsOnline.current) {
+                                    R.string.chat_not_sent_retry
+                                } else {
+                                    R.string.chat_not_sent_offline
+                                },
+                            ),
                         style = DuaGenAITextStyles.snippet.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
