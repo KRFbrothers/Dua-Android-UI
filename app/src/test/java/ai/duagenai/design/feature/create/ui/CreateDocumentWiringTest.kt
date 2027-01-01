@@ -15,9 +15,16 @@ import ai.duagenai.design.core.network.HttpClientProvider
 import ai.duagenai.design.core.ui.QuickActionSheetContent
 import ai.duagenai.design.feature.login.ui.LoginRoute
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +36,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -545,6 +553,52 @@ class CreateDocumentWiringTest {
         compose.onNodeWithContentDescription("Create").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Video").performScrollTo().assertExists()
         compose.onNodeWithText("Pro").assertDoesNotExist()
+    }
+
+    @Test
+    fun createKindSubtitleUsesPrimaryInkAndPassesContrastInLightTheme() =
+        assertCreateKindSubtitleContrast(darkTheme = false)
+
+    @Test
+    fun createKindSubtitleUsesPrimaryInkAndPassesContrastInDarkTheme() =
+        assertCreateKindSubtitleContrast(darkTheme = true)
+
+    private fun assertCreateKindSubtitleContrast(darkTheme: Boolean) {
+        var currentKind by mutableStateOf(CREATE_TILES.first().key)
+        var capturedScheme: ColorScheme? = null
+        compose.setContent {
+            DuaGenAITheme(darkTheme = darkTheme) {
+                capturedScheme = MaterialTheme.colorScheme
+                CreateKindScreen(kind = currentKind, onBack = {})
+            }
+        }
+        compose.waitForIdle()
+        val colorScheme = requireNotNull(capturedScheme)
+        val subtitleColor = createKindSubtitleColor(colorScheme)
+        assertEquals("darkTheme=$darkTheme", colorScheme.onSurface, subtitleColor)
+
+        val (low, high) = listOf(subtitleColor.luminance(), colorScheme.background.luminance()).sorted()
+        val ratio = (high + 0.05f) / (low + 0.05f)
+        assertTrue(
+            "darkTheme=$darkTheme subtitle contrast=$ratio below WCAG AA 4.5:1",
+            ratio >= 4.5f,
+        )
+
+        for (tile in CREATE_TILES) {
+            compose.runOnIdle { currentKind = tile.key }
+            compose.waitForIdle()
+            compose
+                .onNodeWithTag("create_kind_subtitle")
+                .assertTextEquals(compose.activity.getString(tile.subtitleRes))
+
+            val iconTint = createKindIconTint(tile, colorScheme)
+            if (tile.color != null) {
+                assertEquals("kind=${tile.key} keeps category accent on icon", tile.color, iconTint)
+                assertNotEquals("kind=${tile.key} does not tint subtitle text", tile.color, subtitleColor)
+            } else {
+                assertEquals("kind=${tile.key} falls back to primary ink on icon", colorScheme.onSurface, iconTint)
+            }
+        }
     }
 }
 
