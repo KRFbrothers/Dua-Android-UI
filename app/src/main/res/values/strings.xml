@@ -397,11 +397,8 @@
     <string name="agents_automations_empty_title">No automations yet</string>
     <string name="agents_automations_empty_body">Automations are not available in this build yet.</string>
     <string name="agents_automations_action">Create an automation</string>
-    <string name="automation_title">Schedules: %1$s</string>
-    <string name="automation_back_cd">Back to Agents</string>
     <string name="automation_add">Add schedule</string>
     <string name="automation_loading">Loading schedules…</string>
-    <string name="automation_empty">No schedules yet. Tap Add schedule and the agent will work on its own at the set time.</string>
     <string name="automation_prompt_label">What should the agent do?</string>
     <string name="automation_schedule_label">When (IST)</string>
     <string name="automation_cron_label">Custom schedule</string>
