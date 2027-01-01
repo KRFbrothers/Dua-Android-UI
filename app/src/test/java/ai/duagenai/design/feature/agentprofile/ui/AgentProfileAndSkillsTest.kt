@@ -35,6 +35,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -49,6 +50,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation3.runtime.NavBackStack
@@ -813,4 +815,70 @@ class AgentProfileAndSkillsTest {
             assertEquals(1, transcriptStore.threads.value[agentId]?.size)
             assertTrue(!forgot && !popped)
         }
+
+    @Test
+    fun `agent profile displays saved systemPrompt and reflects updates saved in edit agent`() {
+        val agentId = "made_agent_prompt"
+        val source =
+            FakeProfileAgentsSource(
+                agents =
+                    listOf(
+                        AgentItem(
+                            id = agentId,
+                            name = "Researcher",
+                            description = "Finds verified facts",
+                            systemPrompt = "Always cite primary sources.",
+                            isOfficial = false,
+                            editable = true,
+                        ),
+                    ),
+            )
+        val agentsRepo = AgentsRepository(source)
+        lateinit var backStack: NavBackStack<NavKey>
+
+        compose.setContent {
+            backStack = rememberNavBackStack(DuaNavKey.Home)
+            DuaGenAITheme(darkTheme = false) {
+                DuaGenAINavHost(
+                    backStack = backStack,
+                    agentsRepositoryOverride = agentsRepo,
+                    skillsRepositoryOverride = SkillsRepository(InMemorySkillsDataSource()),
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.runOnUiThread {
+            backStack.add(DuaNavKey.AgentProfile(agentId, "Researcher"))
+        }
+        compose.waitForIdle()
+
+        // Profile displays the agent's saved systemPrompt even when /instructions returns empty.
+        compose.onNodeWithTag("agent_profile_system_prompt").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Always cite primary sources.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No instructions yet.").assertDoesNotExist()
+        compose.onNodeWithText("1 instruction").performScrollTo().assertIsDisplayed()
+
+        // Open Edit Agent -> shows current systemPrompt, allows editing and saving.
+        compose.onNodeWithContentDescription("Edit agent").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithTag("agent_settings_instructions")
+            .performScrollTo()
+            .assertTextContains("Always cite primary sources.")
+        compose
+            .onNodeWithTag("agent_settings_instructions")
+            .performScrollTo()
+            .performTextReplacement("Respond in concise bullet points with links.")
+        compose.onNodeWithTag("agent_settings_save").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        // Returned to AgentProfile and the updated instructions are immediately displayed.
+        assertTrue(backStack.last() is DuaNavKey.AgentProfile)
+        compose
+            .onNodeWithText("Respond in concise bullet points with links.")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 }

@@ -1249,6 +1249,8 @@
     <string name="agent_settings_basic_info">Basic info</string>
     <string name="agent_settings_nickname">Nickname</string>
     <string name="agent_settings_description">Description</string>
+    <string name="agent_settings_instructions">Instructions</string>
+    <string name="agent_settings_saving_cd">Saving agent changes</string>
     <!-- Android OS notification channels, Live Updates & test action -->
     <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
     <string name="notif_channel_replies_desc">Replies from Dua and your agents</string>

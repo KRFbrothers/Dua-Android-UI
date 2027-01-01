@@ -111,6 +111,8 @@ fun DuaAgentProfileScreen(
     replyLanguage: String? = null,
     /** Non-null only on Dua AI: shows the Chat info row (reply language) and saves the choice. */
     onReplyLanguageChange: ((String?) -> Unit)? = null,
+    /** The agent's saved instructions / system prompt. */
+    systemPrompt: String = "",
     instructionsList: List<AgentInstructionItem> = emptyList(),
     instructionsLoading: Boolean = false,
     instructionsError: String? = null,
@@ -407,6 +409,9 @@ fun DuaAgentProfileScreen(
                         }
                     }
                     DuaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        val trimmedSystemPrompt = systemPrompt.trim()
+                        val hasSystemPrompt = trimmedSystemPrompt.isNotEmpty()
+                        val totalInstructionsCount = instructionsList.size + if (hasSystemPrompt) 1 else 0
                         Column(
                             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -417,17 +422,25 @@ fun DuaAgentProfileScreen(
                                 stringResource(R.string.agent_instructions_title),
                                 subtitle =
                                     if (!instructionsLoading && instructionsError == null &&
-                                        instructionsList.isNotEmpty()
+                                        totalInstructionsCount > 0
                                     ) {
                                         pluralStringResource(
                                             R.plurals.agent_instructions_count,
-                                            instructionsList.size,
-                                            instructionsList.size,
+                                            totalInstructionsCount,
+                                            totalInstructionsCount,
                                         )
                                     } else {
                                         null
                                     },
                             )
+                            if (hasSystemPrompt) {
+                                Text(
+                                    text = trimmedSystemPrompt,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = c.ink,
+                                    modifier = Modifier.testTag("agent_profile_system_prompt"),
+                                )
+                            }
                             when {
                                 instructionsLoading -> {
                                     Box(
@@ -450,7 +463,7 @@ fun DuaAgentProfileScreen(
                                     }
                                 }
 
-                                instructionsList.isEmpty() -> {
+                                instructionsList.isEmpty() && !hasSystemPrompt -> {
                                     Text(
                                         stringResource(R.string.agent_instructions_empty),
                                         style = DuaGenAITextStyles.snippet,
@@ -458,8 +471,9 @@ fun DuaAgentProfileScreen(
                                     )
                                 }
 
-                                else -> {
+                                instructionsList.isNotEmpty() -> {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (hasSystemPrompt) Hairline(c)
                                         instructionsList.forEachIndexed { index, item ->
                                             if (index > 0) Hairline(c)
                                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
