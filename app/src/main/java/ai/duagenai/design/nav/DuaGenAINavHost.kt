@@ -828,7 +828,6 @@ fun DuaGenAINavHost(
                                                 )
                                                 agentCatalogEntries(
                                                     navigator = navigator,
-                                                    scope = scope,
                                                     agentsViewModel = agentsViewModel,
                                                     agentsRepository = agentsRepository,
                                                 )

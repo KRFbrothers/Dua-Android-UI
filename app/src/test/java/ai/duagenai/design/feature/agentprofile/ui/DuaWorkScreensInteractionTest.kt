@@ -3,8 +3,11 @@ package ai.duagenai.design.feature.agentprofile.ui
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -73,7 +77,7 @@ class DuaWorkScreensInteractionTest {
                     agentName = "Research",
                     description = "",
                     avatar = avatar,
-                    onSave = { name, _, picked -> saved.add(name to picked) },
+                    onSave = { name, _, _, picked -> saved.add(name to picked) },
                 )
             }
         }
@@ -123,5 +127,57 @@ class DuaWorkScreensInteractionTest {
         }
         compose.onNodeWithContentDescription("Edit agent").performClick()
         assertEquals(1, edits)
+    }
+
+    @Test
+    fun editAgentLoadsEditsAndSavesInstructionsWithLoadingAndErrorFeedback() {
+        val gate = CompletableDeferred<Boolean>()
+        val savedPrompts = mutableListOf<String>()
+        var backed = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaAgentSettingsScreen(
+                    agentId = "research",
+                    agentName = "Research",
+                    description = "Finds facts",
+                    systemPrompt = "Always cite sources.",
+                    avatar = null,
+                    onBack = { backed++ },
+                    onSave = { _, _, prompt, _ ->
+                        savedPrompts += prompt
+                        gate.await()
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose
+            .onNodeWithTag("agent_settings_instructions")
+            .performScrollTo()
+            .assertTextContains("Always cite sources.")
+        compose.onNodeWithTag("agent_settings_save").assertIsNotEnabled()
+
+        compose
+            .onNodeWithTag("agent_settings_instructions")
+            .performScrollTo()
+            .performTextReplacement("Use bullet points and cite sources.")
+        compose.onNodeWithTag("agent_settings_save").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        // While save is in flight, button is disabled and shows a loading indicator.
+        compose.onNodeWithTag("agent_settings_save").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Saving agent changes").assertIsDisplayed()
+
+        // Failure keeps the user on the screen with their edits and shows error snackbar.
+        gate.complete(false)
+        compose.waitForIdle()
+        assertEquals(listOf("Use bullet points and cite sources."), savedPrompts)
+        assertEquals(0, backed)
+        compose.onNodeWithText("Could not save. Try again.").assertIsDisplayed()
+        compose
+            .onNodeWithTag("agent_settings_instructions")
+            .performScrollTo()
+            .assertTextContains("Use bullet points and cite sources.")
     }
 }

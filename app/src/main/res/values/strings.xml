@@ -16,6 +16,9 @@
     <string name="create_agent_title">Create Agent</string>
     <string name="create_agent_name_hint">Name your Agent</string>
     <string name="create_agent_action">Create</string>
+    <string name="create_agent_creating">Creating…</string>
+    <string name="create_agent_creating_cd">Creating agent</string>
+    <string name="create_agent_failed">Could not create the agent. Try again.</string>
     <string name="create_agent_team_title">Team agent</string>
     <string name="create_agent_team_summary">Only you can edit a team agent. Its prompt and model stay private.</string>
     <!-- Dua home composer: Attach / Voice are not wired yet. Also used for
@@ -832,7 +835,6 @@
     <string name="memory_open_source_cd">Open source in browser</string>
     <string name="memory_copy_text_cd">Copy memory text</string>
     <string name="memory_share_cd">Share memory</string>
-    <string name="memory_scope_cd">%1$s %2$s</string>
     <string name="memory_delete_cd">Delete %1$s</string>
     <string name="memory_card_cd">Memory: %1$s</string>
     <string name="memory_topic_cd">Topic: %1$s</string>
@@ -899,8 +901,6 @@
         <item quantity="one">%1$s, %2$d connection. Open memory page</item>
         <item quantity="other">%1$s, %2$d connections. Open memory page</item>
     </plurals>
-    <string name="memory_scope_make_global">Make Global</string>
-    <string name="memory_scope_make_group">Make Group</string>
     <string name="memory_menu_expanded">Expanded</string>
     <string name="memory_menu_collapsed">Collapsed</string>
     <!-- Create Agent TalkBack -->
@@ -1252,6 +1252,8 @@
     <string name="agent_settings_basic_info">Basic info</string>
     <string name="agent_settings_nickname">Nickname</string>
     <string name="agent_settings_description">Description</string>
+    <string name="agent_settings_instructions">Instructions</string>
+    <string name="agent_settings_saving_cd">Saving agent changes</string>
     <!-- Android OS notification channels, Live Updates & test action -->
     <string name="notif_channel_replies_name">Agent &amp; chat replies</string>
     <string name="notif_channel_replies_desc">Replies from Dua and your agents</string>

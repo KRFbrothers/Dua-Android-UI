@@ -844,6 +844,8 @@ class AgentsRepository(
 
     override val errorFallback: String = "Could not load agents."
 
+    override val addFailureFallback: String = "Could not create the agent."
+
     val agentsSource: AgentsDataSource get() = source as AgentsDataSource
 
     suspend fun update(item: AgentItem): WriteResult =

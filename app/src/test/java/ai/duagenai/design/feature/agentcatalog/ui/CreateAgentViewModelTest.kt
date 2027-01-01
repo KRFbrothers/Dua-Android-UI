@@ -1,8 +1,13 @@
 package ai.duagenai.design.feature.agentcatalog.ui
 
+import ai.duagenai.design.R
+import ai.duagenai.design.core.data.WriteResult
+import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.UiText
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Create Agent: writing the prompt, its failure, and clearing that failure. */
+/** Create Agent: prompt writing and agent submission states, errors, and guards. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -44,6 +49,9 @@ class CreateAgentViewModelTest {
         assertFalse(state.generateFailed)
         assertEquals(0, state.generatedCount)
         assertNull(state.generatedPrompt)
+        assertFalse(state.creating)
+        assertNull(state.createError)
+        assertFalse(state.created)
     }
 
     @Test
@@ -120,5 +128,91 @@ class CreateAgentViewModelTest {
             vm.generate("a", "A", screen(), generate)
             advanceUntilIdle()
             assertEquals(1, calls)
+        }
+
+    @Test
+    fun submitShowsCreatingUntilServerConfirmsSuccess() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            val gate = CompletableDeferred<WriteResult>()
+            vm.submit(screen()) { gate.await() }
+            assertTrue(vm.uiState.value.creating)
+            assertFalse(vm.uiState.value.created)
+            assertNull(vm.uiState.value.createError)
+
+            gate.complete(WriteResult.Success)
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.creating)
+            assertTrue(vm.uiState.value.created)
+            assertNull(vm.uiState.value.createError)
+
+            vm.consumeCreated()
+            assertFalse(vm.uiState.value.created)
+        }
+
+    @Test
+    fun aSecondSubmitWhileCreatingOrAfterSuccessDoesNothing() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            var calls = 0
+            val gate = CompletableDeferred<WriteResult>()
+            val create: suspend () -> WriteResult = {
+                calls++
+                gate.await()
+            }
+            vm.submit(screen(), create)
+            vm.submit(screen(), create)
+            gate.complete(WriteResult.Success)
+            advanceUntilIdle()
+            vm.submit(screen(), create)
+            advanceUntilIdle()
+            assertEquals(1, calls)
+        }
+
+    @Test
+    fun submitFailureKeepsScreenOpenAndShowsServerMessage() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.submit(screen()) { WriteResult.Failure("Agent limit reached.") }
+            advanceUntilIdle()
+
+            assertFalse(vm.uiState.value.creating)
+            assertFalse(vm.uiState.value.created)
+            assertEquals(UiText.DynamicString("Agent limit reached."), vm.uiState.value.createError)
+        }
+
+    @Test
+    fun submitFailureWithBlankMessageOrUnexpectedExceptionUsesFallbackString() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.submit(screen()) { WriteResult.Failure("   ") }
+            advanceUntilIdle()
+            assertEquals(UiText.StringResource(R.string.create_agent_failed), vm.uiState.value.createError)
+
+            vm.clearCreateError()
+            assertNull(vm.uiState.value.createError)
+
+            vm.submit(screen()) { throw IllegalStateException("socket closed") }
+            advanceUntilIdle()
+            assertEquals(UiText.StringResource(R.string.create_agent_failed), vm.uiState.value.createError)
+            assertFalse(vm.uiState.value.created)
+        }
+
+    @Test
+    fun submitApiErrorUsesCuratedUserMessageAndRetryClearsIt() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.submit(screen()) {
+                throw ApiError(status = 400, retryable = false, userMessage = "Agent name is already taken.")
+            }
+            advanceUntilIdle()
+            assertEquals(UiText.DynamicString("Agent name is already taken."), vm.uiState.value.createError)
+
+            vm.submit(screen()) { WriteResult.Success }
+            assertNull(vm.uiState.value.createError)
+            assertTrue(vm.uiState.value.creating)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.created)
         }
 }
