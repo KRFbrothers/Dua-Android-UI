@@ -110,7 +110,11 @@ fun NextActionsScreen(
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.testTag("next_actions_back"),
                 ) {
-                    Icon(DuaIcons.ArrowLeft, contentDescription = null)
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Text(
                     stringResource(R.string.next_actions_title),

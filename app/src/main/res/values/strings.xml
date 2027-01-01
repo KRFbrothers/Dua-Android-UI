@@ -711,6 +711,7 @@
     <string name="agent_artifacts_empty">No canvases yet.</string>
     <string name="agent_artifacts_new">Make a new canvas in chat</string>
     <string name="agent_artifacts_files">Files</string>
+    <string name="agent_artifacts_loading_cd">Loading canvases</string>
     <string name="agent_artifacts_retry">Try again</string>
     <string name="agent_artifacts_filter_all">All</string>
     <string name="agent_artifacts_filter_docs">Docs</string>
@@ -1122,6 +1123,7 @@
     <string name="team_create_name_label">Team name</string>
     <string name="team_create_agents_heading">Agents in this team</string>
     <string name="team_create_billing_note">AI replies in this team use your quota.</string>
+    <string name="team_create_creating_cd">Creating team</string>
     <string name="team_create_failed">Could not create the team.</string>
     <string name="agent_category_all">All</string>
     <string name="agent_category_productivity">Productivity</string>

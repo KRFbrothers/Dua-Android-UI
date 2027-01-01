@@ -164,6 +164,7 @@ internal fun PublicProfileScreen(
                     DuaIcons.ArrowLeft,
                     contentDescription = stringResource(R.string.back),
                     tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
                 )
             }
             Spacer(Modifier.weight(1f))

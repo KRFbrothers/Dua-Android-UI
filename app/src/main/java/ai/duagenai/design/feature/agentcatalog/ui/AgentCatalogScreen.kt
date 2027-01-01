@@ -20,6 +20,7 @@ import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaProfileCard
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaSwitchRow
@@ -57,7 +58,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -664,6 +664,7 @@ internal fun TeamCreatePane(
                     Icon(
                         imageVector = DuaIcons.ArrowLeft,
                         contentDescription = stringResource(R.string.team_create_back_cd),
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
                     )
                 }
                 Text(
@@ -684,7 +685,11 @@ internal fun TeamCreatePane(
                             .testTag("team_create_submit"),
                 ) {
                     if (creating) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.team_create_creating_cd),
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
                     } else {
                         Text(stringResource(R.string.team_create), maxLines = 1)
                     }

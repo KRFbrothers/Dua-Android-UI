@@ -2,6 +2,7 @@ package ai.duagenai.design.core.ui
 
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.DuaFeatures
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyShapes
 import androidx.activity.compose.BackHandler
@@ -323,7 +324,7 @@ private fun QuickActionPageHeader(
                 imageVector = DuaIcons.ArrowLeft,
                 contentDescription = stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
             )
         }
         Text(

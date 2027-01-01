@@ -6,6 +6,7 @@ import ai.duagenai.design.core.common.GROUP_CHAT_PREFIX
 import ai.duagenai.design.core.common.MADE_AGENT_PREFIX
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.TeamilyPalette
 import ai.duagenai.design.core.designsystem.TeamilyShapes
@@ -237,7 +238,7 @@ internal fun AgentAppBar(
                     imageVector = DuaIcons.ArrowLeft,
                     contentDescription = null,
                     tint = titleColor,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
                 )
             }
         }
