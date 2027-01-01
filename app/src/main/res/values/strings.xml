@@ -164,7 +164,7 @@
     <string name="profile_photo_failed">Couldn\'t load that photo</string>
     <string name="settings_sign_in_subtitle">Use Google or your email</string>
     <string name="settings_about_app_name">Dua</string>
-    <string name="settings_version">%1$s · Version %2$s</string>
+    <string name="settings_version">%1$s · Version %2$s (%3$d)</string>
     <string name="settings_add_name">Add your name</string>
     <string name="settings_search_close_cd">Close search</string>
     <!-- Agent header pill / profile / overview -->
