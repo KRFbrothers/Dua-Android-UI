@@ -45,6 +45,10 @@ jobs:
     if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Gitleaks lists the PR's commits; on a private repository that read needs its own permission.
+    permissions:
+      contents: read
+      pull-requests: read
 
     steps:
       - name: Check out the repository
