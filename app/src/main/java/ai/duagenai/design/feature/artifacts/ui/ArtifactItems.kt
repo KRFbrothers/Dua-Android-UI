@@ -15,6 +15,7 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.SpaceAction
 import ai.duagenai.design.core.ui.artifactContentDescription
+import ai.duagenai.design.core.ui.isLargeText
 import ai.duagenai.design.core.ui.minTouchTarget
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -53,7 +54,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -240,12 +240,6 @@ internal fun ArtifactCard(
 
 /** The top of a big card. */
 private val ArtifactPreviewHeight = 212.dp
-
-/** From this font scale the badges no longer fit beside the date. */
-private const val LARGE_TEXT_SCALE = 1.3f
-
-@Composable
-private fun isLargeText(): Boolean = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
 
 /** The bookmark, in the accent when it is on. */
 @Composable

@@ -308,7 +308,6 @@ class MemoryPagesViewModelTest {
                 vm.uiState.value.nextActionsPage
                     ?.body,
             )
-            assertEquals(4, vm.uiState.value.pageCount)
             // The list keeps showing only the owner's memories.
             assertEquals(4, vm.uiState.value.visibleMemories.size)
             assertTrue(
@@ -364,11 +363,37 @@ class MemoryPagesViewModelTest {
         val graph = memoryGraph(many)
         assertEquals(40, graph.nodes.size)
         assertTrue(graph.nodes.none { it.id == "m1" })
-        val spots = memoryGraphPositions(graph.nodes.size)
+        val spots = memoryGraphSpots(graph.nodes)
         assertEquals(40, spots.size)
-        assertTrue(spots.all { (x, y) -> x in 0f..1f && y in 0f..1f })
-        assertEquals(listOf(0.5f to 0.5f), memoryGraphPositions(1))
-        assertTrue(memoryGraphPositions(0).isEmpty())
+        assertEquals(40, spots.distinct().size)
+        assertTrue(spots.all { it.x in 0f..1f && it.y > 0f })
+        // Two dots in one column are far enough apart for a 48dp button each.
+        spots.groupBy { it.x }.values.forEach { column ->
+            column.map { it.y }.sorted().zipWithNext { a, b -> assertTrue(b - a >= 48f) }
+        }
+        assertTrue(memoryGraphSpots(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `groups follow the topics, count what the server knows and keep the rest last`() {
+        fun memory(
+            id: String,
+            topic: String,
+        ) = MemoryItem(id, id, "", "", "Note", topic = topic)
+        val rows = listOf(memory("a", ""), memory("b", "Home"), memory("c", "Work"), memory("d", "Work"))
+        val topics = listOf(MemoryTopicCount("Work", 9), MemoryTopicCount("Home", 1))
+
+        val groups = memoryGroups(rows, topics, unfiltered = true, hasMore = true)
+        assertEquals(listOf("Work", "Home", ""), groups.map { it.topic })
+        // Nobody knows how many memories have no topic while the server has more pages.
+        assertEquals(listOf(9, 1, null), groups.map { it.count })
+        assertEquals(listOf("c", "d"), groups.first().memories.map { it.id })
+
+        // A filter hides rows, so the server's totals no longer fit the list.
+        val filtered = memoryGroups(rows, topics, unfiltered = false, hasMore = false)
+        assertEquals(listOf(2, 1, 1), filtered.map { it.count })
+        // One header over everything would say nothing.
+        assertTrue(memoryGroups(listOf(memory("a", "")), emptyList(), unfiltered = true, hasMore = false).isEmpty())
     }
 
     // ------------------------------------------------------------ Space Phase 1

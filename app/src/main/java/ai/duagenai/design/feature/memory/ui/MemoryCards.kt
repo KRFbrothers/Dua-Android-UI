@@ -1,40 +1,33 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.parseIsoTimestamp
 import ai.duagenai.design.core.common.threadLocal
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.MemoryItem
-import ai.duagenai.design.core.ui.DuaChip
-import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.SpaceSwipeToDeleteBox
-import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.isLargeText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,459 +37,258 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
+
+/** The name a memory goes by: the remembered sentence, or its title on an older row. */
+internal val MemoryItem.displayTitle: String
+    get() = text.ifBlank { title }
 
 /**
- * One memory row, wrapped in a swipe-to-delete gesture and carrying a long-press
- * context menu.
+ * One memory as a row: a page icon, the name with "New" at the right, one line of summary, then the
+ * date and up to two tags. A tap opens its page, press and hold opens its actions
+ * ([memoryActions]), and a swipe to the left asks before it deletes.
  *
- * SWIPE — dragging the row from end to start reveals an error-tinted panel with a
- * delete glyph, and completing the swipe opens the delete confirmation. The box
- * is told never to settle dismissed (`confirmValueChange` returns false), so the
- * row springs back and the dialog owns the decision — no ghost row, no jump, and
- * nothing is destroyed by a stray swipe.
- *
- * LONG-PRESS (this fix) — pressing and holding the row opens a Material 3
- * [DropdownMenu] anchored to it, with two actions: Open and Delete, the
- * destructive one last behind a divider. This is the SAME pattern the Artifacts
- * grid uses, so the two surfaces read alike. The menu's Delete sets the same
- * `pendingDelete` the swipe sets, so both gestures share ONE confirmation and one
- * repository call — no duplicate delete logic.
- *
- * Both gestures only exist inside the loaded, non-empty branch, so they are
- * automatically unavailable while loading or in error. They wrap the ROW rather
- * than the list, so they keep working over a filtered/searched list.
+ * With large text the icon goes away and the name and the summary take two lines each. The row is
+ * opaque, so the swipe's delete panel only shows where the row moved away.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SwipeToDeleteMemoryRow(
+internal fun MemoryRow(
     memory: MemoryItem,
     badge: MemoryBadge?,
-    onEditPage: () -> Unit,
-    onSwipeDelete: () -> Unit,
-    menuOpen: Boolean,
-    onOpenMenu: () -> Unit,
-    onMenuDismiss: () -> Unit,
     onOpen: () -> Unit,
-    onDelete: () -> Unit,
-    onForget: () -> Unit,
-    onToggleScope: () -> Unit,
-    onOpenDetail: () -> Unit,
-) {
-    SpaceSwipeToDeleteBox(onSwipeDelete = onSwipeDelete) {
-        MemoryCard(
-            memory = memory,
-            badge = badge,
-            menuOpen = menuOpen,
-            onOpenMenu = onOpenMenu,
-            onMenuDismiss = onMenuDismiss,
-            onOpen = onOpen,
-            onEditPage = onEditPage,
-            onToggleScope = onToggleScope,
-            onForget = onForget,
-            onDelete = onDelete,
-            // A plain tap opens the DETAIL dialog — the same surface the
-            // menu's URL-less "Open" falls back to. It is the one place the
-            // "Open source" button lives, so a memory with a URL is reachable
-            // by tap as well as by menu.
-            onClick = onOpenDetail,
-        )
-    }
-}
-
-/**
- * The long-press context menu (this fix).
- *
- * Actions:
- *   • Open           -> hands the memory's URL to the SHARED [UrlOpener]
- *   • Toggle Scope   -> switch between Global and Group
- *   • ── divider ──
- *   • Delete         -> opens the SAME confirmation the swipe opens
- */
-@Composable
-private fun MemoryContextMenu(
-    memory: MemoryItem,
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onOpen: () -> Unit,
-    onDelete: () -> Unit,
-    onForget: () -> Unit = {},
-    onToggleScope: () -> Unit = {},
-    onEditPage: () -> Unit = {},
-) {
-    val openCd = stringResource(R.string.memory_open_cd, memory.title)
-    val editPageCd = stringResource(R.string.memory_edit_page_cd, memory.title)
-    val deleteCd = stringResource(R.string.memory_delete_cd, memory.title)
-    val forgetMenuCd = stringResource(R.string.memory_forget_menu_cd, memory.title)
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.memory_open), style = DuaGenAITextStyles.rowTitle) },
-            onClick = onOpen,
-            modifier =
-                Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = openCd },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.memory_action_edit_page), style = DuaGenAITextStyles.rowTitle) },
-            onClick = onEditPage,
-            modifier =
-                Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = editPageCd },
-        )
-        val scopeLabel =
-            stringResource(
-                if (memory.scope.startsWith("group")) {
-                    R.string.memory_scope_make_global
-                } else {
-                    R.string.memory_scope_make_group
-                },
-            )
-        val scopeCd = stringResource(R.string.memory_scope_cd, scopeLabel, memory.title)
-        DropdownMenuItem(
-            text = { Text(scopeLabel, style = DuaGenAITextStyles.rowTitle) },
-            onClick = {
-                onToggleScope()
-                onDismiss()
-            },
-            modifier =
-                Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = scopeCd },
-        )
-        // The destructive action is separated from the safe one, per M3.
-        DuaDivider()
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.memory_forget),
-                    style = DuaGenAITextStyles.rowTitle,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            },
-            onClick = onForget,
-            modifier =
-                Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = forgetMenuCd },
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = stringResource(R.string.action_delete),
-                    style = DuaGenAITextStyles.rowTitle,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            },
-            onClick = onDelete,
-            modifier =
-                Modifier
-                    .minTouchTarget()
-                    .semantics { contentDescription = deleteCd },
-        )
-    }
-}
-
-/**
- * One memory card (Dua-Duet `MemorySpaceItemCard`): the kind tile, the New / Updated
- * mark and the title, the summary, how Dua knows it, a meta line with the time and
- * the tags, and Forget. Opaque, so the swipe's delete panel only shows where the
- * card moved away.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun MemoryCard(
-    memory: MemoryItem,
-    badge: MemoryBadge?,
-    menuOpen: Boolean,
-    onOpenMenu: () -> Unit,
-    onMenuDismiss: () -> Unit,
-    onOpen: () -> Unit,
-    onEditPage: () -> Unit,
+    onLongPress: () -> Unit,
     onToggleScope: () -> Unit,
     onForget: () -> Unit,
     onDelete: () -> Unit,
-    onClick: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
-    val displayTitle = memory.text.ifBlank { memory.title }
-    val cardCd = stringResource(R.string.memory_card_cd, memory.title)
-    val optionsLongClickLabel = stringResource(R.string.memory_options_long_click_label)
-    val moreCd = stringResource(R.string.memory_more_cd, displayTitle)
-    val menuExpandedState = stringResource(R.string.memory_menu_expanded)
-    val menuCollapsedState = stringResource(R.string.memory_menu_collapsed)
-    val openLabel = stringResource(R.string.memory_open)
-    val editPageLabel = stringResource(R.string.memory_action_edit_page)
-    val scopeLabel =
-        stringResource(
-            if (memory.scope.startsWith("group")) {
-                R.string.memory_scope_make_global
-            } else {
-                R.string.memory_scope_make_group
-            },
-        )
+    val scheme = MaterialTheme.colorScheme
+    val largeText = isLargeText()
+    val lines = if (largeText) 2 else 1
+    val rowCd = stringResource(R.string.memory_card_cd, memory.title)
+    val longClickLabel = stringResource(R.string.memory_options_long_click_label)
+    val scopeLabel = memoryScopeLabel(memory)
     val forgetLabel = stringResource(R.string.memory_forget)
     val deleteLabel = stringResource(R.string.action_delete)
-    val chatSourceLabel = stringResource(R.string.memory_source_chat)
-    val taskSourceLabel = stringResource(R.string.memory_source_task)
-    val provenanceSummary =
-        remember(
-            memory.sourceType,
-            memory.sourceLabel,
-            memory.createdAt,
-            memory.createdAtMs,
-            memory.timestamp,
-            chatSourceLabel,
-            taskSourceLabel,
+    SpaceSwipeToDeleteBox(onSwipeDelete = onDelete) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(palette.memoryCanvas)
+                    .combinedClickable(
+                        role = Role.Button,
+                        onLongClickLabel = longClickLabel,
+                        onClick = onOpen,
+                        onLongClick = onLongPress,
+                    ).semantics {
+                        contentDescription = rowCd
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(scopeLabel) {
+                                    onToggleScope()
+                                    true
+                                },
+                                CustomAccessibilityAction(forgetLabel) {
+                                    onForget()
+                                    true
+                                },
+                                CustomAccessibilityAction(deleteLabel) {
+                                    onDelete()
+                                    true
+                                },
+                            )
+                    }.padding(top = spacing.smd, bottom = spacing.s12),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
         ) {
-            memoryProvenanceSummary(memory, chatLabel = chatSourceLabel, taskLabel = taskSourceLabel)
-        }
-
-    // A 22dp card with a hairline: the 36dp letter tile, the title and the More button (Open,
-    // Edit, Forget, Delete), then two lines of summary, how Dua knows it and the meta line.
-    Surface(
-        shape = DuaGenAITheme.shapes.card,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(DuaGenAITheme.shapes.card)
-                .combinedClickable(
-                    role = Role.Button,
-                    onLongClickLabel = optionsLongClickLabel,
-                    onClick = onClick,
-                    onLongClick = onOpenMenu,
-                )
-                // A stable handle for the swipe gesture and screen reader custom actions: the card's
-                // own text is several nodes, so a test (and a screen reader) needs one node that IS
-                // the card.
-                .semantics {
-                    contentDescription = cardCd
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(openLabel) {
-                                onOpen()
-                                true
-                            },
-                            CustomAccessibilityAction(editPageLabel) {
-                                onEditPage()
-                                true
-                            },
-                            CustomAccessibilityAction(scopeLabel) {
-                                onToggleScope()
-                                true
-                            },
-                            CustomAccessibilityAction(forgetLabel) {
-                                onForget()
-                                true
-                            },
-                            CustomAccessibilityAction(deleteLabel) {
-                                onDelete()
-                                true
-                            },
-                        )
-                },
-    ) {
-        Column(
-            modifier = Modifier.padding(start = spacing.s12, top = spacing.xs, end = spacing.xs, bottom = spacing.s12),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (!largeText) {
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier =
                         Modifier
-                            .size(MemoryKindTileSize)
-                            .clip(DuagenAIShapeTokens.iconTile)
-                            .background(palette.accentSoft),
-                    contentAlignment = Alignment.Center,
+                            .size(sizes.spaceTile)
+                            .clip(CircleShape)
+                            .background(scheme.surfaceVariant),
                 ) {
-                    Text(
-                        text = displayTitle.trim().take(1).uppercase(),
-                        style = DuaGenAITextStyles.cardTitle,
-                        color = palette.accentText,
+                    Icon(
+                        DuaIcons.FileText,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(sizes.iconBase),
                     )
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (badge != null) {
-                        Surface(
-                            shape = DuagenAIShapeTokens.statusBadge,
-                            color = palette.accentSoft,
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        when (badge) {
-                                            MemoryBadge.Unread -> R.string.memory_badge_unread
-                                            MemoryBadge.New -> R.string.memory_badge_new
-                                            MemoryBadge.Updated -> R.string.memory_badge_updated
-                                        },
-                                    ),
-                                style = DuaGenAITextStyles.eyebrow,
-                                color = palette.accentText,
-                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                            )
-                        }
-                    }
                     Text(
-                        text = displayTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        text = memory.displayTitle,
+                        style = DuaGenAITextStyles.chatRowName,
+                        color = scheme.onSurface,
+                        maxLines = lines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (badge != null) {
+                        Text(
+                            text =
+                                stringResource(
+                                    if (badge == MemoryBadge.Updated) {
+                                        R.string.memory_badge_updated
+                                    } else {
+                                        R.string.memory_badge_new
+                                    },
+                                ),
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.accentText,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (memory.summary.isNotBlank() && memory.summary != memory.displayTitle) {
+                    Text(
+                        text = memory.summary,
+                        style = DuaGenAITextStyles.supportingText,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = lines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Box {
-                    IconButton(
-                        onClick = onOpenMenu,
-                        modifier =
-                            Modifier
-                                .minTouchTarget()
-                                .semantics {
-                                    contentDescription = moreCd
-                                    stateDescription = if (menuOpen) menuExpandedState else menuCollapsedState
-                                }.testTag("memory_more_${memory.id}"),
-                    ) {
-                        Icon(
-                            imageVector = DuaIcons.MoreVertical,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                    MemoryContextMenu(
-                        memory = memory,
-                        expanded = menuOpen,
-                        onDismiss = onMenuDismiss,
-                        onOpen = onOpen,
-                        onDelete = onDelete,
-                        onForget = onForget,
-                        onToggleScope = onToggleScope,
-                        onEditPage = onEditPage,
-                    )
-                }
-            }
-            if (memory.summary.isNotBlank() && memory.summary != displayTitle) {
                 Text(
-                    text = memory.summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (provenanceSummary != null) {
-                Text(
-                    text = stringResource(R.string.memory_how_dua_knows, provenanceSummary),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = (listOf(memoryTime(memory)) + memory.tags.take(ROW_TAGS).map { "#$it" }).joinToString("  "),
+                    style = DuaGenAITextStyles.snippet,
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("memory_provenance_${memory.id}"),
+                    modifier = Modifier.padding(top = spacing.xs),
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Category, time and tags as separate labels on one line.
-                listOf(memory.category, memoryUpdatedLabel(memory))
-                    .plus(memory.tags.map { "#$it" })
-                    .filter { it.isNotBlank() }
-                    .forEachIndexed { index, label ->
-                        if (index > 0) {
-                            Text(
-                                text = stringResource(R.string.meta_separator),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
             }
         }
     }
 }
 
-/** The memory card's 36dp letter tile and the shortcut cards' 38dp tile. */
-private val MemoryKindTileSize = 36.dp
-private val MemoryShortcutTileSize = 38.dp
+/** How many tags a row shows; the page shows them all. */
+private const val ROW_TAGS = 2
+
+/** "Make Group" for a memory every chat may use, "Make Global" for one kept to a group. */
+@Composable
+internal fun memoryScopeLabel(memory: MemoryItem): String =
+    stringResource(
+        if (memory.scope.startsWith("group")) R.string.memory_scope_make_global else R.string.memory_scope_make_group,
+    )
+
+/** A topic's folding header: "Work · 3". [count] is null while the server has more than is loaded. */
+@Composable
+internal fun MemoryGroupHeader(
+    topic: String,
+    count: Int?,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val name = topic.ifBlank { stringResource(R.string.memory_group_other) }
+    val cd = stringResource(R.string.memory_topic_cd, name)
+    val state =
+        stringResource(if (expanded) R.string.memory_menu_expanded else R.string.memory_menu_collapsed)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = sizes.touchTarget)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics {
+                    heading()
+                    contentDescription = cd
+                    stateDescription = state
+                },
+        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (expanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(sizes.searchIcon),
+        )
+        Text(
+            text = if (count == null) name else stringResource(R.string.memory_group_count, name, count),
+            style = DuaGenAITextStyles.listSection,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 /**
- * The two Memory shortcut cards, side by side: My Profile and Next Actions open
- * the pages the Reorganize pass writes.
+ * The three cards over the memories: My Profile and Next Actions, the pages Dua writes, and My
+ * Artifacts, what the agents made. Each says what is behind it, or that nothing is there yet.
  */
 @Composable
 internal fun MemoryShortcutCards(
     onProfile: () -> Unit,
     onNextActions: () -> Unit,
+    /** Null hides My Artifacts. */
+    onArtifacts: (() -> Unit)?,
+    hasProfile: Boolean,
     openActions: Int,
+    hasArtifacts: Boolean,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
-    Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+    val nothingYet = stringResource(R.string.memory_card_nothing)
+    Column(verticalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.smd)) {
         MemoryShortcutCard(
             title = stringResource(R.string.memory_card_profile),
-            subtitle = stringResource(R.string.memory_card_profile_sub),
+            subtitle =
+                stringResource(
+                    if (hasProfile) R.string.memory_card_profile_sub else R.string.memory_card_profile_empty,
+                ),
+            icon = DuaIcons.User,
             tile = palette.memoryTileProfile,
             onClick = onProfile,
-            modifier = Modifier.weight(1f),
-        ) { ink ->
-            Text(
-                text = stringResource(R.string.memory_card_profile).take(1),
-                style = DuaGenAITextStyles.cardTitle,
-                color = ink,
-            )
-        }
+        )
         MemoryShortcutCard(
             title = stringResource(R.string.memory_card_actions),
             subtitle =
                 if (openActions > 0) {
                     pluralStringResource(R.plurals.memory_card_actions_open, openActions, openActions)
                 } else {
-                    stringResource(R.string.memory_card_actions_sub)
+                    nothingYet
                 },
+            icon = DuaIcons.Calendar,
             tile = palette.memoryTileActions,
             onClick = onNextActions,
-            modifier = Modifier.weight(1f),
-        ) { ink ->
-            Icon(
-                imageVector = DuaIcons.Calendar,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+        )
+        if (onArtifacts != null) {
+            MemoryShortcutCard(
+                title = stringResource(R.string.my_artifacts_title),
+                subtitle = if (hasArtifacts) stringResource(R.string.memory_card_artifacts_sub) else nothingYet,
+                icon = DuaIcons.Package,
+                tile = palette.tileViolet,
+                onClick = onArtifacts,
             )
         }
     }
@@ -506,10 +298,9 @@ internal fun MemoryShortcutCards(
 private fun MemoryShortcutCard(
     title: String,
     subtitle: String,
+    icon: ImageVector,
     tile: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    glyph: @Composable (ink: Color) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -517,38 +308,46 @@ private fun MemoryShortcutCard(
     Surface(
         onClick = onClick,
         shape = DuagenAIShapeTokens.card,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(sizes.strokeThin, palette.border),
-        modifier = modifier.semantics { contentDescription = title },
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
     ) {
         Row(
-            modifier = Modifier.padding(spacing.s12),
+            modifier =
+                Modifier
+                    .heightIn(min = sizes.chatRowMin)
+                    .padding(horizontal = spacing.s14, vertical = spacing.s12),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s14),
         ) {
             Box(
                 modifier =
                     Modifier
-                        .size(MemoryShortcutTileSize)
+                        .size(sizes.spaceTile)
                         .clip(DuagenAIShapeTokens.iconTile)
                         .background(tile),
                 contentAlignment = Alignment.Center,
             ) {
-                glyph(palette.memoryTileInkDark)
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = palette.memoryTileInkDark,
+                    modifier = Modifier.size(sizes.iconLg),
+                )
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = DuaGenAITextStyles.pillLabel,
+                    style = DuaGenAITextStyles.chatRowName,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = DuaGenAITextStyles.supportingText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -556,41 +355,14 @@ private fun MemoryShortcutCard(
     }
 }
 
-/** The topic chips over the list: All, then one per topic. The filter sheet holds the rest. */
-@Composable
-internal fun MemoryTopicStrip(
-    uiState: MemoryTabState,
-    onTopicChange: (String?) -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val allTopicsCd = stringResource(R.string.memory_topics_all_cd)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .testTag("memory_topic_strip"),
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        DuaChip(
-            selected = uiState.topic == null,
-            onClick = { onTopicChange(null) },
-            modifier = Modifier.semantics { contentDescription = allTopicsCd },
-            label = stringResource(R.string.memory_topics_all),
-        )
-        uiState.topics.forEach { entry ->
-            val topicCd = stringResource(R.string.memory_topic_cd, entry.topic)
-            DuaChip(
-                selected = uiState.topic == entry.topic,
-                onClick = { onTopicChange(if (uiState.topic == entry.topic) null else entry.topic) },
-                modifier = Modifier.semantics { contentDescription = topicCd },
-                label = entry.topic,
-            )
-        }
-    }
-}
+/** What Copy text and Share send: the name, then the page, or its summary when the page is blank. */
+internal fun memoryPlainText(memory: MemoryItem): String =
+    listOf(memory.displayTitle, memory.body.ifBlank { memory.summary })
+        .filter { it.isNotBlank() }
+        .distinct()
+        .joinToString("\n\n")
 
-/** The Memory filter sheet: category chips, the order and the tags. */
+/** What Save as a file writes. */
 internal fun memoryMarkdown(page: MemoryItem): String =
     buildString {
         append("# ").append(page.title)
@@ -600,27 +372,38 @@ internal fun memoryMarkdown(page: MemoryItem): String =
         if (content.isNotBlank()) append("\n\n").append(content)
     }
 
-/** A memory's time as "5 min ago" from the server row time, else the server's own label. */
+/** When a memory last changed in milliseconds, or null on a row without server times. */
+internal fun memoryChangedAt(memory: MemoryItem): Long? =
+    memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
+
+/** "12:20 PM" today, then "29 Dec"; the server's own label on a row without server times. */
 @Composable
-private fun memoryUpdatedLabel(memory: MemoryItem): String {
-    val time = memoryRelativeTime(memory)
-    val known = memory.updatedAtMs > 0 || memory.createdAtMs > 0
-    return if (known) stringResource(R.string.memory_updated_at, time) else time
+internal fun memoryTime(memory: MemoryItem): String {
+    val at = memoryChangedAt(memory)
+    return if (at == null) {
+        memory.timestamp.ifBlank { stringResource(R.string.memory_timestamp_just_now) }
+    } else {
+        remember(at) { memoryTimeOf(at) }
+    }
 }
 
-/** The time alone, as a short relative label. */
-@Composable
-internal fun memoryRelativeTime(memory: MemoryItem): String {
-    val at =
-        memory.updatedAtMs.takeIf { it > 0 } ?: memory.createdAtMs.takeIf { it > 0 }
-            ?: return memory.timestamp.ifBlank { stringResource(R.string.memory_timestamp_just_now) }
-    return android.text.format.DateUtils
-        .getRelativeTimeSpanString(
-            at,
-            System.currentTimeMillis(),
-            android.text.format.DateUtils.MINUTE_IN_MILLIS,
-        ).toString()
+/** True when [epochMs] is on the same day as [now], on this device's calendar. */
+internal fun memoryIsToday(
+    epochMs: Long,
+    now: Long = System.currentTimeMillis(),
+): Boolean {
+    val day = Calendar.getInstance().apply { timeInMillis = epochMs }
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    return day.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+        day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
 }
+
+internal fun memoryTimeOf(epochMs: Long): String = formatChatTime(MEMORY_ISO_FORMAT.get()!!.format(Date(epochMs)))
+
+private val MEMORY_ISO_FORMAT =
+    threadLocal {
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    }
 
 /**
  * Formats "how Dua knows this" (`<source> · <date>`) when the backend sent provenance fields,

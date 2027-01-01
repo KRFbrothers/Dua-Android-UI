@@ -65,6 +65,13 @@ object DuaIcons {
         )
     }
 
+    val Minus: ImageVector by lazy {
+        lucide(
+            "Minus",
+            "M5 12h14",
+        )
+    }
+
     val SlidersHorizontal: ImageVector by lazy {
         lucide(
             "SlidersHorizontal",

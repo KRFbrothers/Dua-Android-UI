@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `MemoryDetailHeader`, `UpdatedTimestampSubbar` and the muted summary card. */
+/** The top of a memory page: Back, when it changed, its name and its summary. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryDetailHeaderTest {
@@ -42,7 +42,7 @@ class MemoryDetailHeaderTest {
     }
 
     @Test
-    fun theHeaderHasBackTheTitleAndTheUpdatedStrip() {
+    fun thePageHasBackItsNameAndWhenItChanged() {
         page(MemoryItem(id = "m1", title = "Sleep", summary = "Asleep by eleven", timestamp = "", category = "note"))
         compose.onNodeWithTag("memory_page_title", useUnmergedTree = true).assertTextEquals("Sleep")
         compose.onNodeWithText("Updated recently", useUnmergedTree = true).assertExists()
@@ -62,10 +62,10 @@ class MemoryDetailHeaderTest {
                 summary = "",
                 timestamp = "",
                 category = "note",
-                updatedAtMs = now - 5 * 60_000L,
+                updatedAtMs = now,
             ),
         )
         compose.onNodeWithTag("memory_page_summary").assertDoesNotExist()
-        compose.onNodeWithText("Updated 5 min", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Updated today, ", substring = true, useUnmergedTree = true).assertExists()
     }
 }

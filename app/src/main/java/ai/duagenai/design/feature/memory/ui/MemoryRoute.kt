@@ -42,8 +42,14 @@ fun MemoryRoute(
     onNew: () -> Unit = {},
     /** The header's menu circle: opens the Sidebar. */
     onOpenDrawer: (() -> Unit)? = null,
-    /** Opens a chat (id, title): the detail's "Open source chat". Null hides it. */
+    /** Opens a chat (id, title): the "Open source chat" action. Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
+    /** Opens the Next Actions screen from its card. */
+    onOpenNextActions: (() -> Unit)? = null,
+    /** Opens My Artifacts from its card. Null hides the card. */
+    onOpenMyArtifacts: (() -> Unit)? = null,
+    /** False once it is known that there is nothing in My Artifacts yet. */
+    hasArtifacts: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Space is owner-only: a non-owner (ai_access false) sees the owner-only state, never "Sign in".
@@ -122,7 +128,6 @@ fun MemoryRoute(
         onOpenDrawer = onOpenDrawer,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
-        onMarkRead = { viewModel.markRead(it.id, markReadFailed) },
         onMarkAllRead = viewModel::markAllRead,
         onOpenSourceChat =
             onOpenChat?.let { open ->
@@ -131,5 +136,8 @@ fun MemoryRoute(
                     if (chatId != null) open(chatId, memory.title)
                 }
             },
+        onOpenNextActions = onOpenNextActions,
+        onOpenMyArtifacts = onOpenMyArtifacts,
+        hasArtifacts = hasArtifacts,
     )
 }

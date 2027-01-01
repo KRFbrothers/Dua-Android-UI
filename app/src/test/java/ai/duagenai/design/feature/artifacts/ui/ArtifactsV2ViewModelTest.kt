@@ -369,6 +369,37 @@ class ArtifactsV2ViewModelTest {
         }
 
     @Test
+    fun `My Artifacts keeps what the agents made and gives the tab its own filters back`() =
+        runTest(dispatcher) {
+            val vm =
+                remember { ArtifactsViewModel(initialRepository = ArtifactsRepository(seed = seed, loadDelayMs = 0)) }
+            vm.retry()
+            advanceUntilIdle()
+            vm.setQuery("o")
+            vm.setFilter(ArtifactFilter.Document)
+            val before = vm.uiState.value
+
+            vm.openMyArtifacts()
+            assertEquals(
+                listOf("web"),
+                vm.uiState.value.visibleArtifacts
+                    .map { it.id },
+            )
+            // A kind picked there is its own, also when the page is composed again.
+            vm.setFilter(ArtifactFilter.Slides)
+            vm.openMyArtifacts()
+            assertEquals(ArtifactFilter.Slides, vm.uiState.value.filter)
+
+            vm.closeMyArtifacts()
+            vm.closeMyArtifacts()
+            val after = vm.uiState.value
+            assertEquals("o", after.searchQuery)
+            assertEquals(ArtifactFilter.Document, after.filter)
+            assertEquals(ArtifactSourceFilter.All, after.sourceFilter)
+            assertEquals(before.visibleArtifacts, after.visibleArtifacts)
+        }
+
+    @Test
     fun `revise, edit, and restore update uiState in place without extra loads or Loading flicker`() =
         runTest(dispatcher) {
             val repo = ArtifactsRepository(seed = seed, loadDelayMs = 0)

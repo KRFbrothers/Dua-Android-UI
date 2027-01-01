@@ -21,7 +21,7 @@ import ai.duagenai.design.feature.chat.ui.AgentBubble
 import ai.duagenai.design.feature.chat.ui.UserBubble
 import ai.duagenai.design.feature.home.ui.EverythingHubScreen
 import ai.duagenai.design.feature.make.ui.DuaMakeScreen
-import ai.duagenai.design.feature.memory.ui.MemoryCard
+import ai.duagenai.design.feature.memory.ui.MemoryRow
 import ai.duagenai.design.feature.search.ui.SearchScreen
 import ai.duagenai.design.feature.tasks.ui.DuaTasksScreen
 import ai.duagenai.design.feature.tasks.ui.TasksLoad
@@ -409,18 +409,14 @@ class AccessibilityRolesAndControlsTest {
                         onOpen = {},
                         onLongPress = {},
                     )
-                    MemoryCard(
+                    MemoryRow(
                         memory = memory,
                         badge = null,
-                        menuOpen = false,
-                        onOpenMenu = {},
-                        onMenuDismiss = {},
                         onOpen = {},
-                        onEditPage = {},
+                        onLongPress = {},
                         onToggleScope = {},
                         onForget = {},
                         onDelete = {},
-                        onClick = {},
                     )
                     AgentBubble(
                         msg = agentMsg,

@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `MyProfileDetailScreen`: the pages Dua writes are read as titled blocks. */
+/** The pages Dua writes are read, not edited: each part is a heading with its points. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryReadOnlyBodyTest {

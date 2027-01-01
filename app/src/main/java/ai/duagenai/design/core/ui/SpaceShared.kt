@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -512,6 +513,23 @@ internal fun SpaceFilterPill(
         }
     }
 }
+
+/** The small heading over a group of pills in a Space filter sheet. */
+@Composable
+internal fun SpaceFilterLabel(text: String) {
+    Text(
+        text = text,
+        style = DuaGenAITextStyles.snippet,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.smd).semantics { heading() },
+    )
+}
+
+/** From this font scale a Space row gives its second line and its icon up for the words. */
+private const val LARGE_TEXT_SCALE = 1.3f
+
+@Composable
+internal fun isLargeText(): Boolean = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
 
 /**
  * Space for a non-owner account: Artifacts and Memory are the Dua AI owner's

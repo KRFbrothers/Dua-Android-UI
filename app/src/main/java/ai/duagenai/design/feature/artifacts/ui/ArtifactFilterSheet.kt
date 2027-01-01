@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.artifacts.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.SpaceFilterLabel
 import ai.duagenai.design.core.ui.SpaceFilterPill
 import ai.duagenai.design.core.ui.SpaceSheetTitle
 import ai.duagenai.design.core.ui.minTouchTarget
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 
 /**
  * The Canvases filter sheet: what a canvas is, and who made it. A pick applies at once; Clear
@@ -127,15 +124,4 @@ internal fun FilterSheetContent(
             }
         }
     }
-}
-
-/** The small heading over a group of pills in a Space filter sheet. */
-@Composable
-internal fun SpaceFilterLabel(text: String) {
-    Text(
-        text = text,
-        style = DuaGenAITextStyles.snippet,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.smd).semantics { heading() },
-    )
 }

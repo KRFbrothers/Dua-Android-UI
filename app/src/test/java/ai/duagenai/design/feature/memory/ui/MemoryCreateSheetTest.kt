@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Dua-Duet `MemoryEditorBottomSheet` for a new memory page: fields, topic pills, Create. */
+/** The new memory page sheet: its fields, the topic pills and Create. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class MemoryCreateSheetTest {
@@ -45,5 +45,32 @@ class MemoryCreateSheetTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf(Triple("Trip plan", "Personal", "Book the train.")), created)
+    }
+
+    @Test
+    fun newTopicOpensItsFieldAndASecondTapOnAPillTakesTheTopicOff() {
+        val created = mutableListOf<Triple<String, String, String>>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                MemoryCreateSheetContent(
+                    onCancel = {},
+                    onCreate = { title, topic, body -> created += Triple(title, topic, body) },
+                )
+            }
+        }
+
+        fun tap(tag: String) {
+            compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag("memory_create_title").performTextInput("Trip plan")
+        compose.onNodeWithTag("memory_create_topic").assertDoesNotExist()
+        tap("memory_create_topic_pill_3")
+        compose.onNodeWithTag("memory_create_topic").performTextInput("Travel")
+        tap("memory_create_submit")
+        tap("memory_create_topic_pill_0")
+        tap("memory_create_topic_pill_0")
+        tap("memory_create_submit")
+        assertEquals(listOf("Travel", ""), created.map { it.second })
     }
 }
