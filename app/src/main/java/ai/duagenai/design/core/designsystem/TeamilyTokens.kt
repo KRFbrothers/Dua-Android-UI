@@ -114,6 +114,8 @@ data class TeamilyPalette(
     val accentHover: Color,
     val accentSoft: Color,
     val accentContrast: Color,
+    /** Fill of the owner's own chat message. Its own token, so the dock and badges keep [accentSoft]. */
+    val userBubble: Color,
     /** Contrast-safe accent text: forest green in light mode (`#14452F`) and emerald in dark mode (`#52C488`). */
     val accentText: Color,
     val danger: Color,
@@ -209,6 +211,7 @@ val TeamilyDarkPalette =
         accentSoft = DuagenAIBrandSoftDark,
         // Dark --action-primary-text.
         accentContrast = DuagenAIGreenDarkOn,
+        userBubble = DuagenAIGreenDarkSoft,
         accentText = DuagenAIGreenDarkInk,
         // Dark --nv-error-600 / -50 / -700.
         danger = DuagenAIErrorDark,
@@ -294,6 +297,7 @@ val TeamilyLightPalette =
         accentHover = DuagenAIMint,
         accentSoft = DuagenAIGreenSoft,
         accentContrast = DuagenAIGreenOn,
+        userBubble = DuagenAIUserBubble,
         accentText = DuagenAIGreenInk,
         // --nv-error-600 / -50 / -700.
         danger = DuagenAIError,

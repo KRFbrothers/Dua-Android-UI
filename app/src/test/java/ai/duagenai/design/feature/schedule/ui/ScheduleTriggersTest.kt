@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -24,9 +25,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -198,6 +201,29 @@ class ScheduleTriggersTest {
         compose.onNodeWithTag("schedule_delete_confirm").performClick()
         compose.waitForIdle()
         assertEquals(listOf("t1"), deleted)
+    }
+
+    @Test
+    fun `a page long prompt keeps the card and the delete question short`() {
+        val page = "Weekly digest of every release. ".repeat(5).trim() + "\n\n" + "Check one more source.\n".repeat(40)
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaScheduleScreen(
+                    onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(brief.copy(prompt = page))),
+                    onSave = { _, _, _, _ -> },
+                    onDelete = {},
+                )
+            }
+        }
+        val card = compose.onNodeWithTag("automation_t1").getUnclippedBoundsInRoot()
+        assertTrue("card is ${card.bottom - card.top} tall", card.bottom - card.top < 200.dp)
+
+        compose.onNodeWithTag("automation_delete_t1").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("\u2026\u201d will be deleted permanently.", substring = true).assertExists()
+        compose.onNodeWithText("Check one more source.\u201d", substring = true).assertDoesNotExist()
     }
 
     @Test

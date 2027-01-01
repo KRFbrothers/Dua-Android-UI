@@ -963,7 +963,8 @@ internal fun UserBubble(
         Column(horizontalAlignment = Alignment.End) {
             Surface(
                 shape = if (shortPill) CircleShape else DuagenAIShapeTokens.chatBubble,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = teamilyPalette().userBubble,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 border =
                     when {
                         selected || searchHighlighted -> BorderStroke(2.dp, teamilyPalette().accentText)

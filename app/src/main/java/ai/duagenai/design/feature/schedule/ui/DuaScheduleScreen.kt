@@ -323,6 +323,7 @@ fun DuaScheduleScreen(
                                                 )
                                             } else {
                                                 DuaSwitchRow(
+                                                    titleMaxLines = SCHEDULE_TITLE_LINES,
                                                     title =
                                                         trigger.prompt.trim().ifEmpty {
                                                             stringResource(R.string.schedule_untitled)
@@ -360,7 +361,13 @@ fun DuaScheduleScreen(
     }
 
     triggers.firstOrNull { it.id == pendingDeleteId }?.let { trigger ->
-        val title = trigger.prompt.trim().ifEmpty { stringResource(R.string.schedule_untitled) }
+        val name =
+            trigger.prompt
+                .trim()
+                .lineSequence()
+                .first()
+                .ifEmpty { stringResource(R.string.schedule_untitled) }
+        val title = if (name.length > SCHEDULE_NAME_CHARS) name.take(SCHEDULE_NAME_CHARS).trimEnd() + "\u2026" else name
         DuaAlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text(stringResource(R.string.schedule_delete_title)) },
@@ -501,6 +508,12 @@ private fun ScheduleTriggerEditor(
     }
 }
 
+/** A schedule is named by its prompt, which can be a page long: the card shows this many lines, Edit shows it all. */
+private const val SCHEDULE_TITLE_LINES = 2
+
+/** How much of the prompt's first line names the schedule in the delete question. */
+private const val SCHEDULE_NAME_CHARS = 80
+
 /**
  * One schedule on the Schedule screen: the on/off row, then Run now, Edit and Delete.
  * The title row matches [DuaSwitchRow] so the switch stays one toggleable node.
@@ -520,6 +533,7 @@ private fun ScheduleTriggerCard(
     Column(Modifier.fillMaxWidth().testTag("automation_${trigger.id}")) {
         DuaSwitchRow(
             title = title,
+            titleMaxLines = SCHEDULE_TITLE_LINES,
             summary = cronSummaryText(trigger.cronExpr),
             checked = trigger.enabled,
             onCheckedChange = { if (!busy) onToggle() },

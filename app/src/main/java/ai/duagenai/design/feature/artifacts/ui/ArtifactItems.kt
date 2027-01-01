@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,7 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -70,11 +68,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * One canvas as a row: the type tile or the picture, the title, then who made it, what it is and
- * when it was opened or made, and the bookmark. A hairline under it, no card.
+ * One canvas as a row: the type tile or the picture, the title, then what it is and when it was
+ * opened or made ("Web page · 29 Dec"), and the bookmark. A hairline under it, no card.
  *
  * The whole row opens the canvas; press and hold opens its actions ([artifactActions]). With large
- * text the title takes two lines and the badges give way to a plain "Web page · 29 Dec".
+ * text the title takes two lines.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -267,71 +265,23 @@ private fun ArtifactBookmarkButton(
     }
 }
 
-/** Who made it, what it is and its date; "Web page · 29 Dec" alone when the text is large. */
+/** What it is and its date, "Document · 25 Dec": the day it was last opened, else the day it was made. */
 @Composable
 private fun ArtifactMetaLine(artifact: ArtifactItem) {
-    val spacing = LocalDuaGenAISpacing.current
-    val palette = teamilyPalette()
-    val scheme = MaterialTheme.colorScheme
-    val type = artifactTypeLabel(artifact.type)
-    if (isLargeText()) {
-        val date =
-            remember(artifact.openedAt, artifact.createdAt, artifact.timestamp) {
-                artifact.openedAt?.takeIf { it.isNotBlank() }?.let { formatChatTime(it) } ?: artifactTime(artifact)
-            }
-        Text(
-            text = listOf(type, date).filter { it.isNotBlank() }.joinToString(stringResource(R.string.meta_separator)),
-            style = DuaGenAITextStyles.supportingText,
-            color = scheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        return
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-    ) {
-        ArtifactMetaBadge(
-            text =
-                stringResource(
-                    if (artifact.source == "chat") R.string.artifacts_tag_agent else R.string.artifacts_tag_user,
-                ),
-            container = palette.accentSoft,
-            ink = palette.accentText,
-        )
-        if (type.isNotBlank()) {
-            ArtifactMetaBadge(
-                text = type,
-                container = scheme.surfaceVariant,
-                ink = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+    val date =
+        remember(artifact.openedAt, artifact.createdAt, artifact.timestamp) {
+            artifact.openedAt?.takeIf { it.isNotBlank() }?.let { formatChatTime(it) } ?: artifactTime(artifact)
         }
-        val date = artifactDateLabel(artifact)
-        if (date.isNotBlank()) {
-            Text(
-                text = date,
-                style = DuaGenAITextStyles.snippet,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/** "Opened 29 Dec" when the owner has opened it, else "Created 28 Dec", else the stored label as it is. */
-@Composable
-private fun artifactDateLabel(artifact: ArtifactItem): String {
-    val opened = artifact.openedAt.orEmpty()
-    val raw = opened.ifBlank { artifact.createdAt }
-    val time = remember(raw) { if (raw.isBlank()) "" else formatChatTime(raw) }
-    return when {
-        time.isBlank() -> artifactTime(artifact)
-        opened.isNotBlank() -> stringResource(R.string.artifacts_date_opened, time)
-        else -> stringResource(R.string.artifacts_date_created, time)
-    }
+    Text(
+        text =
+            listOf(artifactTypeLabel(artifact.type), date)
+                .filter { it.isNotBlank() }
+                .joinToString(stringResource(R.string.meta_separator)),
+        style = DuaGenAITextStyles.supportingText,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = if (isLargeText()) 2 else 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** The server's type in the owner's words: both of its names for a page read "Web page". */
@@ -516,29 +466,6 @@ private fun downloadThumbnail(
     } catch (_: Exception) {
         null
     }
-}
-
-/** A small badge on a canvas's second line: who made it, or what it is. */
-@Composable
-private fun ArtifactMetaBadge(
-    text: String,
-    container: Color,
-    ink: Color,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-        color = ink,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-            modifier
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(container)
-                .padding(horizontal = spacing.sm, vertical = spacing.xxs),
-    )
 }
 
 /** The row's 44dp tile: the icon of its type, or its picture once that has loaded. */

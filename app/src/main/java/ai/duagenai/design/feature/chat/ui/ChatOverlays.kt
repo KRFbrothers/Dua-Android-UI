@@ -167,9 +167,9 @@ internal fun ScrollToBottomButton(
 
 /**
  * How strong [chatBarScrim] is, from clear at its messages' side (0) to its full strength (1). Behind a control's
- * text it is 0.8 or more, so a message is only sensed there. Only the status bar's own strip is solid.
+ * text it is 0.9 or more, so a message is only sensed there. Only the status bar's own strip is solid.
  */
-internal val CHAT_BAR_FADE = listOf(0f to 0f, 0.25f to 0.7f, 0.5f to 0.86f, 1f to 0.92f)
+internal val CHAT_BAR_FADE = listOf(0f to 0f, 0.25f to 0.82f, 0.5f to 0.94f, 1f to 0.97f)
 
 /**
  * The scrim behind the chat's top bar, or its composer with [atBottom]: strongest at the screen's or keyboard's edge.
