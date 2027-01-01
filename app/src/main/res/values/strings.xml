@@ -185,6 +185,15 @@
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
+    <!-- One-tap follow-ups under a reply: the label on the chip, then the message it sends. -->
+    <string name="chat_follow_shorter">Make it shorter</string>
+    <string name="chat_follow_shorter_prompt">Make it shorter, in the same language.</string>
+    <string name="chat_follow_simple">Explain simply</string>
+    <string name="chat_follow_simple_prompt">Explain it simply, in the same language.</string>
+    <string name="chat_follow_example">Give an example</string>
+    <string name="chat_follow_example_prompt">Give an example, in the same language.</string>
+    <string name="chat_follow_next">Next steps</string>
+    <string name="chat_follow_next_prompt">What are the next steps? Answer in the same language.</string>
     <string name="chat_next_steps_prompt">Summarize my priorities and suggest next steps.</string>
     <!-- Rule-based suggestions on an empty Dua AI chat (DuaFeatures.ruleSuggestions); %1$s = a task or next action title. -->
     <string name="chat_rule_retry_label">Retry: %1$s</string>

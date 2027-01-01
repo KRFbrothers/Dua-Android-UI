@@ -596,6 +596,8 @@ fun ChatScreen(
             onUnavailable = { onShowSnackbar(dictateUnavailable) },
         )
 
+    // Not under yesterday's last reply, which today's work follows, nor while messages are being picked.
+    val showFollowUps = uiState.offersFollowUps() && !todayWorkAtEnd && selectedIndices.isEmpty()
     // The list is the conversation plus any active streaming draft, pending approvals, plan cards,
     // error, and active typing/progress row.
     val rows =
@@ -606,6 +608,7 @@ fun ChatScreen(
             uiState.planCards.size +
             (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
             (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
+            (if (showFollowUps) 1 else 0) +
             (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
             (if (showErrorBanner) 1 else 0) +
             (if (todayWorkAtEnd) 1 else 0) +
@@ -1233,6 +1236,7 @@ fun ChatScreen(
                         draftState = draftState,
                         retryOnBubble = retryOnBubble,
                         showErrorBanner = showErrorBanner,
+                        showFollowUps = showFollowUps,
                         onApproveAction = onApproveAction,
                         onRejectAction = onRejectAction,
                         onSaveMemoryFact = onSaveMemoryFact,
@@ -1240,7 +1244,10 @@ fun ChatScreen(
                         onStartPlan = onStartPlan,
                         onCancelPlan = onCancelPlan,
                         onOpenSpaceSave = onOpenSpaceSave,
-                        onQuickReply = onQuickReply,
+                        onQuickReply = { reply ->
+                            followBottom = true
+                            onQuickReply(reply)
+                        },
                         onRetry = {
                             followBottom = true
                             retry()
