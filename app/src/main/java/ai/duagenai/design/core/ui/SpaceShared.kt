@@ -12,16 +12,20 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.model.PagingState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +47,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -64,6 +69,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -73,8 +79,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -278,7 +286,7 @@ internal object SpaceNewItemRequest {
     fun take(kind: Kind): Boolean = (pending == kind).also { if (it) pending = null }
 }
 
-/** The Space "+" sheet: upload a file, write a memory page, or ask Dua to make something. */
+/** The Space "+" sheet: start from a template, ask Dua to make something, upload a file or write a memory page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpaceNewItemSheet(
@@ -286,24 +294,38 @@ internal fun SpaceNewItemSheet(
     onUpload: (() -> Unit)?,
     onNewMemoryPage: (() -> Unit)?,
     onMake: () -> Unit,
+    onTemplate: ((String) -> Unit)?,
 ) {
-    DuaSheet(onDismissRequest = onDismiss) {
-        SpaceNewItemSheetContent(onDismiss, onUpload, onNewMemoryPage, onMake)
+    DuaSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        SpaceNewItemSheetContent(onDismiss, onUpload, onNewMemoryPage, onMake, onTemplate)
     }
 }
 
-/** [SpaceNewItemSheet] without its window, so a test can drive it. A null action hides its row. */
+/** [SpaceNewItemSheet] without its window, so a test can drive it. A null action hides its part. */
 @Composable
 internal fun SpaceNewItemSheetContent(
     onDismiss: () -> Unit,
     onUpload: (() -> Unit)?,
     onNewMemoryPage: (() -> Unit)?,
     onMake: () -> Unit,
+    /** Gets the chat prompt of the template that was picked. */
+    onTemplate: ((String) -> Unit)?,
 ) {
     SpaceActionSheetContent(
         title = stringResource(R.string.space_new_title),
         onDismiss = onDismiss,
         modifier = Modifier.testTag("space_new_sheet"),
+        top = {
+            onTemplate?.let { pick ->
+                SpaceTemplates { prompt ->
+                    onDismiss()
+                    pick(prompt)
+                }
+            }
+        },
         actions =
             listOfNotNull(
                 SpaceAction(
@@ -334,6 +356,93 @@ internal fun SpaceNewItemSheetContent(
             ),
     )
 }
+
+/** The starter templates as cards that scroll sideways (owner decision 2 Jan 2027), with a line under them. */
+@Composable
+private fun SpaceTemplates(onPick: (String) -> Unit) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val cardWidth = if (isLargeText()) 208.dp else 156.dp
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+        Text(
+            text = stringResource(R.string.space_templates_title),
+            style = DuaGenAITextStyles.listSection,
+            color = scheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            modifier =
+                Modifier
+                    .pastGutter(spacing.s20)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.s20)
+                    // Every card as tall as the one with the most text.
+                    .height(IntrinsicSize.Max)
+                    .testTag("space_templates"),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            MakeTemplates.forEach { template ->
+                val prompt = stringResource(template.promptRes)
+                Surface(
+                    onClick = { onPick(prompt) },
+                    modifier =
+                        Modifier
+                            .width(cardWidth)
+                            .fillMaxHeight()
+                            .semantics { role = Role.Button }
+                            .testTag("space_template_${template.id}"),
+                    shape = TeamilyShapes.card,
+                    color = scheme.background,
+                    border = BorderStroke(sizes.strokeThin, palette.border),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.s14),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .padding(bottom = spacing.smd)
+                                    .size(sizes.spaceTile)
+                                    .clip(DuagenAIShapeTokens.iconTile)
+                                    .background(palette.accentSoft),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                template.icon,
+                                contentDescription = null,
+                                tint = palette.accentText,
+                                modifier = Modifier.size(sizes.iconBase),
+                            )
+                        }
+                        Text(
+                            text = stringResource(template.titleRes),
+                            style = DuaGenAITextStyles.chatRowName,
+                            color = scheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(template.bodyRes),
+                            style = DuaGenAITextStyles.snippet,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        DuaDivider(Modifier.padding(top = spacing.smd))
+    }
+}
+
+/** Draws past its parent's side padding, so a row that scrolls sideways reaches both edges of the screen. */
+internal fun Modifier.pastGutter(gutter: Dp): Modifier =
+    layout { measurable, constraints ->
+        val side = gutter.roundToPx()
+        val width = constraints.maxWidth + side * 2
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+    }
 
 /** One row of a [SpaceActionSheet]. */
 internal class SpaceAction(
@@ -372,6 +481,8 @@ internal fun SpaceActionSheetContent(
     onDismiss: () -> Unit,
     actions: List<SpaceAction>,
     modifier: Modifier = Modifier,
+    /** Drawn between the title and the rows. */
+    top: @Composable () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -385,6 +496,7 @@ internal fun SpaceActionSheetContent(
                 .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg),
     ) {
         SpaceSheetTitle(title = title, onDismiss = onDismiss)
+        top()
         actions.forEachIndexed { index, action ->
             if (action.destructive && actions.getOrNull(index - 1)?.destructive == false) {
                 DuaDivider(Modifier.padding(vertical = spacing.smd))

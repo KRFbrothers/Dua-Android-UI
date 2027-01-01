@@ -38,6 +38,8 @@ fun ArtifactsRoute(
     bottomBar: @Composable () -> Unit = {},
     /** Make with Dua (the `+` sheet and the empty list): starts a new chat. */
     onNew: () -> Unit = {},
+    /** A template picked in the `+` sheet: starts a new chat with its prompt. Null hides the templates. */
+    onTemplate: ((String) -> Unit)? = null,
     /** The header's menu circle: opens the Sidebar. */
     onOpenDrawer: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
@@ -138,6 +140,7 @@ fun ArtifactsRoute(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onNew = onNew,
+        onTemplate = onTemplate,
         onOpenDrawer = onOpenDrawer,
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,

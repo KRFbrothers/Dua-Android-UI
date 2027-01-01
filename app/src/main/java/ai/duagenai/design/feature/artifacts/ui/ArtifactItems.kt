@@ -17,6 +17,7 @@ import ai.duagenai.design.core.ui.SpaceAction
 import ai.duagenai.design.core.ui.artifactContentDescription
 import ai.duagenai.design.core.ui.isLargeText
 import ai.duagenai.design.core.ui.minTouchTarget
+import ai.duagenai.design.core.ui.pastGutter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
@@ -57,7 +58,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,7 +65,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -337,15 +336,6 @@ private fun ArtifactSectionLabel(text: String) {
         modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.smd).semantics { heading() },
     )
 }
-
-/** Draws past the list's own side padding, so a row that scrolls sideways reaches both edges of the screen. */
-private fun Modifier.pastGutter(gutter: Dp): Modifier =
-    layout { measurable, constraints ->
-        val side = gutter.roundToPx()
-        val width = constraints.maxWidth + side * 2
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
-    }
 
 private val PinnedTileWidth = 156.dp
 private val PinnedTileWidthLargeText = 208.dp

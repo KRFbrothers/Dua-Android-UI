@@ -408,6 +408,8 @@ fun ArtifactsScreen(
     bottomBar: @Composable () -> Unit = {},
     /** Make with Dua (the `+` sheet and the empty list): starts a new chat, where artifacts are made. */
     onNew: () -> Unit = {},
+    /** A template picked in the `+` sheet: starts a new chat with its prompt. Null hides the templates. */
+    onTemplate: ((String) -> Unit)? = null,
     /** The header's menu circle: opens the Sidebar. Null hides it. */
     onOpenDrawer: (() -> Unit)? = null,
     /** The Agent / User source filter. */
@@ -623,6 +625,7 @@ fun ArtifactsScreen(
                 onSelectPane(ArtifactPane.Memory)
             },
             onMake = onNew,
+            onTemplate = onTemplate,
         )
     }
 
