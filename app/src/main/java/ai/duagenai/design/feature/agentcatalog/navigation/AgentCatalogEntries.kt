@@ -15,17 +15,13 @@ import ai.duagenai.design.nav.DuaNavigator
 import ai.duagenai.design.nav.ProfileListKinds
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** Registers the agentCatalog entries (moved unchanged from AgentEntries.kt). */
 internal fun EntryProviderScope<NavKey>.agentCatalogEntries(
     navigator: DuaNavigator,
-    scope: CoroutineScope,
     agentsViewModel: SharedAgents,
     agentsRepository: AgentsRepository,
 ) {
@@ -37,31 +33,28 @@ internal fun EntryProviderScope<NavKey>.agentCatalogEntries(
     entry<DuaNavKey.CreateAgent> {
         val agentsState by agentsViewModel.uiState.collectAsStateWithLifecycle()
         val remoteAgents = agentsState.agents
-        val createAgent = { team: Boolean ->
-            { name: String, avatar: String?, description: String, prompt: String ->
-                val (silhouette, swatch) = parseProfileLook(agentShapeKey(avatar))
-                scope.launch {
-                    agentsRepository.add(
-                        AgentItem(
-                            id = newMadeAgentId(),
-                            name = name,
-                            description = description.ifBlank { "Custom Agent ($name)" },
-                            systemPrompt = prompt,
-                            mode = "agent",
-                            avatar = avatar,
-                            icon = silhouette.name,
-                            color = swatch.name,
-                            kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
-                        ),
-                    )
-                }
-                navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
-            }
-        }
         CreateAgentScreen(
             onGeneratePrompt = { description, name -> agentsRepository.generatePrompt(description, name) },
-            onCreate = createAgent(false),
-            onCreateTeam = if (canCreateTeamAgents(remoteAgents)) createAgent(true) else null,
+            canCreateTeam = canCreateTeamAgents(remoteAgents),
+            onSubmit = { name, avatar, description, prompt, team ->
+                val (silhouette, swatch) = parseProfileLook(agentShapeKey(avatar))
+                agentsRepository.add(
+                    AgentItem(
+                        id = newMadeAgentId(),
+                        name = name,
+                        description = description.ifBlank { "Custom Agent ($name)" },
+                        systemPrompt = prompt,
+                        mode = "agent",
+                        avatar = avatar,
+                        icon = silhouette.name,
+                        color = swatch.name,
+                        kind = if (team) AGENT_KIND_TEAM else AGENT_KIND_PERSONAL,
+                    ),
+                )
+            },
+            onCreated = {
+                navigator.replaceTop(DuaNavKey.ProfileList(ProfileListKinds.AGENTS))
+            },
             onCancel = navigator::popBack,
         )
     }

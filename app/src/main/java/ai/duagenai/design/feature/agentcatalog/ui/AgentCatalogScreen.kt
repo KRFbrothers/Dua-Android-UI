@@ -22,12 +22,14 @@ import ai.duagenai.design.core.ui.DuaDivider
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaProfileCard
+import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.MinTouchTarget
 import ai.duagenai.design.core.ui.SharedAgents
+import ai.duagenai.design.core.ui.UiText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -81,6 +83,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -761,12 +764,20 @@ internal fun CreateAgentContent(
      * one). With the switch on, Create calls this instead of [onCreate].
      */
     onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
+    /** Whether the "Team agent" switch is available. */
+    canCreateTeam: Boolean = onCreateTeam != null,
     /** From [CreateAgentViewModel]: the prompt is being written, and the last try failed. */
     generating: Boolean = false,
     generateFailed: Boolean = false,
     /** Counts the prompts written so far, with the latest in [generatedPrompt]. */
     generatedCount: Int = 0,
     generatedPrompt: String? = null,
+    /** From [CreateAgentViewModel]: the create-agent request is in flight, confirmed, or failed. */
+    creating: Boolean = false,
+    created: Boolean = false,
+    createError: UiText? = null,
+    onSubmit: ((name: String, avatar: String?, description: String, prompt: String, team: Boolean) -> Unit)? = null,
+    onCreateErrorDismiss: () -> Unit = {},
     onGenerate: (description: String, name: String) -> Unit = { _, _ -> },
     onGenerateFailureShown: () -> Unit = {},
 ) {
@@ -783,7 +794,8 @@ internal fun CreateAgentContent(
             if (generatedPrompt != null) prompt = generatedPrompt
         }
     }
-    val canCreate = name.trim().isNotEmpty()
+    val canCreate = name.trim().isNotEmpty() && !creating && !created
+    val errorMessage = createError?.asString()
 
     Scaffold(
         modifier = modifier,
@@ -806,6 +818,30 @@ internal fun CreateAgentContent(
                         .imePadding(),
             ) {
                 DuaDivider()
+                if (errorMessage != null) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = spacing.gutter, end = spacing.gutter, top = spacing.sm)
+                                .testTag("create_agent_error"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Icon(
+                            imageVector = DuaIcons.AlertCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        DuaStatusMessage(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            liveRegionMode = LiveRegionMode.Assertive,
+                        )
+                    }
+                }
                 Row(
                     modifier =
                         Modifier
@@ -826,18 +862,33 @@ internal fun CreateAgentContent(
                     }
                     DuaButton(
                         onClick = {
-                            val create = onCreateTeam?.takeIf { team } ?: onCreate
-                            create(name.trim(), null, description.trim(), prompt.trim())
+                            if (onSubmit != null) {
+                                onSubmit(name.trim(), null, description.trim(), prompt.trim(), team)
+                            } else {
+                                val create = onCreateTeam?.takeIf { team } ?: onCreate
+                                create(name.trim(), null, description.trim(), prompt.trim())
+                            }
                         },
                         enabled = canCreate,
                         modifier =
                             Modifier
                                 .widthIn(min = 140.dp, max = 240.dp)
-                                .sizeIn(minHeight = MinTouchTarget),
+                                .sizeIn(minHeight = MinTouchTarget)
+                                .testTag("create_agent_submit"),
                     ) {
-                        Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(spacing.xs))
-                        Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
+                        if (creating) {
+                            DuaLoadingIndicator(
+                                contentDescription = stringResource(R.string.create_agent_creating_cd),
+                                modifier = Modifier.size(18.dp).testTag("create_agent_creating"),
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(Modifier.width(spacing.xs))
+                            Text(stringResource(R.string.create_agent_creating), style = DuaGenAITextStyles.button)
+                        } else {
+                            Icon(DuaIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(spacing.xs))
+                            Text(stringResource(R.string.create_agent_action), style = DuaGenAITextStyles.button)
+                        }
                     }
                 }
             }
@@ -867,8 +918,12 @@ internal fun CreateAgentContent(
             DuaProfileCard {
                 DuaTextField(
                     value = name,
-                    onValueChange = { name = it.replace('\n', ' ').take(CREATE_AGENT_NAME_MAX_CHARS) },
+                    onValueChange = {
+                        name = it.replace('\n', ' ').take(CREATE_AGENT_NAME_MAX_CHARS)
+                        if (createError != null) onCreateErrorDismiss()
+                    },
                     modifier = Modifier.fillMaxWidth().testTag("create_agent_name"),
+                    enabled = !creating,
                     singleLine = true,
                     isRequired = true,
                     label = { Text(stringResource(R.string.create_agent_name_hint)) },
@@ -886,8 +941,10 @@ internal fun CreateAgentContent(
                         onValueChange = {
                             description = it.take(500)
                             if (generateFailed) onGenerateFailureShown()
+                            if (createError != null) onCreateErrorDismiss()
                         },
                         modifier = Modifier.fillMaxWidth().testTag("create_agent_describe"),
+                        enabled = !creating,
                         minLines = 2,
                         label = { Text(stringResource(R.string.create_agent_describe_label)) },
                         errorText = if (generateFailed) stringResource(R.string.create_agent_generate_failed) else null,
@@ -899,7 +956,7 @@ internal fun CreateAgentContent(
                         onClick = {
                             onGenerate(description.trim(), name.trim())
                         },
-                        enabled = description.isNotBlank() && !generating,
+                        enabled = description.isNotBlank() && !generating && !creating,
                         modifier = Modifier.sizeIn(minHeight = MinTouchTarget).testTag("create_agent_generate"),
                     ) {
                         Text(
@@ -913,8 +970,12 @@ internal fun CreateAgentContent(
                         Spacer(Modifier.height(spacing.xs))
                         DuaTextField(
                             value = prompt,
-                            onValueChange = { prompt = it.take(8000) },
+                            onValueChange = {
+                                prompt = it.take(8000)
+                                if (createError != null) onCreateErrorDismiss()
+                            },
                             modifier = Modifier.fillMaxWidth().testTag("create_agent_prompt"),
+                            enabled = !creating,
                             minLines = 4,
                             label = { Text(stringResource(R.string.create_agent_prompt_label)) },
                         )
@@ -922,14 +983,19 @@ internal fun CreateAgentContent(
                 }
             }
 
-            if (onCreateTeam != null) {
+            if (canCreateTeam) {
                 Spacer(Modifier.height(spacing.md))
                 DuaProfileCard {
                     DuaSwitchRow(
                         title = stringResource(R.string.create_agent_team_title),
                         summary = stringResource(R.string.create_agent_team_summary),
                         checked = team,
-                        onCheckedChange = { team = it },
+                        onCheckedChange = {
+                            if (!creating) {
+                                team = it
+                                if (createError != null) onCreateErrorDismiss()
+                            }
+                        },
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.testTag("create_agent_team"),
                     )
@@ -964,6 +1030,16 @@ fun CreateAgentScreen(
      * one). With the switch on, Create calls this instead of [onCreate].
      */
     onCreateTeam: ((name: String, avatar: String?, description: String, prompt: String) -> Unit)? = null,
+    /**
+     * Async create handler returning [ai.duagenai.design.core.data.WriteResult]. When provided,
+     * the screen shows a loading state, invokes [onCreated] only on success, and keeps inputs
+     * intact with an error on failure.
+     */
+    onSubmit: CreateAgentSubmitter? = null,
+    /** Called once after [onSubmit] succeeds so the host can close or navigate away. */
+    onCreated: () -> Unit = {},
+    /** Whether the "Team agent" switch is available when using [onSubmit]. */
+    canCreateTeam: Boolean = onCreateTeam != null,
 ) {
     val viewModel: CreateAgentViewModel = viewModel(factory = CreateAgentViewModel.factory())
     CreateAgentRoute(
@@ -973,5 +1049,8 @@ fun CreateAgentScreen(
         onCancel = onCancel,
         onGeneratePrompt = onGeneratePrompt,
         onCreateTeam = onCreateTeam,
+        onSubmit = onSubmit,
+        onCreated = onCreated,
+        canCreateTeam = canCreateTeam,
     )
 }

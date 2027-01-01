@@ -6,6 +6,7 @@ import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.circle
 import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isValidCronShape
+import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -113,6 +115,85 @@ class AgentCreateAndAutomationsUiTest {
             compose.onAllNodes(hasTestTag("create_agent_generate_failed")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("find cheap flights").assertExists()
+    }
+
+    @Test
+    fun `create agent shows loading while in flight and closes only after server success`() {
+        val gate = CompletableDeferred<WriteResult>()
+        var submitCalls = 0
+        var createdCount = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateAgentScreen(
+                    onSubmit = { _, _, _, _, _ ->
+                        submitCalls++
+                        gate.await()
+                    },
+                    onCreated = { createdCount++ },
+                )
+            }
+        }
+        compose.onNodeWithTag("create_agent_name").performTextReplacement("Scout")
+        compose.onNodeWithTag("create_agent_submit").performClick()
+
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("create_agent_creating")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("create_agent_submit").assertIsNotEnabled()
+        assertEquals(0, createdCount)
+        assertEquals(1, submitCalls)
+
+        gate.complete(WriteResult.Success)
+        compose.waitUntil(timeoutMillis = 5_000) { createdCount == 1 }
+        assertEquals(1, submitCalls)
+    }
+
+    @Test
+    fun `create agent failure keeps inputs intact and displays the error`() {
+        var createdCount = 0
+        var result: WriteResult = WriteResult.Failure("Agent limit reached.")
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                CreateAgentScreen(
+                    onGeneratePrompt = { description, name -> "You are $name. $description" },
+                    onSubmit = { _, _, _, _, _ -> result },
+                    onCreated = { createdCount++ },
+                )
+            }
+        }
+        compose.onNodeWithTag("create_agent_name").performTextReplacement("Scout")
+        compose.onNodeWithTag("create_agent_describe").performTextReplacement("find cheap flights")
+        compose.onNodeWithTag("create_agent_generate").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("create_agent_prompt")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("create_agent_prompt").performTextReplacement("Custom flight prompt")
+        compose.onNodeWithTag("create_agent_submit").performClick()
+
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("create_agent_error")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(0, createdCount)
+        compose.onNodeWithText("Agent limit reached.").assertExists()
+        compose.onNodeWithText("Scout").assertExists()
+        compose.onNodeWithText("find cheap flights").assertExists()
+        compose.onNodeWithText("Custom flight prompt").assertExists()
+
+        // Blank server failure falls back to strings.xml copy.
+        result = WriteResult.Failure("")
+        compose.onNodeWithTag("create_agent_submit").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose
+                .onAllNodes(hasText("Could not create the agent. Try again."))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        assertEquals(0, createdCount)
+
+        // Retrying after the server recovers succeeds and closes.
+        result = WriteResult.Success
+        compose.onNodeWithTag("create_agent_submit").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { createdCount == 1 }
     }
 
     @Test
