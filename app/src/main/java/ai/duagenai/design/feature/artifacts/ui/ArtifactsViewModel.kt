@@ -221,7 +221,7 @@ class ArtifactsViewModel(
     /** Leaves My Artifacts; does nothing when it is not open. */
     fun closeMyArtifacts() {
         val (query, filter, source) = saved.get<List<String>>(KEY_ASIDE) ?: return
-        saved.remove<List<String>>(KEY_ASIDE)
+        saved.set<List<String>>(KEY_ASIDE, null)
         applyFilters(query, ArtifactFilter.valueOf(filter), ArtifactSourceFilter.valueOf(source))
     }
 
