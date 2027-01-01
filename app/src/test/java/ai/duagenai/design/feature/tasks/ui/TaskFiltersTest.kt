@@ -24,7 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** All tasks' filters: Active or Done, Today and search. */
+/** All tasks' filters: Active or Done, and search. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class TaskFiltersTest {
@@ -70,6 +70,8 @@ class TaskFiltersTest {
     fun searchMatchesTitleOrPromptInsideTheHalf() {
         assertEquals(listOf("r"), filterTasks(tasks, "draft", TasksView.Active).map { it.id })
         assertEquals(emptyList<String>(), filterTasks(tasks, "draft", TasksView.Done).map { it.id })
+        // The search on the page looks in both halves.
+        assertEquals(listOf("r", "d"), filterTasks(tasks, "r", null).map { it.id }.filter { it in setOf("r", "d") })
         val withPrompt = listOf(task("p", DuaTaskState.Queued, 1, "Untitled").copy(prompt = "Find cheap flights"))
         assertEquals(listOf("p"), filterTasks(withPrompt, "flights", TasksView.Active).map { it.id })
     }
@@ -100,24 +102,12 @@ class TaskFiltersTest {
         compose.onNodeWithText("Draft reply").assertExists()
     }
 
-    /** These tasks are from 1970, so Today hides them all until Reset. */
+    /** An empty half says so in one line, and a page with no task at all says how to add one. */
     @Test
-    fun todayHidesOlderTasksUntilReset() {
-        screen()
-        compose.onNodeWithTag("tasks_today_chip").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithText("Draft reply").assertDoesNotExist()
-        compose.onNodeWithTag("tasks_empty_reset_button").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitForIdle()
-        compose.onNodeWithText("Draft reply").assertExists()
-    }
-
-    /** An empty half says so; Reset would not help there. */
-    @Test
-    fun anEmptyHalfSaysSoWithoutReset() {
+    fun anEmptyHalfSaysSo() {
         screen(listOf(task("d", DuaTaskState.Completed, 9, "Old report")))
-        compose.onNodeWithText("No open tasks right now.").assertExists()
-        compose.onNodeWithTag("tasks_empty_reset_button").assertDoesNotExist()
+        compose.onNodeWithText("Nothing needs you right now.").assertExists()
+        compose.onNodeWithText("No tasks yet").assertDoesNotExist()
     }
 
     /** A task added while Done is open is shown at once: the list goes back to Active. */
@@ -127,24 +117,29 @@ class TaskFiltersTest {
         compose.onNodeWithTag("tasks_view_done").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithTag("tasks_add_field").performTextInput("Book the train")
+        compose.waitForIdle()
         compose.onNodeWithTag("tasks_add_send").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("Book the train").assertExists()
     }
 
     @Test
-    fun searchNarrowsTheListAndANoMatchOffersReset() {
+    fun searchLooksInBothHalvesAndSaysWhenNothingMatches() {
         screen()
-        compose.onNodeWithTag("tasks_search_toggle_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("tasks_search_open").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        compose.onNodeWithTag("tasks_search_input").performTextInput("plan")
+        compose.onNodeWithTag("tasks_view_active").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_add_field").assertDoesNotExist()
+        compose.onNodeWithTag("tasks_search_input").performTextInput("rep")
         compose.waitForIdle()
-        compose.onNodeWithText("Plan the trip").assertExists()
-        compose.onNodeWithText("Draft reply").assertDoesNotExist()
+        compose.onNodeWithText("Draft reply").assertExists()
+        compose.onNodeWithText("Old report").assertExists()
+        compose.onNodeWithText("Plan the trip").assertDoesNotExist()
 
         compose.onNodeWithTag("tasks_search_input").performTextInput("zzz")
         compose.waitForIdle()
-        compose.onNodeWithTag("tasks_empty_reset_button").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("tasks_no_match").assertExists()
+        compose.onNodeWithTag("tasks_search_clear").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("Draft reply").assertExists()
     }
@@ -156,8 +151,6 @@ class TaskFiltersTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksScreen(
                     load = TasksLoad.Loaded(emptyList()),
-                    filter = TasksFilter.All,
-                    onFilterChange = {},
                     onRetry = {},
                     onAdd = { added += it },
                 )
@@ -166,7 +159,10 @@ class TaskFiltersTest {
         compose.waitForIdle()
 
         val oversized = "a".repeat(TASK_PROMPT_MAX + 25)
+        // The arrow is there only once something is typed.
+        compose.onNodeWithTag("tasks_add_send").assertDoesNotExist()
         compose.onNodeWithTag("tasks_add_field").performTextInput(oversized)
+        compose.waitForIdle()
         compose.onNodeWithTag("tasks_add_send").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 
@@ -185,8 +181,6 @@ class TaskFiltersTest {
             DuaGenAITheme(darkTheme = false) {
                 DuaTasksScreen(
                     load = load,
-                    filter = TasksFilter.All,
-                    onFilterChange = {},
                     onRetry = {},
                     onAdd = {},
                     bottomBar = { Text("Dock") },

@@ -3,6 +3,7 @@ package ai.duagenai.design.core.data
 import ai.duagenai.design.core.auth.TokenStore
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.model.DuaTaskStepState
 import ai.duagenai.design.core.network.ApiConfig
 import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
@@ -279,5 +280,29 @@ class DuaTasksClientTest {
         val waiting =
             parseSingleDuaTask("""{"task":{"id":"t2","title":"Trip","lifecycleStatus":"queued","artifact":null}}""")
         assertEquals("", waiting?.result)
+    }
+
+    @Test
+    fun aTaskKeepsTheStateOfEachStepAndItsTimes() {
+        val running =
+            parseSingleDuaTask(
+                """{"task":{"id":"t1","title":"Trip","lifecycleStatus":"running","startedAtMs":7,"finishedAtMs":null,"steps":[{"title":"Find","status":"completed"},{"title":"Check","status":"failed"},{"title":"Pick","status":"skipped"},{"title":"Write","status":"pending"}]}}""",
+            )
+        assertEquals(
+            listOf(
+                DuaTaskStepState.Completed,
+                DuaTaskStepState.Failed,
+                DuaTaskStepState.Skipped,
+                DuaTaskStepState.Pending,
+            ),
+            running?.stepStates,
+        )
+        assertEquals(7L, running?.startedAtMs)
+        assertEquals(0L, running?.endedAtMs)
+        val stopped =
+            parseSingleDuaTask(
+                """{"task":{"id":"t2","title":"Trip","lifecycleStatus":"stopped","finishedAtMs":null,"stoppedAtMs":9}}""",
+            )
+        assertEquals(9L, stopped?.endedAtMs)
     }
 }

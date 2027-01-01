@@ -25,7 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** All tasks: initial load, error and retry, signed out, the All / Today filter, and task actions. */
+/** All tasks: initial load, error and retry, refresh, signed out, task actions and running tasks. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
@@ -124,16 +124,6 @@ class TasksViewModelTest {
         }
 
     @Test
-    fun filterSwitchesBetweenAllAndToday() {
-        val vm = viewModel()
-        assertEquals(TasksFilter.All, vm.uiState.value.filter)
-        vm.setFilter(TasksFilter.Today)
-        assertEquals(TasksFilter.Today, vm.uiState.value.filter)
-        vm.setFilter(TasksFilter.All)
-        assertEquals(TasksFilter.All, vm.uiState.value.filter)
-    }
-
-    @Test
     fun quickAddPutsTheNewWaitingTaskFirstAndSaysSo() =
         runTest(dispatcher) {
             val vm = viewModel()
@@ -207,5 +197,49 @@ class TasksViewModelTest {
             advanceUntilIdle()
             assertEquals(TasksUiEvent.ActionFailed(null), vm.events.first())
             assertNull((vm.uiState.value.remote as? TasksLoad.Failed))
+        }
+
+    @Test
+    fun addingAfterAFailedLoadReadsTheListAgainInsteadOfShowingOnlyTheNewTask() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { throw ApiError(status = 500, retryable = true, userMessage = "Down.") }
+            advanceUntilIdle()
+            vm.add("Write the notes") { task("new") }
+            advanceUntilIdle()
+            assertEquals(1, vm.uiState.value.reloadToken)
+            assertEquals(TasksLoad.Failed("Down."), vm.uiState.value.remote)
+        }
+
+    @Test
+    fun refreshKeepsTheListOnScreenAndAFailedOneOnlySaysSo() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+            vm.refresh { listOf(task("a"), task("b")) }
+            assertEquals(listOf("a"), (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.id })
+            advanceUntilIdle()
+            assertEquals(listOf("a", "b"), (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.id })
+
+            vm.refresh { throw ApiError(status = 500, retryable = true, userMessage = "Down.") }
+            advanceUntilIdle()
+            assertEquals(TasksUiEvent.RefreshFailed("Down."), vm.events.first())
+            assertEquals(listOf("a", "b"), (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.id })
+            assertFalse(vm.uiState.value.refreshing)
+        }
+
+    @Test
+    fun aStepThatEndsUpdatesItsTaskInTheList() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a", DuaTaskState.Running), task("b")) }
+            advanceUntilIdle()
+            vm.onTaskUpdate(task("a", DuaTaskState.Completed))
+            vm.onTaskUpdate(task("gone", DuaTaskState.Completed))
+            assertEquals(
+                listOf(DuaTaskState.Completed, DuaTaskState.Queued),
+                (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.state },
+            )
         }
 }

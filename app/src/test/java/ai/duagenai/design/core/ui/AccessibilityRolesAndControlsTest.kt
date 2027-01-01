@@ -24,7 +24,6 @@ import ai.duagenai.design.feature.make.ui.DuaMakeScreen
 import ai.duagenai.design.feature.memory.ui.MemoryCard
 import ai.duagenai.design.feature.search.ui.SearchScreen
 import ai.duagenai.design.feature.tasks.ui.DuaTasksScreen
-import ai.duagenai.design.feature.tasks.ui.TasksFilter
 import ai.duagenai.design.feature.tasks.ui.TasksLoad
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -294,8 +293,6 @@ class AccessibilityRolesAndControlsTest {
                     )
                     DuaTasksScreen(
                         load = TasksLoad.Loaded(listOf(task)),
-                        filter = TasksFilter.All,
-                        onFilterChange = {},
                         onRetry = {},
                         onAdd = {},
                         onBack = {},

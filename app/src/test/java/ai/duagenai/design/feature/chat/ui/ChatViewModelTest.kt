@@ -15,6 +15,7 @@ import ai.duagenai.design.core.data.ChatReplyException
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.InMemoryArtifactsDataSource
 import ai.duagenai.design.core.data.InMemoryConversationsDataSource
@@ -153,6 +154,7 @@ class ChatViewModelTest {
         saveMemory: suspend (String) -> Unit = { error("saveMemory not expected") },
         fetchConnectors: suspend () -> List<String> = { error("connectors not expected") },
         tasks: DuaTasksClient? = null,
+        taskRunner: DuaTaskRunner? = null,
         sessionToken: () -> String? = { null },
         mentionAgents: List<AgentItem> = emptyList(),
     ): ChatViewModel {
@@ -178,6 +180,7 @@ class ChatViewModelTest {
                         tasksDataSource =
                             tasks ?: ai.duagenai.design.core.data
                                 .RemoteTasksDataSource(),
+                        taskRunner = taskRunner,
                     )
                 }
             }
@@ -223,6 +226,16 @@ class ChatViewModelTest {
         override suspend fun cancel(taskId: String): DuaTask {
             calls += "cancel:$taskId"
             return saved!!.copy(state = DuaTaskState.Stopped).also { saved = it }
+        }
+
+        override suspend fun continueTask(taskId: String): DuaTask {
+            calls += "continue:$taskId"
+            return saved!!.copy(state = DuaTaskState.Completed).also { saved = it }
+        }
+
+        override suspend fun retry(taskId: String): DuaTask {
+            calls += "retry:$taskId"
+            return saved!!.copy(state = DuaTaskState.Queued).also { saved = it }
         }
     }
 
@@ -3015,7 +3028,11 @@ class ChatViewModelTest {
 
                     override suspend fun start(taskId: String): DuaTask = error("unused")
 
+                    override suspend fun continueTask(taskId: String): DuaTask = error("unused")
+
                     override suspend fun cancel(taskId: String): DuaTask = error("unused")
+
+                    override suspend fun retry(taskId: String): DuaTask = error("unused")
                 }
             val vm4 = viewModel(store = store4, chatId = "plan-chat-4", tasks = tasks4, sessionToken = { "tok" })
             val start4 = currentTime
@@ -3066,7 +3083,11 @@ class ChatViewModelTest {
 
                     override suspend fun start(taskId: String): DuaTask = error("unused")
 
+                    override suspend fun continueTask(taskId: String): DuaTask = error("unused")
+
                     override suspend fun cancel(taskId: String): DuaTask = error("unused")
+
+                    override suspend fun retry(taskId: String): DuaTask = error("unused")
                 }
             val vm6 = viewModel(store = store6, chatId = "plan-chat-6", tasks = tasks6, sessionToken = { "tok" })
             vm6.start(emptySet())
@@ -4551,6 +4572,33 @@ class ChatViewModelTest {
             advanceUntilIdle()
             assertFalse(vmCancel.uiState.value.isStreaming)
             assertNull(vmCancel.uiState.value.skillProgress)
+        }
+
+    /** The server runs one step for each `continue`, so a started plan needs them to reach its end. */
+    @Test
+    fun `starting a plan runs its steps and the card follows it to the end`() =
+        runTest(dispatcher) {
+            val tasks = FakeTasks()
+            val vm =
+                viewModel(
+                    chatId = AGENT_CHAT_ID,
+                    tasks = tasks,
+                    taskRunner = DuaTaskRunner(tasks, backgroundScope) { "owner" },
+                    sessionToken = { "token" },
+                )
+            vm.createTaskPlan("pack")
+            advanceUntilIdle()
+            vm.startTask("task-1")
+            advanceUntilIdle()
+            runCurrent()
+
+            assertEquals(listOf("create", "start:task-1", "continue:task-1"), tasks.calls)
+            assertEquals(
+                PlanCardPhase.Done,
+                vm.uiState.value.planCards
+                    .single()
+                    .phase,
+            )
         }
 }
 
