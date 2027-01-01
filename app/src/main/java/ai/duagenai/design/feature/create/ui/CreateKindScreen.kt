@@ -7,11 +7,13 @@ import ai.duagenai.design.core.data.ImagineApi
 import ai.duagenai.design.core.data.WriteResult
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyMarks
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.BuildProposal
 import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaStatusMessage
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
@@ -22,12 +24,16 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,8 +43,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,7 +66,8 @@ internal data class CreateTile(
     @StringRes val subtitleRes: Int,
     @StringRes val placeholderRes: Int,
     val stepResIds: List<Int>,
-    /** Product colour from the HTML tile. Null uses the theme's onSurface. */
+    val icon: ImageVector,
+    /** Category accent colour applied to the icon only. Null uses the theme's onSurface. */
     val color: Color?,
 )
 
@@ -76,6 +85,7 @@ internal val CREATE_TILES =
                     R.string.create_website_step_look,
                     R.string.create_website_step_space,
                 ),
+            icon = DuaIcons.Globe,
             color = TeamilyMarks.tileWebsite,
         ),
         CreateTile(
@@ -90,6 +100,7 @@ internal val CREATE_TILES =
                     R.string.create_document_step_outline,
                     R.string.create_document_step_library,
                 ),
+            icon = DuaIcons.FileText,
             color = null,
         ),
         CreateTile(
@@ -104,6 +115,7 @@ internal val CREATE_TILES =
                     R.string.create_slides_step_look,
                     R.string.create_slides_step_space,
                 ),
+            icon = DuaIcons.Presentation,
             color = TeamilyMarks.tileSlides,
         ),
         CreateTile(
@@ -118,6 +130,7 @@ internal val CREATE_TILES =
                     R.string.create_build_step_propose,
                     R.string.create_build_step_pr,
                 ),
+            icon = DuaIcons.Code2,
             color = TeamilyMarks.tileSheet,
         ),
         CreateTile(
@@ -132,6 +145,7 @@ internal val CREATE_TILES =
                     R.string.create_image_step_ratio,
                     R.string.create_image_step_gallery,
                 ),
+            icon = DuaIcons.Image,
             color = TeamilyMarks.tileImage,
         ),
         CreateTile(
@@ -146,11 +160,19 @@ internal val CREATE_TILES =
                     R.string.create_video_step_duration,
                     R.string.create_video_step_clip,
                 ),
+            icon = DuaIcons.Film,
             color = TeamilyMarks.tileVideo,
         ),
     )
 
 internal fun createTile(key: String): CreateTile = CREATE_TILES.firstOrNull { it.key == key } ?: CREATE_TILES.first()
+
+internal fun createKindSubtitleColor(colorScheme: ColorScheme): Color = colorScheme.onSurface
+
+internal fun createKindIconTint(
+    tile: CreateTile,
+    colorScheme: ColorScheme,
+): Color = tile.color ?: colorScheme.onSurface
 
 @Composable
 internal fun CreateKindScreen(
@@ -232,9 +254,12 @@ internal fun CreateKindScreen(
     onSignIn: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     val tile = createTile(kind)
     val promptCd = stringResource(R.string.create_prompt_cd, stringResource(tile.headlineRes))
-    val ink = tile.color ?: MaterialTheme.colorScheme.onSurface
+    val colorScheme = MaterialTheme.colorScheme
+    val iconTint = createKindIconTint(tile, colorScheme)
+    val subtitleColor = createKindSubtitleColor(colorScheme)
     var draft by rememberSaveable(kind) { mutableStateOf("") }
     FlowPage(title = stringResource(tile.titleRes), onBack = onBack) {
         Column(
@@ -244,7 +269,24 @@ internal fun CreateKindScreen(
                 .padding(horizontal = spacing.gutter, vertical = spacing.md),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            Text(text = stringResource(tile.subtitleRes), style = DuaGenAITextStyles.rowTitle, color = ink)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+            ) {
+                Icon(
+                    imageVector = tile.icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(sizes.iconBase),
+                )
+                Text(
+                    text = stringResource(tile.subtitleRes),
+                    style = DuaGenAITextStyles.rowTitle,
+                    color = subtitleColor,
+                    modifier = Modifier.weight(1f).testTag("create_kind_subtitle"),
+                )
+            }
             DuaTextField(
                 value = draft,
                 onValueChange = { draft = it },
