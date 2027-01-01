@@ -1,14 +1,24 @@
 package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
+import ai.duagenai.design.core.model.DuaTask
+import ai.duagenai.design.core.model.DuaTaskState
+import ai.duagenai.design.core.network.ApiError
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,5 +53,60 @@ class NewTaskSheetTest {
         compose.onNodeWithTag("task_create_submit").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(listOf("Book train\n\nFriday"), created)
+    }
+
+    @Test
+    fun newTaskSheetWaitsForServerSuccessAndPreservesInputOnFailure() {
+        var attempt = 0
+        val secondAttempt = CompletableDeferred<DuaTask>()
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaTasksRoute(
+                    load = { emptyList() },
+                    onCreateTask = { prompt ->
+                        attempt += 1
+                        if (attempt == 1) {
+                            throw ApiError(status = 500, retryable = true, userMessage = "Server unavailable.")
+                        }
+                        secondAttempt.await().copy(title = prompt)
+                    },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tasks_new_sheet_button").performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("task_create_sheet")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("task_create_title_input").performTextInput("Book flight")
+        compose.onNodeWithTag("task_create_summary_input").performTextInput("Window seat")
+        compose.onNodeWithTag("task_create_submit").performSemanticsAction(SemanticsActions.OnClick)
+
+        // Failure keeps the sheet open with typed values and displays the error.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("task_create_error")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Server unavailable.").assertExists()
+        compose.onNodeWithText("Book flight").assertExists()
+        compose.onNodeWithText("Window seat").assertExists()
+
+        // Retry stays open with loading indicator until server confirms.
+        compose.onNodeWithTag("task_create_submit").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("task_create_error")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("task_create_sheet").assertExists()
+        compose.onNodeWithTag("task_create_submit").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Creating task").assertExists()
+
+        secondAttempt.complete(
+            DuaTask(id = "t_new", title = "Book flight", state = DuaTaskState.Queued, createdAtMs = 1L),
+        )
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("task_create_sheet")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasText("Book flight", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }

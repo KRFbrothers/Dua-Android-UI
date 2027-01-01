@@ -13,6 +13,7 @@ import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.model.MemoryVersion
+import ai.duagenai.design.core.ui.DuaAlertDialog
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
@@ -111,6 +112,24 @@ internal fun memoryPageEdit(
     return if (unchanged) null else edit
 }
 
+/**
+ * True when the user has unsaved edits on the memory page, including unparseable tag input that
+ * cannot be saved yet.
+ */
+internal fun hasMemoryPageUnsavedChanges(
+    item: MemoryItem,
+    body: String,
+    tagsText: String,
+    topic: String,
+): Boolean {
+    if (body != item.body) return true
+    if (cleanMemoryTopic(topic) != item.topic) return true
+    val initialTagsText = item.tags.joinToString(", ")
+    if (tagsText == initialTagsText) return false
+    val parsedTags = parseMemoryTags(tagsText)
+    return parsedTags == null || parsedTags != item.tags
+}
+
 /** The page's edit history as the screen shows it: whether it is open, loading, its versions, and a restore in flight. */
 data class MemoryPageHistory(
     val open: Boolean = false,
@@ -167,11 +186,20 @@ fun MemoryPageScreen(
     var topic by rememberSaveable(memory.id) { mutableStateOf(memory.topic) }
     var tagsText by rememberSaveable(memory.id) { mutableStateOf(memory.tags.joinToString(", ")) }
     var body by rememberSaveable(memory.id) { mutableStateOf(memory.body) }
+    var showDiscardDialog by rememberSaveable(memory.id) { mutableStateOf(false) }
     val edit = if (readOnly) null else memoryPageEdit(memory, body, tagsText, topic)
-    val goBack = if (history.open) onCloseHistory else onBack
+    val dirty = !readOnly && hasMemoryPageUnsavedChanges(memory, body, tagsText, topic)
+    val requestBack: () -> Unit = {
+        when {
+            history.open -> onCloseHistory()
+            dirty -> showDiscardDialog = true
+            else -> onBack()
+        }
+    }
 
-    // Back from the history returns to the page, with everything typed still there.
-    BackHandler(onBack = goBack)
+    // Back from the history returns to the page, with everything typed still there;
+    // Back from a dirty editor asks before discarding unsaved edits.
+    BackHandler(onBack = requestBack)
 
     Scaffold(
         modifier = modifier.testTag("memory_page"),
@@ -186,7 +214,7 @@ fun MemoryPageScreen(
                         readOnly -> memory.title
                         else -> stringResource(R.string.artifacts_pane_memory)
                     },
-                onBack = goBack,
+                onBack = requestBack,
                 backTestTag = "memory_back_button",
                 backContentDescription =
                     stringResource(
@@ -269,6 +297,35 @@ fun MemoryPageScreen(
                 }
             }
         }
+    }
+
+    if (showDiscardDialog) {
+        DuaAlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.memory_discard_title)) },
+            text = { Text(stringResource(R.string.memory_discard_body)) },
+            confirmButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Destructive,
+                    onClick = {
+                        showDiscardDialog = false
+                        onBack()
+                    },
+                    modifier = Modifier.testTag("memory_discard_confirm"),
+                ) {
+                    Text(stringResource(R.string.memory_discard_confirm))
+                }
+            },
+            dismissButton = {
+                DuaButton(
+                    variant = DuaButtonVariant.Outline,
+                    onClick = { showDiscardDialog = false },
+                    modifier = Modifier.testTag("memory_discard_keep_editing"),
+                ) {
+                    Text(stringResource(R.string.memory_discard_keep_editing))
+                }
+            },
+        )
     }
 }
 

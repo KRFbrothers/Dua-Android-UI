@@ -67,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -279,6 +280,8 @@ fun MemoryScreen(
     onOpenDrawer: (() -> Unit)? = null,
     /** Creates a new memory page from the Memory `+` button. */
     onCreatePage: ((title: String, topic: String, body: String, failureMessage: String) -> Unit)? = null,
+    /** Clears any inline error from a failed create attempt when the create sheet opens or closes. */
+    onClearCreatePageError: () -> Unit = {},
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
     onLoadMore: () -> Unit = {},
     /** The inline retry row after a failed next page. */
@@ -336,6 +339,16 @@ fun MemoryScreen(
     var foldedTopics by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var createOpen by rememberSaveable { mutableStateOf(false) }
+    var lastCreateSuccessToken by rememberSaveable { mutableIntStateOf(uiState.createPageSuccessToken) }
+    LaunchedEffect(uiState.createPageSuccessToken) {
+        if (uiState.createPageSuccessToken != lastCreateSuccessToken) {
+            lastCreateSuccessToken = uiState.createPageSuccessToken
+            createOpen = false
+        }
+    }
+    LaunchedEffect(createOpen) {
+        if (createOpen) onClearCreatePageError()
+    }
     var newItemOpen by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher =
@@ -816,16 +829,25 @@ fun MemoryScreen(
 
     if (createOpen && onCreatePage != null) {
         val createFailedMsg = stringResource(R.string.memory_create_failed)
+        val closeCreateSheet = {
+            if (!uiState.creatingPage) {
+                onClearCreatePageError()
+                createOpen = false
+            }
+        }
         DuaSheet(
-            onDismissRequest = { createOpen = false },
+            onDismissRequest = closeCreateSheet,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             MemoryCreateSheetContent(
-                onCancel = { createOpen = false },
+                onCancel = closeCreateSheet,
                 onCreate = { title, topic, body ->
-                    createOpen = false
-                    onCreatePage(title, topic, body, createFailedMsg)
+                    if (!uiState.creatingPage) {
+                        onCreatePage(title, topic, body, createFailedMsg)
+                    }
                 },
+                creating = uiState.creatingPage,
+                error = uiState.createPageError,
             )
         }
     }

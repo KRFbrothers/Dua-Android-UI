@@ -1324,6 +1324,8 @@
     <string name="tasks_new_sheet_details_label">Details (optional)</string>
     <string name="tasks_new_sheet_details_hint">Context, steps or what done looks like</string>
     <string name="tasks_new_sheet_create">Create task</string>
+    <string name="tasks_create_failed">Could not create task. Try again.</string>
+    <string name="tasks_creating_cd">Creating task</string>
     <string name="tasks_empty">Write a task in the box below. Dua plans it, and you start it when you want.</string>
     <string name="tasks_empty_title">No tasks yet</string>
     <string name="tasks_load_error">Couldn\u2019t load your tasks.</string>
@@ -1474,7 +1476,12 @@
     <string name="memory_create_topic_ideas">Ideas</string>
     <string name="memory_create_body_label">Notes</string>
     <string name="memory_create_submit">Create</string>
+    <string name="memory_creating_cd">Saving memory page</string>
     <string name="memory_create_failed">Could not save memory page.</string>
+    <string name="memory_discard_title">Discard unsaved changes?</string>
+    <string name="memory_discard_body">Your edits to this memory haven\u2019t been saved yet.</string>
+    <string name="memory_discard_confirm">Discard</string>
+    <string name="memory_discard_keep_editing">Keep editing</string>
     <string name="memory_readonly_note">You cannot edit this page. Forget a memory, then press Update.</string>
     <string name="settings_delete_account_title">Delete Account</string>
     <string name="settings_delete_account_subtitle">Permanently delete your account and all data</string>
@@ -1730,6 +1737,7 @@
     <string name="automations_workflow_runs_load_failed">Could not load workflow runs.</string>
     <string name="automations_workflow_run_update_failed">Could not update the workflow run.</string>
     <string name="automations_schedule_save_failed">Could not save the schedule.</string>
+    <string name="automation_saving_cd">Saving schedule</string>
     <string name="automations_schedule_run_failed">Could not start the run.</string>
     <string name="automations_schedule_delete_failed">Could not delete the schedule.</string>
     <string name="automations_next_run_hourly">Next hour (:00)</string>

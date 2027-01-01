@@ -9,15 +9,21 @@ import ai.duagenai.design.core.network.ApiError
 import ai.duagenai.design.feature.search.ui.matches
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -215,5 +221,61 @@ class ScheduleTriggersTest {
         compose.onNodeWithText("Last run: 8 Dec, 1:00 AM").assertExists()
         compose.onNodeWithText("2026-12-07T19:30:00Z", substring = true).assertDoesNotExist()
         compose.onNodeWithText("not-a-timestamp", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `schedule create editor stays open with inputs on failure and closes only on server confirmation`() {
+        var busy by mutableStateOf(false)
+        var saveError by mutableStateOf<String?>(null)
+        var saveToken by mutableIntStateOf(0)
+        var saveCalls = 0
+        compose.setContent {
+            DuaGenAITheme(darkTheme = false) {
+                DuaScheduleScreen(
+                    onBack = {},
+                    onNewSchedule = {},
+                    load = ScheduleLoad.Loaded(listOf(brief)),
+                    onSave = { _, _, _, _ ->
+                        saveCalls += 1
+                        busy = true
+                        saveError = null
+                    },
+                    busy = busy,
+                    saveError = saveError,
+                    saveSuccessToken = saveToken,
+                    onClearSaveError = { saveError = null },
+                )
+            }
+        }
+        compose.onNodeWithTag("schedule_new").performClick()
+        compose.onNodeWithTag("automation_prompt").performTextReplacement("Daily standup notes")
+        compose.onNodeWithTag("automation_preset_0_18_*_*_*").performClick()
+        compose.onNodeWithTag("automation_save").assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        // While in flight, editor stays open and shows loading indicator without duplicate submits.
+        assertEquals(1, saveCalls)
+        compose.onNodeWithTag("automation_save").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Saving schedule").assertExists()
+        compose.onNodeWithText("Daily standup notes").assertExists()
+
+        // On server failure, editor stays open with inputs intact and shows the error.
+        busy = false
+        saveError = "Could not save the schedule."
+        compose.waitForIdle()
+        compose.onNodeWithTag("automation_save_error").assertExists()
+        compose.onNodeWithText("Could not save the schedule.").assertExists()
+        compose.onNodeWithText("Daily standup notes").assertExists()
+        compose.onNodeWithText("0 18 * * *").assertExists()
+
+        // On retry success, saveSuccessToken increments and closes the editor.
+        compose.onNodeWithTag("automation_save").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(2, saveCalls)
+        busy = false
+        saveToken += 1
+        compose.waitForIdle()
+        compose.onNodeWithTag("automation_prompt").assertDoesNotExist()
+        compose.onNodeWithTag("schedule_new").assertExists()
     }
 }

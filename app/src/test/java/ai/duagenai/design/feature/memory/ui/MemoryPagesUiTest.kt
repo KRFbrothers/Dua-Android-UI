@@ -169,7 +169,7 @@ class MemoryPagesUiTest {
     }
 
     @Test
-    fun `back closes the page without saving`() {
+    fun `back prompts before discarding unsaved edits and navigates immediately when clean`() {
         val repo = repository()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
@@ -177,8 +177,28 @@ class MemoryPagesUiTest {
         waitForText("Launch plan")
         compose.onNodeWithContentDescription("Memory: Launch plan").performClick()
         waitForTag("memory_page")
+
+        // Clean page: top bar Back closes immediately without a dialog.
+        compose.onNodeWithContentDescription("Back to Memory").performClick()
+        waitForPageClosed()
+        compose.onNodeWithText("Discard unsaved changes?").assertDoesNotExist()
+
+        // Reopen and edit body: top bar Back prompts; Keep editing stays with edits intact.
+        compose.onNodeWithContentDescription("Memory: Launch plan").performClick()
+        waitForTag("memory_page")
         compose.onNodeWithTag("memory_page_body").performTextReplacement("Unsaved draft")
         compose.onNodeWithContentDescription("Back to Memory").performClick()
+        waitForText("Discard unsaved changes?")
+        compose.onNodeWithTag("memory_discard_keep_editing").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Discard unsaved changes?").assertDoesNotExist()
+        compose.onNodeWithTag("memory_page").assertExists()
+        compose.onNodeWithText("Unsaved draft").assertExists()
+
+        // System Back while dirty also prompts; Discard closes without saving.
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Discard unsaved changes?")
+        compose.onNodeWithTag("memory_discard_confirm").performClick()
         waitForPageClosed()
         assertTrue(
             (repo.state.value as MemoryUiState.Loaded)

@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -112,6 +114,9 @@ fun DuaScheduleScreen(
     onRun: ((AgentTriggerItem) -> Unit)? = null,
     onDelete: ((AgentTriggerItem) -> Unit)? = null,
     busy: Boolean = false,
+    saveError: String? = null,
+    saveSuccessToken: Int = 0,
+    onClearSaveError: () -> Unit = {},
     draftPrompt: String? = null,
     onDraftConsumed: () -> Unit = {},
     message: String? = null,
@@ -125,21 +130,35 @@ fun DuaScheduleScreen(
     var prompt by rememberSaveable { mutableStateOf("") }
     var cron by rememberSaveable { mutableStateOf("") }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastSaveSuccessToken by rememberSaveable { mutableIntStateOf(saveSuccessToken) }
+    LaunchedEffect(saveSuccessToken) {
+        if (saveSuccessToken != lastSaveSuccessToken) {
+            lastSaveSuccessToken = saveSuccessToken
+            editing = ""
+        }
+    }
     val triggers = (load as? ScheduleLoad.Loaded)?.triggers.orEmpty()
     val existing = triggers.firstOrNull { it.id == editing }
     LaunchedEffect(draftPrompt) {
         if (!draftPrompt.isNullOrBlank() && canEdit) {
+            onClearSaveError()
             prompt = draftPrompt.take(2000)
             cron = ""
             editing = NEW_TRIGGER
             onDraftConsumed()
         }
     }
-    val closeEditor: () -> Unit = { editing = "" }
+    val closeEditor: () -> Unit = {
+        if (!busy) {
+            onClearSaveError()
+            editing = ""
+        }
+    }
     BackHandler(enabled = editing.isNotEmpty(), onBack = closeEditor)
     val goBack: () -> Unit = if (editing.isNotEmpty()) closeEditor else onBack
     val newSchedule: () -> Unit = {
         if (canEdit) {
+            onClearSaveError()
             prompt = ""
             cron = ""
             editing = NEW_TRIGGER
@@ -216,7 +235,7 @@ fun DuaScheduleScreen(
                             modifier = Modifier.semantics { heading() },
                         )
                     }
-                    if (message != null) {
+                    if (message != null && (editing.isEmpty() || message != saveError)) {
                         Text(
                             text = message,
                             style = MaterialTheme.typography.bodyMedium,
@@ -236,11 +255,13 @@ fun DuaScheduleScreen(
                             prompt = prompt,
                             cron = cron,
                             busy = busy,
+                            error = saveError,
                             onPrompt = { prompt = it.take(2000) },
                             onCron = { cron = it.take(100) },
                             onSave = {
-                                onSave?.invoke(existing, cron.trim(), prompt.trim(), existing?.enabled ?: true)
-                                editing = ""
+                                if (!busy) {
+                                    onSave?.invoke(existing, cron.trim(), prompt.trim(), existing?.enabled ?: true)
+                                }
                             },
                             onCancel = closeEditor,
                         )
@@ -292,6 +313,7 @@ fun DuaScheduleScreen(
                                                     onToggle = { onToggleTrigger(trigger, !trigger.enabled) },
                                                     onRun = onRun?.let { run -> { run(trigger) } },
                                                     onEdit = {
+                                                        onClearSaveError()
                                                         prompt = trigger.prompt
                                                         cron = trigger.cronExpr.orEmpty()
                                                         editing = trigger.id
@@ -387,12 +409,14 @@ private fun ScheduleTriggerEditor(
     prompt: String,
     cron: String,
     busy: Boolean,
+    error: String?,
     onPrompt: (String) -> Unit,
     onCron: (String) -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     DuaCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(spacing.lg),
@@ -401,6 +425,7 @@ private fun ScheduleTriggerEditor(
             DuaTextField(
                 value = prompt,
                 onValueChange = onPrompt,
+                enabled = !busy,
                 minLines = 3,
                 label = { Text(stringResource(R.string.automation_prompt_label)) },
                 modifier = Modifier.fillMaxWidth().testTag("automation_prompt"),
@@ -417,7 +442,7 @@ private fun ScheduleTriggerEditor(
                 SCHEDULE_PRESETS.forEach { preset ->
                     DuaChip(
                         selected = cron.trim() == preset.cron,
-                        onClick = { onCron(preset.cron) },
+                        onClick = if (busy) null else ({ onCron(preset.cron) }),
                         label = stringResource(preset.labelRes),
                         modifier = Modifier.testTag("automation_preset_${preset.cron.replace(' ', '_')}"),
                     )
@@ -426,6 +451,7 @@ private fun ScheduleTriggerEditor(
             DuaTextField(
                 value = cron,
                 onValueChange = onCron,
+                enabled = !busy,
                 textStyle = MaterialTheme.typography.bodyLarge.merge(TeamilyMonoStyle),
                 singleLine = true,
                 isError = cron.isNotBlank() && !isValidCronShape(cron),
@@ -433,6 +459,18 @@ private fun ScheduleTriggerEditor(
                 supportingText = { Text(stringResource(R.string.automation_cron_hint)) },
                 modifier = Modifier.fillMaxWidth().testTag("automation_cron"),
             )
+            if (!error.isNullOrBlank()) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .semantics { liveRegion = LiveRegionMode.Assertive }
+                            .testTag("automation_save_error"),
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -441,8 +479,21 @@ private fun ScheduleTriggerEditor(
                     onClick = onSave,
                     enabled = canSaveTrigger(prompt, cron) && !busy,
                     modifier = Modifier.minTouchTarget().testTag("automation_save"),
-                ) { Text(stringResource(R.string.automation_save), style = DuaGenAITextStyles.button) }
-                DuaTextButton(onClick = onCancel, modifier = Modifier.minTouchTarget()) {
+                ) {
+                    if (busy) {
+                        DuaLoadingIndicator(
+                            contentDescription = stringResource(R.string.automation_saving_cd),
+                            modifier = Modifier.size(sizes.iconBase),
+                        )
+                    } else {
+                        Text(stringResource(R.string.automation_save), style = DuaGenAITextStyles.button)
+                    }
+                }
+                DuaTextButton(
+                    onClick = onCancel,
+                    enabled = !busy,
+                    modifier = Modifier.minTouchTarget().testTag("automation_cancel"),
+                ) {
                     Text(stringResource(R.string.automation_cancel), style = DuaGenAITextStyles.button)
                 }
             }

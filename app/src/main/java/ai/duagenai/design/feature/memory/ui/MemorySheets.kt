@@ -5,12 +5,14 @@ package ai.duagenai.design.feature.memory.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.data.MemoryPageRules
 import ai.duagenai.design.core.data.isGeneratedPage
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.model.MemoryItem
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.SpaceAction
 import ai.duagenai.design.core.ui.SpaceFilterLabel
@@ -25,10 +27,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 
 /**
@@ -51,8 +58,11 @@ import ai.duagenai.design.feature.memory.ui.MemoryUiState as MemoryTabState
 internal fun MemoryCreateSheetContent(
     onCancel: () -> Unit,
     onCreate: (title: String, topic: String, body: String) -> Unit,
+    creating: Boolean = false,
+    error: String? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
     var newTitle by rememberSaveable { mutableStateOf("") }
     var newTopic by rememberSaveable { mutableStateOf("") }
     var newBody by rememberSaveable { mutableStateOf("") }
@@ -74,11 +84,15 @@ internal fun MemoryCreateSheetContent(
                 .padding(bottom = spacing.lg)
                 .testTag("memory_create_sheet"),
     ) {
-        SpaceSheetTitle(title = stringResource(R.string.memory_create_title), onDismiss = onCancel)
+        SpaceSheetTitle(
+            title = stringResource(R.string.memory_create_title),
+            onDismiss = { if (!creating) onCancel() },
+        )
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s12)) {
             DuaTextField(
                 value = newTitle,
                 onValueChange = { newTitle = it.take(120) },
+                enabled = !creating,
                 singleLine = true,
                 label = { Text(stringResource(R.string.memory_create_title_label)) },
                 modifier = Modifier.fillMaxWidth().testTag("memory_create_title"),
@@ -86,6 +100,7 @@ internal fun MemoryCreateSheetContent(
             DuaTextField(
                 value = newBody,
                 onValueChange = { newBody = it.take(4000) },
+                enabled = !creating,
                 minLines = 3,
                 maxLines = 8,
                 label = { Text(stringResource(R.string.memory_create_body_label)) },
@@ -103,8 +118,10 @@ internal fun MemoryCreateSheetContent(
                     selected = picked == index,
                     // A second tap takes the topic off again.
                     onClick = {
-                        picked = if (picked == index) -1 else index
-                        newTopic = topics.getOrNull(picked).orEmpty()
+                        if (!creating) {
+                            picked = if (picked == index) -1 else index
+                            newTopic = topics.getOrNull(picked).orEmpty()
+                        }
                     },
                     modifier = Modifier.testTag("memory_create_topic_pill_$index"),
                 )
@@ -114,14 +131,28 @@ internal fun MemoryCreateSheetContent(
             DuaTextField(
                 value = newTopic,
                 onValueChange = { newTopic = it.take(MemoryPageRules.TOPIC_MAX) },
+                enabled = !creating,
                 singleLine = true,
                 label = { Text(stringResource(R.string.memory_page_topic_label)) },
                 modifier = Modifier.fillMaxWidth().padding(top = spacing.sm).testTag("memory_create_topic"),
             )
         }
+        if (!error.isNullOrBlank()) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.sm)
+                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                        .testTag("memory_create_error"),
+            )
+        }
         DuaButton(
             onClick = { onCreate(newTitle, newTopic, newBody) },
-            enabled = newTitle.isNotBlank(),
+            enabled = newTitle.isNotBlank() && !creating,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -129,7 +160,14 @@ internal fun MemoryCreateSheetContent(
                     .minTouchTarget()
                     .testTag("memory_create_submit"),
         ) {
-            Text(stringResource(R.string.memory_create_submit))
+            if (creating) {
+                DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.memory_creating_cd),
+                    modifier = Modifier.size(sizes.iconBase),
+                )
+            } else {
+                Text(stringResource(R.string.memory_create_submit))
+            }
         }
     }
 }

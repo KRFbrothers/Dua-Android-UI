@@ -39,6 +39,12 @@ data class MemoryUiState(
     val openPageId: String? = null,
     /** True while a page save is in flight, so Save cannot be tapped twice. */
     val pageSaving: Boolean = false,
+    /** True while creating a new memory page is in flight, so Create cannot be tapped twice. */
+    val creatingPage: Boolean = false,
+    /** Inline error from a failed memory page creation, kept until cleared or retried. */
+    val createPageError: String? = null,
+    /** Bumped each time a new memory page is created so the create sheet closes only on server confirmation. */
+    val createPageSuccessToken: Int = 0,
     /** True while a reorganize pass runs, so Reorganize cannot be tapped twice. */
     val reorganizing: Boolean = false,
     /** True while the open page shows its edit history instead of the editor. */
