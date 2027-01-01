@@ -337,7 +337,7 @@ class HomeScreenTest {
         // Rename: opens dialog without "Soon" tag.
         compose.onNodeWithText("Trip plan").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithText(compose.activity.getString(R.string.drawer_soon_tag)).assertDoesNotExist()
+        compose.onNodeWithText("Soon").assertDoesNotExist()
         compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename)).performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.home_chat_rename_title)).assertIsDisplayed()
         compose.onNodeWithTag("home_chat_rename_save").assertIsNotEnabled()
@@ -502,7 +502,7 @@ class HomeScreenTest {
         compose.onNodeWithTag("dua_home_top_agents").assertDoesNotExist()
         compose.onNodeWithTag("dua_home_top_plugins").assertDoesNotExist()
         compose
-            .onNodeWithContentDescription(compose.activity.getString(R.string.dua_home_settings_cd))
+            .onNodeWithContentDescription("Open settings and profile")
             .assertDoesNotExist()
         compose
             .onNodeWithContentDescription(compose.activity.getString(R.string.home_open_menu_cd))

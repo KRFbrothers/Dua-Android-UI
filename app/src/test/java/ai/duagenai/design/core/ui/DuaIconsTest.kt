@@ -14,7 +14,6 @@ class DuaIconsTest {
     fun everyLucideIcon_parsesWithOneStroke() {
         val icons =
             listOf(
-                DuaIcons.Menu,
                 DuaIcons.ArrowLeft,
                 DuaIcons.Search,
                 DuaIcons.Bell,
@@ -25,11 +24,9 @@ class DuaIconsTest {
                 DuaIcons.ChevronRight,
                 DuaIcons.ChevronDown,
                 DuaIcons.MoreHorizontal,
-                DuaIcons.Home,
                 DuaIcons.MessageSquare,
                 DuaIcons.CheckSquare,
                 DuaIcons.Sparkles,
-                DuaIcons.Folder,
                 DuaIcons.Bot,
                 DuaIcons.Layers,
                 DuaIcons.Monitor,
@@ -69,7 +66,6 @@ class DuaIconsTest {
                 DuaIcons.ListChecks,
                 DuaIcons.Play,
                 DuaIcons.RotateCcw,
-                DuaIcons.FastForward,
                 DuaIcons.Clock,
                 DuaIcons.Circle,
                 DuaIcons.CheckCircle2,

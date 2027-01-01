@@ -1,6 +1,5 @@
 package ai.duagenai.design.core.designsystem
 
-import ai.duagenai.design.core.ui.SHIMMER_REDUCE_MOTION_MIN_ALPHA
 import ai.duagenai.design.feature.agentprofile.ui.agentColors
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -117,15 +116,12 @@ class FrostedChromeTest {
     }
 
     @Test
-    fun reducedMotionShimmer_secondaryText_meetsAA() {
+    fun secondaryText_meetsAA() {
         val light = TeamilyLightPalette
-        val lightShimmer =
-            light.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(light.bgCanvas)
-        assertTrue(contrast(lightShimmer, light.bgCanvas) >= 4.71)
+        assertTrue(contrast(light.textSecondary, light.bgCanvas) >= 4.71)
 
         val dark = TeamilyDarkPalette
-        val darkShimmer = dark.textSecondary.copy(alpha = SHIMMER_REDUCE_MOTION_MIN_ALPHA).compositeOver(dark.bgSurface)
-        assertTrue(contrast(darkShimmer, dark.bgSurface) >= 6.40)
+        assertTrue(contrast(dark.textSecondary, dark.bgSurface) >= 6.40)
     }
 
     @Test

@@ -333,8 +333,6 @@ class SkillLibraryScreenTest {
         val resources = compose.activity.resources
         val stringIds =
             listOf(
-                R.string.skill_library_title,
-                R.string.skill_library_subtitle,
                 R.string.skill_library_tab_browse,
                 R.string.skill_library_tab_upload,
                 R.string.skill_library_tab_create,

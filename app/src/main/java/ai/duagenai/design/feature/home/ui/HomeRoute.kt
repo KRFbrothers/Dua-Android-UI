@@ -14,7 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /**
  * Home destination: collects [HomeViewModel.uiState] and renders [HomeScreen].
  *
- * Navigation, the dock, the profile photo and Space-unread stay with the host
+ * Navigation, the dock and Space-unread stay with the host
  * (they are not Home business logic). [viewModel] is typically the
  * activity-scoped instance the host also hands the drawer, so mode and the
  * conversation list cannot drift.
@@ -24,7 +24,6 @@ fun HomeRoute(
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
     onOpenDrawer: () -> Unit = {},
-    onOpenMe: () -> Unit = {},
     /** Agents chats' History circle. */
     onOpenHistory: () -> Unit = {},
     signedOut: Boolean = false,
@@ -32,12 +31,10 @@ fun HomeRoute(
     onOpenDuaAiChat: () -> Unit = {},
     onOpenListedChat: (chatId: String, title: String) -> Unit = { _, _ -> },
     onSendDuaMessage: (String) -> Unit = {},
-    onOpenCreate: (String) -> Unit = {},
     onOpenVoiceLive: () -> Unit = {},
     hasUnreadSpace: Boolean = false,
     mainChatLoad: MainChatLoad = MainChatLoad.SignedOut,
     onRetryMainChat: () -> Unit = {},
-    userPhotoPath: String? = null,
     onSignIn: () -> Unit = {},
     /** The server deleted this conversation; a reply still running in it must stop. */
     onConversationDeleted: (String) -> Unit = {},
@@ -54,14 +51,12 @@ fun HomeRoute(
         modifier = modifier,
         onOpenDrawer = onOpenDrawer,
         mode = uiState.mode,
-        onOpenMe = onOpenMe,
         onOpenHistory = onOpenHistory,
         signedOut = signedOut,
         onSelectTab = onSelectTab,
         onOpenDuaAiChat = onOpenDuaAiChat,
         onOpenListedChat = onOpenListedChat,
         onSendDuaMessage = onSendDuaMessage,
-        onOpenCreate = onOpenCreate,
         onOpenVoiceLive = onOpenVoiceLive,
         searchQuery = uiState.searchQuery,
         onSearchQueryChange = viewModel::setSearchQuery,
@@ -70,7 +65,6 @@ fun HomeRoute(
         hasUnreadSpace = hasUnreadSpace,
         mainChatLoad = mainChatLoad,
         onRetryMainChat = onRetryMainChat,
-        userPhotoPath = userPhotoPath,
         conversations = uiState.conversations,
         conversationsState = uiState.conversationsState,
         onRetryConversations = viewModel::retry,

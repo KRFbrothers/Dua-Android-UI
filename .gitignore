@@ -1,13 +1,5 @@
-# ============================================================
-# Teamily AI Android UI design package (v01)
-# Android + Kotlin + Gradle standard ignores.
-#
-# NOTE: The actual design deliverables MUST stay tracked:
-#   documents/M3-design_v01/**   (Kotlin Compose sources)
-#   webpages/M3-design_v01/**    (index.html, fonts/, icons/)
-# Nothing below matches those paths — only build output, caches,
-# IDE state, signing material, logs and secrets are ignored.
-# ============================================================
+# Android + Kotlin + Gradle standard ignores: build output, caches, IDE state,
+# signing material, logs and secrets.
 
 # ---------- Gradle ----------
 .gradle/
@@ -53,7 +45,7 @@ Thumbs.db
 .env
 .env.*
 
-# ---------- Node (webpages tooling only) ----------
+# ---------- Node ----------
 node_modules/
 npm-debug.log*
 yarn-error.log*

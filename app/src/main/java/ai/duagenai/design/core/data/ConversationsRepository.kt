@@ -657,34 +657,6 @@ class ConversationsRepository(
 
     suspend fun filter(query: String?): List<ConversationItem> = conversationsSource.fetch(query)
 
-    suspend fun createConversation(
-        title: String,
-        agentId: String = OFFICIAL_AGENT_ID,
-        id: String? = null,
-    ): ConversationItem {
-        val conv =
-            ConversationItem(
-                id =
-                    id ?: java.util.UUID
-                        .randomUUID()
-                        .toString(),
-                title = title,
-                agentId = agentId,
-                createdAt = nowLabel(),
-            )
-        // Use the row the server stored: it may assign its own id, and a later
-        // messages fetch or DELETE must use that id, not the client's UUID.
-        val stored = conversationsSource.add(conv)
-        // Only a loaded list is updated. While it is Loading or in Error,
-        // writing Loaded([stored]) would hide the Retry screen and show a
-        // one-row list; the next load or refresh picks the new row up.
-        mutableState.update { current ->
-            val items = itemsOf(current) ?: return@update current
-            ConversationsUiState.Loaded(listOf(stored) + items.filter { it.id != stored.id })
-        }
-        return stored
-    }
-
     suspend fun togglePin(
         id: String,
         pinned: Boolean,

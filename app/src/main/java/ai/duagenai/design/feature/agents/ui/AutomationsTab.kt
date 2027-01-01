@@ -7,20 +7,17 @@ import ai.duagenai.design.core.common.threadLocal
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
-import ai.duagenai.design.core.designsystem.MaxContentWidth
 import ai.duagenai.design.core.designsystem.TeamilyMonoStyle
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.designsystem.withTabularNumbers
 import ai.duagenai.design.core.model.AgentItem
 import ai.duagenai.design.core.model.AgentTriggerItem
-import ai.duagenai.design.core.model.AutomationsNotice
 import ai.duagenai.design.core.model.WorkflowExecutionItem
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaChip
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaStatusMessage
-import ai.duagenai.design.core.ui.DuaSubScreenTopBar
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.ListErrorState
 import ai.duagenai.design.core.ui.ListLoadingState
@@ -33,23 +30,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,161 +55,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
-
-/** What the schedules pane shows for one agent: its triggers, whether one is loading or being saved, and the last outcome. */
-data class AgentAutomationsUi(
-    val agent: AgentItem,
-    val triggers: List<AgentTriggerItem> = emptyList(),
-    val loading: Boolean = false,
-    val busy: Boolean = false,
-    val notice: AutomationsNotice? = null,
-    val error: UiText? = null,
-    /** A starter template's prompt: the pane opens on the new-schedule form with it. */
-    val draftPrompt: String? = null,
-)
-
-/**
- * Read-only schedules of one agent. Creating, editing, deleting, switching and
- * Run now happen on the Schedule screen. A row and "Schedule mein kholo" open it.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AgentAutomationsScreen(
-    state: AgentAutomationsUi,
-    onBack: () -> Unit,
-    onOpenSchedule: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    Scaffold(
-        modifier = modifier.testTag("agent_automations"),
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            DuaSubScreenTopBar(
-                title = stringResource(R.string.automation_title, state.agent.name),
-                onBack = onBack,
-                backContentDescription = stringResource(R.string.automation_back_cd),
-            )
-        },
-    ) { inner ->
-        Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier =
-                    Modifier
-                        .widthIn(max = MaxContentWidth)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .imePadding()
-                        .padding(horizontal = spacing.gutter, vertical = spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
-            ) {
-                val message = state.error?.asString() ?: state.notice?.let { stringResource(it.messageRes()) }
-                if (message != null) {
-                    DuaStatusMessage(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color =
-                            if (state.error !=
-                                null
-                            ) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                teamilyPalette().accentText
-                            },
-                        liveRegionMode =
-                            if (state.error !=
-                                null
-                            ) {
-                                LiveRegionMode.Assertive
-                            } else {
-                                LiveRegionMode.Polite
-                            },
-                        modifier = Modifier.testTag("automation_message"),
-                    )
-                }
-                DuaButton(
-                    onClick = onOpenSchedule,
-                    modifier = Modifier.fillMaxWidth().minTouchTarget().testTag("automation_open_schedule"),
-                ) {
-                    Text(stringResource(R.string.schedule_open_home), style = DuaGenAITextStyles.button)
-                }
-                when {
-                    state.loading -> {
-                        DuaStatusMessage(
-                            text = stringResource(R.string.automation_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            liveRegionMode = LiveRegionMode.Polite,
-                        )
-                    }
-
-                    state.triggers.isEmpty() -> {
-                        Text(
-                            text = stringResource(R.string.automation_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    else -> {
-                        state.triggers.forEach { trigger ->
-                            ReadOnlyTriggerRow(trigger = trigger, onOpen = onOpenSchedule)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun AutomationsNotice.messageRes(): Int =
-    when (this) {
-        AutomationsNotice.Saved -> R.string.automation_notice_saved
-        AutomationsNotice.Deleted -> R.string.automation_notice_deleted
-        AutomationsNotice.Ran -> R.string.automation_notice_ran
-    }
-
-/** One schedule, display only. A tap opens it on the Schedule screen. */
-@Composable
-private fun ReadOnlyTriggerRow(
-    trigger: AgentTriggerItem,
-    onOpen: () -> Unit,
-) {
-    val spacing = LocalDuaGenAISpacing.current
-    val presetRes = SCHEDULE_PRESETS.firstOrNull { it.cron == trigger.cronExpr }?.labelRes
-    val schedule = presetRes?.let { stringResource(it) } ?: trigger.cronExpr.orEmpty()
-    DuaCard(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth().testTag("automation_${trigger.id}"),
-    ) {
-        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(
-                text = trigger.prompt,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = schedule,
-                style =
-                    if (presetRes ==
-                        null
-                    ) {
-                        DuaGenAITextStyles.snippet.merge(TeamilyMonoStyle)
-                    } else {
-                        DuaGenAITextStyles.snippet
-                    },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
 // ---------------------------------------------------------------- Automations sub-tab
 
