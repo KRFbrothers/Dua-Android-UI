@@ -892,6 +892,40 @@ claim("3", "debug-apk-release.yml runs testDebugUnitTest and assembleDebug", () 
   const ok = /testDebugUnitTest/.test(src) && /assembleDebug/.test(src);
   return { ok, expected: "both tasks present", actual: ok ? "both present" : "one missing" };
 });
+claim("3", "debug-apk-release.yml skips repeated unit tests only for identical code that a PR already tested", () => {
+  const src = read(".github/workflows/debug-apk-release.yml");
+  const testMatch = src.match(/^  test:\r?\n([\s\S]*?)(?=^  [a-zA-Z0-9_-]+:|(?![\s\S]))/m);
+  const testJob = testMatch ? testMatch[1] : "";
+  const required = {
+    pushOnly: "if: github.event_name == 'push'",
+    sameTree: '"$merge_tree" != "$head_tree"',
+    upToDate: ".behind_by == 0",
+    noWorkflowChange: 'startswith(".github/") | not',
+    actionsOnly: '.app.slug == "github-actions"',
+    unitTestsGreen: 'any(. == "success") and all(. == "success" or . == "skipped")',
+    checksRead: "checks: read",
+  };
+  const missing = Object.entries(required)
+    .filter(([, text]) => !testJob.includes(text))
+    .map(([name]) => name);
+  const runStep = /- name: Run unit tests\r?\n\s+if: steps\.reuse\.outputs\.tested != 'true'\r?\n\s+run: \.\/gradlew :app:testDebugUnitTest/.test(testJob);
+  const ok = missing.length === 0 && runStep;
+  return {
+    ok,
+    expected: "every reuse condition present, and unit tests run unless the reuse step reports tested=true",
+    actual: ok ? "present" : `missing=[${missing.join(", ")}] runStep=${runStep}`,
+  };
+});
+claim("1", "pr-checks.yml skips Gradle and ktlint only for the listed non-app paths", () => {
+  const src = read(".github/workflows/pr-checks.yml");
+  const ok =
+    src.includes('*.kt|*.kts) run_gradle="true" ;;') &&
+    src.includes(
+      "*.md|docs/*|scripts/*|.githooks/*|.git-blame-ignore-revs|.gitleaks.toml|.github/workflows/agents-md-check.yml|.github/workflows/debug-apk-release.yml) ;;",
+    ) &&
+    src.includes('*) run_gradle="true" ;;');
+  return { ok, expected: "the exact skip list, with every other file running the checks", actual: ok ? "present" : "changed" };
+});
 claim("3", "debug-apk-release.yml runs on push to main and on workflow_dispatch", () => {
   const src = read(".github/workflows/debug-apk-release.yml");
   const ok = /push:/.test(src) && /branches:\s*\[main\]/.test(src) && /workflow_dispatch:/.test(src);

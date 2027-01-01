@@ -61,6 +61,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      # Lets the reuse step below read the PR's `Unit tests` result.
+      checks: read
 
     steps:
       # RELEASE GUARD. Branch protection on `main` already blocks a direct push.
@@ -69,6 +71,7 @@ jobs:
       # A direct push fails here, before any build, and GitHub emails the
       # failure to the repo owner.
       - name: Release guard - commit must come from a merged PR
+        id: guard
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -80,16 +83,70 @@ jobs:
             exit 1
           fi
           echo "Commit ${GITHUB_SHA} is the merge of PR #${MERGED}; release allowed."
+          echo "pr=${MERGED}" >> "${GITHUB_OUTPUT}"
+
+      # Private-repository minutes are limited, and `PR checks` has usually just
+      # tested this exact code. The steps below are skipped only when ALL of these
+      # hold; anything else, an API error included, runs the full unit tests:
+      #   1. a push, not a manual `workflow_dispatch`;
+      #   2. the PR branch already contained the `main` it was merged into, and
+      #      the merge commit has the same Git tree, so the code is identical;
+      #   3. the PR changed nothing under `.github/`, so it could not have
+      #      changed what its own `Unit tests` job runs;
+      #   4. `Unit tests` from GitHub Actions succeeded on the PR's head commit,
+      #      with no failed, cancelled or unfinished run beside it.
+      - name: Check whether the PR already tested this exact code
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ steps.guard.outputs.pr }}
+        run: |
+          set -euo pipefail
+          api="repos/${GITHUB_REPOSITORY}"
+          already_tested() {
+            local head parent merge_tree head_tree compare checks
+            head=$(gh api "${api}/pulls/${PR}" --jq .head.sha) || return 1
+            read -r parent merge_tree < <(gh api "${api}/git/commits/${GITHUB_SHA}" --jq '"\(.parents[0].sha) \(.tree.sha)"') || return 1
+            head_tree=$(gh api "${api}/git/commits/${head}" --jq .tree.sha) || return 1
+            if [[ -z "$head_tree" || "$merge_tree" != "$head_tree" ]]; then
+              echo "The merged code differs from the PR head."
+              return 1
+            fi
+            # The compare API lists at most 300 files, so a longer list is not trusted.
+            compare=$(gh api "${api}/compare/${parent}...${head}" \
+              --jq '.behind_by == 0 and (.files | length) < 300 and ([.files[] | .filename, (.previous_filename // empty)] | all(startswith(".github/") | not))') || return 1
+            if [[ "$compare" != "true" ]]; then
+              echo "The PR was behind main, is very large, or changed .github/."
+              return 1
+            fi
+            checks=$(gh api "${api}/commits/${head}/check-runs?check_name=Unit%20tests&filter=latest&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | any(. == "success") and all(. == "success" or . == "skipped")') || return 1
+            if [[ "$checks" != "true" ]]; then
+              echo "No clean Unit tests success on ${head}."
+              return 1
+            fi
+          }
+          if already_tested; then
+            echo "tested=true" >> "${GITHUB_OUTPUT}"
+            echo "Unit tests already passed on this exact code in PR #${PR}; not repeated." | tee -a "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "tested=false" >> "${GITHUB_OUTPUT}"
+            echo "Running the full unit tests." | tee -a "${GITHUB_STEP_SUMMARY}"
+          fi
 
       - name: Check out the repository
+        if: steps.reuse.outputs.tested != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate Gradle wrapper
+        if: steps.reuse.outputs.tested != 'true'
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Sets up JDK 21, SDK Platform 37 (android-37.0, the compileSdk in
       # app/build.gradle.kts) plus build-tools 37.0.0, Gradle 9.9.3, and gradlew.
       - name: Set up JDK 21, Android SDK, and Gradle
+        if: steps.reuse.outputs.tested != 'true'
         uses: ./.github/actions/setup-android-gradle
         with:
           platform-package: "platforms;android-37.0"
@@ -97,8 +154,10 @@ jobs:
           cache-cleanup: on-success
 
       # Runs JVM unit tests in this read-only job as a release gate before
-      # signing keys or write permissions are exposed.
+      # signing keys or write permissions are exposed. Skipped only when the
+      # reuse step proved that the PR already passed them on the same code.
       - name: Run unit tests
+        if: steps.reuse.outputs.tested != 'true'
         run: ./gradlew :app:testDebugUnitTest --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3072m -XX:+UseParallelGC -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" --stacktrace
 
   build-and-publish:

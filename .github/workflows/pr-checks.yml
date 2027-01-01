@@ -7,8 +7,9 @@
 # (against app/lint-baseline.xml), R8 keep rules, and Kotlin style.
 #
 # Why three check jobs behind a path filter and status gate: a lightweight `changes`
-# job detects Markdown-only PRs in-workflow so Gradle and ktlint jobs skip when only
-# `*.md` files changed, while `PR checks gate` always reports a single status check
+# job detects PRs in-workflow that touch no app or build file, so Gradle and ktlint
+# jobs skip when only Markdown, `docs/`, `scripts/`, hook, secret-scan or release
+# workflow files changed, while `PR checks gate` always reports a single status check
 # for branch protection. Debug (unit tests + lint, ~7 min), Release (R8, ~6 min),
 # and Kotlin style (standalone ktlint on JDK 21, ~1 min) run side by side so the PR
 # waits ~7-8 min instead of ~13-14 min. Each Gradle job is its own machine with its
@@ -51,7 +52,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Detect non-Markdown changes
+      - name: Detect changes that need Gradle or ktlint
         id: filter
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -66,9 +67,13 @@ jobs:
           run_gradle="false"
           while IFS= read -r -d '' file; do
             echo "Changed file: $file"
-            if [[ "$file" != *.md ]]; then
-              run_gradle="true"
-            fi
+            # Neither Gradle, the unit tests nor ktlint reads the files in the
+            # second group. Every file not named here runs all the checks.
+            case "$file" in
+              *.kt|*.kts) run_gradle="true" ;;
+              *.md|docs/*|scripts/*|.githooks/*|.git-blame-ignore-revs|.gitleaks.toml|.github/workflows/agents-md-check.yml|.github/workflows/debug-apk-release.yml) ;;
+              *) run_gradle="true" ;;
+            esac
           done < "$diff_output"
           echo "run_gradle=${run_gradle}" >> "$GITHUB_OUTPUT"
 
@@ -208,7 +213,7 @@ jobs:
   pr-checks-gate:
     name: PR checks gate
     needs: [changes, unit-tests, r8-release, kotlin-style]
-    # Run even when check jobs are skipped (Markdown-only PR) or fail, but stay
+    # Run even when check jobs are skipped (no app or build file) or fail, but stay
     # skipped on title/description edits so prior check statuses are preserved.
     if: always() && (github.event.action != 'edited' || github.event.changes.base != null)
     runs-on: ubuntu-latest
@@ -230,7 +235,7 @@ jobs:
             exit 1
           fi
           if [[ "${RUN_GRADLE}" == "false" ]]; then
-            echo "Markdown-only PR; Gradle and ktlint checks skipped."
+            echo "No app or build file changed; Gradle and ktlint checks skipped."
             exit 0
           fi
           if [[ "${RUN_GRADLE}" != "true" ]]; then
