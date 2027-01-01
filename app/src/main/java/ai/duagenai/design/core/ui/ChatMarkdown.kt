@@ -3,9 +3,12 @@ package ai.duagenai.design.core.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.MARKDOWN_FENCE
 import ai.duagenai.design.core.common.MARKDOWN_HEADING
+import ai.duagenai.design.core.common.MARKDOWN_LINK
 import ai.duagenai.design.core.common.MARKDOWN_RULE
 import ai.duagenai.design.core.common.MARKDOWN_TABLE_CELL
 import ai.duagenai.design.core.common.formatChatMarkdown
+import ai.duagenai.design.core.common.replyChartsAsText
+import ai.duagenai.design.core.common.stripChatMarkdown
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -297,6 +300,37 @@ internal class ChatBlockCache {
  * runs to the end, and a table stays text until its `|---|` line has arrived.
  */
 internal fun parseChatBlocks(raw: String): List<ChatBlock> = ChatBlockCache().parse(raw)
+
+/**
+ * A reply as it reads, for Copy and Share: no `#`, `**` or fences, which other apps show as they are. Code keeps
+ * every character, a link keeps its address, and a table gives one line per row.
+ */
+internal fun replyAsPlainText(raw: String): String =
+    parseChatBlocks(replyChartsAsText(raw))
+        .mapNotNull { block ->
+            when (block) {
+                is ChatBlock.Text -> plainInline(block.raw)
+                is ChatBlock.Heading -> plainInline(block.raw)
+                is ChatBlock.Code -> block.text
+                is ChatBlock.Table -> (listOf(block.header) + block.rows).joinToString("\n") { plainRow(it) }
+                ChatBlock.Rule -> null
+            }
+        }.joinToString("\n\n")
+        .trim()
+
+private fun plainRow(cells: List<String>): String = cells.joinToString(" | ") { plainInline(it) }
+
+private fun plainInline(text: String): String =
+    stripChatMarkdown(
+        MARKDOWN_LINK.replace(text) { match ->
+            val (label, url) = match.destructured
+            when {
+                !url.startsWith("https://") -> match.value
+                label == url -> url
+                else -> "$label: $url"
+            }
+        },
+    )
 
 /** One web page a reply names at its end; [id] is the number the reply uses for it, as in "[1]". */
 internal data class ReplySource(

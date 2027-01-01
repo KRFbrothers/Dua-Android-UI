@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 2 Jan 2027: a reply's menu gets Share, and Copy and Share give clean text without markdown marks (approved on the design canvas).
 - Owner decision 2 Jan 2027: four one-tap follow-ups under Dua's last reply (approved on the design canvas). They show only when Dua sent no quick replies of its own, so there is never a second row of chips.
 - Owner decision 2 Jan 2027: a reply is easier to read (approved on the design canvas): bigger headings with more room above them in place of a rule, list marks in the accent colour, and a table as a card that fits the screen when it can.
 - Owner decision 2 Jan 2027: the Space "+" sheet starts with the three templates of the Make screen as cards (approved on the design canvas). A tap opens a new Dua chat and sends the template's prompt at once, as on Make. Make keeps its own list.
