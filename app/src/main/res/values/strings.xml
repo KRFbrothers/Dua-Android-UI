@@ -516,7 +516,6 @@
     <string name="artifacts_view_list">List</string>
     <string name="artifacts_view_grid">Previews</string>
     <string name="artifacts_filter_clear">Clear</string>
-    <string name="artifacts_filter_done">Done</string>
     <string name="artifacts_tag_agent">Agent</string>
     <string name="artifacts_no_match_query">Nothing matches \u201c%1$s\u201d.</string>
     <string name="artifacts_clear_filter_action">Clear filter</string>
