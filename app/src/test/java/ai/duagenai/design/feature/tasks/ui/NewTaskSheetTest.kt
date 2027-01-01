@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -135,7 +136,7 @@ class NewTaskSheetTest {
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("task_create_error")).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Server unavailable.").assertExists()
+        compose.onNodeWithTag("task_create_error").assertTextEquals("Server unavailable.")
         compose.onNodeWithTag("task_create_sheet").assertExists()
 
         // Retry stays open with loading indicator until server confirms.
