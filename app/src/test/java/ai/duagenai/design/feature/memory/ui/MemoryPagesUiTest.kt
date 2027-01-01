@@ -23,14 +23,13 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,8 +41,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Memory pages on the Memory tab: topic chips, the New badge, and the page editor, which opens in
- * the same window as the list (not a dialog), so typing into it works under Robolectric.
+ * The Memory tab: folding topics, the New mark, the graph, and a memory's page, which opens in the
+ * same window as the list (not a dialog), so typing into it works under Robolectric.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
@@ -87,9 +86,8 @@ class MemoryPagesUiTest {
     }
 
     /**
-     * The collapsing Space header is taller at rest, so the "Sleep" row
-     * starts just below the fold of the 891dp test window. Scroll the list until that row is
-     * composed, the way a user scrolls down to it.
+     * The three cards and the topic headers push the "Sleep" row down. Scroll the list until that row
+     * is composed, the way a user scrolls down to it.
      */
     private fun scrollToSleep() {
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -98,43 +96,63 @@ class MemoryPagesUiTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Memory: Sleep"))
     }
 
+    private fun waitForTag(tag: String) {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun waitForPageClosed() {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** Picks [tag] in the open page's 3-dot menu. */
+    private fun pickInMenu(tag: String) {
+        compose.onNodeWithTag("memory_page_menu").performClick()
+        waitForTag(tag)
+        compose.onNodeWithTag(tag).performClick()
+        compose.waitForIdle()
+    }
+
     private fun count(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size
 
     @Test
-    fun `a topic chip filters the list and a new memory carries its badge`() {
+    fun `a topic folds away and a new memory carries its mark`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repository()) }
         }
         waitForText("Launch plan")
-        assertEquals(1, count("New"))
-        // The topic chips sit in a strip above the list.
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasContentDescription("Topic: Health")).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithContentDescription("Topic: Health").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, count("• New"))
+        // The header says how many memories its topic has.
+        waitForText("Dua App · 1")
+        val header = compose.onNodeWithContentDescription("Topic: Dua App")
+        header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        header.performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(timeoutMillis = 5_000) { count("Launch plan") == 0 }
+        header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        // The other topic stays as it was.
         assertEquals(1, count("Sleep"))
-        compose.onNodeWithContentDescription("Topic: all").performSemanticsAction(SemanticsActions.OnClick)
+        header.performSemanticsAction(SemanticsActions.OnClick)
         waitForText("Launch plan")
     }
 
     @Test
-    fun `edit page saves the body and tags and returns to the list`() {
+    fun `a tap opens the page, which saves the body and tags and returns to the list`() {
         val repo = repository()
         compose.setContent {
             DuaGenAITheme(darkTheme = true) { MemoryScreen(repository = repo) }
         }
         scrollToSleep()
         waitForText("Sleep")
-        compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Edit page Sleep").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.onNodeWithContentDescription("Memory: Sleep").performClick()
+        waitForTag("memory_page")
 
         // Nothing changed yet: Save stays off.
         compose.onNodeWithTag("memory_page_save").assertIsNotEnabled()
+        // The tags are pills until one is tapped.
+        compose.onNodeWithTag("memory_page_add_tag").performClick()
         compose.onNodeWithTag("memory_page_tags").performTextReplacement("bad,{tag}")
         compose.onNodeWithTag("memory_page_save").assertIsNotEnabled()
         compose.onNodeWithTag("memory_page_tags").performTextReplacement("sleep, routine")
@@ -142,9 +160,7 @@ class MemoryPagesUiTest {
         compose.onNodeWithTag("memory_page_save").assertIsEnabled()
         compose.onNodeWithTag("memory_page_save").performClick()
 
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
-        }
+        waitForPageClosed()
         waitForText("Page saved")
         val stored = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "h1" }
         assertEquals("Lights out by 11.", stored.body)
@@ -159,17 +175,11 @@ class MemoryPagesUiTest {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
         waitForText("Launch plan")
-        compose.onNodeWithContentDescription("Memory: Launch plan").performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Edit page Launch plan").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.onNodeWithContentDescription("Memory: Launch plan").performClick()
+        waitForTag("memory_page")
         compose.onNodeWithTag("memory_page_body").performTextReplacement("Unsaved draft")
         compose.onNodeWithContentDescription("Back to Memory").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
-        }
+        waitForPageClosed()
         assertTrue(
             (repo.state.value as MemoryUiState.Loaded)
                 .memories
@@ -180,7 +190,7 @@ class MemoryPagesUiTest {
     }
 
     @Test
-    fun `the overview counts pages, Reorganize writes the profile and a tap opens it`() {
+    fun `My Profile starts empty and Update writes it`() {
         val inner =
             InMemoryMemoryDataSource(
                 seed =
@@ -222,27 +232,21 @@ class MemoryPagesUiTest {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = MemoryRepository(dataSource = source)) }
         }
         waitForText("Launch plan")
-        // Counts, Reorganize and the generated pages sit in the Overview view.
-        compose.onNodeWithContentDescription("Overview").performClick()
-        waitForText("Pages: 2 · Topics: 2")
-        assertEquals(
-            1,
-            count(
-                "Tap Reorganize to build your profile and next actions from your global memories. Group chats are not included.",
-            ),
-        )
+        // Nothing is written yet, so the card opens an empty page that offers Update.
+        assertEquals(1, count("Dua writes this after a few chats"))
+        compose.onNodeWithText("My Profile").performClick()
+        waitForTag("memory_page_empty")
 
         compose.onNodeWithTag("memory_reorganize").performClick()
-        waitForText("Memory reorganized. Duplicates merged: 1, topics fixed: 1.")
-        waitForText("Builds the Dua app.")
-        // The generated pages sit in the overview only, never as list cards.
+        waitForText("Updated. Duplicates merged: 1, topics fixed: 1.")
+        waitForText("• Dua app")
+        compose.onNodeWithContentDescription("Back to Memory").performClick()
+        waitForPageClosed()
+        waitForText("Launch plan")
+        // The card has its page now, and the page Dua wrote is never a row in the list.
+        assertEquals(1, count("What Dua knows about you"))
+        assertEquals(1, count("1 open"))
         assertEquals(0, compose.onAllNodes(hasContentDescription("Memory: My profile")).fetchSemanticsNodes().size)
-        assertEquals(1, count("Pages: 2 · Topics: 2"))
-
-        compose.onNodeWithContentDescription("Open My profile").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
     }
 
     @Test
@@ -253,15 +257,11 @@ class MemoryPagesUiTest {
         }
         scrollToSleep()
         waitForText("Sleep")
-        compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Edit page Sleep").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.onNodeWithContentDescription("Memory: Sleep").performClick()
+        waitForTag("memory_page")
 
         // A page with no edits yet has an empty history.
-        compose.onNodeWithTag("memory_page_history").performClick()
+        pickInMenu("memory_action_history")
         waitForText("No earlier versions yet. When you edit the page, the previous version will show up here.")
         compose.onNodeWithContentDescription("Back to page").performClick()
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -271,30 +271,22 @@ class MemoryPagesUiTest {
         // Save one edit, then reopen the page: the empty first version is in the history.
         compose.onNodeWithTag("memory_page_body").performTextReplacement("Lights out by 11.")
         compose.onNodeWithTag("memory_page_save").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
-        }
+        waitForPageClosed()
         // The list is composed again after the page closes; wait for the row instead of assuming it is there.
         scrollToSleep()
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasContentDescription("Memory: Sleep")).fetchSemanticsNodes().isNotEmpty()
         }
-        // The "Page saved" snackbar sits over the lower rows (the graph pushed Sleep down); let it go first.
+        // The "Page saved" snackbar sits over the lower rows; let it go first.
         compose.waitUntil(timeoutMillis = 10_000) { count("Page saved") == 0 }
-        compose.onNodeWithContentDescription("Memory: Sleep").performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Edit page Sleep").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithTag("memory_page_history").performClick()
+        compose.onNodeWithContentDescription("Memory: Sleep").performClick()
+        waitForTag("memory_page")
+        pickInMenu("memory_action_history")
         waitForText("(empty page)")
         compose.onNodeWithTag("memory_history_restore_1").assertIsEnabled()
         compose.onNodeWithTag("memory_history_restore_1").performClick()
 
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
-        }
+        waitForPageClosed()
         waitForText("Earlier version restored")
         val stored = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "h1" }
         assertEquals("", stored.body)
@@ -302,15 +294,18 @@ class MemoryPagesUiTest {
     }
 
     @Test
-    fun `the overview draws the graph once there are two pages`() {
+    fun `the graph draws every page and says when nothing is linked`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repository()) }
         }
         waitForText("Launch plan")
-        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.onNodeWithContentDescription("Graph view").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("memory_graph").assertExists()
         compose.onNodeWithContentDescription("Memory graph. Pages: 2. Links: 0").assertExists()
+        waitForText("Nothing is linked yet. Give two memories the same topic or tag to see a line.")
+        // The graph has no filter of its own.
+        compose.onNodeWithContentDescription("Filter memories").assertDoesNotExist()
     }
 
     @Test
@@ -329,7 +324,7 @@ class MemoryPagesUiTest {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
         waitForText("Launch plan")
-        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.onNodeWithContentDescription("Graph view").performClick()
         compose.waitForIdle()
 
         compose
@@ -349,7 +344,7 @@ class MemoryPagesUiTest {
     }
 
     @Test
-    fun `dense graphs with 25 or more nodes render accessible chip buttons that open pages`() {
+    fun `a graph with many pages keeps a button for each and zooms`() {
         val denseSeed =
             (0 until 26).map { i ->
                 MemoryItem(
@@ -366,21 +361,28 @@ class MemoryPagesUiTest {
             DuaGenAITheme(darkTheme = false) { MemoryScreen(repository = repo) }
         }
         waitForText("Memory page 0")
-        compose.onNodeWithContentDescription("Overview").performClick()
+        compose.onNodeWithContentDescription("Graph view").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithTag("memory_graph").assertExists()
         compose.onNodeWithContentDescription("Memory graph. Pages: 26. Links: 1").assertExists()
-        compose.onNodeWithTag("memory_graph_node_chips").assertExists()
         compose
-            .onNodeWithTag("memory_graph_chip_m0")
+            .onNodeWithTag("memory_graph_node_m25")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assert(hasContentDescription("Memory page 0, 1 connection. Open memory page"))
+            .assert(hasContentDescription("Memory page 25, 0 connections. Open memory page"))
 
-        compose.onNodeWithTag("memory_graph_chip_m0").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
+        // Zoom in stops at its limit, and Reset makes it work again.
+        repeat(6) {
+            compose.onNodeWithTag("memory_graph_zoom_in").performSemanticsAction(SemanticsActions.OnClick)
+            compose.waitForIdle()
         }
+        compose.onNodeWithTag("memory_graph_zoom_in").assertIsNotEnabled()
+        compose.onNodeWithTag("memory_graph_reset").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_graph_zoom_in").assertIsEnabled()
+
+        compose.onNodeWithTag("memory_graph_node_m0").performSemanticsAction(SemanticsActions.OnClick)
+        waitForTag("memory_page")
         waitForText("Memory page 0")
     }
 }

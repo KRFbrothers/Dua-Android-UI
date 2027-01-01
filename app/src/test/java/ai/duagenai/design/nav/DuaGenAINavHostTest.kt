@@ -444,8 +444,8 @@ private const val ARTIFACTS_CAPTION_IMAGE = "Brand Hero Banner, Image"
 private const val MEMORY_CHIP_PREFERENCE = "Filter: Preference"
 private const val MEMORY_CHIP_TASK = "Filter: Task"
 private const val MEMORY_NO_MATCH = "No memories found"
-private const val MEMORY_NO_MATCH_CLEAR = "Clear filters"
-private const val MEMORY_SEARCH_HINT = "Search topics"
+private const val MEMORY_NO_MATCH_CLEAR = "Clear filter"
+private const val MEMORY_SEARCH_HINT = "Search memory"
 private const val MEMORY_PREFERENCE_ITEM = "Brand green is #087C45"
 private const val MEMORY_PROJECT_ITEM = "Q3 launch is the current priority"
 
@@ -478,45 +478,16 @@ private const val MEMORY_DELETED_SNACK = "Memory deleted"
 private const val MEMORY_UNDO = "Undo"
 
 /**
- * The Memory long-press context menu's markers (this fix).
+ * The actions of a memory, in the press-and-hold sheet and in its page's 3-dot menu.
  *
- * The menu items are addressed by their own content descriptions, because the
- * bare words "Open" / "Delete" also appear elsewhere (the delete dialog's confirm
- * button is "Delete"), so a text match would be ambiguous. The detail dialog's
- * Close button is the marker for the URL-less "Open" fallback.
+ * They are addressed by their own content descriptions, because the bare words also appear
+ * elsewhere (the delete dialog's confirm button is "Delete"), so a text match would be ambiguous.
+ * "Open link" is there ONLY when the memory has a URL; Copy text and Share always are.
  */
-private const val MEMORY_MENU_OPEN = "Open Q3 launch is the current priority"
 private const val MEMORY_MENU_DELETE = "Delete Q3 launch is the current priority"
-private const val MEMORY_MENU_OPEN_NO_URL = "Open Brand green is #087C45"
-private const val MEMORY_DETAIL_CLOSE = "Close"
-
-/**
- * The detail dialog's "Open source" button (this fix).
- *
- * Shown ONLY when the memory has a URL, so its presence/absence is the
- * assertion: the URL-bearing memory shows it, the URL-less one does not.
- */
-private const val MEMORY_OPEN_SOURCE = "Open source in browser"
-
-/**
- * The detail dialog's "Copy text" button (this fix).
- *
- * ALWAYS present \u2014 every memory has text \u2014 so its presence is not the
- * assertion; what it COPIES and the "Copied" feedback are. The button is
- * addressed by its own description, because the bare words "Copy text" would
- * also match the label.
- */
+private const val MEMORY_OPEN_LINK = "Open source in browser"
 private const val MEMORY_COPY_TEXT = "Copy memory text"
 private const val MEMORY_COPIED_SNACK = "Copied"
-
-/**
- * The detail dialog's "Share" button (this fix).
- *
- * ALWAYS present \u2014 it hands the memory to the platform's own share sheet (an
- * ACTION_SEND intent), with the text plus the URL when there is one. Addressed
- * by its own description, because the bare word "Share" would also match the
- * label.
- */
 private const val MEMORY_SHARE = "Share memory"
 
 /**
@@ -2184,10 +2155,42 @@ class DuaGenAINavHostTest {
 
         assertVisible(MEMORY_FIRST_ITEM)
         assertVisible(MEMORY_LAST_ITEM)
-        // A category chip and a timestamp from the first card.
-        assertVisible("Project")
+        // The date of the first row, and the three cards over the list.
         assertVisible("2 days ago")
+        assertVisible("My Profile")
+        assertVisible("Next Actions")
+        assertVisible("My Artifacts")
         assertNotVisible(MEMORY_EMPTY)
+    }
+
+    /** The cards over the memories open Next Actions and My Artifacts, and Back returns to Memory. */
+    @Test
+    fun theMemoryCardsOpenTheirScreens() {
+        launch()
+        switchTo(HomeMode.Agent)
+        openMemoryFromSpace()
+
+        compose.onNodeWithText("Next Actions").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.NextActions(), currentKey())
+        compose.runOnUiThread { backStack.removeAt(backStack.lastIndex) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("My Artifacts").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.MyArtifacts, currentKey())
+        compose.onNodeWithTag("my_artifacts").assertExists()
+        // None of the sample canvases came from a chat, so nothing an agent made is claimed.
+        assertVisible("Everything your agents make for you shows up here.")
+        assertNotVisible(ARTIFACTS_IMAGE_ITEM)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        assertEquals(DuaNavKey.Memory, currentKey())
+
+        // The Canvases tab has every canvas again, with no filter left on.
+        compose.runOnUiThread { backStack.add(DuaNavKey.Artifacts) }
+        compose.waitForIdle()
+        assertVisible(ARTIFACTS_IMAGE_ITEM)
     }
 
     /** The search circle opens an enabled field in the top row; Back closes it and brings Dua's row back. */
@@ -2899,15 +2902,28 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- Memory long-press menu
 
+    /** Opens the actions of a memory by press and hold on its row. */
+    private fun holdMemory(title: String) {
+        compose.onNodeWithContentDescription("Memory: $title").performTouchInput { longClick() }
+        compose.waitForIdle()
+    }
+
+    /** Opens a memory's page and its 3-dot menu. */
+    private fun openMemoryPageMenu(title: String) {
+        compose.onNodeWithContentDescription("Memory: $title").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_page_menu").performClick()
+        compose.waitForIdle()
+    }
+
     /**
-     * Long-pressing a memory row opens the context menu with Open and Delete.
+     * Press and hold on a memory row opens its actions, the destructive ones last.
      *
-     * The same pattern the Artifacts grid uses: a Material 3 DropdownMenu anchored
-     * to the row, the destructive action last. Both items are addressed by their
-     * own content descriptions, because the bare words also appear elsewhere.
+     * "Open link" is there only for a memory that has a URL: Brand green is seeded without one on
+     * purpose, so the action is absent there rather than a tap that does nothing.
      */
     @Test
-    fun longPressOnAMemoryRowOpensTheContextMenu() {
+    fun longPressOnAMemoryRowOpensItsActions() {
         val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -2916,25 +2932,25 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose
-            .onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
-            .performTouchInput { longClick() }
-        compose.waitForIdle()
-
-        assertVisibleDescCount(MEMORY_MENU_OPEN, 1)
+        holdMemory(MEMORY_PROJECT_ITEM)
+        assertVisibleDescCount(MEMORY_OPEN_LINK, 1)
         assertVisibleDescCount(MEMORY_MENU_DELETE, 1)
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+
+        holdMemory(MEMORY_PREFERENCE_ITEM)
+        assertVisibleDescCount(MEMORY_OPEN_LINK, 0)
+        assertVisibleDescCount(MEMORY_SHARE, 1)
     }
 
     /**
-     * The menu's "Open" falls back to the detail dialog when the memory has no
-     * URL.
+     * "Open link" hands the memory's URL to the SHARED opener.
      *
-     * Brand green is seeded without a URL on purpose, so this is the state that
-     * proves "Open" is never a silent no-op: the shared [UrlOpener] returns false
-     * and the screen shows the memory's detail instead.
+     * The launcher is injected, so this proves the Memory screen routes through the same helper the
+     * Canvases tab uses, without leaving the process.
      */
     @Test
-    fun theMemoryMenuOpenFallsBackToTheDetailDialogWhenThereIsNoUrl() {
+    fun theMemoryOpenLinkHandsTheUrlToTheSharedOpener() {
         val opened = mutableListOf<String>()
         val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
         compose.setContent {
@@ -2944,47 +2960,12 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose
-            .onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM")
-            .performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(MEMORY_MENU_OPEN_NO_URL).performClick()
-        compose.waitForIdle()
-
-        // The detail dialog opened (its Close button is unique to it)…
-        assertVisible(MEMORY_DETAIL_CLOSE)
-        // …and nothing was handed to the platform, because there was no URL.
-        assertTrue("a URL-less Open must not open anything", opened.isEmpty())
-    }
-
-    /**
-     * The menu's "Open" hands the memory's URL to the SHARED opener.
-     *
-     * The launcher is injected, so this proves the Memory screen routes through
-     * the same helper the Artifacts screen uses — without leaving the process.
-     */
-    @Test
-    fun theMemoryMenuOpenHandsTheUrlToTheSharedOpener() {
-        val opened = mutableListOf<String>()
-        val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                MemoryScreen(repository = repository, onOpenInNewTab = { opened += it })
-            }
-        }
-        compose.waitForIdle()
-
-        compose
-            .onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM")
-            .performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription(MEMORY_MENU_OPEN).performClick()
+        holdMemory(MEMORY_PROJECT_ITEM)
+        compose.onNodeWithContentDescription(MEMORY_OPEN_LINK).performClick()
         compose.waitForIdle()
 
         assertEquals(1, opened.size)
         assertEquals(SHARED_OPENER_URL, opened.single())
-        // The detail dialog did NOT open: there was a URL to open instead.
-        assertNotVisible(MEMORY_DETAIL_CLOSE)
     }
 
     /**
@@ -3026,17 +3007,9 @@ class DuaGenAINavHostTest {
 
     // ------------------------------------------- shared URL opener
 
-    /**
-     * The detail dialog's "Open source" button appears ONLY when the memory has a
-     * URL, and tapping it hands that URL to the SHARED opener.
-     *
-     * Two halves, one rule: a URL-bearing memory shows the button and it opens
-     * the URL through the same [UrlOpener] the context menu uses; a URL-less
-     * memory shows NO button at all (not a disabled one), because there is
-     * nothing to open.
-     */
+    /** A tap opens the memory's page, with or without a URL, and Back returns to the list. */
     @Test
-    fun theMemoryDetailOpenSourceButtonAppearsOnlyWithAUrl() {
+    fun aTapOnAMemoryOpensItsPage() {
         val opened = mutableListOf<String>()
         val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
         compose.setContent {
@@ -3046,37 +3019,27 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        // A memory WITH a URL: tap the card, the detail dialog opens, and the
-        // "Open source" button is there.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(MEMORY_OPEN_SOURCE, 1)
-
-        // Tapping it hands the URL to the shared opener.
-        compose.onNodeWithContentDescription(MEMORY_OPEN_SOURCE).performClick()
-        compose.waitForIdle()
-        assertEquals(1, opened.size)
-        assertEquals(SHARED_OPENER_URL, opened.single())
-
-        // A memory WITHOUT a URL: the detail dialog opens but the button is
-        // ABSENT \u2014 not disabled, not empty.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM").performClick()
-        compose.waitForIdle()
-        assertVisible(MEMORY_DETAIL_CLOSE)
-        assertVisibleDescCount(MEMORY_OPEN_SOURCE, 0)
+        listOf(MEMORY_PROJECT_ITEM, MEMORY_PREFERENCE_ITEM).forEach { title ->
+            compose.onNodeWithContentDescription("Memory: $title").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("memory_page").assertExists()
+            assertVisible(title)
+            compose.onNodeWithContentDescription("Back to Memory").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("memory_page").assertDoesNotExist()
+        }
+        assertTrue("a tap opens the page, never the browser", opened.isEmpty())
     }
 
     /**
-     * The detail dialog's "Copy text" button copies the whole memory and shows
-     * the "Copied" feedback.
+     * "Copy text" copies the whole memory and says "Copied".
      *
-     * The button is ALWAYS present (every memory has text), so this asserts the
-     * two things that matter: the clipboard receives the memory's title + summary,
-     * and the confirmation appears on the same snackbar surface the undo flow
-     * uses.
+     * Every memory has text, so the action is always there. This asserts the two things that matter:
+     * the clipboard receives the memory, and the confirmation appears on the same snackbar surface
+     * the undo flow uses.
      */
     @Test
-    fun theMemoryDetailCopyTextButtonCopiesTheMemoryAndConfirms() {
+    fun theMemoryCopyTextCopiesTheMemoryAndConfirms() {
         val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -3085,44 +3048,29 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        // Open the detail dialog for a memory WITH a URL: Copy text sits beside
-        // Open source and Close.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(MEMORY_COPY_TEXT, 1)
-
-        // Tap it: the clipboard gets the whole memory, and the confirmation shows.
+        openMemoryPageMenu(MEMORY_PROJECT_ITEM)
         compose.onNodeWithContentDescription(MEMORY_COPY_TEXT).performClick()
         compose.waitForIdle()
         val clipboard = compose.activity.getSystemService(android.content.ClipboardManager::class.java)
-        assertTrue(
-            "the memory's text must reach the clipboard",
-            clipboard.hasPrimaryClip() &&
-                clipboard.primaryClip!!
-                    .getItemAt(0)
-                    .text
-                    .toString()
-                    .contains(MEMORY_PROJECT_ITEM),
-        )
+        val copied =
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                .toString()
+        val memory = sampleMemories.first { it.title == MEMORY_PROJECT_ITEM }
+        assertEquals(memory.title + "\n\n" + memory.summary, copied)
         assertVisible(MEMORY_COPIED_SNACK)
-
-        // A memory WITHOUT a URL still shows Copy text \u2014 it is not tied to the URL.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(MEMORY_COPY_TEXT, 1)
     }
 
     /**
-     * The detail dialog's "Share" button is shown, and tapping it hands the
-     * memory's text (plus its URL when it has one) to the platform share seam.
+     * "Share" hands the memory's text, and its URL when it has one, to the platform share seam.
      *
-     * The sharer is injected, so this proves the screen routes the payload
-     * through the ACTION_SEND seam without leaving the process \u2014 the same
-     * approach the URL-opener test takes. The button is ALWAYS present (every
-     * memory can be shared), so the URL-less memory shares too, with a null URL.
+     * The sharer is injected, so this proves the screen routes the payload through the ACTION_SEND
+     * seam without leaving the process. Every memory can be shared, so the one without a URL shares
+     * too, with a null URL.
      */
     @Test
-    fun theMemoryDetailShareButtonSharesTheMemoryTextAndUrl() {
+    fun theMemoryShareSendsTheTextAndTheUrl() {
         val sharer = RecordingSharer()
         val repository = MemoryRepository(seed = sampleMemories, loadDelayMs = 0)
         compose.setContent {
@@ -3132,12 +3080,7 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        // A memory WITH a URL: the detail dialog shows Share beside Copy text.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PROJECT_ITEM").performClick()
-        compose.waitForIdle()
-        assertVisibleDescCount(MEMORY_SHARE, 1)
-
-        // Tapping it hands the memory's text AND its URL to the sharer.
+        openMemoryPageMenu(MEMORY_PROJECT_ITEM)
         compose.onNodeWithContentDescription(MEMORY_SHARE).performClick()
         compose.waitForIdle()
         assertEquals(1, sharer.shared.size)
@@ -3147,12 +3090,10 @@ class DuaGenAINavHostTest {
             text.contains(MEMORY_PROJECT_ITEM),
         )
         assertEquals(SHARED_OPENER_URL, url)
-
-        // A memory WITHOUT a URL still shows Share \u2014 it is not tied to the URL \u2014
-        // and the shared url is null.
-        compose.onNodeWithContentDescription("Memory: $MEMORY_PREFERENCE_ITEM").performClick()
+        compose.onNodeWithContentDescription("Back to Memory").performClick()
         compose.waitForIdle()
-        assertVisibleDescCount(MEMORY_SHARE, 1)
+
+        holdMemory(MEMORY_PREFERENCE_ITEM)
         compose.onNodeWithContentDescription(MEMORY_SHARE).performClick()
         compose.waitForIdle()
         assertEquals(2, sharer.shared.size)

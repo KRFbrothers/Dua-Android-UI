@@ -12,21 +12,17 @@ import ai.duagenai.design.core.network.HttpTransport
 import ai.duagenai.design.core.network.JsonHttpClient
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,10 +31,10 @@ import org.robolectric.annotation.Config
 
 /**
  * Unit tests for Unified Single Memory on Space > Memory:
- *   1. List shows the memory text plus the "how Dua knows" line (source + date).
- *   2. Forget opens confirmation ("Dua will forget") and removes the row on confirm.
+ *   1. A memory's page says where Dua learned it.
+ *   2. Forget asks first ("Dua will stop using") and removes the row on confirm.
  *   3. Empty state renders when there are no memories.
- *   4. Old-server fallback: missing source fields hide the source line, and 404/405 on
+ *   4. Old-server fallback: missing source fields leave the source out, and 404/405 on
  *      `/forget` falls back to existing `DELETE /api/memories/:id`.
  */
 @RunWith(AndroidJUnit4::class)
@@ -89,7 +85,7 @@ class MemoryForgetAndProvenanceTest {
     }
 
     @Test
-    fun `list shows source provenance line and Forget removes row after confirmation`() {
+    fun `the page says where a memory came from and Forget removes it after confirmation`() {
         val server =
             FakeTransport { call ->
                 when {
@@ -141,16 +137,14 @@ class MemoryForgetAndProvenanceTest {
         }
 
         waitForText("Prefers Jetpack Compose for UI")
-        waitForText("How Dua knows: Chat \u00b7 Android refactor \u00b7 14 Dec 2026")
+        compose.onNodeWithContentDescription("Memory: Prefers Jetpack Compose for UI").performClick()
+        waitForText("learned from a chat")
 
-        compose.onNodeWithTag("memory_more_mem_1").performClick()
+        compose.onNodeWithTag("memory_page_menu").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Forget option Prefers Jetpack Compose for UI").performClick()
-        waitForText("Dua will forget")
-
-        compose
-            .onNode(hasText("Forget") and !hasContentDescription("Forget option Prefers Jetpack Compose for UI"))
-            .performClick()
+        compose.onNodeWithTag("memory_action_forget").performClick()
+        waitForText("Dua will stop using")
+        compose.onNode(hasText("Forget")).performClick()
 
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasText("Prefers Jetpack Compose for UI")).fetchSemanticsNodes().isEmpty()
@@ -169,7 +163,7 @@ class MemoryForgetAndProvenanceTest {
     }
 
     @Test
-    fun `old server without source fields hides source line and falls back to DELETE on forget`() {
+    fun `old server without source fields shows no source and falls back to DELETE on forget`() {
         val server =
             FakeTransport { call ->
                 when {
@@ -208,7 +202,9 @@ class MemoryForgetAndProvenanceTest {
         }
 
         waitForText("Brand green")
-        assertEquals(0, compose.onAllNodes(hasTestTag("memory_provenance_old_1")).fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Memory: Brand green").performClick()
+        waitForText("Updated recently")
+        assertEquals(0, compose.onAllNodes(hasText("learned from", substring = true)).fetchSemanticsNodes().size)
 
         runBlocking { repo.forget("old_1") }
         assertEquals(1, server.calls.count { it.method == "POST" && it.url.endsWith("/api/memories/old_1/forget") })
@@ -281,7 +277,7 @@ class MemoryForgetAndProvenanceTest {
     }
 
     @Test
-    fun `more button exposes menu state and card exposes custom accessibility actions`() {
+    fun `press and hold opens the actions and the row exposes them to a screen reader`() {
         val repo =
             MemoryRepository(
                 seed =
@@ -303,23 +299,23 @@ class MemoryForgetAndProvenanceTest {
         }
         waitForText("Prefers dark mode")
 
-        compose
-            .onNodeWithTag("memory_more_mem_a11y")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
-        compose.onNodeWithTag("memory_more_mem_a11y").performClick()
-        compose.waitForIdle()
-        compose
-            .onNodeWithTag("memory_more_mem_a11y")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
-        compose.onNodeWithContentDescription("Edit page Prefers dark mode").assertExists()
+        val row = compose.onNodeWithContentDescription("Memory: Prefers dark mode")
+        val actionLabels = row.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertEquals(listOf("Make Group", "Forget", "Delete"), actionLabels)
 
-        val cardNode = compose.onNodeWithContentDescription("Memory: Prefers dark mode").fetchSemanticsNode()
-        val actionLabels = cardNode.config[SemanticsActions.CustomActions].map { it.label }
-        assertTrue(actionLabels.containsAll(listOf("Open", "Edit page", "Make Group", "Forget", "Delete")))
+        row.performTouchInput { longClick() }
+        compose.waitForIdle()
+        listOf("copy", "share", "save_file", "history", "scope", "forget", "delete").forEach {
+            compose.onNodeWithTag("memory_action_$it").assertExists()
+        }
+        // No link and no source chat on this memory, and nothing is unread.
+        listOf("memory_action_link", "memory_action_source_chat", "memory_mark_all_read").forEach {
+            compose.onNodeWithTag(it).assertDoesNotExist()
+        }
     }
 
     @Test
-    fun `detail dialog exposes single-tap Edit page, Toggle Scope, and Forget actions`() {
+    fun `the page menu forgets after a question and changes the scope`() {
         val repo =
             MemoryRepository(
                 seed =
@@ -341,35 +337,21 @@ class MemoryForgetAndProvenanceTest {
         }
         waitForText("Morning coffee")
 
-        // Tap card -> detail dialog shows Toggle Scope, Forget, and Edit page.
+        // Forget asks first, and Cancel keeps the page open.
         compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("memory_detail_edit_page").assertExists()
-        compose.onNodeWithTag("memory_detail_toggle_scope").assertExists()
-        compose.onNodeWithTag("memory_detail_forget").assertExists()
-
-        // Tap Forget -> opens confirmation dialog.
-        compose.onNodeWithTag("memory_detail_forget").performClick()
-        waitForText("Dua will forget")
+        compose.onNodeWithTag("memory_page_menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_action_forget").performClick()
+        waitForText("Dua will stop using")
         compose.onNode(hasText("Cancel")).performClick()
         compose.waitForIdle()
+        compose.onNodeWithTag("memory_page").assertExists()
 
-        // Re-open detail dialog and tap Edit page -> opens MemoryPageScreen.
-        compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
+        // The scope goes from global to group.
+        compose.onNodeWithTag("memory_page_menu").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("memory_detail_edit_page").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithContentDescription("Back to Memory").performClick()
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("memory_page")).fetchSemanticsNodes().isEmpty()
-        }
-
-        // Re-open detail dialog and Toggle Scope from global to group.
-        compose.onNodeWithContentDescription("Memory: Morning coffee").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("memory_detail_toggle_scope").performClick()
+        compose.onNodeWithTag("memory_action_scope").performClick()
         compose.waitForIdle()
         val updated = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "mem_detail" }
         assertEquals("group", updated.scope)
