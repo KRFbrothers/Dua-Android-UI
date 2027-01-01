@@ -6,6 +6,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.formatChatTime
 import ai.duagenai.design.core.common.shownChatTitle
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ConversationItem
 import ai.duagenai.design.core.ui.AgentAvatar
@@ -209,7 +210,12 @@ fun DuaAgentWorkspaceScreen(
                 contentDescription = stringResource(R.string.back),
                 modifier = Modifier.align(Alignment.CenterStart),
             ) {
-                AgentIcon("back", 24.dp, c.ink)
+                Icon(
+                    DuaIcons.ArrowLeft,
+                    contentDescription = null,
+                    tint = c.ink,
+                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                )
             }
             Text(
                 stringResource(R.string.agent_workspace_title),

@@ -150,7 +150,11 @@ fun DuaSubScreenTopBar(
                     .align(Alignment.CenterStart)
                     .then(if (backTestTag != null) Modifier.testTag(backTestTag) else Modifier),
         ) {
-            Icon(backIcon, contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(
+                backIcon,
+                contentDescription = null,
+                modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+            )
         }
         Text(
             text = title,

@@ -3,12 +3,13 @@ package ai.duagenai.design.feature.agentprofile.ui
 import ai.duagenai.design.R
 import ai.duagenai.design.core.common.CREATE_AGENT_NAME_MAX_CHARS
 import ai.duagenai.design.core.common.isOfficialAgentThread
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.model.AgentLook
 import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.ui.AgentAvatar
-import ai.duagenai.design.core.ui.AgentIcon
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaIconButton
+import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.EngineRuntimeSection
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -104,7 +106,14 @@ internal fun AgentSettingsContent(
                     onClick = onBack,
                     contentDescription = stringResource(R.string.back),
                     modifier = Modifier.align(Alignment.CenterStart),
-                ) { AgentIcon("back", 24.dp, scheme.onSurface) }
+                ) {
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
+                }
                 Text(
                     stringResource(R.string.agent_settings_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),

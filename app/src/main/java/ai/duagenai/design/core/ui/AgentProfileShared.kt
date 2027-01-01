@@ -130,7 +130,12 @@ fun AgentChatHeaderPill(
             DuaMenuCircle(onClick = mainChat.onOpenDrawer)
         } else {
             DuaIconButton(onClick = onBack, contentDescription = backLabel) {
-                Icon(DuaIcons.ArrowLeft, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(
+                    DuaIcons.ArrowLeft,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                )
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

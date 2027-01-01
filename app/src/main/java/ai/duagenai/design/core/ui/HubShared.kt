@@ -500,6 +500,7 @@ internal fun HubMorphHeader(
                 border = chromeBorder,
                 useFrostedGlassChrome = spec.useFrostedGlassChrome,
                 testTag = backTestTag,
+                iconSize = LocalDuaGenAISizes.current.iconLg,
             )
             HubChromeIconButton(
                 icon = DuaIcons.Search,
@@ -572,6 +573,7 @@ private fun HubChromeIconButton(
     border: BorderStroke?,
     useFrostedGlassChrome: Boolean,
     testTag: String?,
+    iconSize: Dp = LocalDuaGenAISizes.current.iconBase,
 ) {
     val palette = teamilyPalette()
     val sizes = LocalDuaGenAISizes.current
@@ -595,7 +597,7 @@ private fun HubChromeIconButton(
                     imageVector = icon,
                     contentDescription = contentDescription,
                     tint = palette.textPrimary,
-                    modifier = Modifier.size(sizes.iconBase),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
@@ -618,6 +620,7 @@ private fun HubChromeIconButton(
                     imageVector = icon,
                     contentDescription = contentDescription,
                     tint = palette.textPrimary,
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }

@@ -6,6 +6,7 @@ import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.briefWhenText
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.model.AgentInstructionItem
 import ai.duagenai.design.core.model.AgentTriggerItem
 import ai.duagenai.design.core.model.SkillItem
@@ -18,6 +19,7 @@ import ai.duagenai.design.core.ui.DuaButtonVariant
 import ai.duagenai.design.core.ui.DuaCard
 import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
+import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.VerifiedCheck
@@ -43,7 +45,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -191,7 +192,12 @@ fun DuaAgentProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DuaIconButton(onClick = onBack, contentDescription = stringResource(R.string.back)) {
-                    AgentIcon("back", 24.dp, titleInk)
+                    Icon(
+                        DuaIcons.ArrowLeft,
+                        contentDescription = null,
+                        tint = titleInk,
+                        modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
                 DuaTitlePill(modifier = Modifier.weight(1f, fill = false), isHeading = true) {
@@ -423,14 +429,13 @@ fun DuaAgentProfileScreen(
                             )
                             when {
                                 instructionsLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_instructions_loading_cd)
                                     Box(
                                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        CircularProgressIndicator(
-                                            modifier =
-                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
+                                        DuaLoadingIndicator(
+                                            contentDescription = stringResource(R.string.agent_instructions_loading_cd),
+                                            modifier = Modifier.size(LocalDuaGenAISizes.current.iconXl),
                                         )
                                     }
                                 }
@@ -505,14 +510,13 @@ fun DuaAgentProfileScreen(
                             )
                             when {
                                 triggersLoading -> {
-                                    val loadingCd = stringResource(R.string.agent_triggers_loading_cd)
                                     Box(
                                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        CircularProgressIndicator(
-                                            modifier =
-                                                Modifier.size(24.dp).semantics { contentDescription = loadingCd },
+                                        DuaLoadingIndicator(
+                                            contentDescription = stringResource(R.string.agent_triggers_loading_cd),
+                                            modifier = Modifier.size(LocalDuaGenAISizes.current.iconXl),
                                         )
                                     }
                                 }

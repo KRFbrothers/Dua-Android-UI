@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -294,6 +295,7 @@ private fun SettingsTopRow(
                 contentDescription = stringResource(R.string.settings_search_action),
                 onClick = onOpenSearch,
                 tag = "settings_header_search_button",
+                iconSize = LocalDuaGenAISizes.current.iconBase,
             )
         }
     }
@@ -421,6 +423,7 @@ private fun SettingsHeaderCircle(
     contentDescription: String,
     onClick: () -> Unit,
     tag: String,
+    iconSize: Dp = LocalDuaGenAISizes.current.iconLg,
 ) {
     val sizes = LocalDuaGenAISizes.current
     Surface(
@@ -436,7 +439,12 @@ private fun SettingsHeaderCircle(
                 .semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(iconSize),
+            )
         }
     }
 }
