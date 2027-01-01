@@ -871,11 +871,10 @@ class RemoteChatDataSource(
             agentMode?.let { payload.put("agentMode", it) }
             // Dua-Backend engine `thinkingLevel` (`low`/`medium`/`high`); omitted so the server decides.
             if (thinkingLevel in THINKING_LEVELS) payload.put("thinkingLevel", thinkingLevel)
-            // Dua-Backend runtime selector (`auto`/`langgraph`/`mastra`/`maf`); falls back to ADK if off.
-            val normalizedRuntime = runtimeHint?.trim()?.lowercase()
-            if (normalizedRuntime != null && EngineRuntime.entries.any { it.apiValue == normalizedRuntime }) {
-                payload.put("runtimeHint", normalizedRuntime)
-            }
+            // Dua-Backend runtime selector (`langgraph`/`mastra`/`maf`); falls back to ADK if off. Auto is left out:
+            // any hint switches the reply to Unified SSE v1, which has no sources, images or approval diff.
+            val runtime = EngineRuntime.fromApiValue(runtimeHint)
+            if (runtime != EngineRuntime.AUTO) payload.put("runtimeHint", runtime.apiValue)
             // Dua-Backend engine `replyLanguage` (a fixed list); omitted so the reply follows the user's language.
             if (replyLanguage in REPLY_LANGUAGES) payload.put("replyLanguage", replyLanguage)
             // Dua-Backend engine `contextActions` (Memory / Recall chips); an older engine ignores it.

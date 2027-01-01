@@ -93,7 +93,7 @@ internal class ChatStreamParser(
             sawDone = true
             return
         }
-        val obj = runCatching { JSONObject(payload) }.getOrNull()
+        val obj = runCatching { JSONObject(payload) }.getOrNull()?.let(::fromSseV1)
         if (obj == null) {
             // `event: error` with a plain-text body: still an error.
             if (event == "error") error = streamErrorOf(JSONObject().put("message", payload))
@@ -205,6 +205,46 @@ internal class ChatStreamParser(
 
             "error" -> {
                 error = streamErrorOf(obj)
+            }
+        }
+    }
+
+    /**
+     * A Unified SSE v1 event (`{"v":1,"type":"delta","payload":{...}}`, Dua-Backend `formatV1Event` in
+     * `apps/api/src/core/sse.mjs`) as the flat event [onData] reads; any other event is returned as it is.
+     * The server answers in v1 when the request names a runtime.
+     */
+    private fun fromSseV1(obj: JSONObject): JSONObject {
+        val payload = obj.optJSONObject("payload")?.takeIf { obj.optInt("v") == 1 } ?: return obj
+        return when (val type = obj.optString("type")) {
+            "delta" -> {
+                JSONObject()
+                    .put("type", if (payload.optBoolean("isThought")) "thinking" else "text")
+                    .put("delta", payload.optString("text"))
+            }
+
+            "status" -> {
+                JSONObject()
+                    .put("type", "progress")
+                    .put("step", payload.optString("phase"))
+                    .put("label", payload.optString("label"))
+                    .put("state", payload.optString("state"))
+            }
+
+            "approval_required" -> {
+                JSONObject()
+                    .put("type", "approval")
+                    .put("id", payload.optString("approvalId"))
+                    .put("tool", payload.optString("action"))
+                    .put("title", payload.optString("summary").ifBlank { payload.optString("action") })
+            }
+
+            "error" -> {
+                payload.put("type", type)
+            }
+
+            else -> {
+                JSONObject().put("type", type)
             }
         }
     }

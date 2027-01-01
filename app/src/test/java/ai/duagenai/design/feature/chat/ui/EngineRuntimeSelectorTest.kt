@@ -89,7 +89,12 @@ class EngineRuntimeSelectorTest {
                     conversationId = null,
                     runtimeHint = runtime.apiValue,
                 )
-            assertEquals(runtime.apiValue, payload.getString("runtimeHint"))
+            if (runtime == EngineRuntime.AUTO) {
+                // Any hint switches the reply to Unified SSE v1, so Auto must send none.
+                assertFalse(payload.has("runtimeHint"))
+            } else {
+                assertEquals(runtime.apiValue, payload.getString("runtimeHint"))
+            }
         }
 
         val normalized =
