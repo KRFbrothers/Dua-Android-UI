@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
@@ -275,9 +276,10 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable
         get() =
             MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                letterSpacing = 0.4.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.08.em,
             )
 
     /** A tappable row's title. */
@@ -286,7 +288,7 @@ object DuaGenAITextStyles {
         get() =
             MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.5.sp,
+                fontSize = 15.sp,
             )
 
     /** A row's second line / a card's supporting copy. */
@@ -303,7 +305,9 @@ object DuaGenAITextStyles {
         @Composable @ReadOnlyComposable
         get() =
             MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Normal,
             )
 
     /** Chat bubble body. */
@@ -426,13 +430,13 @@ object DuaGenAITextStyles {
                 fontSize = 12.sp,
             )
 
-    /** An empty state's heading: 14.5/20 regular. */
+    /** An empty state's heading: 14/20 regular. */
     val emptyTitle: TextStyle
         @Composable @ReadOnlyComposable
         get() =
             MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Normal,
-                fontSize = 14.5.sp,
+                fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
 
@@ -501,12 +505,12 @@ object DuaGenAITextStyles {
                 fontSize = 15.sp,
             )
 
-    /** A small chip's label: 13.5/26. Weight is set by the caller. */
+    /** A small chip's label: 14/26. Weight is set by the caller. */
     val chipLabel: TextStyle
         @Composable @ReadOnlyComposable
         get() =
             MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
             )
 
     /** A card's title line: 16/26 bold. */
@@ -518,13 +522,13 @@ object DuaGenAITextStyles {
                 fontWeight = FontWeight.Bold,
             )
 
-    /** A card's or empty state's body copy: 13.5/19. */
+    /** A card's or empty state's body copy: 14/20. */
     val cardBody: TextStyle
         @Composable @ReadOnlyComposable
         get() =
             MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             )
 
     /** A small action label inside a pill: 14/26. Weight is set by the caller. */
