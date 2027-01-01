@@ -28,6 +28,7 @@ import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
@@ -467,6 +469,62 @@ internal fun QuickReplyChips(
     }
 }
 
+/** A reply this long or longer can be asked for again in fewer words. */
+private const val LONG_REPLY_CHARS = 280
+
+/**
+ * True when [FollowUpChips] belongs under Dua's last reply: it is finished, nothing else there waits for an
+ * answer, and Dua sent no quick replies of its own.
+ */
+internal fun ChatUiState.offersFollowUps(): Boolean {
+    val last = messages.lastOrNull() ?: return false
+    return isOfficialAgent &&
+        last.who == SavedMessage.AGENT &&
+        last.text.isNotBlank() &&
+        last.text != AGENT_REPLY &&
+        !isStreaming &&
+        streamingMessage == null &&
+        !showError &&
+        replySuggestions.isEmpty() &&
+        agentSuggestion == null &&
+        pendingApprovals.isEmpty() &&
+        pendingMemoryFacts.isEmpty() &&
+        planCards.isEmpty()
+}
+
+/**
+ * Four follow-ups under Dua's last reply, in one line that scrolls sideways (owner decision 2 Jan 2027). They stand
+ * in for [QuickReplyChips] when Dua sent none, for example in a chat opened again. A tap sends the follow-up.
+ */
+@Composable
+internal fun FollowUpChips(
+    reply: String,
+    onReply: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val followUps =
+        listOfNotNull(
+            (R.string.chat_follow_shorter to R.string.chat_follow_shorter_prompt)
+                .takeIf { reply.length >= LONG_REPLY_CHARS },
+            R.string.chat_follow_simple to R.string.chat_follow_simple_prompt,
+            R.string.chat_follow_example to R.string.chat_follow_example_prompt,
+            R.string.chat_follow_next to R.string.chat_follow_next_prompt,
+        )
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .testTag("chat_follow_ups"),
+        horizontalArrangement = Arrangement.spacedBy(LocalDuaGenAISpacing.current.smd),
+    ) {
+        followUps.forEach { (label, prompt) ->
+            val text = stringResource(prompt)
+            DuaChip(label = stringResource(label), onClick = { onReply(text) }, role = Role.Button)
+        }
+    }
+}
+
 /**
  * A task plan in the Dua AI chat. Ready shows the steps plus Start and Cancel.
  * Start and Cancel stay at least 48dp. At most [ai.duagenai.design.feature.chat.ui.PLAN_CARD_STEP_LIMIT] steps.
@@ -641,6 +699,7 @@ internal fun LazyListScope.chatTrailingItems(
     draftState: TextFieldState,
     retryOnBubble: Boolean,
     showErrorBanner: Boolean,
+    showFollowUps: Boolean,
     onApproveAction: (String) -> Unit,
     onRejectAction: (String) -> Unit,
     onSaveMemoryFact: (String) -> Unit,
@@ -682,6 +741,11 @@ internal fun LazyListScope.chatTrailingItems(
     if (uiState.replySuggestions.isNotEmpty() && !uiState.isStreaming) {
         item(key = "quick_replies") {
             QuickReplyChips(replies = uiState.replySuggestions, onReply = onQuickReply)
+        }
+    }
+    if (showFollowUps) {
+        item(key = "follow_ups") {
+            FollowUpChips(reply = uiState.messages.last().text, onReply = onQuickReply)
         }
     }
     val suggestion = uiState.agentSuggestion
