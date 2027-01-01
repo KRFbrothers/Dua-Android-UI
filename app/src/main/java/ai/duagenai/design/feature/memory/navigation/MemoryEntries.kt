@@ -29,6 +29,7 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
             bottomBar = tabDock,
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },
+            onTemplate = { prompt -> navigator.openNewDuaChat(initialMessage = prompt) },
             onOpenDrawer = openDrawer,
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
             onOpenNextActions = { navigator.navigate(DuaNavKey.NextActions(), singleTop = true) },

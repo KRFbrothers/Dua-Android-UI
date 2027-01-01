@@ -15,10 +15,10 @@ Shared code:
 - 20 in `core/model/`: data classes.
 - 4 in `core/network/`: HTTP, connectivity monitoring (`NetworkMonitor.kt`), and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
-- 39 in `core/ui/`: composables that more than one feature uses.
+- 40 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 142 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
 - 6 in `feature/tasks/`: All tasks, its "Can wait" group and the task detail sheet.
@@ -33,7 +33,7 @@ Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when i
 - 3 in `feature/search/`: Global search.
 - 4 in `feature/notifications/`: the notifications inbox.
 - 6 in `feature/computers/`: Computers.
-- 3 in `feature/make/`: Make.
+- 2 in `feature/make/`: Make.
 - 7 in `feature/voice/`: Live Voice (Gemini Live).
 - 3 in `feature/me/`: Me.
 - 13 in `feature/settings/`: Settings, Profile, Appearance, Notifications.
@@ -91,7 +91,7 @@ The chat thread is being moved to Dua-Duet `ChatScreen` one PR at a time (owner 
 
 While a reply streams, `TypingBubble` is one line with the status in the accent colour, with no mark or spinner, and `ThoughtCard` uses Duet's "Thinking steps" look (a muted 22dp card, the green sparkle and label, the thought in a white card with a hairline).
 
-A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and text is 16sp with lines 24sp apart, like the owner's own message (`DuaGenAITextStyles.chatReply`).
+A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, in the accent colour, wrapped lines stay under their own text, and text is 16sp with lines 24sp apart, like the owner's own message (`DuaGenAITextStyles.chatReply`). A `#` or `##` heading is 20sp with 28dp above it, a smaller one is bold text with 20dp, and a rule right above a heading is not drawn (`withoutRulesAboveHeadings`, owner decision 2 Jan 2027). A table is a bordered card (`ReplyTable`): its columns are as wide as their text needs (`tableColumnWidths`), and it scrolls sideways only when they do not fit.
 
 The "Sources:" list that the server adds at the end of a web reply shows as chips with the number and the page's name (`splitReplySources` and `ReplySources` in `core/ui/ChatMarkdown.kt`, owner decision 27 Dec 2026); a tap opens the page. A list that is still arriving, or that has a link that is not https, stays as text. The saved message and Copy keep the full links.
 
@@ -143,7 +143,7 @@ The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` ca
 
 ## Space
 
-Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt` (owner decision 1 Jan 2027): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (Make with Dua, Upload a file, New memory page); then the Canvases | Memory switch, and search with the filter as a plain icon and the view switch. There is no bell: Notifications opens from the Sidebar. The dock floats over both lists, blurs them, and hides on a scroll down and returns on a scroll up, as in Agents chats. Every Space sheet of actions is `SpaceActionSheet`, and the pills of its filter sheets are `SpaceFilterPill`.
+Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt` (owner decision 1 Jan 2027): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (the starter templates of `MakeTemplates` as cards, then Make with Dua, Upload a file, New memory page); then the Canvases | Memory switch, and search with the filter as a plain icon and the view switch. There is no bell: Notifications opens from the Sidebar. The dock floats over both lists, blurs them, and hides on a scroll down and returns on a scroll up, as in Agents chats. Every Space sheet of actions is `SpaceActionSheet`, and the pills of its filter sheets are `SpaceFilterPill`.
 
 Canvases has two views. List is `ArtifactRow`: a tile with the icon of the type (`artifactTypeIcon`) or the picture, the title, and one quiet line with the type and the date, "Document · 25 Dec" (from `openedAt`, else `createdAt`). Previews is `ArtifactCard`, one big card per line with the picture or the first words. With large text the title takes two lines. A press and hold opens `artifactActions`; an action that cannot work for a canvas is left out.
 
