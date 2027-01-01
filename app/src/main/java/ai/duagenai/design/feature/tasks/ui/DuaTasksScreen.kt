@@ -11,6 +11,7 @@ import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalGlassSource
 import ai.duagenai.design.core.designsystem.frostedChromeShadow
 import ai.duagenai.design.core.designsystem.frostedGlass
+import ai.duagenai.design.core.designsystem.rememberReduceMotion
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -58,6 +59,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -90,6 +92,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -262,6 +265,7 @@ fun DuaTasksScreen(
                                 tasks = load.tasks,
                                 view = view.takeUnless { searching },
                                 query = query,
+                                nowMs = nowMs,
                                 bottomPadding = listBottomPadding,
                                 onListGone = { dockVisible = true },
                             ) { task ->
@@ -571,12 +575,14 @@ private fun LoadedTasks(
     tasks: List<DuaTask>,
     view: TasksView?,
     query: String,
+    nowMs: Long,
     bottomPadding: Dp,
     onListGone: () -> Unit,
     row: @Composable (DuaTask) -> Unit,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val shown = remember(tasks, view, query) { filterTasks(tasks, query, view) }
+    var canWaitOpen by rememberSaveable { mutableStateOf(false) }
     if (shown.isEmpty()) {
         // Scrollable, so a pull still refreshes.
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomPadding)) {
@@ -610,15 +616,51 @@ private fun LoadedTasks(
     DisposableEffect(Unit) {
         onDispose { currentOnListGone() }
     }
+    val sections = if (view == TasksView.Active) buildTaskSections(shown, nowMs) else emptyList()
+    val canWaitAt = sections.indexOfFirst { it.key == CAN_WAIT_KEY }
+    val onlyOlderWait = canWaitAt >= 0 && sections.none { it.key == NEEDS_YOU_KEY }
+    val listState = rememberLazyListState()
+    val reduceMotion = rememberReduceMotion()
+    // "See them" opens the older tasks and brings them into view, once the opened rows are laid out.
+    var goToCanWait by remember { mutableStateOf(false) }
+    LaunchedEffect(goToCanWait) {
+        if (!goToCanWait) return@LaunchedEffect
+        withFrameNanos { }
+        if (canWaitAt >= 0) {
+            val header = (if (onlyOlderWait) 1 else 0) + sections.take(canWaitAt).sumOf { it.tasks.size + 1 }
+            if (reduceMotion) listState.scrollToItem(header) else listState.animateScrollToItem(header)
+        }
+        goToCanWait = false
+    }
     LazyColumn(
         Modifier.fillMaxSize().testTag("tasks_list"),
+        state = listState,
         contentPadding =
             PaddingValues(top = if (view == TasksView.Active) 0.dp else spacing.smd, bottom = bottomPadding),
     ) {
         if (view == TasksView.Active) {
-            buildTaskSections(shown).forEach { section ->
-                item(key = "section_${section.key}") { TaskSectionLabel(stringResource(section.titleRes)) }
-                items(section.tasks, key = { it.id }) { row(it) }
+            if (onlyOlderWait) {
+                item(key = "nothing_new") {
+                    if (canWaitOpen) {
+                        TasksNote(stringResource(R.string.tasks_nothing_new))
+                    } else {
+                        NothingNewCard(sections[canWaitAt].tasks.size) {
+                            canWaitOpen = true
+                            goToCanWait = true
+                        }
+                    }
+                }
+            }
+            sections.forEach { section ->
+                val folds = section.key == CAN_WAIT_KEY
+                item(key = "section_${section.key}") {
+                    if (folds) {
+                        CanWaitHeader(section.tasks.size, canWaitOpen) { canWaitOpen = !canWaitOpen }
+                    } else {
+                        TaskSectionLabel(stringResource(section.titleRes))
+                    }
+                }
+                if (!folds || canWaitOpen) items(section.tasks, key = { it.id }) { row(it) }
             }
         } else {
             items(shown, key = { it.id }) { row(it) }
@@ -838,12 +880,23 @@ internal data class TaskSection(
     val tasks: List<DuaTask>,
 )
 
-/** What needs the owner (did not finish, or waits for Start), then what is running; an empty group is left out. */
-internal fun buildTaskSections(tasks: List<DuaTask>): List<TaskSection> {
-    val (needsYou, others) = tasks.partition(::taskNeedsOwner)
+internal const val NEEDS_YOU_KEY = "needs_you"
+internal const val CAN_WAIT_KEY = "can_wait"
+
+/**
+ * What needs the owner (did not finish, or waits for Start), then what is running, then what needs the owner but is
+ * older ([canWait]); an empty group is left out. A running task is never under "Can wait".
+ */
+internal fun buildTaskSections(
+    tasks: List<DuaTask>,
+    nowMs: Long,
+): List<TaskSection> {
+    val (forOwner, working) = tasks.partition(::taskNeedsOwner)
+    val (older, needsYou) = forOwner.partition { it.canWait(nowMs) }
     return listOf(
-        TaskSection("needs_you", R.string.tasks_section_needs_you, needsYou),
-        TaskSection("working", R.string.tasks_section_working, others),
+        TaskSection(NEEDS_YOU_KEY, R.string.tasks_section_needs_you, needsYou),
+        TaskSection("working", R.string.tasks_section_working, working),
+        TaskSection(CAN_WAIT_KEY, R.string.tasks_section_can_wait, older),
     ).filter { it.tasks.isNotEmpty() }
 }
 
@@ -1103,6 +1156,12 @@ private val previewTasks =
             title = "Prepare slide outline for project update",
             state = DuaTaskState.Queued,
             createdAtMs = PREVIEW_NOW_MS - 26 * 60 * 60_000L,
+        ),
+        DuaTask(
+            id = "preview-older",
+            title = "Rename canvases by topic",
+            state = DuaTaskState.Queued,
+            createdAtMs = PREVIEW_NOW_MS - 2 * CAN_WAIT_AFTER_MS,
         ),
     )
 
