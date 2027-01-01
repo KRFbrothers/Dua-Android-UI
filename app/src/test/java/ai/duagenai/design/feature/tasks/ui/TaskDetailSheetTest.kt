@@ -6,6 +6,9 @@ import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.DuaTaskStepState
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -71,7 +74,12 @@ class TaskDetailSheetTest {
         compose.onNodeWithText("Why it stopped").assertExists()
         // The steps are always listed, each with its own state.
         compose.onNodeWithTag("task_view_step_0").assertTextEquals("Read inbox", "Done")
-        compose.onNodeWithTag("task_view_step_1").assertTextEquals("Draft digest", "Failed")
+        // The failed step is told apart by its red mark, its state for a screen reader, and the reason under it.
+        compose
+            .onNodeWithTag("task_view_step_1")
+            .assertTextEquals("Draft digest")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Failed"))
+        compose.onNodeWithText("Mail server timed out").assertExists()
         compose.onNodeWithTag("task_view_step_2").assertTextEquals("Send it", "Skipped")
 
         compose.onNodeWithTag("task_view_retry_button").performSemanticsAction(SemanticsActions.OnClick)
