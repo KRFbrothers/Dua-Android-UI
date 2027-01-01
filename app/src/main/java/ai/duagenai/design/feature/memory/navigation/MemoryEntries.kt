@@ -24,7 +24,6 @@ internal fun EntryProviderScope<NavKey>.memoryEntries(
             onSelectArtifact = navigator::openArtifacts,
             onNew = { navigator.openNewDuaChat() },
             onOpenDrawer = openDrawer,
-            onOpenNotifications = { navigator.navigate(DuaNavKey.NotificationInbox) },
             onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
         )
     }

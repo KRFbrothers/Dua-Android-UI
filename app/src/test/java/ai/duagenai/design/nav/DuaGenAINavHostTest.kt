@@ -96,7 +96,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isRoot
@@ -357,7 +356,7 @@ private const val MEMORY_EMPTY = "No memories yet"
 
 /** The Artifacts placeholder screen's markers (`ArtifactsScreen.kt`). */
 private const val ARTIFACTS_HEADING = "Space"
-private const val ARTIFACTS_EMPTY = "Nothing in Space yet"
+private const val ARTIFACTS_EMPTY = "No canvases yet"
 
 /**
  * The Artifacts grid's markers (`ArtifactsScreen.kt`).
@@ -408,13 +407,12 @@ private const val FILTER_LABEL = "Filter"
 /**
  * The Artifacts filter sheet's markers (audit fix #7).
  *
- * The sheet's title, its Clear action and the "Image" chip. The chip's label is
- * also the artifact type it filters on, so tapping it must leave only the image
- * artifacts on screen.
+ * The sheet's title, its Clear action and the "Images" chip. Tapping the chip must
+ * leave only the image artifacts on screen.
  */
-private const val ARTIFACTS_FILTER_SHEET_TITLE = "Filter by type"
+private const val ARTIFACTS_FILTER_SHEET_TITLE = "Filter canvases"
 private const val ARTIFACTS_FILTER_CLEAR = "Clear"
-private const val ARTIFACTS_FILTER_IMAGE = "Image"
+private const val ARTIFACTS_FILTER_IMAGE = "Images"
 
 /** The no-match panel's action (audit fix #9). */
 private const val ARTIFACTS_NO_MATCH_CLEAR = "Clear filter"
@@ -465,16 +463,12 @@ private const val ARTIFACT_UNDO = "Undo"
 private const val ARTIFACT_DELETED_SNACK = "Canvas deleted"
 
 /**
- * The long-press context menu's three actions (this fix).
+ * The press-and-hold sheet's actions.
  *
- * The menu items are addressed by their own content descriptions, because the
- * bare words "Open" / "Delete" also appear elsewhere (the delete dialog's
+ * They are addressed by their own content descriptions, because the
+ * bare word "Delete" also appears elsewhere (the delete dialog's
  * confirm button is "Delete"), so a text match would be ambiguous.
  */
-private const val MENU_OPEN_IMAGE = "Open Brand Hero Banner"
-private const val MENU_OPEN_NEW_TAB_IMAGE = "Open Brand Hero Banner in new tab"
-private const val MENU_OPEN_NEW_TAB_NOTES = "Open Meeting Notes in new tab"
-private const val MENU_OPEN_NEW_TAB_HELPER = "No link for this canvas"
 private const val MENU_SHARE_IMAGE = "Share Brand Hero Banner"
 private const val MENU_DELETE_IMAGE = "Delete Brand Hero Banner"
 
@@ -2251,7 +2245,7 @@ class DuaGenAINavHostTest {
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
         // A type badge and the plain date from the first row.
-        assertVisible("Webpage")
+        assertVisible("Web page")
         assertVisibleSubstring("Today")
         assertNotVisible(ARTIFACTS_EMPTY)
 
@@ -2320,15 +2314,16 @@ class DuaGenAINavHostTest {
 
         compose.onNodeWithContentDescription(FILTER_LABEL).performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Filter: Link").performClick()
+        compose.onNodeWithContentDescription("Filter: Links").performClick()
         compose.waitForIdle()
-        // The sheet stays open so several types can be picked; Done closes it and
+        // The sheet stays open and says how many are left; Show closes it and
         // reveals the list underneath.
-        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Show 0").performClick()
         compose.waitForIdle()
 
         // The panel names the filter and offers the way out — never a blank area.
-        assertVisibleSubstring("No Link canvases found")
+        assertVisible("No canvases found")
+        assertVisible("Nothing in Links.")
         assertVisible(ARTIFACTS_NO_MATCH_CLEAR)
         assertNotVisible(ARTIFACTS_FIRST_ITEM)
 
@@ -2590,33 +2585,38 @@ class DuaGenAINavHostTest {
     // ------------------------------------------- long-press context menu
 
     /**
-     * Long-pressing a row opens the CONTEXT MENU with its actions.
+     * Long-pressing a row opens the sheet of its actions, and a tap opens the canvas.
      *
-     * The menu is the surface a long-press owns: Open, Open in new tab,
-     * Revisions, Share (disabled) and Delete. Asserting the three addressable
-     * ones proves the menu opened with its real items rather than an empty
-     * popup.
+     * Asserting the addressable actions proves the sheet opened with its real items. Open is not one
+     * of them (owner decision 1 Jan 2027): a tap on the row opens the canvas as a full page, and Back
+     * returns to the list.
      */
     @Test
-    fun longPressOpensTheContextMenu() {
+    fun longPressOpensTheActionsAndATapOpensTheCanvas() {
         launch()
         switchTo(HomeMode.Agent)
         compose.onAllNodesWithTag(homeDockTag(HomeTab.Space)).onLast().performClick()
         compose.waitForIdle()
 
-        // Long-press the image row: the menu opens with its actions.
         compose
             .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
             .performTouchInput { longClick() }
         compose.waitForIdle()
-        assertVisibleDescCount(MENU_OPEN_IMAGE, 1)
         assertVisibleDescCount(MENU_SHARE_IMAGE, 1)
         assertVisibleDescCount(MENU_DELETE_IMAGE, 1)
-
-        // Open closes the menu — the row is already the subject.
-        compose.onNodeWithContentDescription(MENU_OPEN_IMAGE).performClick()
+        compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
-        assertVisibleDescCount(MENU_OPEN_IMAGE, 0)
+        assertVisibleDescCount(MENU_SHARE_IMAGE, 0)
+
+        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_viewer").assertExists()
+        assertNotVisible(ARTIFACTS_FIRST_ITEM)
+
+        compose.onNodeWithTag("artifact_viewer_back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_viewer").assertDoesNotExist()
+        assertVisible(ARTIFACTS_FIRST_ITEM)
     }
 
     /**
@@ -2676,14 +2676,13 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * The context menu has FOUR items, in Material 3's order, and "Open in new
-     * tab" fires the platform's URL handler.
+     * "Open in browser" is in an open canvas's menu and fires the platform's URL handler.
      *
      * The handler is injected, so this proves the intent path is wired without
      * leaving the process: the lambda records the URL it was handed.
      */
     @Test
-    fun theContextMenuHasFourItemsAndOpenInNewTabFiresTheIntent() {
+    fun anOpenCanvasWithAnAddressOpensItInTheBrowser() {
         val opened = mutableListOf<String>()
         val repository = ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0)
         compose.setContent {
@@ -2696,19 +2695,11 @@ class DuaGenAINavHostTest {
         }
         compose.waitForIdle()
 
-        compose
-            .onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image")
-            .performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("$ARTIFACTS_IMAGE_ITEM, Image").performClick()
         compose.waitForIdle()
-
-        // All four items are present.
-        assertVisibleDescCount(MENU_OPEN_IMAGE, 1)
-        assertVisibleDescCount(MENU_OPEN_NEW_TAB_IMAGE, 1)
-        assertVisibleDescCount(MENU_SHARE_IMAGE, 1)
-        assertVisibleDescCount(MENU_DELETE_IMAGE, 1)
-
-        // Tapping it hands the artifact's URL to the platform handler.
-        compose.onNodeWithContentDescription(MENU_OPEN_NEW_TAB_IMAGE).performClick()
+        compose.onNodeWithTag("artifact_viewer_menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_open_link").performClick()
         compose.waitForIdle()
 
         assertEquals(1, opened.size)
@@ -2719,22 +2710,17 @@ class DuaGenAINavHostTest {
     }
 
     /**
-     * "Open in new tab" is DISABLED for an artifact with no URL.
+     * A canvas with no address has no "Open in browser" and no Download.
      *
      * Meeting Notes is seeded without a URL on purpose, so this is the state that
-     * proves the item cannot be a silent no-op: it is announced as disabled and
-     * carries a helper line saying why.
+     * proves neither can be a silent no-op: an action that cannot work is not offered.
      */
     @Test
-    fun openInNewTabIsDisabledWhenTheArtifactHasNoUrl() {
-        val opened = mutableListOf<String>()
+    fun aCanvasWithNoAddressOffersNeitherDownloadNorTheBrowser() {
         val repository = ArtifactsRepository(seed = demoArtifacts, loadDelayMs = 0)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactsScreen(
-                    repository = repository,
-                    onOpenInNewTab = { opened += it },
-                )
+                ArtifactsScreen(repository = repository)
             }
         }
         compose.waitForIdle()
@@ -2743,20 +2729,18 @@ class DuaGenAINavHostTest {
             .onNodeWithContentDescription("$ARTIFACTS_LAST_ITEM, Document")
             .performTouchInput { longClick() }
         compose.waitForIdle()
-
-        val disabled =
-            compose
-                .onAllNodes(
-                    hasContentDescription(MENU_OPEN_NEW_TAB_NOTES) and isNotEnabled(),
-                ).fetchSemanticsNodes()
-                .count { isOnScreen(it) }
-        assertTrue("the item must be announced as disabled", disabled >= 1)
-        assertVisible(MENU_OPEN_NEW_TAB_HELPER)
-
-        // And a tap cannot fire the handler.
-        compose.onNodeWithContentDescription(MENU_OPEN_NEW_TAB_NOTES).performClick()
+        compose.onNodeWithTag("artifact_action_rename").assertExists()
+        compose.onNodeWithTag("artifact_action_download").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close").performClick()
         compose.waitForIdle()
-        assertTrue("a disabled item must not open anything", opened.isEmpty())
+
+        compose.onNodeWithContentDescription("$ARTIFACTS_LAST_ITEM, Document").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_viewer_menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_share").assertExists()
+        compose.onNodeWithTag("artifact_open_link").assertDoesNotExist()
+        compose.onNodeWithTag("artifact_download_file").assertDoesNotExist()
     }
 
     // ------------------------------------------- Memory swipe-to-delete

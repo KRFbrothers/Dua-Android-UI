@@ -1355,7 +1355,8 @@ internal fun artifactTypeAndKindFromMime(
  */
 class RemoteFilesDataSource(
     private val client: JsonHttpClient = HttpClientProvider.client,
-    private val putUploader: (String, Map<String, String>, ByteArray) -> Unit = ::defaultBinaryPut,
+    /** Stands in for the real PUT in a test; null sends the bytes. */
+    private val putUploader: ((String, Map<String, String>, ByteArray) -> Unit)? = null,
 ) {
     suspend fun signUpload(
         name: String,
@@ -1379,15 +1380,22 @@ class RemoteFilesDataSource(
             parseSignedFileUpload(body, fallbackMimeType = mimeType)
         }
 
+    /** [onProgress] gets the part sent so far, 0 to 1, on the IO thread. */
     suspend fun uploadSignedBytes(
         uploadUrl: String,
         headers: Map<String, String>,
         bytes: ByteArray,
+        onProgress: (Float) -> Unit = {},
     ) = withContext(Dispatchers.IO) {
         if (!uploadUrl.startsWith("https://")) {
             throw ApiError.forMalformedResponse("File upload")
         }
-        putUploader(uploadUrl, headers, bytes)
+        val put = putUploader
+        if (put != null) {
+            put(uploadUrl, headers, bytes)
+        } else {
+            binaryPut(uploadUrl, headers, bytes, onProgress)
+        }
     }
 
     suspend fun signedDownloadUrl(path: String): String =
@@ -1432,10 +1440,14 @@ class RemoteFilesDataSource(
     companion object {
         const val MAX_UPLOAD_BYTES: Long = 50L * 1024L * 1024L
 
-        private fun defaultBinaryPut(
+        /** Bytes written between two progress reports. */
+        private const val UPLOAD_CHUNK_BYTES = 64 * 1024
+
+        private fun binaryPut(
             url: String,
             headers: Map<String, String>,
             bytes: ByteArray,
+            onProgress: (Float) -> Unit,
         ) {
             val conn =
                 (URL(url).openConnection() as HttpURLConnection).apply {
@@ -1448,7 +1460,15 @@ class RemoteFilesDataSource(
                     headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 }
             try {
-                conn.outputStream.use { it.write(bytes) }
+                conn.outputStream.use { out ->
+                    var sent = 0
+                    while (sent < bytes.size) {
+                        val count = minOf(UPLOAD_CHUNK_BYTES, bytes.size - sent)
+                        out.write(bytes, sent, count)
+                        sent += count
+                        onProgress(sent / bytes.size.toFloat())
+                    }
+                }
                 val code = conn.responseCode
                 if (code !in 200..299) {
                     throw ApiError(

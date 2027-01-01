@@ -12,9 +12,9 @@ import ai.duagenai.design.core.designsystem.TeamilyStroke
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ArtifactPane
 import ai.duagenai.design.core.model.PagingState
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,21 +25,29 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,10 +72,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -86,12 +91,12 @@ internal fun SpaceShell(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenNotifications: (() -> Unit)? = null,
-    isUploading: Boolean = false,
     /** Active filters, drawn as a count badge on the filter button; 0 draws none. */
     filterCount: Int = 0,
     /** Unread memories on the Memory cell; 0 keeps the plain label. */
     memoryUnreadCount: Int = 0,
+    /** False where a filter does nothing, like the Memory graph. */
+    showFilter: Boolean = true,
     subHeaderExtra: @Composable () -> Unit = {},
     /** The header's menu circle: opens the Sidebar. Null hides it. */
     onOpenDrawer: (() -> Unit)? = null,
@@ -104,8 +109,8 @@ internal fun SpaceShell(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The menu circle, the "Space" title, the bell and the green "+" on one row. Upload
-        // lives in the "+" sheet ([SpaceNewItemSheet]). No collapsing title.
+        // The menu circle, the "Space" title and the green "+" on one row. Upload lives in
+        // the "+" sheet ([SpaceNewItemSheet]). No collapsing title.
         Row(
             modifier =
                 Modifier
@@ -132,29 +137,17 @@ internal fun SpaceShell(
                         .semantics { heading() }
                         .testTag("space_title"),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                if (onOpenNotifications != null) {
-                    val bellCd = stringResource(R.string.space_notifications_cd)
-                    DuaIconButton(onClick = onOpenNotifications, contentDescription = bellCd) {
-                        Icon(
-                            imageVector = DuaIcons.Bell,
-                            contentDescription = null,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-                }
-                DuaIconButton(
-                    onClick = onNew,
-                    contentDescription = stringResource(R.string.space_new_cd),
-                    primary = true,
-                    modifier = Modifier.testTag("space_new_button"),
-                ) {
-                    Icon(
-                        imageVector = DuaIcons.Plus,
-                        contentDescription = null,
-                        modifier = Modifier.size(sizes.iconLg),
-                    )
-                }
+            DuaIconButton(
+                onClick = onNew,
+                contentDescription = stringResource(R.string.space_new_cd),
+                primary = true,
+                modifier = Modifier.testTag("space_new_button"),
+            ) {
+                Icon(
+                    imageVector = DuaIcons.Plus,
+                    contentDescription = null,
+                    modifier = Modifier.size(sizes.iconLg),
+                )
             }
         }
         PullToRefreshBox(
@@ -177,19 +170,6 @@ internal fun SpaceShell(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(Modifier.widthIn(max = MaxContentWidth).fillMaxWidth()) {
-                        if (isUploading) {
-                            val uploadingCd = stringResource(R.string.artifacts_uploading)
-                            LinearProgressIndicator(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = spacing.lg, vertical = spacing.xxs)
-                                        .semantics {
-                                            contentDescription = uploadingCd
-                                            liveRegion = LiveRegionMode.Polite
-                                        },
-                            )
-                        }
                         ArtifactPaneToggle(
                             selected = pane,
                             onSelect = onSelectPane,
@@ -200,7 +180,8 @@ internal fun SpaceShell(
                             query = query,
                             onQueryChange = onQueryChange,
                             placeholder = searchHint,
-                            showFilter = true,
+                            showFilter = showFilter,
+                            plainFilter = true,
                             filterOpen = filterActive,
                             onToggleFilter = onOpenFilter,
                             filterCd = filterCd,
@@ -318,114 +299,219 @@ internal fun SpaceNewItemSheetContent(
     onNewMemoryPage: (() -> Unit)?,
     onMake: () -> Unit,
 ) {
+    SpaceActionSheetContent(
+        title = stringResource(R.string.space_new_title),
+        onDismiss = onDismiss,
+        modifier = Modifier.testTag("space_new_sheet"),
+        actions =
+            listOfNotNull(
+                SpaceAction(
+                    icon = DuaIcons.Sparkles,
+                    label = stringResource(R.string.space_make_title),
+                    body = stringResource(R.string.space_new_make_body),
+                    tag = "space_new_make",
+                    onClick = onMake,
+                ),
+                onUpload?.let {
+                    SpaceAction(
+                        icon = DuaIcons.CloudUpload,
+                        label = stringResource(R.string.artifacts_upload_cd),
+                        body = stringResource(R.string.space_new_upload_body),
+                        tag = "space_new_upload",
+                        onClick = it,
+                    )
+                },
+                onNewMemoryPage?.let {
+                    SpaceAction(
+                        icon = DuaIcons.Pencil,
+                        label = stringResource(R.string.space_new_memory_title),
+                        body = stringResource(R.string.space_new_memory_body),
+                        tag = "space_new_memory",
+                        onClick = it,
+                    )
+                },
+            ),
+    )
+}
+
+/** One row of a [SpaceActionSheet]. */
+internal class SpaceAction(
+    val icon: ImageVector,
+    val label: String,
+    val tag: String,
+    /** A second, muted line under the label. */
+    val body: String? = null,
+    /** What TalkBack reads in place of the label, such as "Delete Launch plan". */
+    val contentDescription: String? = null,
+    /** Red, and set apart from the rows above it by a line. */
+    val destructive: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/** The one sheet of actions in Space: "+", press and hold on a canvas, and a page's 3-dot menu. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SpaceActionSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    actions: List<SpaceAction>,
+) {
+    DuaSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        SpaceActionSheetContent(title = title, onDismiss = onDismiss, actions = actions)
+    }
+}
+
+/** [SpaceActionSheet] without its window. A pick closes the sheet, then runs. */
+@Composable
+internal fun SpaceActionSheetContent(
+    title: String,
+    onDismiss: () -> Unit,
+    actions: List<SpaceAction>,
+    modifier: Modifier = Modifier,
+) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg)
-                .testTag("space_new_sheet"),
+                .padding(start = spacing.s20, end = spacing.s20, bottom = spacing.lg),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.space_new_cd),
-                style = DuaGenAITextStyles.innerTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            DuaIconButton(onClick = onDismiss, contentDescription = stringResource(R.string.space_new_close_cd)) {
-                Icon(DuaIcons.X, contentDescription = null, modifier = Modifier.size(sizes.iconBase))
+        SpaceSheetTitle(title = title, onDismiss = onDismiss)
+        actions.forEachIndexed { index, action ->
+            if (action.destructive && actions.getOrNull(index - 1)?.destructive == false) {
+                DuaDivider(Modifier.padding(vertical = spacing.smd))
             }
-        }
-        val rows =
-            buildList {
-                if (onUpload != null) {
-                    add(
-                        SpaceNewRow(
-                            DuaIcons.CloudUpload,
-                            R.string.artifacts_upload_cd,
-                            R.string.space_new_upload_body,
-                            "space_new_upload",
-                            onUpload,
-                        ),
-                    )
-                }
-                if (onNewMemoryPage != null) {
-                    add(
-                        SpaceNewRow(
-                            DuaIcons.FileText,
-                            R.string.space_new_memory_title,
-                            R.string.space_new_memory_body,
-                            "space_new_memory",
-                            onNewMemoryPage,
-                        ),
-                    )
-                }
-                add(
-                    SpaceNewRow(
-                        DuaIcons.Sparkles,
-                        R.string.space_make_title,
-                        R.string.space_new_make_body,
-                        "space_new_make",
-                        onMake,
-                    ),
-                )
-            }
-        rows.forEachIndexed { index, row ->
-            if (index > 0) DuaDivider()
+            val ink = if (action.destructive) scheme.error else scheme.onSurface
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = sizes.touchTarget)
                         .clickable(role = Role.Button) {
                             onDismiss()
-                            row.onClick()
-                        }.testTag(row.tag)
-                        .padding(horizontal = spacing.xs, vertical = spacing.s14),
-                horizontalArrangement = Arrangement.spacedBy(spacing.s14),
-                verticalAlignment = Alignment.CenterVertically,
+                            action.onClick()
+                        }.testTag(action.tag)
+                        .then(
+                            action.contentDescription?.let { cd ->
+                                Modifier.semantics { contentDescription = cd }
+                            } ?: Modifier,
+                        ).padding(vertical = if (action.body == null) spacing.s12 else spacing.smd),
+                horizontalArrangement = Arrangement.spacedBy(spacing.lg),
+                verticalAlignment = Alignment.Top,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(sizes.segmentTrack)
-                            .clip(DuagenAIShapeTokens.field)
-                            .background(teamilyPalette().accentSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        row.icon,
-                        contentDescription = null,
-                        tint = teamilyPalette().accentText,
-                        modifier = Modifier.size(sizes.iconLg),
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                    Text(
-                        stringResource(row.title),
-                        style = DuaGenAITextStyles.cardTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        stringResource(row.body),
-                        style = DuaGenAITextStyles.filterChip,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Icon(
+                    action.icon,
+                    contentDescription = null,
+                    tint = if (action.destructive) scheme.error else scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = spacing.xxs).size(sizes.iconBase),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(text = action.label, style = DuaGenAITextStyles.chatRowTitle, color = ink)
+                    if (action.body != null) {
+                        Text(
+                            text = action.body,
+                            style = DuaGenAITextStyles.snippet,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-private class SpaceNewRow(
-    val icon: ImageVector,
-    @param:StringRes val title: Int,
-    @param:StringRes val body: Int,
-    val tag: String,
-    val onClick: () -> Unit,
-)
+/** A Space sheet's first row: what the sheet is for, and Close. */
+@Composable
+internal fun SpaceSheetTitle(
+    title: String,
+    onDismiss: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = title,
+            style = DuaGenAITextStyles.innerTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        // A bare X: the glass circle is for bars that float over a page.
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier.offset(x = LocalDuaGenAISpacing.current.s14),
+        ) {
+            Icon(
+                DuaIcons.X,
+                contentDescription = stringResource(R.string.space_new_close_cd),
+                modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+            )
+        }
+    }
+}
+
+/**
+ * The filter pill of the Space sheets and of My Artifacts: 36dp drawn inside a 48dp touch box,
+ * accent-soft with an accent edge when picked, muted with a hairline otherwise. [role] is a
+ * [Role.Checkbox] or a [Role.RadioButton].
+ */
+@Composable
+internal fun SpaceFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
+    contentDescription: String = label,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val palette = teamilyPalette()
+    val scheme = MaterialTheme.colorScheme
+    val interaction =
+        if (role == Role.Checkbox) {
+            Modifier.toggleable(value = selected, role = role, onValueChange = { onClick() })
+        } else {
+            Modifier.selectable(selected = selected, role = role, onClick = onClick)
+        }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .heightIn(min = sizes.touchTarget)
+                .clip(CircleShape)
+                .then(interaction)
+                .semantics { this.contentDescription = contentDescription }
+                .padding(vertical = spacing.sm),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .heightIn(min = sizes.segmentPill)
+                    .clip(CircleShape)
+                    .background(if (selected) palette.accentSoft else scheme.surfaceVariant)
+                    .border(
+                        width = sizes.strokeThin,
+                        color = if (selected) palette.accentText else palette.border,
+                        shape = CircleShape,
+                    ).padding(horizontal = spacing.lg, vertical = spacing.xs),
+        ) {
+            Text(
+                text = label,
+                style = if (selected) DuaGenAITextStyles.pillLabel else DuaGenAITextStyles.supportingText,
+                color = if (selected) palette.accentText else scheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
 
 /**
  * Space for a non-owner account: Artifacts and Memory are the Dua AI owner's
@@ -447,8 +533,8 @@ internal fun SpaceOwnerOnlyState(
 }
 
 /**
- * The first-load skeleton of the Space lists (Artifact and Memory): three
- * placeholder rows on `surfaceVariant`, so light and dark both follow the theme.
+ * The first-load skeleton of the Space lists (Canvases and Memory): six rows with the place of the
+ * tile and of two lines, on `surfaceVariant`, so light and dark both follow the theme.
  */
 @Composable
 internal fun SpaceListSkeleton(modifier: Modifier = Modifier) {
@@ -458,43 +544,50 @@ internal fun SpaceListSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier =
             modifier
-                .padding(horizontal = spacing.gutter, vertical = spacing.s12)
+                .padding(horizontal = spacing.gutter, vertical = spacing.smd)
                 .semantics {
                     contentDescription = loadingCd
                     liveRegion = LiveRegionMode.Polite
                 }.testTag("space_list_skeleton"),
-        verticalArrangement = Arrangement.spacedBy(spacing.s12),
     ) {
-        repeat(3) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        SkeletonLineWidths.forEach { (title, meta) ->
+            Row(
+                modifier = Modifier.padding(vertical = spacing.s14),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(
                     Modifier
-                        .size(48.dp)
-                        .clip(TeamilyShapes.md)
+                        .size(LocalDuaGenAISizes.current.spaceTile)
+                        .clip(DuagenAIShapeTokens.iconTile)
                         .background(fill),
                 )
                 Spacer(Modifier.width(spacing.s12))
                 Column(Modifier.weight(1f)) {
                     Box(
                         Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(16.dp)
+                            .fillMaxWidth(title)
+                            .height(14.dp)
                             .clip(TeamilyShapes.capsule)
                             .background(fill),
                     )
-                    Spacer(Modifier.height(spacing.smd))
+                    Spacer(Modifier.height(spacing.md))
                     Box(
                         Modifier
-                            .fillMaxWidth(0.4f)
-                            .height(12.dp)
+                            .fillMaxWidth(meta)
+                            .height(10.dp)
                             .clip(TeamilyShapes.capsule)
                             .background(fill),
                     )
                 }
             }
+            DuaDivider()
         }
     }
 }
+
+/** How much of the row each skeleton row's title and second line take. */
+private val SkeletonLineWidths =
+    listOf(0.56f to 0.46f, 0.43f to 0.53f, 0.63f to 0.40f, 0.50f to 0.50f, 0.40f to 0.43f, 0.58f to 0.48f)
 
 /**
  * The footer under a Space list's loaded rows (Space Phase 1).
@@ -511,6 +604,8 @@ internal fun SpacePagingFooter(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** What the retry row says; the server's own message when null. */
+    errorText: String? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val canLoadMore = paging.hasMore && paging.nextCursor != null
@@ -535,7 +630,7 @@ internal fun SpacePagingFooter(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     DuaStatusMessage(
-                        text = error,
+                        text = errorText ?: error,
                         style = DuaGenAITextStyles.meta,
                         color = MaterialTheme.colorScheme.error,
                         maxLines = 2,
@@ -544,8 +639,8 @@ internal fun SpacePagingFooter(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(spacing.smd))
-                    DuaTextButton(onClick = onRetry, modifier = Modifier.minTouchTarget()) {
-                        Text(text = stringResource(R.string.action_retry), style = DuaGenAITextStyles.button)
+                    DuaButton(onClick = onRetry, variant = DuaButtonVariant.Tonal) {
+                        Text(text = stringResource(R.string.action_retry))
                     }
                 }
             }
@@ -606,51 +701,44 @@ internal fun ScrollableCentered(content: @Composable () -> Unit) {
 }
 
 /**
- * The shared Space error state: the feature glyph, the message, and the action
- * that can actually help (Retry when [retryable], Sign in otherwise), or
- * [SpaceOwnerOnlyState] when [ownerOnly] is true.
+ * The shared Space error state. Retry when [retryable] (the first load failed), Sign in otherwise, or
+ * [SpaceOwnerOnlyState], the only one with a glyph, when [ownerOnly] is true.
  */
 @Composable
 internal fun SpaceErrorState(
-    message: String,
+    title: String,
     onRetry: () -> Unit,
-    @StringRes retryLabelRes: Int,
-    @StringRes signInLabelRes: Int,
     modifier: Modifier = Modifier,
     retryable: Boolean = true,
     onSignIn: () -> Unit = {},
     ownerOnly: Boolean = false,
     glyph: @Composable (Modifier) -> Unit,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    if (ownerOnly) {
-        SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
-            glyph(Modifier.size(28.dp))
-        }
-        return
-    }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            glyph(Modifier.size(48.dp))
-            Spacer(Modifier.height(spacing.lg))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(
-                onClick = if (retryable) onRetry else onSignIn,
-            ) {
-                Text(
-                    text = stringResource(if (retryable) retryLabelRes else signInLabelRes),
-                    style = DuaGenAITextStyles.button,
-                )
+    when {
+        ownerOnly -> {
+            SpaceOwnerOnlyState(modifier = modifier.testTag("space_owner_only")) {
+                glyph(Modifier.size(28.dp))
             }
+        }
+
+        retryable -> {
+            DuaEmptyState(
+                title = title,
+                body = stringResource(R.string.space_load_failed_body),
+                modifier = modifier,
+                actionLabel = stringResource(R.string.action_retry),
+                onAction = onRetry,
+            )
+        }
+
+        else -> {
+            DuaEmptyState(
+                title = stringResource(R.string.space_signed_out_title),
+                body = stringResource(R.string.space_signed_out_body),
+                modifier = modifier,
+                actionLabel = stringResource(R.string.action_sign_in),
+                onAction = onSignIn,
+            )
         }
     }
 }

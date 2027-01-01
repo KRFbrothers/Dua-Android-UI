@@ -1904,14 +1904,15 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
   const ok = shell.includes("space_new_button") && !shell.includes("space_global_search_button")
     && !shell.includes("DuaCollapsingTopBar")
     && !shell.includes("DuaCollapsingLargeTitle")
-    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("private fun ArtifactTypeTile(")
-    && agents.includes("Artifact rows and grid cards follow Dua-Duet `ArtifactListRow`")
+    && !shell.includes("onOpenNotifications")
+    && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("internal fun artifactTypeIcon(")
+    && agents.includes("a tile with the icon of the type (`artifactTypeIcon`) or the picture")
     && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryCards.kt").includes("Dua-Duet `MemorySpaceItemCard`")
     && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
-    && agents.includes("whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026)");
+    && agents.includes("There is no bell: Notifications opens from the Sidebar.");
   return {
     ok,
-    expected: "SpaceShell draws the header with space_new_button, no search circle and no collapsing title",
+    expected: "SpaceShell draws the header with space_new_button, no bell, no search circle and no collapsing title",
     actual: ok ? "holds" : "the Space header drifted from AGENTS.md",
   };
 });
@@ -2307,16 +2308,19 @@ claim("1", "Sign-in screen follows the Dua app design", () => {
   };
 });
 
-claim("1", "Canvases filter sheet uses Duet pills", () => {
-  const artifacts = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactFilterSheet.kt");
+claim("1", "a canvas opens as a full page and the Canvases filter sheet uses the Space pills", () => {
+  const sheet = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactFilterSheet.kt");
+  const viewer = read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactViewer.kt");
   const agents = readRules();
-  const sheet = artifacts.slice(artifacts.indexOf("internal fun FilterSheetContent("), artifacts.indexOf("private fun ArtifactFilterPill("));
-  const ok = sheet.includes("ArtifactFilterPill(") && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
-    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look");
+  const ok = sheet.includes("internal fun FilterSheetContent(") && sheet.includes("SpaceFilterPill(")
+    && !sheet.includes("DuaChip(") && sheet.includes("\"artifacts_filter_done\"")
+    && agents.includes("(`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) has Type and Made by")
+    && viewer.includes("internal fun ArtifactViewer(") && viewer.includes("lockDownArtifactWebView(settings)")
+    && agents.includes("(`ArtifactViewer` in `feature/artifacts/ui/ArtifactViewer.kt`)");
   return {
     ok,
-    expected: "FilterSheetContent draws ArtifactFilterPill pills and a Done pill, no DuaChip",
-    actual: ok ? "holds" : "the Canvases filter sheet drifted from AGENTS.md",
+    expected: "FilterSheetContent draws SpaceFilterPill pills and artifacts_filter_done, and ArtifactViewer is the locked-down full page",
+    actual: ok ? "holds" : "the Canvases filter sheet or the canvas page drifted from docs/SCREENS.md",
   };
 });
 

@@ -38,8 +38,6 @@ fun ArtifactsRoute(
     bottomBar: @Composable () -> Unit = {},
     /** Make with Dua (the `+` sheet and the empty list): starts a new chat. */
     onNew: () -> Unit = {},
-    /** Opens the notifications inbox from the Space bell; null hides the bell. */
-    onOpenNotifications: (() -> Unit)? = null,
     /** The header's menu circle: opens the Sidebar. */
     onOpenDrawer: (() -> Unit)? = null,
     onOpenMemory: () -> Unit = {},
@@ -134,7 +132,6 @@ fun ArtifactsRoute(
         onSignIn = onSignIn,
         bottomBar = bottomBar,
         onNew = onNew,
-        onOpenNotifications = onOpenNotifications,
         onOpenDrawer = onOpenDrawer,
         onSourceFilterChange = viewModel::setSourceFilter,
         onLoadMore = viewModel::loadMore,

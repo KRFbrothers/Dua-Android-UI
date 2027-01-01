@@ -32,10 +32,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** The error state: the message plus the action that can actually help. */
+/** The error state: what failed plus the action that can actually help. */
 @Composable
 internal fun MemoryError(
-    message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     /**
@@ -51,10 +50,8 @@ internal fun MemoryError(
     ownerOnly: Boolean = false,
 ) {
     SpaceErrorState(
-        message = message,
+        title = stringResource(R.string.memory_load_failed_title),
         onRetry = onRetry,
-        retryLabelRes = R.string.memory_retry,
-        signInLabelRes = R.string.memory_sign_in,
         modifier = modifier,
         retryable = retryable,
         onSignIn = onSignIn,

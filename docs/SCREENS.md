@@ -137,15 +137,19 @@ The Agent Teams sub-tab lists team templates as Dua-Duet `MultiAgentTeamCard` ca
 
 ## Space
 
-Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt`, whose header follows the Dua-Duet `SpaceScreen` header (owner decision 19 Dec 2026): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (upload, new memory page, Make with Dua), with no search circle and no collapsing title (Dua app design, 22 Dec 2026). The dock floats over both lists, blurs them, and hides on a scroll down and returns on a scroll up, as in Agents chats.
+Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt` (owner decision 1 Jan 2027): the menu circle, the "Space" title and a "+" that opens `SpaceNewItemSheet` (Make with Dua, Upload a file, New memory page); then the Canvases | Memory switch, and search with the filter as a plain icon and the view switch. There is no bell: Notifications opens from the Sidebar. The dock floats over both lists, blurs them, and hides on a scroll down and returns on a scroll up, as in Agents chats. Every Space sheet of actions is `SpaceActionSheet`, and the pills of its filter sheets are `SpaceFilterPill`.
 
-Artifact rows and grid cards follow Dua-Duet `ArtifactListRow` (a plain row with a hairline under it) and `ArtifactGridCard` (a muted 22dp card with a 120dp top, the type tile and a bookmark circle). Every canvas row shows when it was made (`artifactTime` in `core/common/HomeSupport.kt`, from `createdAt`), never the stored "Just now" label.
+Canvases has two views. List is `ArtifactRow`: a tile with the icon of the type (`artifactTypeIcon`) or the picture, the title, the Agent or User badge, the type badge, and "Opened" or "Created" with the date (from `openedAt`, else `createdAt`, never the stored "Just now" label). Previews is `ArtifactCard`, one big card per line with the picture or the first words. With large text the title takes two lines and the badges give way to "Web page · 29 Dec". A press and hold opens `artifactActions`; an action that cannot work for a canvas is left out.
+
+A tap opens the canvas as a full page with no dock (`ArtifactViewer` in `feature/artifacts/ui/ArtifactViewer.kt`), drawn by `ArtifactsScreen` in place of the list, not a destination of its own. An HTML canvas opens as the page itself, locked down by `lockDownArtifactWebView`, with Code beside it. The 3-dot menu holds Edit, Copy, Share, the file or the address, the source chat and Delete; "Version 3 · Today" opens the versions (`ArtifactVersionsSheetContent`), and "Ask for a change" makes a new one. `MAX_SAVEABLE_TEXT_CHARS` still bounds what its fields save.
+
+An upload shows its file name and how much is sent (`ArtifactUploadRow`, from `ArtifactUpload` in the state). The empty, no-match, failed and signed-out states have no icon; the owner-only state keeps its own.
 
 Memory rows are Dua-Duet `MemorySpaceItemCard` cards (a card with a hairline, a letter tile, the title and a More button whose menu holds Forget, then the summary and meta line), in one flat list under `MemoryTopicStrip` and two shortcut cards (My Profile, Next Actions); Duet's Pin, Copy and Use in chat actions are not ported.
 
 A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemorySheets.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
 
-The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) uses the same Duet sheet look (owner decision 20 Dec 2026): a large title, type and source pills (`ArtifactFilterPill`, the picked one in the ink fill), then an outlined Clear and a green Done pill.
+The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) has Type and Made by, applies a pick at once, and ends with Clear and "Show N"; the number is left out while the server has more pages.
 
 ## Memory pages and Next Actions
 

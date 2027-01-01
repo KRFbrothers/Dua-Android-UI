@@ -4,33 +4,35 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.ui.DuaButton
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.SpaceErrorState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 
-/** The error state: the message plus the action that can actually help. */
+/** The error state: what failed plus the action that can actually help. */
 @Composable
 internal fun ArtifactsError(
-    message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     /**
@@ -50,10 +52,8 @@ internal fun ArtifactsError(
     ownerOnly: Boolean = false,
 ) {
     SpaceErrorState(
-        message = message,
+        title = stringResource(R.string.artifacts_load_failed_title),
         onRetry = onRetry,
-        retryLabelRes = R.string.artifacts_retry,
-        signInLabelRes = R.string.artifacts_sign_in,
         modifier = modifier,
         retryable = retryable,
         onSignIn = onSignIn,
@@ -67,12 +67,8 @@ internal fun ArtifactsError(
 }
 
 /**
- * The filtered-to-nothing state.
- *
- * When the active filter or the search text hides every artifact this panel
- * replaces the list, and it says WHY the area is empty plus the one tap that
- * fixes it. This is the difference between "no results" and a list that silently
- * looks broken.
+ * The filtered-to-nothing state: it names the search and the type that hid every canvas, and the
+ * one button that clears them, so it never looks like a broken list.
  */
 @Composable
 internal fun ArtifactsNoMatch(
@@ -80,49 +76,78 @@ internal fun ArtifactsNoMatch(
     query: String,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
+    filtered: Boolean = filter != ArtifactFilter.All,
+) {
+    val words = query.trim()
+    val type = stringResource(filter.labelRes)
+    DuaEmptyState(
+        title = stringResource(R.string.artifacts_no_match_title),
+        body =
+            when {
+                words.isEmpty() && filter == ArtifactFilter.All -> {
+                    stringResource(R.string.artifacts_no_match_filter)
+                }
+
+                words.isEmpty() -> {
+                    stringResource(R.string.artifacts_no_match_type, type)
+                }
+
+                filter == ArtifactFilter.All -> {
+                    stringResource(R.string.artifacts_no_match_query, words)
+                }
+
+                else -> {
+                    stringResource(R.string.artifacts_no_match_query_type, words, type)
+                }
+            },
+        modifier = modifier,
+        actionLabel =
+            stringResource(
+                when {
+                    words.isEmpty() -> R.string.artifacts_clear_filter_action
+                    filtered -> R.string.artifacts_clear_both_action
+                    else -> R.string.artifacts_clear_search_action
+                },
+            ),
+        onAction = onClear,
+    )
+}
+
+/** The file on its way to Space, above the list: its name, how much is sent, and a bar. */
+@Composable
+internal fun ArtifactUploadRow(
+    upload: ArtifactUpload,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = LocalDuaGenAISpacing.current
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            ArtifactsGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(spacing.lg))
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("artifacts_upload_row")
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = spacing.gutter, vertical = spacing.smd),
+        verticalArrangement = Arrangement.spacedBy(spacing.s12),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s12)) {
             Text(
-                // A search that matched nothing names the QUERY; a type filter
-                // names the TYPE. Saying "no Link canvas" when the user typed
-                // a search term would be the wrong reason.
-                text =
-                    if (query.isNotBlank()) {
-                        stringResource(R.string.artifacts_no_match_query, query.trim())
-                    } else {
-                        stringResource(R.string.artifacts_no_match, filter.label)
-                    },
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
+                text = stringResource(R.string.artifacts_uploading_name, upload.name),
+                style = DuaGenAITextStyles.chatRowTitle,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(spacing.sm))
             Text(
-                text = stringResource(R.string.artifacts_clear_filter),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                text = stringResource(R.string.artifacts_uploading_percent, (upload.progress * 100).toInt()),
+                style = DuaGenAITextStyles.supportingText,
+                color = scheme.onSurfaceVariant,
+                // The bar speaks the progress; the number would be read out at every step.
+                modifier = Modifier.clearAndSetSemantics {},
             )
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(
-                onClick = onClear,
-            ) {
-                Text(
-                    text = stringResource(R.string.artifacts_clear_filter_action),
-                    style = DuaGenAITextStyles.button,
-                )
-            }
         }
+        LinearProgressIndicator(progress = { upload.progress }, modifier = Modifier.fillMaxWidth())
     }
 }
 
