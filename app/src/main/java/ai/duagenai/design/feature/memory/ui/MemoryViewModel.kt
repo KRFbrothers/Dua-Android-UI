@@ -32,8 +32,8 @@ import kotlinx.coroutines.sync.withLock
 import ai.duagenai.design.core.data.MemoryUiState as MemoryLoadState
 
 /**
- * Memory list, search/category filter, refresh, create/delete/undo, and
- * scope toggle. [bind] follows Phase 1's per-token repository rebuild.
+ * Memory list, search/category filter, refresh, and create/delete/undo.
+ * [bind] follows Phase 1's per-token repository rebuild.
  */
 class MemoryViewModel(
     initialRepository: MemoryRepository? = null,
@@ -518,11 +518,6 @@ class MemoryViewModel(
                 }
             }
         }
-    }
-
-    fun toggleScope(item: MemoryItem) {
-        val repo = bound ?: return
-        viewModelScope.launch { repo.toggleScope(item.id, item.scope) }
     }
 
     /**

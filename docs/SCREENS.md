@@ -155,7 +155,7 @@ The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/Artifac
 
 ## Memory pages and Next Actions
 
-A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`, owner decision 1 Jan 2027) has Back, "Memory", a Save pill and a 3-dot button in its bar. Then come when it changed and where Dua learned it, its name and summary as plain text (the server saves only the text, the tags and the topic), the topic and the tags as pills that open their field, and the text. Its menu is the same `memoryActions` as on a row: Open source chat, Open link, Copy text, Share, Save as a file, Earlier versions, Make Group, Forget and Delete.
+A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`, owner decision 1 Jan 2027) has Back, "Memory", a Save pill and a 3-dot button in its bar. Then come when it changed and where Dua learned it, its name and summary as plain text (the server saves only the text, the tags and the topic), the topic and the tags as pills that open their field, and the text. Its menu is the same `memoryActions` as on a row: Open source chat, Open link, Copy text, Share, Save as a file, Earlier versions, Forget and Delete.
 
 My Profile and the Next Actions page, which Dua writes, are read, not edited (`MemoryReadOnlyBody`): each `## ` part of the body (`memoryPageSections`) is a heading with its points under it. Update in the bar runs the server's reorganize, which merges duplicates, sorts topics and writes both pages again. Before the first one My Profile opens empty and offers Update.
 

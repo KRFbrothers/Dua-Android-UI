@@ -254,7 +254,6 @@ fun MemoryScreen(
     onRetry: () -> Unit = {},
     onDelete: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
     onForget: (MemoryItem, String, String) -> Unit = { _, _, _ -> },
-    onToggleScope: (MemoryItem) -> Unit = {},
     onShowSnackbar: (String) -> Unit = {},
     onOpenInNewTab: ((String) -> Unit)? = null,
     onShare: ((String, String?) -> Unit)? = null,
@@ -489,7 +488,6 @@ fun MemoryScreen(
                 badge = memoryBadge(memory, nowMs),
                 onOpen = { onOpenPage(memory) },
                 onLongPress = { actionsForId = memory.id },
-                onToggleScope = { onToggleScope(memory) },
                 onForget = { pendingForgetId = memory.id },
                 onDelete = { pendingDeleteId = memory.id },
             )
@@ -770,7 +768,6 @@ fun MemoryScreen(
                         if (!onPage) onOpenPage(memory)
                         onOpenHistory(memory)
                     },
-                    onToggleScope = { onToggleScope(memory) },
                     onMarkAllRead =
                         if (!onPage && uiState.unreadCount > 0) {
                             { onMarkAllRead(markAllFailedText) }
