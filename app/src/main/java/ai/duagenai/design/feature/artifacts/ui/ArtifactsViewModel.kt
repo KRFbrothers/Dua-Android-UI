@@ -145,6 +145,7 @@ class ArtifactsViewModel(
                             openArtifactId = snapshot.openId,
                         )
                     }
+                    if (snapshot.state is ArtifactsLoadState.Loaded) viewModelScope.launch { repository.loadPinned() }
                 }
             }
     }

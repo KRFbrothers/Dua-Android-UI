@@ -145,6 +145,8 @@ Space (Artifacts and Memory) shares `SpaceShell` in `core/ui/SpaceShared.kt` (ow
 
 Canvases has two views. List is `ArtifactRow`: a tile with the icon of the type (`artifactTypeIcon`) or the picture, the title, and one quiet line with the type and the date, "Document · 25 Dec" (from `openedAt`, else `createdAt`). Previews is `ArtifactCard`, one big card per line with the picture or the first words. With large text the title takes two lines. A press and hold opens `artifactActions`; an action that cannot work for a canvas is left out.
 
+A pin on a canvas is the server's bookmark (`saved`). The pinned ones stand over the list as `PinnedArtifacts` (owner decision 2 Jan 2027), tiles that scroll sideways, newest canvas first, with "All canvases" under them; with a search or a filter on, and in the Grid view, there is one list (`splitPinned`). The list comes 20 at a time, so `loadPinned` in `ArtifactsRepository` asks once for the pinned ones that page 1 left out.
+
 A tap opens the canvas as a full page with no dock (`ArtifactViewer` in `feature/artifacts/ui/ArtifactViewer.kt`), drawn by `ArtifactsScreen` in place of the list, not a destination of its own. An HTML canvas opens as the page itself, locked down by `lockDownArtifactWebView`, with Code beside it. The 3-dot menu holds Edit, Copy, Share, the file or the address, the source chat and Delete; "Version 3 · Today" opens the versions (`ArtifactVersionsSheetContent`), and "Ask for a change" makes a new one. `MAX_SAVEABLE_TEXT_CHARS` still bounds what its fields save.
 
 An upload shows its file name and how much is sent (`ArtifactUploadRow`, from `ArtifactUpload` in the state). The empty, no-match, failed and signed-out states have no icon; the owner-only state keeps its own.

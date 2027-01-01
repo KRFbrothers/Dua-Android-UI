@@ -45,6 +45,7 @@ class DuaIconsTest {
                 DuaIcons.Share2,
                 DuaIcons.Trash2,
                 DuaIcons.Pin,
+                DuaIcons.PinFilled,
                 DuaIcons.ChevronUp,
                 DuaIcons.MoreVertical,
                 DuaIcons.ExternalLink,
@@ -148,6 +149,7 @@ class DuaIconsTest {
         val pairs =
             listOf(
                 DuaIcons.Bookmark to DuaIcons.BookmarkFilled,
+                DuaIcons.Pin to DuaIcons.PinFilled,
                 DuaIcons.ThumbsUp to DuaIcons.ThumbsUpFilled,
                 DuaIcons.ThumbsDown to DuaIcons.ThumbsDownFilled,
             )
