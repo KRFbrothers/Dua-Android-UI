@@ -307,17 +307,21 @@ class InputAccessibilityTest {
 
         val nameField = compose.onNodeWithTag("agent_settings_name")
         val descField = compose.onNodeWithTag("agent_settings_description")
+        val instructionsField = compose.onNodeWithTag("agent_settings_instructions")
 
         nameField.assertHasLabelText("Nickname")
         nameField.assertRequiredState()
         descField.assertHasLabelText("Description")
+        instructionsField.assertHasLabelText("Instructions")
 
         nameField.performScrollTo().performTextInput("Planner")
         descField.performScrollTo().performTextInput("Organizes daily tasks")
+        instructionsField.performScrollTo().performTextInput("Reply in short checklists.")
         compose.waitForIdle()
 
         nameField.assertHasLabelText("Nickname")
         descField.assertHasLabelText("Description")
+        instructionsField.assertHasLabelText("Instructions")
     }
 
     @Test

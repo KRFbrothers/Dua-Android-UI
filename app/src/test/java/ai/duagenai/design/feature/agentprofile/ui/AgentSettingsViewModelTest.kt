@@ -46,7 +46,7 @@ class AgentSettingsViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             val results = mutableListOf<Boolean>()
-            vm.save("Trip", "Plans", null, screen(), { _, _, _ -> true }, { results += it })
+            vm.save("Trip", "Plans", "Be concise.", null, screen(), { _, _, _, _ -> true }, { results += it })
             assertTrue(vm.uiState.value.saving)
             advanceUntilIdle()
             assertFalse(vm.uiState.value.saving)
@@ -58,7 +58,7 @@ class AgentSettingsViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             val results = mutableListOf<Boolean>()
-            vm.save("Trip", "Plans", null, screen(), { _, _, _ -> false }, { results += it })
+            vm.save("Trip", "Plans", "Be concise.", null, screen(), { _, _, _, _ -> false }, { results += it })
             advanceUntilIdle()
             assertEquals(listOf(false), results)
             assertFalse(vm.uiState.value.saving)
@@ -72,9 +72,10 @@ class AgentSettingsViewModelTest {
             vm.save(
                 "Trip",
                 "Plans",
+                "Be concise.",
                 null,
                 screen(),
-                { _, _, _ -> throw IllegalStateException("offline") },
+                { _, _, _, _ -> throw IllegalStateException("offline") },
                 { results += it },
             )
             advanceUntilIdle()
@@ -87,12 +88,12 @@ class AgentSettingsViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             val saved = mutableListOf<String>()
-            vm.save("Trip", "Plans", "look:circle", screen(), { name, description, avatar ->
-                saved += "$name|$description|$avatar"
+            vm.save("Trip", "Plans", "Always cite sources.", "look:circle", screen(), { name, desc, prompt, avatar ->
+                saved += "$name|$desc|$prompt|$avatar"
                 true
             }, {})
             advanceUntilIdle()
-            assertEquals(listOf("Trip|Plans|look:circle"), saved)
+            assertEquals(listOf("Trip|Plans|Always cite sources.|look:circle"), saved)
         }
 
     @Test
@@ -100,12 +101,12 @@ class AgentSettingsViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             var calls = 0
-            val save: suspend (String, String, String?) -> Boolean = { _, _, _ ->
+            val save: suspend (String, String, String, String?) -> Boolean = { _, _, _, _ ->
                 calls++
                 true
             }
-            vm.save("A", "", null, screen(), save, {})
-            vm.save("B", "", null, screen(), save, {})
+            vm.save("A", "", "", null, screen(), save, {})
+            vm.save("B", "", "", null, screen(), save, {})
             advanceUntilIdle()
             assertEquals(1, calls)
         }
