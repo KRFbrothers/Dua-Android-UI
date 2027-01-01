@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** A reply's code on the whole screen: opened from its box, wrapped at first, copied as written. */
 @RunWith(AndroidJUnit4::class)
@@ -67,7 +68,9 @@ class CodeViewerTest {
         compose.onNodeWithTag("chat_code").assertIsDisplayed()
     }
 
+    // Real text widths: without them every letter measures one pixel and no line is ever too long.
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun aLongLineWrapsUntilWrapLinesIsTurnedOff() {
         open()
         compose.onNodeWithTag("code_viewer_wrap").assertIsOn()
