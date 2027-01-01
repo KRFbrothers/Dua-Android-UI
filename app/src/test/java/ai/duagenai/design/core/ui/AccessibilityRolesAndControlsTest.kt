@@ -283,7 +283,8 @@ class AccessibilityRolesAndControlsTest {
 
     @Test
     fun tasksRowAndConversationRowExposeButtonRole() {
-        val task = DuaTask(id = "t42", title = "Prepare deck", state = DuaTaskState.Queued, createdAtMs = 1)
+        val now = System.currentTimeMillis()
+        val task = DuaTask(id = "t42", title = "Prepare deck", state = DuaTaskState.Queued, createdAtMs = now)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 Column {

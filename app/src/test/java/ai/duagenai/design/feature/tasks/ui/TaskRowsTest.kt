@@ -66,11 +66,11 @@ class TaskRowsTest {
                 "",
                 TasksView.Active,
             )
-        val sections = buildTaskSections(sorted)
+        val sections = buildTaskSections(sorted, nowMs = 20)
         assertEquals(listOf("needs_you", "working"), sections.map { it.key })
         assertEquals(listOf("t", "q2", "q1"), sections[0].tasks.map { it.id })
         assertEquals(listOf("r"), sections[1].tasks.map { it.id })
-        assertEquals(emptyList<TaskSection>(), buildTaskSections(emptyList()))
+        assertEquals(emptyList<TaskSection>(), buildTaskSections(emptyList(), nowMs = 20))
     }
 
     @Test
@@ -104,9 +104,9 @@ class TaskRowsTest {
     fun eachOpenTaskHasOneLabelledButtonForItsState() {
         val calls = mutableListOf<Pair<String, DuaTaskAction>>()
         screen(
-            task("q", DuaTaskState.Queued, 3, "Plan the trip"),
-            task("r", DuaTaskState.Running, 2, "Check mails"),
-            task("t", DuaTaskState.TimedOut, 1, "Draft reply"),
+            task("q", DuaTaskState.Queued, NOW - 1 * HOUR, "Plan the trip"),
+            task("r", DuaTaskState.Running, NOW - 2 * HOUR, "Check mails"),
+            task("t", DuaTaskState.TimedOut, NOW - 3 * HOUR, "Draft reply"),
         ) { task, action -> calls += task.id to action }
         compose.onNodeWithContentDescription("Start Plan the trip").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithContentDescription("Stop Check mails").performSemanticsAction(SemanticsActions.OnClick)
@@ -120,7 +120,7 @@ class TaskRowsTest {
 
     @Test
     fun aBusyTaskButtonIsOff() {
-        screen(task("q", DuaTaskState.Queued, 1), busy = setOf("q"))
+        screen(task("q", DuaTaskState.Queued, NOW - HOUR), busy = setOf("q"))
         compose.onNodeWithTag("task_run_button_q").assertIsNotEnabled()
     }
 
@@ -138,7 +138,7 @@ class TaskRowsTest {
 
     @Test
     fun withoutAnActionHandlerATaskHasNoButton() {
-        screen(task("q", DuaTaskState.Queued, 1, "Plan the trip"), onTaskAction = null)
+        screen(task("q", DuaTaskState.Queued, NOW - HOUR, "Plan the trip"), onTaskAction = null)
         compose.onNodeWithText("Plan the trip").assertExists()
         compose.onNodeWithTag("task_run_button_q").assertDoesNotExist()
     }

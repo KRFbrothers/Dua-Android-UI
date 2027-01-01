@@ -149,7 +149,12 @@ class NewTaskSheetTest {
         compose.onNodeWithContentDescription("Creating task").assertExists()
 
         secondAttempt.complete(
-            DuaTask(id = "t_new", title = "Book flight", state = DuaTaskState.Queued, createdAtMs = 1L),
+            DuaTask(
+                id = "t_new",
+                title = "Book flight",
+                state = DuaTaskState.Queued,
+                createdAtMs = System.currentTimeMillis(),
+            ),
         )
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodes(hasTestTag("task_create_sheet")).fetchSemanticsNodes().isEmpty()

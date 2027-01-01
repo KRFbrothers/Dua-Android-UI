@@ -59,7 +59,7 @@ class TaskDetailSheetTest {
                 id = "f",
                 title = "Mail digest",
                 state = DuaTaskState.Failed,
-                createdAtMs = 1,
+                createdAtMs = System.currentTimeMillis(),
                 error = "Mail server timed out",
                 prompt = "Summarize today's mail",
                 steps = listOf("Read inbox", "Draft digest", "Send it"),
@@ -101,7 +101,8 @@ class TaskDetailSheetTest {
 
     @Test
     fun aWaitingTaskStartsOrIsCancelledAndCloseClosesTheSheet() {
-        open(DuaTask(id = "q", title = "Plan the trip", state = DuaTaskState.Queued, createdAtMs = 1))
+        val now = System.currentTimeMillis()
+        open(DuaTask(id = "q", title = "Plan the trip", state = DuaTaskState.Queued, createdAtMs = now))
         compose.onNodeWithTag("task_view_start_button").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithTag("task_view_cancel_button").performSemanticsAction(SemanticsActions.OnClick)

@@ -175,7 +175,7 @@ class TaskFiltersTest {
     @Test
     fun theDockComesBackWhenTheListGoes() {
         var load by mutableStateOf<TasksLoad>(
-            TasksLoad.Loaded(List(40) { task("n$it", DuaTaskState.Queued, it.toLong()) }),
+            TasksLoad.Loaded(List(40) { task("n$it", DuaTaskState.Queued, System.currentTimeMillis() - it) }),
         )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
