@@ -24,6 +24,7 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.replyLanguageOptions
+import ai.duagenai.design.feature.agents.ui.formatLastRunAt
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -547,8 +548,11 @@ fun DuaAgentProfileScreen(
                                             val whenText = briefWhenText(trigger)
                                             val pausedLabel = stringResource(R.string.agent_trigger_paused)
                                             val lastRunLabel =
-                                                trigger.lastRunAt?.takeIf { it.isNotBlank() }?.let {
-                                                    stringResource(R.string.automations_last_run, it)
+                                                trigger.lastRunAt?.takeIf { it.isNotBlank() }?.let { raw ->
+                                                    stringResource(
+                                                        R.string.automations_last_run,
+                                                        formatLastRunAt(raw) ?: raw,
+                                                    )
                                                 }
                                             val subtitle =
                                                 buildString {
