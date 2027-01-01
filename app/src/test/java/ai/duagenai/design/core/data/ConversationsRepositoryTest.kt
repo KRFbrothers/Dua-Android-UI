@@ -78,24 +78,24 @@ class ConversationsRepositoryTest {
     }
 
     @Test
-    fun `createConversation lists and returns the id the server stored`() =
+    fun `add lists the id the server stored`() =
         runBlocking {
             val repo = ConversationsRepository(ServerIdSource())
             repo.load()
 
-            val created = repo.createConversation(title = "Naya", id = "client-uuid")
+            val result = repo.add(ConversationItem(id = "client-uuid", title = "Naya"))
 
-            assertEquals("server-id", created.id)
+            assertEquals(WriteResult.Success, result)
             assertEquals(listOf("server-id"), loadedItems(repo).map { it.id })
         }
 
     @Test
-    fun `createConversation never replaces a list that is still loading`() =
+    fun `add never replaces a list that is still loading`() =
         runBlocking {
             val repo = ConversationsRepository(HangingSource())
             assertTrue(repo.state.value is ConversationsUiState.Loading)
 
-            repo.createConversation(title = "Naya")
+            repo.add(ConversationItem(id = "client-uuid", title = "Naya"))
 
             assertTrue(
                 "Loading must stay Loading, got ${repo.state.value}",

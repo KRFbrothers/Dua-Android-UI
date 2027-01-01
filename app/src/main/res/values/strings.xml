@@ -55,7 +55,6 @@
     <string name="home_pulse_stop_cd">Stop %1$s</string>
     <string name="home_pulse_retry_cd">Retry %1$s</string>
     <string name="dua_home_composer_hint">Message Dua</string>
-    <string name="dua_home_settings_cd">Open settings and profile</string>
 
     <!-- Settings / Profile -->
     <string name="settings_title">Settings</string>
@@ -145,7 +144,7 @@
     <string name="agent_clear_history">Clear Chat History</string>
     <string name="agent_delete">Delete agent</string>
     <string name="agent_clear_confirm_title">Clear chat history?</string>
-    <string name="agent_clear_confirm_body">All messages with %1$s will be removed from this device.</string>
+    <string name="agent_clear_confirm_body">All your chats with this agent will be deleted everywhere. This can\'t be undone.</string>
     <string name="agent_clear_confirm">Clear</string>
     <string name="agent_history_cleared">Chat history cleared</string>
     <string name="agent_clear_history_failed">Could not clear chat history. Try again.</string>
@@ -339,7 +338,6 @@
     <string name="drawer_me_cd">Open Me</string>
     <string name="dua_bar_make">Make</string>
     <string name="dua_bar_computers">Computers</string>
-    <string name="drawer_soon_tag">Soon</string>
     <string name="drawer_settings_signed_in_cd">Settings, Signed in</string>
     <string name="drawer_settings_signed_out_cd">Settings, Not signed in</string>
     <string name="home_search_placeholder">Search</string>
@@ -399,11 +397,8 @@
     <string name="agents_automations_empty_title">No automations yet</string>
     <string name="agents_automations_empty_body">Automations are not available in this build yet.</string>
     <string name="agents_automations_action">Create an automation</string>
-    <string name="automation_title">Schedules: %1$s</string>
-    <string name="automation_back_cd">Back to Agents</string>
     <string name="automation_add">Add schedule</string>
     <string name="automation_loading">Loading schedules…</string>
-    <string name="automation_empty">No schedules yet. Tap Add schedule and the agent will work on its own at the set time.</string>
     <string name="automation_prompt_label">What should the agent do?</string>
     <string name="automation_schedule_label">When (IST)</string>
     <string name="automation_cron_label">Custom schedule</string>
@@ -1009,8 +1004,6 @@
     <string name="skill_detail_instructions">Instructions</string>
     <string name="skill_detail_load_failed">Could not load skill details.</string>
     <string name="skill_detail_open_cd">View details for %1$s</string>
-    <string name="skill_library_title">Skill Library</string>
-    <string name="skill_library_subtitle">Browse, upload, or create skills to enhance Dua.</string>
     <string name="skill_library_tab_browse">Browse</string>
     <string name="skill_library_tab_upload">Upload</string>
     <string name="skill_library_tab_create">Create</string>

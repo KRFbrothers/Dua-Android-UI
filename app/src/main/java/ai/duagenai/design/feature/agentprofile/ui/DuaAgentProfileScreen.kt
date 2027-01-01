@@ -697,7 +697,7 @@ fun DuaAgentProfileScreen(
             DuaAlertDialog(
                 onDismissRequest = { confirm = null },
                 title = { Text(stringResource(R.string.agent_clear_confirm_title)) },
-                text = { Text(stringResource(R.string.agent_clear_confirm_body, agentName)) },
+                text = { Text(stringResource(R.string.agent_clear_confirm_body)) },
                 confirmButton = {
                     DuaButton(
                         variant = DuaButtonVariant.Destructive,

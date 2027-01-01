@@ -376,19 +376,17 @@ class CoreTabViewModelsTest {
             vm.retry()
             advanceUntilIdle()
 
-            vm.openAutomations("a1")
+            vm.openSchedule("a1")
             advanceUntilIdle()
-            assertEquals("a1", vm.uiState.value.automationsAgentId)
-            assertTrue(
-                vm.uiState.value.triggers
-                    .isEmpty(),
-            )
-            assertFalse(vm.uiState.value.triggersLoading)
+            assertEquals("a1", vm.uiState.value.scheduleAgentId)
+            assertEquals(emptyList<AgentTriggerItem>(), vm.uiState.value.allTriggers)
+            assertFalse(vm.uiState.value.allTriggersLoading)
 
             vm.saveTrigger(null, "0 8 * * *", "Morning summary", true)
             advanceUntilIdle()
             val added =
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single()
             assertEquals("Morning summary", added.prompt)
             assertEquals("0 8 * * *", added.cronExpr)
@@ -400,53 +398,59 @@ class CoreTabViewModelsTest {
             advanceUntilIdle()
             assertEquals(
                 listOf("Evening summary"),
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .map { it.prompt },
             )
             assertEquals(
                 "0 18 * * *",
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single()
                     .cronExpr,
             )
 
-            vm.toggleTrigger(
-                vm.uiState.value.triggers
+            vm.setTriggerEnabled(
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single(),
+                false,
             )
             advanceUntilIdle()
             assertFalse(
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single()
                     .enabled,
             )
 
             vm.runTrigger(
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single(),
             )
             advanceUntilIdle()
             assertEquals(AutomationsNotice.Ran, vm.uiState.value.automationsNotice)
             assertTrue(
-                !vm.uiState.value.triggers
+                !vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single()
                     .lastRunAt
                     .isNullOrBlank(),
             )
 
             vm.deleteTrigger(
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .single(),
             )
             advanceUntilIdle()
             assertTrue(
-                vm.uiState.value.triggers
+                vm.uiState.value.allTriggers
+                    .orEmpty()
                     .isEmpty(),
             )
             assertEquals(AutomationsNotice.Deleted, vm.uiState.value.automationsNotice)
-
-            vm.closeAutomations()
-            assertEquals(null, vm.uiState.value.automationsAgentId)
         }
 
     @Test
@@ -484,7 +488,7 @@ class CoreTabViewModelsTest {
                 vm.uiState.value.allTriggers
                     .orEmpty()
                     .first { it.prompt == "Evening brief" }
-            vm.toggleListedTrigger(evening)
+            vm.setTriggerEnabled(evening, false)
             advanceUntilIdle()
             assertFalse(
                 vm.uiState.value.allTriggers
@@ -498,7 +502,6 @@ class CoreTabViewModelsTest {
             advanceUntilIdle()
             assertEquals("dua-ai", vm.uiState.value.scheduleAgentId)
             assertEquals("Every morning, summarize progress", vm.uiState.value.scheduleDraft)
-            assertEquals(null, vm.uiState.value.automationsAgentId)
 
             vm.clearScheduleDraft()
             advanceUntilIdle()

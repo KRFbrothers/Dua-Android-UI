@@ -187,29 +187,6 @@ class AgentCreateAndAutomationsUiTest {
     }
 
     @Test
-    fun `the pane shows loading, the empty line, a notice and an error`() {
-        compose.setContent {
-            DuaGenAITheme(darkTheme = false) {
-                AgentAutomationsScreen(
-                    state =
-                        AgentAutomationsUi(
-                            agent,
-                            loading = true,
-                            error = UiText.StringResource(R.string.automations_schedules_load_failed),
-                        ),
-                    onBack = {},
-                    onOpenSchedule = {},
-                )
-            }
-        }
-        compose.onNodeWithText("Loading schedules…").assertExists()
-        compose.onNodeWithText("Could not load schedules.").assertExists()
-        compose.onNodeWithText("Open in Schedule").assertExists()
-        compose.onNodeWithTag("automation_add").assertDoesNotExist()
-        assertTrue(compose.onAllNodes(hasText("Morning summary")).fetchSemanticsNodes().isEmpty())
-    }
-
-    @Test
     fun `automations lists schedules without edit controls and opens the schedule screen`() {
         var opened: String? = null
         compose.setContent {
