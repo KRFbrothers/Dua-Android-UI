@@ -34,4 +34,13 @@ internal fun EntryProviderScope<NavKey>.artifactsEntries(
             memoryUnreadCount = memoryState.unreadCount,
         )
     }
+    entry<DuaNavKey.MyArtifacts> {
+        ArtifactsRoute(
+            viewModel = artifactsViewModel,
+            onSignIn = openSignIn,
+            onNew = { navigator.openNewDuaChat() },
+            onOpenChat = { chatId, title -> navigator.openChat(chatId, title) },
+            onLeaveMyArtifacts = navigator::popBack,
+        )
+    }
 }

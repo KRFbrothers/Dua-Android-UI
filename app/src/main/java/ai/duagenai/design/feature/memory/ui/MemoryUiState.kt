@@ -60,8 +60,9 @@ data class MemoryUiState(
     /** The Next actions page the reorganize pass wrote, or null before the first pass. */
     override val nextActionsPage: MemoryItem? get() = memories.firstOrNull { it.id == NEXT_ACTIONS_MEMORY_ID }
 
-    /** The overview count: every memory except the two generated pages. */
-    val pageCount: Int get() = memories.count { !it.isGeneratedPage }
+    /** How many filters are on, for the badge on the filter button. */
+    val activeFilterCount: Int
+        get() = listOf(category != MemoryCategory.All, topic != null, tag != null, sortByUpdates).count { it }
 }
 
 /** One topic chip: the topic and how many memories carry it (server count, or the loaded rows offline). */
@@ -144,16 +145,79 @@ fun memoryGraph(
     return MemoryGraph(nodes, edges)
 }
 
-/** Dot centres on a circle, as fractions (0..1) of the graph's width and height; a single dot sits in the middle. */
-fun memoryGraphPositions(count: Int): List<Pair<Float, Float>> =
-    if (count <= 1) {
-        List(count) { 0.5f to 0.5f }
-    } else {
-        List(count) { i ->
-            val angle = 2.0 * Math.PI * i / count - Math.PI / 2
-            (0.5 + 0.42 * Math.cos(angle)).toFloat() to (0.5 + 0.42 * Math.sin(angle)).toFloat()
+/** Where a dot sits: [x] as a fraction of the graph's width, [y] in dp from its top at zoom 1. */
+data class MemoryGraphSpot(
+    val x: Float,
+    val y: Float,
+)
+
+/**
+ * A spot for every page in [nodes], which [memoryGraph] has sorted by topic: each topic takes its own
+ * rows of up to three dots, and the middle one sits lower, so two names never cover each other.
+ */
+fun memoryGraphSpots(nodes: List<MemoryItem>): List<MemoryGraphSpot> {
+    val spots = ArrayList<MemoryGraphSpot>(nodes.size)
+    var y = GRAPH_TOP
+    var start = 0
+    while (start < nodes.size) {
+        val topic = nodes[start].topic.lowercase()
+        var end = start
+        while (end < nodes.size && nodes[end].topic.lowercase() == topic) end++
+        (start until end).chunked(GRAPH_COLUMNS.size).forEachIndexed { row, chunk ->
+            val columns =
+                when (chunk.size) {
+                    1 -> listOf(GRAPH_COLUMNS[(spots.size + row) % GRAPH_COLUMNS.size])
+                    2 -> GRAPH_PAIR
+                    else -> GRAPH_COLUMNS
+                }
+            chunk.forEachIndexed { i, _ -> spots += MemoryGraphSpot(columns[i], if (i == 1) y + GRAPH_DROP else y) }
+            y += GRAPH_ROW
         }
+        y += GRAPH_TOPIC_GAP
+        start = end
     }
+    return spots
+}
+
+private val GRAPH_COLUMNS = listOf(1f / 6, 1f / 2, 5f / 6)
+private val GRAPH_PAIR = listOf(0.3f, 0.7f)
+private const val GRAPH_TOP = 32f
+private const val GRAPH_ROW = 96f
+private const val GRAPH_DROP = 30f
+private const val GRAPH_TOPIC_GAP = 16f
+
+/** One folding topic of the Memory list. [count] is null while the server may hold more than is loaded. */
+@Immutable
+data class MemoryGroup(
+    val topic: String,
+    val memories: List<MemoryItem>,
+    val count: Int?,
+)
+
+/**
+ * [visible] under its topics, in the order of [topics] (most memories first), with the memories that
+ * have no topic last. Empty when no memory has a topic: one header over everything would say nothing.
+ * A header shows the server's count only while nothing is filtered ([unfiltered]).
+ */
+fun memoryGroups(
+    visible: List<MemoryItem>,
+    topics: List<MemoryTopicCount>,
+    unfiltered: Boolean,
+    hasMore: Boolean,
+): List<MemoryGroup> {
+    val byTopic = visible.groupBy { it.topic }
+    if (byTopic.keys.all { it.isBlank() }) return emptyList()
+    val order = topics.withIndex().associate { (index, entry) -> entry.topic to index }
+    return byTopic
+        .map { (topic, memories) ->
+            val server = if (unfiltered) topics.firstOrNull { it.topic == topic }?.count else null
+            MemoryGroup(
+                topic = topic,
+                memories = memories,
+                count = server?.coerceAtLeast(memories.size) ?: memories.size.takeUnless { hasMore },
+            )
+        }.sortedWith(compareBy({ it.topic.isBlank() }, { order[it.topic] ?: Int.MAX_VALUE }, { it.topic.lowercase() }))
+}
 
 /** The topic chips for [memories]: every non-empty topic with its count, most first, then by name. */
 fun memoryTopics(memories: List<MemoryItem>): List<MemoryTopicCount> =
@@ -221,7 +285,7 @@ internal fun visibleMemories(
 ): List<MemoryItem> {
     val filtered =
         memories.filter {
-            // The Profile and Next actions pages live in the overview, not in the list.
+            // The Profile and Next actions pages have their own cards over the list.
             !it.isGeneratedPage &&
                 category.matches(it) &&
                 (topic == null || it.topic == topic) &&

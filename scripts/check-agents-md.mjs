@@ -1907,8 +1907,8 @@ claim("1", "the Space shell has the menu, title and new-item header", () => {
     && !shell.includes("onOpenNotifications")
     && read("app/src/main/java/ai/duagenai/design/feature/artifacts/ui/ArtifactItems.kt").includes("internal fun artifactTypeIcon(")
     && agents.includes("a tile with the icon of the type (`artifactTypeIcon`) or the picture")
-    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryCards.kt").includes("Dua-Duet `MemorySpaceItemCard`")
-    && agents.includes("Memory rows are Dua-Duet `MemorySpaceItemCard` cards")
+    && read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryCards.kt").includes("internal fun MemoryRow(")
+    && agents.includes("Memory rows are `MemoryRow` in `feature/memory/ui/MemoryCards.kt`")
     && agents.includes("There is no bell: Notifications opens from the Sidebar.");
   return {
     ok,
@@ -2192,18 +2192,19 @@ claim("1", "Settings rows are muted cards in groups, with the account rows last"
   };
 });
 
-claim("1", "A memory page has the Dua-Duet detail header and updated strip", () => {
+claim("1", "A memory page has Save and one menu, and the pages Dua writes are read only", () => {
   const page = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryPageScreen.kt");
+  const sheets = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemorySheets.kt");
   const agents = readRules();
-  const ok = page.includes("private fun MemoryDetailHeader(") && page.includes("private fun MemoryUpdatedSubbar(")
-    && !page.includes("TeamilySerifFontFamily") && !page.includes("DuaSubScreenTopBar(")
+  const ok = page.includes("DuaSubScreenTopBar(") && page.includes("memory_page_save") && page.includes("memory_page_menu")
+    && !page.includes("TeamilySerifFontFamily") && sheets.includes("internal fun memoryActions(")
     && /if \(readOnly\)\s*(?:\{\s*)?MemoryReadOnlyBody\(memory\)/.test(page) && page.includes("internal fun memoryPageSections(")
-    && agents.includes("follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`)")
-    && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens`");
+    && agents.includes("are read, not edited (`MemoryReadOnlyBody`)")
+    && agents.includes("A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`, owner decision 1 Jan 2027) has Back, \"Memory\", a Save pill and a 3-dot button in its bar.");
   return {
     ok,
-    expected: "MemoryPageScreen draws MemoryDetailHeader and MemoryUpdatedSubbar, no sub-screen top bar",
-    actual: ok ? "holds" : "the memory page header drifted from AGENTS.md",
+    expected: "MemoryPageScreen has the sub-screen bar with Save and the memoryActions menu, and MemoryReadOnlyBody for the pages Dua writes",
+    actual: ok ? "holds" : "the memory page drifted from AGENTS.md",
   };
 });
 
@@ -2280,14 +2281,14 @@ claim("6.19", "A user message is Dua-Duet UserChatBubble and a reply is plain te
   };
 });
 
-claim("1", "New memory page opens in the Duet MemoryEditorBottomSheet look", () => {
+claim("1", "New memory page opens in a bottom sheet", () => {
   const memory = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemoryScreen.kt");
   const sheets = read("app/src/main/java/ai/duagenai/design/feature/memory/ui/MemorySheets.kt");
   const agents = readRules();
   const ok = sheets.includes("internal fun MemoryCreateSheetContent(")
     && /MemoryCreateSheetContent\(\s*onCancel/.test(memory)
     && !memory.includes("title = { Text(stringResource(R.string.memory_create_title)) }");
-  const docs = agents.includes("Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent`");
+  const docs = agents.includes("A new memory page opens in a bottom sheet (`MemoryCreateSheetContent`");
   return {
     ok: ok && docs,
     expected: "MemoryScreen opens MemoryCreateSheetContent in a bottom sheet, documented in AGENTS.md",

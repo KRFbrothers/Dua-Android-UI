@@ -769,6 +769,7 @@ fun DuaGenAINavHost(
                                                     tabDock = tabDock,
                                                     openDrawer = openSidebar,
                                                     memoryViewModel = memoryViewModel,
+                                                    artifactsViewModel = artifactsViewModel,
                                                     openSignIn = openSignIn,
                                                 )
                                                 meEntries(

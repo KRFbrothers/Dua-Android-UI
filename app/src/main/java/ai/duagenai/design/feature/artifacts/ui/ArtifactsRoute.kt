@@ -45,7 +45,13 @@ fun ArtifactsRoute(
     onOpenChat: ((String, String) -> Unit)? = null,
     /** Unread memories for the Memory cell of the Space toggle. */
     memoryUnreadCount: Int = 0,
+    /** Leaves My Artifacts. When set, this is that page in place of the Canvases tab. */
+    onLeaveMyArtifacts: (() -> Unit)? = null,
 ) {
+    val myArtifacts = onLeaveMyArtifacts != null
+    LaunchedEffect(viewModel, myArtifacts) {
+        if (myArtifacts) viewModel.openMyArtifacts() else viewModel.closeMyArtifacts()
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessionToken by TokenStore.session.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -146,5 +152,12 @@ fun ArtifactsRoute(
         memoryUnreadCount = memoryUnreadCount,
         openArtifactId = uiState.openArtifactId,
         onOpenArtifactConsumed = viewModel::consumeOpenArtifact,
+        onLeaveMyArtifacts =
+            onLeaveMyArtifacts?.let { leave ->
+                {
+                    viewModel.closeMyArtifacts()
+                    leave()
+                }
+            },
     )
 }

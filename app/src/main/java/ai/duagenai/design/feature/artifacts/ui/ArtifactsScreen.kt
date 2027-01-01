@@ -423,6 +423,8 @@ fun ArtifactsScreen(
     openArtifactId: String? = null,
     /** Called after [openArtifactId] has been found and the viewer is open. */
     onOpenArtifactConsumed: (String) -> Unit = {},
+    /** Set on My Artifacts ([MyArtifactsPage]), which shows the same canvases without the tab around them. */
+    onLeaveMyArtifacts: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val palette = teamilyPalette()
@@ -690,6 +692,27 @@ fun ArtifactsScreen(
                         .padding(bottom = 72.dp),
             )
         }
+    } else if (onLeaveMyArtifacts != null) {
+        MyArtifactsPage(
+            uiState = uiState,
+            snackbarHostState = snackbarHostState,
+            listState = cardsState,
+            onBack = onLeaveMyArtifacts,
+            onFilterChange = onFilterChange,
+            onRefresh = onRefresh,
+            onRetry = onRetry,
+            onSignIn = onSignIn,
+            onLoadMore = onLoadMore,
+            onRetryLoadMore = onRetryLoadMore,
+            onToggleBookmark = onToggleBookmark,
+            onOpen = {
+                viewedFromVersions = false
+                viewedId = it
+            },
+            onLongPress = { actionsForId = it },
+            onDelete = { pendingDeleteId = it },
+            modifier = modifier,
+        )
     } else {
         Scaffold(
             modifier = modifier,

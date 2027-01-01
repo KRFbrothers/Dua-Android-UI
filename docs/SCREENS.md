@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-255 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+256 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,11 +18,11 @@ Shared code:
 - 39 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 141 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 142 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
 - 5 in `feature/tasks/`: All tasks and the task detail sheet.
-- 10 in `feature/artifacts/`: Space, Canvases.
+- 11 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
 - 4 in `feature/nextactions/`: Next Actions.
 - 7 in `feature/agents/`: the Agents list and its Ready-made list.
@@ -145,17 +145,19 @@ A tap opens the canvas as a full page with no dock (`ArtifactViewer` in `feature
 
 An upload shows its file name and how much is sent (`ArtifactUploadRow`, from `ArtifactUpload` in the state). The empty, no-match, failed and signed-out states have no icon; the owner-only state keeps its own.
 
-Memory rows are Dua-Duet `MemorySpaceItemCard` cards (a card with a hairline, a letter tile, the title and a More button whose menu holds Forget, then the summary and meta line), in one flat list under `MemoryTopicStrip` and two shortcut cards (My Profile, Next Actions); Duet's Pin, Copy and Use in chat actions are not ported.
+The Memory tab (`MemoryScreen` in `feature/memory/ui/MemoryScreen.kt`, owner decision 1 Jan 2027) has three cards over its list, `MemoryShortcutCards`: My Profile, Next Actions (opens the Next Actions screen) and My Artifacts. Under them the memories sit in folding topics (`MemoryGroupHeader`, grouped by `memoryGroups`). Memory rows are `MemoryRow` in `feature/memory/ui/MemoryCards.kt`: a page icon, the name with "• New" at the right, one line of summary, then the date and up to two tags. A tap opens the page, press and hold opens `memoryActions` in a `SpaceActionSheet`, and a swipe deletes after a question; there is no 3-dot on a row. Graph (`MemoryGraphView`) draws the same memories as dots with their names, in the colour of their topic, and zooms.
 
-A new memory page opens in a bottom sheet, Dua-Duet `MemoryEditorBottomSheet` (`MemoryCreateSheetContent` in `feature/memory/ui/MemorySheets.kt`, owner decision 20 Dec 2026): Title, Notes, Work / Personal / Ideas topic pills over the Topic field, a green Create pill and an outlined Cancel; Duet's memory type chips, Gemini organizer, tags and pinned context are not ported.
+My Artifacts (`MyArtifactsPage` in `feature/artifacts/ui/MyArtifactsPage.kt`, `DuaNavKey.MyArtifacts`) shows what the agents made (`source = chat`) as the same big cards, with one row of kinds. It reads the Canvases tab's list, so `openMyArtifacts` in `ArtifactsViewModel` puts that tab's search and filters aside and `closeMyArtifacts` brings them back.
+
+A new memory page opens in a bottom sheet (`MemoryCreateSheetContent` in `feature/memory/ui/MemorySheets.kt`): Title, Notes, then Work, Personal, Ideas and New topic as pills, where New topic opens a field, and Create. The filter sheet beside it (`MemoryFilterSheet`) has Kind, Tags and Order, with Clear and "Show 4" under them.
 
 The Canvases filter sheet (`FilterSheetContent` in `feature/artifacts/ui/ArtifactFilterSheet.kt`) has Type and Made by, applies a pick at once, and ends with Clear and "Show N"; the number is left out while the server has more pages.
 
 ## Memory pages and Next Actions
 
-A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`) is being moved to Dua-Duet `MemoryDetailScreens` one PR at a time (owner decision 20 Dec 2026): `MemoryDetailHeader` (the Back circle, the title beside it and the page actions), `MemoryUpdatedSubbar` ("Updated 5 min ago" and History on a muted strip) and the summary in a muted card; Duet's Dream button is not ported, the app has no Dream call.
+A memory page (`MemoryPageScreen` in `feature/memory/ui/MemoryPageScreen.kt`, owner decision 1 Jan 2027) has Back, "Memory", a Save pill and a 3-dot button in its bar. Then come when it changed and where Dua learned it, its name and summary as plain text (the server saves only the text, the tags and the topic), the topic and the tags as pills that open their field, and the text. Its menu is the same `memoryActions` as on a row: Open source chat, Open link, Copy text, Share, Save as a file, Earlier versions, Make Group, Forget and Delete.
 
-My Profile and Next Actions, the pages Dua writes, follow Dua-Duet `MyProfileDetailScreen` (`MemoryReadOnlyBody`): the title large, then each `## ` part of the body (`memoryPageSections`) as a heading over a muted block with a bar on its left, or Duet's empty card when the page is blank; Duet's "At a glance" list is not ported.
+My Profile and the Next Actions page, which Dua writes, are read, not edited (`MemoryReadOnlyBody`): each `## ` part of the body (`memoryPageSections`) is a heading with its points under it. Update in the bar runs the server's reorganize, which merges duplicates, sorts topics and writes both pages again. Before the first one My Profile opens empty and offers Update.
 
 Next Actions (`NextActionsScreen` in `feature/nextactions/ui/NextActionsScreen.kt`) follows Dua-Duet `NextActionsDetailScreen` (owner decision 20 Dec 2026): the same Back circle and title, the filter chips and TODAY / UPCOMING labels, one muted card per action (a circle, or a tick when done, the title struck through when done, and its source), and Duet's "All caught up" card when nothing matches; Duet's Dream button is not ported. A tick is saved as `[x]` on that action's line of the `mem_next_actions` page (`nextActionBodyWithDone`, `editPageBody` in `MemoryViewModel`), and the server's next Reorganize writes the page afresh.
 

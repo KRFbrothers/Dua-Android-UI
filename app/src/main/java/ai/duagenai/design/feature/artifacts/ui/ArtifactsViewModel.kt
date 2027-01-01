@@ -207,6 +207,43 @@ class ArtifactsViewModel(
         scheduleServerQuery(debounce = false)
     }
 
+    /**
+     * My Artifacts shows this same list, kept to what the agents made. The Canvases tab's own search
+     * and filters are put aside first, and [closeMyArtifacts] brings them back.
+     */
+    fun openMyArtifacts() {
+        if (saved.get<List<String>>(KEY_ASIDE) != null) return
+        val state = _uiState.value
+        saved[KEY_ASIDE] = arrayListOf(state.searchQuery, state.filter.name, state.sourceFilter.name)
+        applyFilters("", ArtifactFilter.All, ArtifactSourceFilter.Agent)
+    }
+
+    /** Leaves My Artifacts; does nothing when it is not open. */
+    fun closeMyArtifacts() {
+        val (query, filter, source) = saved.get<List<String>>(KEY_ASIDE) ?: return
+        saved.remove<List<String>>(KEY_ASIDE)
+        applyFilters(query, ArtifactFilter.valueOf(filter), ArtifactSourceFilter.valueOf(source))
+    }
+
+    private fun applyFilters(
+        query: String,
+        filter: ArtifactFilter,
+        sourceFilter: ArtifactSourceFilter,
+    ) {
+        saved[KEY_QUERY] = query
+        saved[KEY_FILTER] = filter.name
+        saved[KEY_SOURCE] = sourceFilter.name
+        _uiState.update {
+            it.copy(
+                searchQuery = query,
+                filter = filter,
+                sourceFilter = sourceFilter,
+                visibleArtifacts = visibleArtifacts(it.artifacts, query, filter, it.bookmarkedIds, sourceFilter),
+            )
+        }
+        scheduleServerQuery(debounce = false)
+    }
+
     /** The bottom-of-list trigger and the Load more button: appends the next page. */
     fun loadMore() {
         val repo = bound ?: return
@@ -500,6 +537,9 @@ class ArtifactsViewModel(
         private const val KEY_FILTER = "artifacts_filter"
         private const val KEY_VIEW = "artifacts_view"
         private const val KEY_SOURCE = "artifacts_source"
+
+        /** The Canvases tab's search, type and source while My Artifacts is open. */
+        private const val KEY_ASIDE = "artifacts_aside"
 
         /** How long typing must pause before the search goes to the server. */
         const val SEARCH_DEBOUNCE_MS: Long = 300L

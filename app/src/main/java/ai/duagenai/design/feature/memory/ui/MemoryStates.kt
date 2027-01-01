@@ -3,24 +3,14 @@
 package ai.duagenai.design.feature.memory.ui
 
 import ai.duagenai.design.R
-import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
-import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.TeamilyStroke
-import ai.duagenai.design.core.ui.DuaButton
-import ai.duagenai.design.core.ui.DuaButtonVariant
+import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.SpaceErrorState
-import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,8 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 
 /** The error state: what failed plus the action that can actually help. */
 @Composable
@@ -65,51 +53,47 @@ internal fun MemoryError(
 }
 
 /**
- * The filtered-to-nothing state.
- *
- * When the search + chips hide every memory this panel replaces the list, and it
- * says WHY the area is empty plus the one tap that fixes it. This is the
- * difference between "no results" and a list that silently looks broken.
+ * The filtered-to-nothing state: it names the search that hid every memory, and the one button that
+ * clears it, so it never looks like a broken list.
  */
 @Composable
 internal fun MemoryNoMatch(
+    query: String,
+    filtered: Boolean,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = LocalDuaGenAISpacing.current
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            MemoryGlyph(
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(Modifier.height(spacing.lg))
-            Text(
-                text = stringResource(R.string.memory_no_match),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.sm))
-            Text(
-                text = stringResource(R.string.memory_no_match_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(spacing.lg))
-            DuaButton(
-                variant = DuaButtonVariant.Outline,
-                onClick = onClear,
-                modifier = Modifier.minTouchTarget(),
-            ) {
-                Text(stringResource(R.string.memory_clear_filters), style = DuaGenAITextStyles.button)
-            }
-        }
-    }
+    val words = query.trim()
+    DuaEmptyState(
+        title = stringResource(R.string.memory_no_match),
+        body =
+            if (words.isEmpty()) {
+                stringResource(R.string.artifacts_no_match_filter)
+            } else {
+                stringResource(R.string.artifacts_no_match_query, words)
+            },
+        modifier = modifier,
+        actionLabel =
+            stringResource(
+                when {
+                    words.isEmpty() -> R.string.artifacts_clear_filter_action
+                    filtered -> R.string.artifacts_clear_both_action
+                    else -> R.string.artifacts_clear_search_action
+                },
+            ),
+        onAction = onClear,
+    )
+}
+
+/** Nothing remembered yet, under the three cards. [onCreate] is null where a page cannot be made. */
+@Composable
+internal fun MemoryEmpty(onCreate: (() -> Unit)?) {
+    DuaEmptyState(
+        title = stringResource(R.string.memory_empty_title),
+        body = stringResource(R.string.memory_empty_body),
+        actionLabel = onCreate?.let { stringResource(R.string.space_new_memory_title) },
+        onAction = { onCreate?.invoke() },
+    )
 }
 
 /**

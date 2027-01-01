@@ -67,6 +67,9 @@ sealed interface DuaNavKey : NavKey {
 
     @Serializable data object Artifacts : DuaNavKey
 
+    /** Everything the agents made, opened from its card on the Memory tab. */
+    @Serializable data object MyArtifacts : DuaNavKey
+
     @Serializable data object Me : DuaNavKey
 
     // Core dynamic templates
