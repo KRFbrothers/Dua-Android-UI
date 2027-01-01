@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 2 Jan 2027: the Space "+" sheet starts with the three templates of the Make screen as cards (approved on the design canvas). A tap opens a new Dua chat and sends the template's prompt at once, as on Make. Make keeps its own list.
 - Owner decision 2 Jan 2027: the bookmark of a canvas in Space becomes a pin, and the pinned canvases stand in a "Pinned" row over the list (approved on the design canvas). It is the same server field (`saved`), so nothing changes in the backend. Canvases only, not Memory.
 - Owner decision 2 Jan 2027: the code box in a reply gets a button that opens the code on the whole screen, with numbered lines, Wrap lines (on at first) and Copy (approved on the design canvas).
 - Owner decision 2 Jan 2027: All tasks gets a third, folding heading, "Can wait", for tasks that need the owner but are 3 days old or more, and a "See them" card when only those are left (approved on the design canvas with the 3 day rule). This brings one folding group with a count back to the list of 31 Dec 2026; the other two headings stay plain.

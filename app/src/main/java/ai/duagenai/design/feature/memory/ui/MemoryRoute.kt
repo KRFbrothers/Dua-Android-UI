@@ -40,6 +40,8 @@ fun MemoryRoute(
     onSelectArtifact: () -> Unit = {},
     /** The `+` sheet's Make with Dua: starts a new chat. */
     onNew: () -> Unit = {},
+    /** A template picked in the `+` sheet: starts a new chat with its prompt. Null hides the templates. */
+    onTemplate: ((String) -> Unit)? = null,
     /** The header's menu circle: opens the Sidebar. */
     onOpenDrawer: (() -> Unit)? = null,
     /** Opens a chat (id, title): the "Open source chat" action. Null hides it. */
@@ -125,6 +127,7 @@ fun MemoryRoute(
         onClearCreatePageError = viewModel::clearCreatePageError,
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
+        onTemplate = onTemplate,
         onOpenDrawer = onOpenDrawer,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
