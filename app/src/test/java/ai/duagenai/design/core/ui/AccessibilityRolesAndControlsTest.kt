@@ -414,7 +414,6 @@ class AccessibilityRolesAndControlsTest {
                         badge = null,
                         onOpen = {},
                         onLongPress = {},
-                        onToggleScope = {},
                         onForget = {},
                         onDelete = {},
                     )

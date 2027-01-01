@@ -301,21 +301,26 @@ class MemoryForgetAndProvenanceTest {
 
         val row = compose.onNodeWithContentDescription("Memory: Prefers dark mode")
         val actionLabels = row.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
-        assertEquals(listOf("Make Group", "Forget", "Delete"), actionLabels)
+        assertEquals(listOf("Forget", "Delete"), actionLabels)
 
         row.performTouchInput { longClick() }
         compose.waitForIdle()
-        listOf("copy", "share", "save_file", "history", "scope", "forget", "delete").forEach {
+        listOf("copy", "share", "save_file", "history", "forget", "delete").forEach {
             compose.onNodeWithTag("memory_action_$it").assertExists()
         }
-        // No link and no source chat on this memory, and nothing is unread.
-        listOf("memory_action_link", "memory_action_source_chat", "memory_mark_all_read").forEach {
+        // Scope toggle is removed; no link and no source chat on this memory, and nothing is unread.
+        listOf(
+            "memory_action_scope",
+            "memory_action_link",
+            "memory_action_source_chat",
+            "memory_mark_all_read",
+        ).forEach {
             compose.onNodeWithTag(it).assertDoesNotExist()
         }
     }
 
     @Test
-    fun `the page menu forgets after a question and changes the scope`() {
+    fun `the page menu forgets after a question and omits the removed scope toggle`() {
         val repo =
             MemoryRepository(
                 seed =
@@ -328,6 +333,15 @@ class MemoryForgetAndProvenanceTest {
                             timestamp = "Today",
                             category = "Preference",
                             scope = "global",
+                        ),
+                        MemoryItem(
+                            id = "mem_group",
+                            title = "Team standup",
+                            text = "Team standup",
+                            summary = "Daily at 10am",
+                            timestamp = "Today",
+                            category = "Note",
+                            scope = "group:team-chat",
                         ),
                     ),
                 loadDelayMs = 0,
@@ -342,18 +356,31 @@ class MemoryForgetAndProvenanceTest {
         compose.waitForIdle()
         compose.onNodeWithTag("memory_page_menu").performClick()
         compose.waitForIdle()
+        compose.onNodeWithTag("memory_action_scope").assertDoesNotExist()
         compose.onNodeWithTag("memory_action_forget").performClick()
         waitForText("Dua will stop using")
         compose.onNode(hasText("Cancel")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("memory_page").assertExists()
 
-        // The scope goes from global to group.
+        // Confirming Forget removes the memory and closes its page.
         compose.onNodeWithTag("memory_page_menu").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("memory_action_scope").performClick()
+        compose.onNodeWithTag("memory_action_forget").performClick()
+        waitForText("Dua will stop using")
+        compose.onNode(hasText("Forget")).performClick()
         compose.waitForIdle()
-        val updated = (repo.state.value as MemoryUiState.Loaded).memories.first { it.id == "mem_detail" }
-        assertEquals("group", updated.scope)
+        compose.onNodeWithTag("memory_page").assertDoesNotExist()
+        assertEquals(listOf("mem_group"), (repo.state.value as MemoryUiState.Loaded).memories.map { it.id })
+
+        // Group-scoped memories also omit the broken scope toggle while keeping remaining actions.
+        compose.onNodeWithContentDescription("Memory: Team standup").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_page_menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("memory_action_scope").assertDoesNotExist()
+        listOf("copy", "share", "save_file", "history", "forget", "delete").forEach {
+            compose.onNodeWithTag("memory_action_$it").assertExists()
+        }
     }
 }
