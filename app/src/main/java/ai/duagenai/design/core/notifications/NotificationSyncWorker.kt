@@ -29,26 +29,31 @@ class NotificationSyncWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-    override suspend fun doWork(): Result {
-        if (!TokenStore.isSignedIn) return Result.success()
-        val container = (applicationContext as? DuaGenAIApplication)?.containerOrNull
-        val settingsStore = container?.settingsStore ?: applicationContext.appSettingsStore()
-        val notificationManager =
-            container?.notificationManager
-                ?: DuaNotificationManager(applicationContext)
-        val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
-
-        val ok =
-            syncUnreadNotifications(
-                settingsRepository = settingsStore,
-                notificationManager = notificationManager,
-                fetchNotifications = accountDataSource::fetchNotifications,
-            )
-        return if (ok) Result.success() else Result.retry()
-    }
+    override suspend fun doWork(): Result = runSync(applicationContext)
 
     companion object {
         const val WORK_NAME = "dua_notification_sync"
+
+        internal suspend fun runSync(appContext: Context): Result {
+            // Hydrate saved credentials before checking sign-in status so sync works
+            // when WorkManager cold-starts the process without MainActivity.
+            TokenStore.hydrateFrom(appContext)
+            if (!TokenStore.isSignedIn) return Result.success()
+            val container = (appContext as? DuaGenAIApplication)?.containerOrNull
+            val settingsStore = container?.settingsStore ?: appContext.appSettingsStore()
+            val notificationManager =
+                container?.notificationManager
+                    ?: DuaNotificationManager(appContext)
+            val accountDataSource = container?.accountDataSource ?: RemoteAccountDataSource()
+
+            val ok =
+                syncUnreadNotifications(
+                    settingsRepository = settingsStore,
+                    notificationManager = notificationManager,
+                    fetchNotifications = accountDataSource::fetchNotifications,
+                )
+            return if (ok) Result.success() else Result.retry()
+        }
 
         fun schedule(context: Context) {
             val constraints =
