@@ -907,31 +907,34 @@ object TokenStore {
     /** The one persistence job for this process (null until [persistTo]). */
     private var persistJob: Job? = null
 
-    /**
-     * Restores the saved token, then writes every change back, for the life of
-     * the process. Sign-in (a non-null token) is saved; Sign out (null) removes
-     * it. Safe to call more than once — while a mirror is running, further
-     * calls do nothing (a cancelled [scope] lets a later call start a new one).
-     *
-     * A token that arrived before the saved one finished loading wins: the
-     * saved value only fills an empty session.
-     */
+    /** Completes once the active [persistJob] finishes its initial disk restore. */
+    private var initialHydration: CompletableDeferred<Unit>? = null
+
     @Synchronized
-    fun persistTo(
+    private fun startPersistIfNeeded(
         context: Context,
-        scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
-    ) {
-        if (persistJob?.isActive == true) return
+        scope: CoroutineScope,
+    ): CompletableDeferred<Unit> {
+        val existingHydration = initialHydration
+        if (persistJob?.isActive == true && existingHydration != null) return existingHydration
         val appCtx = context.applicationContext
         appContext = appCtx
-        persistJob =
+        val hydration = CompletableDeferred<Unit>()
+        initialHydration = hydration
+        val job =
             scope.launch {
                 val persistence = SessionPersistence.get(appCtx)
-                val saved = persistence.read()
-                if (saved != null) {
-                    if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(appCtx)
-                    restoreSessionIfEmpty(saved)
-                }
+                val saved =
+                    try {
+                        val token = persistence.read()
+                        if (token != null) {
+                            if (refreshToken == null) refreshToken = EncryptedTokenStore.readRefreshToken(appCtx)
+                            restoreSessionIfEmpty(token)
+                        }
+                        token
+                    } finally {
+                        hydration.complete(Unit)
+                    }
                 var lastSynced: Any? = saved
                 _session.collectLatest { value ->
                     val normalized = normalizeToken(value)
@@ -954,6 +957,47 @@ object TokenStore {
                     lastSynced = normalized
                 }
             }
+        job.invokeOnCompletion { hydration.complete(Unit) }
+        persistJob = job
+        return hydration
+    }
+
+    /**
+     * Restores the saved token, then writes every change back, for the life of
+     * the process. Sign-in (a non-null token) is saved; Sign out (null) removes
+     * it. Safe to call more than once — while a mirror is running, further
+     * calls do nothing (a cancelled [scope] lets a later call start a new one).
+     *
+     * A token that arrived before the saved one finished loading wins: the
+     * saved value only fills an empty session.
+     */
+    fun persistTo(
+        context: Context,
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
+    ) {
+        startPersistIfNeeded(context, scope)
+    }
+
+    /**
+     * Ensures [persistTo] has started for [context] and suspends until the
+     * initial on-disk session restore finishes. Safe to call from background
+     * entry points (such as WorkManager workers) that may start before
+     * `MainActivity`.
+     */
+    suspend fun hydrateFrom(
+        context: Context,
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
+    ) {
+        startPersistIfNeeded(context, scope).await()
+    }
+
+    @VisibleForTesting
+    @Synchronized
+    internal fun resetPersistenceForTests() {
+        persistJob?.cancel()
+        persistJob = null
+        initialHydration = null
+        appContext = null
     }
 
     /**
