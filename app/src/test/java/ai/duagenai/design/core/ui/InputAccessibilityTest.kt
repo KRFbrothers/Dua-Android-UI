@@ -5,7 +5,7 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.ArtifactVersionItem
 import ai.duagenai.design.feature.agentcatalog.ui.CreateAgentScreen
 import ai.duagenai.design.feature.agentprofile.ui.DuaAgentSettingsScreen
-import ai.duagenai.design.feature.artifacts.ui.ArtifactRevisionSheet
+import ai.duagenai.design.feature.artifacts.ui.ArtifactViewer
 import ai.duagenai.design.feature.create.ui.CreateKindScreen
 import ai.duagenai.design.feature.login.ui.LoginRoute
 import ai.duagenai.design.feature.login.ui.SignInDialogFields
@@ -344,7 +344,7 @@ class InputAccessibilityTest {
     }
 
     @Test
-    fun artifactRevisionSheet_exposesLabelsForEditAndReviseInputs() {
+    fun artifactViewer_exposesLabelsForEditAndReviseInputs() {
         val artifact =
             ArtifactItem(
                 id = "art-1",
@@ -365,7 +365,7 @@ class InputAccessibilityTest {
             )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
                     onFetchVersions = { listOf(version) },
@@ -374,16 +374,18 @@ class InputAccessibilityTest {
             }
         }
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("artifact_edit_toggle")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("artifact_versions_button")).fetchSemanticsNodes().isNotEmpty()
         }
 
         val reviseField = compose.onNodeWithTag("artifact_revise_field")
-        reviseField.assertHasLabelText("Revision instructions")
+        reviseField.assertHasContentDescription("Ask for a change")
         reviseField.performTextInput("Make the heading shorter")
         compose.waitForIdle()
-        reviseField.assertHasLabelText("Revision instructions")
+        reviseField.assertHasContentDescription("Ask for a change")
 
-        compose.onNodeWithTag("artifact_edit_toggle").performClick()
+        compose.onNodeWithTag("artifact_viewer_menu").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("artifact_edit").performClick()
         compose.waitForIdle()
 
         val editField = compose.onNodeWithTag("artifact_edit_field")

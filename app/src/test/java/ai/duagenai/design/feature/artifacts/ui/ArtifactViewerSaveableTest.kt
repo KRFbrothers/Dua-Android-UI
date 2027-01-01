@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Verifies [BoundedStringSaver] Bundle-size guard and saveable state restoration for the
- * revision sheet fields (`revisionSubjectId`, `shownVersionId`, `isEditing`, `previewMode`,
+ * canvas viewer fields (`viewedId`, `shownVersionId`, `isEditing`, `view`,
  * `instructionText`, `draftContent`).
  *
  * Note: text input inside a `ModalBottomSheet` dialog window never goes idle under Robolectric
@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
-class ArtifactRevisionSheetSaveableTest {
+class ArtifactViewerSaveableTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -51,43 +51,43 @@ class ArtifactRevisionSheetSaveableTest {
     }
 
     @Test
-    fun saveableRevisionStateRestoresFieldsAndDropsOversizedDrafts() {
+    fun saveableViewerStateRestoresFieldsAndDropsOversizedDrafts() {
         val artifactId = "art-1"
         val restorationTester = StateRestorationTester(compose)
 
         var setSubjectId: (String?) -> Unit = {}
         var setShownVersionId: (String?) -> Unit = {}
         var setIsEditing: (Boolean) -> Unit = {}
-        var setPreviewMode: (Int) -> Unit = {}
+        var setView: (Int) -> Unit = {}
         var setInstructionText: (String) -> Unit = {}
         var setDraftContent: (String) -> Unit = {}
 
         var latestSubjectId: String? = null
         var latestShownVersionId: String? = null
         var latestIsEditing = false
-        var latestPreviewMode = 0
+        var latestView = 0
         var latestInstructionText = ""
         var latestDraftContent = ""
 
         restorationTester.setContent {
-            var revisionSubjectId by rememberSaveable { mutableStateOf<String?>(null) }
+            var viewedId by rememberSaveable { mutableStateOf<String?>(null) }
             var shownVersionId by rememberSaveable(artifactId) { mutableStateOf<String?>(null) }
             var isEditing by rememberSaveable(artifactId) { mutableStateOf(false) }
-            var previewMode by rememberSaveable(artifactId) { mutableIntStateOf(0) }
+            var view by rememberSaveable(artifactId) { mutableIntStateOf(0) }
             var instructionText by rememberSaveable(artifactId, stateSaver = BoundedStringSaver) { mutableStateOf("") }
             var draftContent by rememberSaveable(artifactId, stateSaver = BoundedStringSaver) { mutableStateOf("") }
 
-            setSubjectId = { revisionSubjectId = it }
+            setSubjectId = { viewedId = it }
             setShownVersionId = { shownVersionId = it }
             setIsEditing = { isEditing = it }
-            setPreviewMode = { previewMode = it }
+            setView = { view = it }
             setInstructionText = { instructionText = it }
             setDraftContent = { draftContent = it }
 
-            latestSubjectId = revisionSubjectId
+            latestSubjectId = viewedId
             latestShownVersionId = shownVersionId
             latestIsEditing = isEditing
-            latestPreviewMode = previewMode
+            latestView = view
             latestInstructionText = instructionText
             latestDraftContent = draftContent
         }
@@ -96,7 +96,7 @@ class ArtifactRevisionSheetSaveableTest {
             setSubjectId(artifactId)
             setShownVersionId("ver-1")
             setIsEditing(true)
-            setPreviewMode(2)
+            setView(2)
             setInstructionText("Make it shorter")
             setDraftContent("Updated body")
         }
@@ -108,7 +108,7 @@ class ArtifactRevisionSheetSaveableTest {
         assertEquals(artifactId, latestSubjectId)
         assertEquals("ver-1", latestShownVersionId)
         assertTrue(latestIsEditing)
-        assertEquals(2, latestPreviewMode)
+        assertEquals(2, latestView)
         assertEquals("Make it shorter", latestInstructionText)
         assertEquals("Updated body", latestDraftContent)
 

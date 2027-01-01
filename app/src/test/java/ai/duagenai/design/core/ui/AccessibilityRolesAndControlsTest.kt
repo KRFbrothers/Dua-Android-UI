@@ -13,9 +13,9 @@ import ai.duagenai.design.feature.agentprofile.ui.ConversationRow
 import ai.duagenai.design.feature.agentprofile.ui.agentColors
 import ai.duagenai.design.feature.artifacts.ui.ArtifactCard
 import ai.duagenai.design.feature.artifacts.ui.ArtifactFilter
-import ai.duagenai.design.feature.artifacts.ui.ArtifactRevisionSheet
 import ai.duagenai.design.feature.artifacts.ui.ArtifactRow
 import ai.duagenai.design.feature.artifacts.ui.ArtifactSourceFilter
+import ai.duagenai.design.feature.artifacts.ui.ArtifactVersionsSheetContent
 import ai.duagenai.design.feature.artifacts.ui.FilterSheetContent
 import ai.duagenai.design.feature.chat.ui.AgentBubble
 import ai.duagenai.design.feature.chat.ui.UserBubble
@@ -29,6 +29,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -320,7 +324,7 @@ class AccessibilityRolesAndControlsTest {
             }
         }
 
-        val checkedType = compose.onNodeWithContentDescription("Filter: Image")
+        val checkedType = compose.onNodeWithContentDescription("Filter: Images")
         checkedType
             .assert(hasRole(Role.Checkbox))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
@@ -338,20 +342,22 @@ class AccessibilityRolesAndControlsTest {
     }
 
     @Test
-    fun artifactRevisionSheetExposesRadioButtonAndSelectedStateInSelectableGroup() {
-        val artifact = ArtifactItem(id = "a1", title = "Spec", type = "document", timestamp = "", sizeBytes = 10)
+    fun artifactVersionsExposeRadioButtonAndSelectedStateInSelectableGroup() {
         val versions =
             listOf(
                 ArtifactVersionItem(id = "v2", artifactId = "a1", versionNum = 2, content = "Latest"),
                 ArtifactVersionItem(id = "v1", artifactId = "a1", versionNum = 1, content = "Initial"),
             )
         compose.setContent {
+            var shown by remember { mutableStateOf("v2") }
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
-                    artifact = artifact,
+                ArtifactVersionsSheetContent(
+                    versions = versions,
+                    shownId = shown,
+                    canRestore = true,
                     onDismiss = {},
-                    onFetchVersions = { versions },
-                    onRevise = { null },
+                    onShow = { shown = it },
+                    onRestore = {},
                 )
             }
         }

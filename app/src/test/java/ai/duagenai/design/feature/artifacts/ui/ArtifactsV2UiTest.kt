@@ -19,9 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,10 +28,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,7 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Artifacts v2 on the Space tab: Rename from the context menu, and Open shows the content viewer. */
+/** Artifacts v2 on the Space tab: Rename by press and hold, and a tap opens the canvas as a full page. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ArtifactsV2UiTest {
@@ -117,7 +114,7 @@ class ArtifactsV2UiTest {
     }
 
     /**
-     * The context menu offers Rename for the row. The dialog itself is not driven
+     * The press-and-hold sheet offers Rename for the row. The dialog itself is not driven
      * here: under Robolectric a text field inside a dialog window never goes idle
      * (AppNotIdleException, then OutOfMemoryError on CI), and no other test in
      * this repo types into a dialog either. The rule Save follows is covered by
@@ -125,7 +122,7 @@ class ArtifactsV2UiTest {
      * and `ArtifactsV2Test`.
      */
     @Test
-    fun `the context menu offers rename`() {
+    fun `press and hold offers rename`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) { ArtifactsScreen(repository = repository()) }
         }
@@ -136,21 +133,34 @@ class ArtifactsV2UiTest {
     }
 
     @Test
-    fun `open shows the newest version's content and a version row switches it`() {
+    fun `a tap shows the newest version and the versions sheet switches it`() {
         compose.setContent {
             DuaGenAITheme(darkTheme = true) { ArtifactsScreen(repository = repository()) }
         }
         waitForText("Bakery Landing")
-        compose.onNodeWithContentDescription("Bakery Landing, Website").performTouchInput { longClick() }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("Open Bakery Landing").performClick()
+        compose.onNodeWithContentDescription("Bakery Landing, Website").performClick()
+        // A website opens as the page itself; Code shows its text.
         compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("artifact_content")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag("artifact_webview")).fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithContentDescription("Code").performClick()
         waitForText("Version two", substring = true)
 
-        compose.onNodeWithContentDescription("Show version 1").performClick()
+        showVersion(1)
         waitForText("Fresh bread", substring = true)
+    }
+
+    /** Opens the versions sheet and picks one; the sheet closes on the pick. */
+    private fun showVersion(number: Int) {
+        compose.onNodeWithTag("artifact_versions_button").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Show version $number").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun openMenu() {
+        compose.onNodeWithTag("artifact_viewer_menu").performClick()
+        compose.waitForIdle()
     }
 
     @Test
@@ -176,7 +186,7 @@ class ArtifactsV2UiTest {
             )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
                     onFetchVersions = { versions },
@@ -189,7 +199,8 @@ class ArtifactsV2UiTest {
         }
 
         val clipboard = compose.activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        compose.onNodeWithTag("artifact_copy").assertIsEnabled().performClick()
+        openMenu()
+        compose.onNodeWithTag("artifact_copy").performClick()
         compose.waitForIdle()
 
         assertEquals(
@@ -204,10 +215,10 @@ class ArtifactsV2UiTest {
             .assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
 
-        compose.onNodeWithContentDescription("Show version 1").performClick()
-        compose.waitForIdle()
+        showVersion(1)
         assertEquals(0, compose.onAllNodes(hasTestTag("artifact_copied")).fetchSemanticsNodes().size)
 
+        openMenu()
         compose.onNodeWithTag("artifact_copy").performClick()
         compose.waitForIdle()
         assertEquals(
@@ -220,7 +231,7 @@ class ArtifactsV2UiTest {
     }
 
     @Test
-    fun `copy disables on blank content and share passes full loaded content or null when blank`() {
+    fun `copy is not offered on blank content and share passes full loaded content or null when blank`() {
         val fullBody = "Full deliverable content\n" + "Detail line. ".repeat(30)
         val sharedPayloads = mutableListOf<String?>()
         val artifact =
@@ -239,7 +250,7 @@ class ArtifactsV2UiTest {
             )
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
                     onFetchVersions = { versions },
@@ -252,13 +263,14 @@ class ArtifactsV2UiTest {
             compose.onAllNodes(hasTestTag("artifact_content")).fetchSemanticsNodes().isNotEmpty()
         }
 
+        openMenu()
         compose.onNodeWithTag("artifact_share").performClick()
         compose.waitForIdle()
         assertEquals(listOf<String?>(fullBody), sharedPayloads)
 
-        compose.onNodeWithContentDescription("Show version 1").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("artifact_copy").assertIsNotEnabled()
+        showVersion(1)
+        openMenu()
+        compose.onNodeWithTag("artifact_copy").assertDoesNotExist()
         compose.onNodeWithTag("artifact_share").performClick()
         compose.waitForIdle()
         assertEquals(listOf<String?>(fullBody, null), sharedPayloads)
@@ -278,7 +290,7 @@ class ArtifactsV2UiTest {
         val markdown = "# System Plan\n\n- Ship markdown reader\n\n```kotlin\nval answer = 42\n```"
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
                     onFetchVersions = {
@@ -316,7 +328,7 @@ class ArtifactsV2UiTest {
         val snippet = "fun parse(input: String): Int = input.length"
         compose.setContent {
             DuaGenAITheme(darkTheme = true) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
                     onFetchVersions = {
@@ -343,57 +355,43 @@ class ArtifactsV2UiTest {
     }
 
     @Test
-    fun `expand toggle increases reader height for long content and collapses back`() {
+    fun `asking for a change sends the words and shows the new version`() {
         val artifact =
             ArtifactItem(
-                id = "doc-long",
-                title = "Long Report",
+                id = "doc-ask",
+                title = "Plan",
                 type = "Document",
                 timestamp = "Just now",
-                sizeBytes = 2048,
+                sizeBytes = 64,
                 kind = "document",
             )
-        val longMarkdown =
-            (1..35).joinToString("\n\n") { "Paragraph $it with enough detail to exceed the default preview height." }
+        val first = ArtifactVersionItem(id = "v1", artifactId = "doc-ask", versionNum = 1, content = "First body")
+        val second = ArtifactVersionItem(id = "v2", artifactId = "doc-ask", versionNum = 2, content = "Second body")
+        var versions = listOf(first)
+        val asked = mutableListOf<String>()
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
-                ArtifactRevisionSheet(
+                ArtifactViewer(
                     artifact = artifact,
                     onDismiss = {},
-                    onFetchVersions = {
-                        listOf(
-                            ArtifactVersionItem(
-                                id = "v1",
-                                artifactId = "doc-long",
-                                versionNum = 1,
-                                content = longMarkdown,
-                            ),
-                        )
+                    onFetchVersions = { versions },
+                    onRevise = { words ->
+                        asked += words
+                        versions = listOf(second, first)
+                        artifact to second
                     },
-                    onRevise = { null },
                 )
             }
         }
-        compose.waitUntil(timeoutMillis = 5_000) {
-            compose.onAllNodes(hasTestTag("artifact_content")).fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("First body")
+        compose.onNodeWithTag("artifact_revise_send").assertIsNotEnabled()
 
-        val collapsedHeight = compose.onNodeWithTag("artifact_content").getUnclippedBoundsInRoot().height
-        assertTrue("Expected collapsed height <= 241.dp, was $collapsedHeight", collapsedHeight <= 241.dp)
-
-        compose.onNodeWithTag("artifact_expand_toggle").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("artifact_revise_field").performTextInput(" Make it shorter ")
         compose.waitForIdle()
+        compose.onNodeWithTag("artifact_revise_send").performClick()
 
-        val expandedHeight = compose.onNodeWithTag("artifact_content").getUnclippedBoundsInRoot().height
-        assertTrue(
-            "Expected expanded height ($expandedHeight) > collapsed height ($collapsedHeight)",
-            expandedHeight > collapsedHeight + 40.dp,
-        )
-        compose.onNodeWithText("Collapse").assertIsDisplayed()
-
-        compose.onNodeWithTag("artifact_expand_toggle").performClick()
-        compose.waitForIdle()
-        val recollapsedHeight = compose.onNodeWithTag("artifact_content").getUnclippedBoundsInRoot().height
-        assertTrue("Expected re-collapsed height <= 241.dp, was $recollapsedHeight", recollapsedHeight <= 241.dp)
+        waitForText("Second body")
+        assertEquals(listOf("Make it shorter"), asked)
+        waitForText("Version 2")
     }
 }
