@@ -2246,9 +2246,8 @@ class DuaGenAINavHostTest {
         compose.waitForIdle()
 
         assertVisible(ARTIFACTS_FIRST_ITEM)
-        // A type badge and the plain date from the first row.
-        assertVisible("Web page")
-        assertVisibleSubstring("Today")
+        // The first row's whole second line: its type and its date.
+        assertVisible("Web page \u00b7 Today")
         assertNotVisible(ARTIFACTS_EMPTY)
 
         // The list is a LazyColumn, so the last row is reached by scrolling —
