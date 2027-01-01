@@ -462,62 +462,6 @@ class AgentsViewModel(
     }
 
     /**
-     * Opens the schedules of agent [agentId] and loads them. A non-null
-     * [draftPrompt] (a starter template) opens the new-schedule form with it.
-     */
-    fun openAutomations(
-        agentId: String,
-        draftPrompt: String? = null,
-    ) {
-        val repo = boundAgents ?: return
-        _uiState.update {
-            it.copy(
-                automationsAgentId = agentId,
-                triggers = emptyList(),
-                triggersLoading = true,
-                triggerBusy = false,
-                automationsNotice = null,
-                automationsError = null,
-                automationsDraft = draftPrompt,
-            )
-        }
-        viewModelScope.launch {
-            try {
-                val list = repo.fetchTriggers(agentId)
-                _uiState.update {
-                    if (it.automationsAgentId == agentId) it.copy(triggers = list, triggersLoading = false) else it
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        triggersLoading = false,
-                        automationsError = triggerErrorText(e, R.string.automations_schedules_load_failed),
-                    )
-                }
-            }
-        }
-    }
-
-    fun closeAutomations() {
-        val wasLoaded = _uiState.value.allTriggers != null
-        _uiState.update {
-            it.copy(
-                automationsAgentId = null,
-                triggers = emptyList(),
-                triggersLoading = false,
-                triggerBusy = false,
-                automationsNotice = null,
-                automationsError = null,
-                automationsDraft = null,
-            )
-        }
-        // A schedule may have been added, changed or deleted there.
-        if (wasLoaded) loadAllTriggers()
-    }
-
-    /**
      * Opens the Schedule screen's filter. Null shows every agent's schedules.
      * A non-null [draftPrompt] (a starter template) opens the new-schedule form with it.
      */
@@ -707,7 +651,6 @@ class AgentsViewModel(
         val agentId =
             existing?.agentId
                 ?: (if (channelId != null) OFFICIAL_AGENT_ID else null)
-                ?: _uiState.value.automationsAgentId
                 ?: _uiState.value.scheduleAgentId
                 ?: OFFICIAL_AGENT_ID
         triggerOp(agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, id, list ->
@@ -789,8 +732,7 @@ class AgentsViewModel(
 
     /**
      * One schedule change: busy while it runs, then the new list and a notice, or the error text.
-     * The per-agent overlay list updates only when it is open for [agentId]. The shared list
-     * updates only when it was already loaded, so a Schedule-screen change shows on Home.
+     * The shared list updates only when it was already loaded, so a Schedule-screen change shows on Home.
      */
     private fun triggerOp(
         agentId: String,
@@ -800,15 +742,10 @@ class AgentsViewModel(
     ) {
         val repo = boundAgents ?: return
         if (_uiState.value.triggerBusy) return
-        val overlay = _uiState.value.automationsAgentId == agentId
         val source =
-            if (overlay) {
-                _uiState.value.triggers
-            } else {
-                _uiState.value.allTriggers
-                    .orEmpty()
-                    .filter { it.agentId == agentId }
-            }
+            _uiState.value.allTriggers
+                .orEmpty()
+                .filter { it.agentId == agentId }
         val hadAll = _uiState.value.allTriggers != null
         _uiState.update { it.copy(triggerBusy = true, automationsNotice = null, automationsError = null) }
         viewModelScope.launch {
@@ -816,7 +753,6 @@ class AgentsViewModel(
                 val next = op(repo, agentId, source)
                 _uiState.update { state ->
                     state.copy(
-                        triggers = if (state.automationsAgentId == agentId) next else state.triggers,
                         allTriggers =
                             if (hadAll) {
                                 state.allTriggers.orEmpty().filter { it.agentId != agentId } + next

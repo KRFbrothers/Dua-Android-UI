@@ -68,25 +68,10 @@ fun AgentsRoute(
                     onOpenReadyMadeChat(agentId, uiState.agents.firstOrNull { it.id == agentId }?.name ?: name)
                 },
             ),
-        automations =
-            uiState.automationsAgentId?.let { id ->
-                uiState.agents.firstOrNull { it.id == id }?.let { agent ->
-                    AgentAutomationsUi(
-                        agent = agent,
-                        triggers = uiState.triggers,
-                        loading = uiState.triggersLoading,
-                        busy = uiState.triggerBusy,
-                        notice = uiState.automationsNotice,
-                        error = uiState.automationsError,
-                        draftPrompt = uiState.automationsDraft,
-                    )
-                }
-            },
         onOpenSchedule = { agentId ->
             viewModel.openSchedule(agentId)
             onScheduleNavigate()
         },
-        onCloseAutomations = viewModel::closeAutomations,
         teamsPane = teamsPane,
         myAutomations =
             MyAutomationsUi(
