@@ -327,13 +327,6 @@ interface MemoryDataSource : RemoteDataSource<MemoryItem> {
      */
     suspend fun forget(id: String) = delete(id)
 
-    suspend fun updateScope(
-        id: String,
-        scope: String,
-        sourceConversationId: String? = null,
-    ): MemoryItem =
-        MemoryItem(id, "Memory", "", "", "Preference", scope = scope, sourceConversationId = sourceConversationId)
-
     /**
      * Saves the memory page: only the non-null fields are sent, and the stored memory comes back.
      * A source with no page support says so rather than pretending to save.
@@ -546,39 +539,6 @@ class RemoteMemoryDataSource(
                     baseUrl
                 }
             parseMemories(client.requestOrThrow("GET", url, label = "Memory request"))
-        }
-
-    override suspend fun updateScope(
-        id: String,
-        scope: String,
-        sourceConversationId: String?,
-    ): MemoryItem =
-        withContext(Dispatchers.IO) {
-            val payload =
-                JSONObject()
-                    .apply {
-                        put("scope", scope)
-                        if (sourceConversationId != null) {
-                            put("sourceConversationId", sourceConversationId)
-                        } else {
-                            put("sourceConversationId", JSONObject.NULL)
-                        }
-                    }.toString()
-            val response =
-                client
-                    .requestOrThrow("PUT", "$baseUrl/${encodePathSegment(id)}", payload, label = "Memory scope update")
-            parseMemoryOrFallback(
-                response,
-                MemoryItem(
-                    id,
-                    "Memory",
-                    "",
-                    "",
-                    "Preference",
-                    scope = scope,
-                    sourceConversationId = sourceConversationId,
-                ),
-            )
         }
 
     override suspend fun add(item: MemoryItem): MemoryItem =
@@ -1152,26 +1112,4 @@ class MemoryRepository(
         prompt: String,
         memoryIds: List<String> = emptyList(),
     ): String = (source as MemoryDataSource).enhancePrompt(prompt, memoryIds)
-
-    suspend fun toggleScope(
-        id: String,
-        currentScope: String,
-    ): WriteResult {
-        val newScope = if (currentScope.startsWith("group")) "global" else "group"
-        return try {
-            val updated =
-                (source as? RemoteMemoryDataSource)?.updateScope(id, newScope)
-                    ?: (source as? MemoryDataSource)?.updateScope(id, newScope)
-            if (updated != null) {
-                val current = (state.value as? MemoryUiState.Loaded)?.memories.orEmpty()
-                val next = current.map { if (it.id == id) updated else it }
-                mutableState.value = MemoryUiState.Loaded(next)
-            }
-            WriteResult.Success
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            WriteResult.Failure(e.message ?: "Failed to update memory scope.")
-        }
-    }
 }
