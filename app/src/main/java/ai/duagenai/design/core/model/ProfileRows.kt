@@ -124,15 +124,6 @@ internal fun withMadeAgentIds(raw: String): String =
             }
         }.joinToString("\n")
 
-/** [raw] without the made agent whose stable id is [id]; other lines untouched. */
-internal fun withoutMadeAgent(
-    raw: String,
-    id: String,
-): String =
-    linesOf(withMadeAgentIds(raw))
-        .filterIndexed { index, line -> madeAgentId(line, index) != id }
-        .joinToString("\n")
-
 /** The display name of a `madeAgents` line. */
 internal fun madeAgentName(line: String): String = line.substringBefore('\t').trim()
 
@@ -164,8 +155,3 @@ internal fun profileArtifactRows(artifacts: List<ArtifactItem>): List<ProfileLis
     }
 
 internal fun linesOf(raw: String): List<String> = raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-
-internal fun plusLine(
-    raw: String,
-    line: String,
-): String = if (raw.isBlank()) line else "$raw\n$line"

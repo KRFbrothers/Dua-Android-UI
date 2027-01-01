@@ -695,43 +695,6 @@ class AgentsViewModel(
         }
     }
 
-    /** Turns one "My Automations" schedule on or off, in place. */
-    fun toggleListedTrigger(trigger: AgentTriggerItem) {
-        val repo = boundAgents ?: return
-        if (_uiState.value.triggerBusy) return
-        _uiState.update { it.copy(triggerBusy = true, allTriggersError = null) }
-        viewModelScope.launch {
-            try {
-                val saved =
-                    repo.updateTrigger(
-                        trigger.agentId,
-                        trigger.id,
-                        trigger.triggerType,
-                        trigger.cronExpr,
-                        trigger.prompt,
-                        trigger.conversationId,
-                        !trigger.enabled,
-                    )
-                _uiState.update { state ->
-                    state.copy(
-                        triggerBusy = false,
-                        allTriggers = state.allTriggers?.map { if (it.id == trigger.id) saved else it },
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        triggerBusy = false,
-                        allTriggersError = triggerErrorText(e, R.string.automations_schedule_save_failed),
-                        allTriggersRetryable = (e as? ApiError)?.retryable ?: true,
-                    )
-                }
-            }
-        }
-    }
-
     /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
     override fun saveTrigger(
         existing: AgentTriggerItem?,
@@ -769,30 +732,6 @@ class AgentsViewModel(
             }
         }
     }
-
-    /** Turns [trigger] on or off. */
-    fun toggleTrigger(trigger: AgentTriggerItem) =
-        triggerOp(trigger.agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) {
-            repo,
-            agentId,
-            list,
-            ->
-            list.map {
-                if (it.id == trigger.id) {
-                    repo.updateTrigger(
-                        agentId,
-                        trigger.id,
-                        trigger.triggerType,
-                        trigger.cronExpr,
-                        trigger.prompt,
-                        trigger.conversationId,
-                        !trigger.enabled,
-                    )
-                } else {
-                    it
-                }
-            }
-        }
 
     /** Sets [trigger] on or off to [enabled]. The Schedule screen's switch calls this. */
     override fun setTriggerEnabled(
