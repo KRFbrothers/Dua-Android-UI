@@ -1040,7 +1040,7 @@ private val previewTasks =
             state = DuaTaskState.Failed,
             createdAtMs = PREVIEW_NOW_MS - 40 * 60_000L,
             endedAtMs = PREVIEW_NOW_MS - 12 * 60_000L,
-            error = "GitHub token expired. Reconnect in Settings.",
+            error = "Dua AI's AI engine is not reachable. Try again.",
         ),
         DuaTask(
             id = "preview-running",
