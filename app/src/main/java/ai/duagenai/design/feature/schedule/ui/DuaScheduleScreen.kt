@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.SCHEDULE_PRESETS
 import ai.duagenai.design.core.common.canSaveTrigger
 import ai.duagenai.design.core.common.cronSummaryText
+import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isValidCronShape
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuaGenAITheme
@@ -29,7 +30,6 @@ import ai.duagenai.design.core.ui.DuaSwitchRow
 import ai.duagenai.design.core.ui.DuaTextButton
 import ai.duagenai.design.core.ui.DuaTextField
 import ai.duagenai.design.core.ui.minTouchTarget
-import ai.duagenai.design.feature.agents.ui.formatLastRunAt
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

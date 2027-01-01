@@ -4,6 +4,7 @@ import ai.duagenai.design.R
 import ai.duagenai.design.core.common.AGENT_CHAT_ID
 import ai.duagenai.design.core.common.DUA_AI_TITLE
 import ai.duagenai.design.core.common.briefWhenText
+import ai.duagenai.design.core.common.formatLastRunAt
 import ai.duagenai.design.core.common.isOfficialAgentThread
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -24,7 +25,6 @@ import ai.duagenai.design.core.ui.DuaSheet
 import ai.duagenai.design.core.ui.DuaTitlePill
 import ai.duagenai.design.core.ui.VerifiedCheck
 import ai.duagenai.design.core.ui.replyLanguageOptions
-import ai.duagenai.design.feature.agents.ui.formatLastRunAt
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
