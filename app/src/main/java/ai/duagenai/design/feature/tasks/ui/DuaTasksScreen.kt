@@ -84,6 +84,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -151,6 +152,9 @@ fun DuaTasksScreen(
     modifier: Modifier = Modifier,
     nowMs: Long = System.currentTimeMillis(),
     adding: Boolean = false,
+    addError: String? = null,
+    addSuccessToken: Int = 0,
+    onClearAddError: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -172,6 +176,14 @@ fun DuaTasksScreen(
     var view by rememberSaveable { mutableStateOf(TasksView.Active) }
     // The New task sheet, opened from the add box's "+".
     var newTaskOpen by rememberSaveable { mutableStateOf(false) }
+    var lastAddSuccessToken by rememberSaveable { mutableIntStateOf(addSuccessToken) }
+    LaunchedEffect(addSuccessToken) {
+        if (addSuccessToken != lastAddSuccessToken) {
+            lastAddSuccessToken = addSuccessToken
+            draftState.clearText()
+            newTaskOpen = false
+        }
+    }
     // The task whose detail sheet is open; the sheet reads the live task from [load].
     var openTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     // A task asked for from outside (Global search): open its sheet once the list has it.
@@ -197,7 +209,6 @@ fun DuaTasksScreen(
         val text = draftState.text.toString().trim()
         if (text.isNotEmpty() && !adding) {
             add(text)
-            draftState.clearText()
         }
     }
     var dockVisible by remember { mutableStateOf(true) }
@@ -303,8 +314,10 @@ fun DuaTasksScreen(
                                     Box(
                                         Modifier
                                             .size(48.dp)
-                                            .clickable(role = Role.Button, enabled = !adding) { newTaskOpen = true }
-                                            .testTag("tasks_new_sheet_button"),
+                                            .clickable(role = Role.Button, enabled = !adding) {
+                                                onClearAddError()
+                                                newTaskOpen = true
+                                            }.testTag("tasks_new_sheet_button"),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
@@ -343,7 +356,7 @@ fun DuaTasksScreen(
                                             }
                                         },
                                     )
-                                    if (draftState.text.isNotBlank()) {
+                                    if (draftState.text.isNotBlank() || (adding && !newTaskOpen)) {
                                         Box(
                                             Modifier
                                                 .size(48.dp)
@@ -351,16 +364,18 @@ fun DuaTasksScreen(
                                                 .testTag("tasks_add_send"),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            Icon(
-                                                DuaIcons.ArrowUp,
-                                                contentDescription = stringResource(R.string.tasks_add_send_cd),
-                                                tint =
-                                                    if (adding) {
-                                                        scheme.onSurfaceVariant
-                                                    } else {
-                                                        teamilyPalette().accentText
-                                                    },
-                                            )
+                                            if (adding && !newTaskOpen) {
+                                                DuaLoadingIndicator(
+                                                    contentDescription = stringResource(R.string.tasks_creating_cd),
+                                                    modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
+                                                )
+                                            } else {
+                                                Icon(
+                                                    DuaIcons.ArrowUp,
+                                                    contentDescription = stringResource(R.string.tasks_add_send_cd),
+                                                    tint = teamilyPalette().accentText,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -397,8 +412,14 @@ fun DuaTasksScreen(
                 .padding(bottom = if (bottomBar != null) 164.dp else 88.dp),
         )
         if (newTaskOpen) {
+            val closeNewTaskSheet = {
+                if (!adding) {
+                    onClearAddError()
+                    newTaskOpen = false
+                }
+            }
             DuaSheet(
-                onDismissRequest = { newTaskOpen = false },
+                onDismissRequest = closeNewTaskSheet,
                 sheetState =
                     rememberBottomSheetState(
                         initialValue = SheetValue.Hidden,
@@ -408,12 +429,9 @@ fun DuaTasksScreen(
                 NewTaskSheetContent(
                     initialTitle = draftState.text.toString(),
                     adding = adding,
-                    onClose = { newTaskOpen = false },
-                    onCreate = { prompt ->
-                        add(prompt)
-                        draftState.clearText()
-                        newTaskOpen = false
-                    },
+                    error = addError,
+                    onClose = closeNewTaskSheet,
+                    onCreate = { prompt -> add(prompt) },
                 )
             }
         }
@@ -454,6 +472,7 @@ internal fun NewTaskSheetContent(
     adding: Boolean,
     onClose: () -> Unit,
     onCreate: (String) -> Unit,
+    error: String? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -482,7 +501,7 @@ internal fun NewTaskSheetContent(
                 Modifier
                     .size(sizes.touchTarget)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onClose)
+                    .clickable(role = Role.Button, enabled = !adding, onClick = onClose)
                     .testTag("task_create_close"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -496,6 +515,7 @@ internal fun NewTaskSheetContent(
         DuaTextField(
             value = title,
             onValueChange = { title = it.take(TASK_PROMPT_MAX) },
+            enabled = !adding,
             maxLines = 2,
             label = { Text(stringResource(R.string.tasks_new_sheet_title_label)) },
             placeholder = { Text(stringResource(R.string.tasks_new_sheet_title_hint)) },
@@ -504,6 +524,7 @@ internal fun NewTaskSheetContent(
         DuaTextField(
             value = details,
             onValueChange = { details = it.take(TASK_PROMPT_MAX) },
+            enabled = !adding,
             minLines = 3,
             maxLines = 6,
             label = { Text(stringResource(R.string.tasks_new_sheet_details_label)) },
@@ -515,12 +536,31 @@ internal fun NewTaskSheetContent(
             style = DuaGenAITextStyles.snippet,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (!error.isNullOrBlank()) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                        .testTag("task_create_error"),
+            )
+        }
         DuaButton(
             onClick = { onCreate(newTaskPrompt(title, details)) },
             enabled = title.isNotBlank() && !adding,
             modifier = Modifier.fillMaxWidth().heightIn(min = sizes.touchTarget).testTag("task_create_submit"),
         ) {
-            Text(stringResource(R.string.tasks_new_sheet_create))
+            if (adding) {
+                DuaLoadingIndicator(
+                    contentDescription = stringResource(R.string.tasks_creating_cd),
+                    modifier = Modifier.size(sizes.iconBase),
+                )
+            } else {
+                Text(stringResource(R.string.tasks_new_sheet_create))
+            }
         }
     }
 }

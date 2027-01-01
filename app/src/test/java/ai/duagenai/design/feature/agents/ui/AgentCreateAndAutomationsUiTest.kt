@@ -19,6 +19,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -234,13 +237,18 @@ class AgentCreateAndAutomationsUiTest {
     @Test
     fun `Add schedule needs a prompt and a five field schedule, and Edit loads the saved values`() {
         var saved: List<Any?>? = null
+        var saveToken by mutableIntStateOf(0)
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
                 DuaScheduleScreen(
                     onBack = {},
                     onNewSchedule = {},
                     load = ScheduleLoad.Loaded(listOf(trigger)),
-                    onSave = { existing, cron, prompt, enabled -> saved = listOf(existing?.id, cron, prompt, enabled) },
+                    onSave = { existing, cron, prompt, enabled ->
+                        saved = listOf(existing?.id, cron, prompt, enabled)
+                        saveToken += 1
+                    },
+                    saveSuccessToken = saveToken,
                     onRun = {},
                     onDelete = {},
                 )

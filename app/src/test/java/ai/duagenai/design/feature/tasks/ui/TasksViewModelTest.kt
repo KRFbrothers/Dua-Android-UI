@@ -1,12 +1,15 @@
 package ai.duagenai.design.feature.tasks.ui
 
+import ai.duagenai.design.R
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.UiText
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -241,5 +244,49 @@ class TasksViewModelTest {
                 listOf(DuaTaskState.Completed, DuaTaskState.Queued),
                 (vm.uiState.value.remote as TasksLoad.Loaded).tasks.map { it.state },
             )
+        }
+
+    @Test
+    fun failedAddKeepsTokenUnchangedSetsErrorAndPreventsDuplicateSubmissions() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.sync(signedOut = false) { listOf(task("a")) }
+            advanceUntilIdle()
+
+            val gate = CompletableDeferred<DuaTask>()
+            var calls = 0
+            vm.add("Draft task") {
+                calls += 1
+                gate.await()
+            }
+            dispatcher.scheduler.runCurrent()
+            assertTrue(vm.uiState.value.adding)
+            assertEquals(0, vm.uiState.value.addSuccessToken)
+
+            // Second submit while in flight is ignored.
+            vm.add("Duplicate task") {
+                calls += 1
+                task("dup")
+            }
+            dispatcher.scheduler.runCurrent()
+            assertEquals(1, calls)
+
+            gate.completeExceptionally(ApiError(status = 503, retryable = true, userMessage = "Task service busy."))
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.adding)
+            assertEquals(0, vm.uiState.value.addSuccessToken)
+            assertEquals(UiText.DynamicString("Task service busy."), vm.uiState.value.addError)
+
+            // Generic error falls back to strings.xml resource.
+            vm.add("Draft task") { throw IllegalStateException("raw boom") }
+            advanceUntilIdle()
+            assertEquals(0, vm.uiState.value.addSuccessToken)
+            assertEquals(UiText.StringResource(R.string.tasks_create_failed), vm.uiState.value.addError)
+
+            // Succeeding bumps addSuccessToken and clears addError.
+            vm.add("Draft task") { prompt -> task("new").copy(title = prompt) }
+            advanceUntilIdle()
+            assertEquals(1, vm.uiState.value.addSuccessToken)
+            assertNull(vm.uiState.value.addError)
         }
 }

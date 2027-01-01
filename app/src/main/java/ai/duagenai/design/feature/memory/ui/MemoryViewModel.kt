@@ -469,6 +469,13 @@ class MemoryViewModel(
         viewModelScope.launch { repo.add(item) }
     }
 
+    /** Clears the inline creation error when the create sheet is dismissed or reopened. */
+    fun clearCreatePageError() {
+        if (_uiState.value.createPageError != null) {
+            _uiState.update { it.copy(createPageError = null) }
+        }
+    }
+
     /** Creates a new memory page (`POST /api/memories`) from the Memory screen `+` dialog. */
     fun createPage(
         title: String,
@@ -477,6 +484,7 @@ class MemoryViewModel(
         failureMessage: String,
     ) {
         val repo = bound ?: return
+        if (_uiState.value.creatingPage) return
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
         val item =
@@ -503,18 +511,29 @@ class MemoryViewModel(
                 topic = topic.trim(),
                 createdAtMs = System.currentTimeMillis(),
             )
+        _uiState.update { it.copy(creatingPage = true, createPageError = null) }
         viewModelScope.launch {
-            when (val result = repo.add(item)) {
+            val result =
+                try {
+                    repo.add(item)
+                } finally {
+                    _uiState.update { it.copy(creatingPage = false) }
+                }
+            when (result) {
                 is WriteResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            createPageError = null,
+                            createPageSuccessToken = it.createPageSuccessToken + 1,
+                        )
+                    }
                     val created = (repo.state.value as? MemoryLoadState.Loaded)?.memories?.firstOrNull()
                     if (created != null) openPage(created.id)
                 }
 
                 is WriteResult.Failure -> {
-                    _events
-                        .send(
-                            MemoryUiEvent.ShowSnackbar(result.message.ifBlank { failureMessage }, longDuration = true),
-                        )
+                    val message = result.message.ifBlank { failureMessage }
+                    _uiState.update { it.copy(createPageError = message) }
                 }
             }
         }

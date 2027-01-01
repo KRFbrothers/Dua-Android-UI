@@ -639,6 +639,12 @@ class AgentsViewModel(
         }
     }
 
+    override fun clearAutomationsError() {
+        if (_uiState.value.automationsError != null) {
+            _uiState.update { it.copy(automationsError = null) }
+        }
+    }
+
     /** Adds a schedule ([existing] null) or saves [existing] with the new [cron], [prompt] and [enabled]. */
     override fun saveTrigger(
         existing: AgentTriggerItem?,
@@ -653,7 +659,12 @@ class AgentsViewModel(
                 ?: (if (channelId != null) OFFICIAL_AGENT_ID else null)
                 ?: _uiState.value.scheduleAgentId
                 ?: OFFICIAL_AGENT_ID
-        triggerOp(agentId, AutomationsNotice.Saved, R.string.automations_schedule_save_failed) { repo, id, list ->
+        triggerOp(
+            agentId = agentId,
+            notice = AutomationsNotice.Saved,
+            fallbackRes = R.string.automations_schedule_save_failed,
+            bumpSaveToken = true,
+        ) { repo, id, list ->
             if (existing == null) {
                 list + repo.addTrigger(id, "schedule", cron, prompt, channelId, enabled)
             } else {
@@ -738,6 +749,7 @@ class AgentsViewModel(
         agentId: String,
         notice: AutomationsNotice,
         @StringRes fallbackRes: Int,
+        bumpSaveToken: Boolean = false,
         op: suspend (AgentsRepository, String, List<AgentTriggerItem>) -> List<AgentTriggerItem>,
     ) {
         val repo = boundAgents ?: return
@@ -760,6 +772,7 @@ class AgentsViewModel(
                                 state.allTriggers
                             },
                         triggerBusy = false,
+                        triggerSaveToken = if (bumpSaveToken) state.triggerSaveToken + 1 else state.triggerSaveToken,
                         automationsNotice = notice,
                     )
                 }

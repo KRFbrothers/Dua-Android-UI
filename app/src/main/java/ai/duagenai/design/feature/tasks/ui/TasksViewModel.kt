@@ -6,6 +6,7 @@ import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.network.safeUserMessage
+import ai.duagenai.design.core.ui.UiText
 import android.util.Log
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -41,6 +42,10 @@ data class TasksUiState(
     /** Tasks added while signed out (or in previews): kept in memory for this visit only. */
     val localTasks: List<DuaTask> = emptyList(),
     val adding: Boolean = false,
+    /** Error from the last failed task creation, shown inside the New task sheet until cleared. */
+    val addError: UiText? = null,
+    /** Bumped each time a task is created so the screen clears its draft and closes the sheet only on success. */
+    val addSuccessToken: Int = 0,
     /** A pull to refresh is running; the list stays on screen meanwhile. */
     val refreshing: Boolean = false,
     val busyTaskIds: Set<String> = emptySet(),
@@ -174,11 +179,19 @@ class TasksViewModel : ViewModel() {
         }
     }
 
+    /** Clears the inline creation error when the New task sheet opens or closes. */
+    fun clearAddError() {
+        if (_uiState.value.addError != null) {
+            _uiState.update { it.copy(addError = null) }
+        }
+    }
+
     /** Quick-add. With [create] the task is saved and queued; without it the task stays in memory only. */
     fun add(
         prompt: String,
         create: (suspend (String) -> DuaTask)?,
     ) {
+        if (_uiState.value.adding) return
         if (create == null) {
             _uiState.update { state ->
                 val local =
@@ -188,21 +201,32 @@ class TasksViewModel : ViewModel() {
                         state = DuaTaskState.Queued,
                         createdAtMs = System.currentTimeMillis(),
                     )
-                state.copy(localTasks = listOf(local) + state.localTasks)
+                state.copy(
+                    localTasks = listOf(local) + state.localTasks,
+                    addError = null,
+                    addSuccessToken = state.addSuccessToken + 1,
+                )
             }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(adding = true) }
+            _uiState.update { it.copy(adding = true, addError = null) }
             try {
                 val task = create(prompt)
                 val current = _uiState.value.remote as? TasksLoad.Loaded
                 if (current == null) {
                     // The list never loaded. Read it again, or the new task would look like the only one.
+                    _uiState.update { it.copy(addError = null, addSuccessToken = it.addSuccessToken + 1) }
                     retry()
                 } else {
                     val tasks = listOf(task) + current.tasks.filterNot { it.id == task.id }
-                    _uiState.update { it.copy(remote = TasksLoad.Loaded(tasks)) }
+                    _uiState.update {
+                        it.copy(
+                            remote = TasksLoad.Loaded(tasks),
+                            addError = null,
+                            addSuccessToken = it.addSuccessToken + 1,
+                        )
+                    }
                     publishAttention(tasks)
                 }
                 _events.send(TasksUiEvent.Created)
@@ -210,7 +234,14 @@ class TasksViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 Log.d(TAG, "Failed to create task", e)
-                _events.send(TasksUiEvent.ActionFailed(safeMessage(e)))
+                val safe = safeMessage(e)
+                _uiState.update {
+                    it.copy(
+                        addError =
+                            safe?.let(UiText::DynamicString) ?: UiText.StringResource(R.string.tasks_create_failed),
+                    )
+                }
+                _events.send(TasksUiEvent.ActionFailed(safe))
             } finally {
                 _uiState.update { it.copy(adding = false) }
             }
@@ -318,6 +349,9 @@ fun TasksRoute(
         openTaskRequest = openTaskRequest,
         onOpenTaskRequestHandled = onOpenTaskRequestHandled,
         adding = state.adding,
+        addError = state.addError?.asString(),
+        addSuccessToken = state.addSuccessToken,
+        onClearAddError = viewModel::clearAddError,
         snackbar = snackbar,
         busyTaskIds = state.busyTaskIds,
         onOpenStudio = onOpenStudio,

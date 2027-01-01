@@ -122,6 +122,7 @@ fun MemoryRoute(
         onCloseHistory = viewModel::closeHistory,
         onRestoreVersion = { memory, version, message -> viewModel.restoreVersion(memory.id, version.id, message) },
         onCreatePage = viewModel::createPage,
+        onClearCreatePageError = viewModel::clearCreatePageError,
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
         onOpenDrawer = onOpenDrawer,

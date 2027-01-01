@@ -148,6 +148,8 @@ interface SharedAgentsState {
     val skillsState: SkillsUiState?
     val skills: List<SkillItem>?
     val triggerBusy: Boolean
+    val triggerSaveToken: Int
+        get() = 0
     val automationsNotice: AutomationsNotice?
     val automationsError: UiText?
     val scheduleAgentId: String?
@@ -185,6 +187,8 @@ interface SharedAgents {
     )
 
     fun clearScheduleDraft()
+
+    fun clearAutomationsError() {}
 
     fun saveTrigger(
         existing: AgentTriggerItem?,

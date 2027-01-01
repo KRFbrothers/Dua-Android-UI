@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -525,4 +526,110 @@ class MemoryPagesViewModelTest {
             vm.openPage("a1")
             assertEquals("a1", vm.uiState.value.openPageId)
         }
+
+    @Test
+    fun `createPage tracks in-flight state, preserves failure message, and bumps token only on success`() =
+        runTest(dispatcher) {
+            var attempt = 0
+            val gate = CompletableDeferred<MemoryItem>()
+            val inner = InMemoryMemoryDataSource(seed = seed, loadDelayMs = 0)
+            val source =
+                object : MemoryDataSource by inner {
+                    override suspend fun add(item: MemoryItem): MemoryItem {
+                        attempt += 1
+                        return when (attempt) {
+                            1 -> {
+                                throw ApiError(status = 500, retryable = true, userMessage = "Storage offline.")
+                            }
+
+                            2 -> {
+                                throw ApiError(status = 500, retryable = true, userMessage = "")
+                            }
+
+                            3 -> {
+                                throw IllegalStateException("raw internals")
+                            }
+
+                            else -> {
+                                gate.await()
+                                inner.add(item)
+                            }
+                        }
+                    }
+                }
+            val repo = MemoryRepository(dataSource = source)
+            val vm = remember { MemoryViewModel(initialRepository = repo) }
+            vm.retry()
+            advanceUntilIdle()
+
+            // First failure uses server message and does not bump token.
+            vm
+                .createPage(
+                    title = "Trip",
+                    topic = "Personal",
+                    body = "Pack bags",
+                    failureMessage = "Could not save memory page.",
+                )
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.creatingPage)
+            assertEquals(0, vm.uiState.value.createPageSuccessToken)
+            assertEquals("Storage offline.", vm.uiState.value.createPageError)
+
+            // Blank ApiError userMessage falls back to failureMessage.
+            vm
+                .createPage(
+                    title = "Trip",
+                    topic = "Personal",
+                    body = "Pack bags",
+                    failureMessage = "Could not save memory page.",
+                )
+            advanceUntilIdle()
+            assertEquals(0, vm.uiState.value.createPageSuccessToken)
+            assertEquals("Could not save memory page.", vm.uiState.value.createPageError)
+
+            // Raw non-ApiError uses repository fallback rather than leaking raw internals.
+            vm
+                .createPage(
+                    title = "Trip",
+                    topic = "Personal",
+                    body = "Pack bags",
+                    failureMessage = "Could not save memory page.",
+                )
+            advanceUntilIdle()
+            assertEquals(0, vm.uiState.value.createPageSuccessToken)
+            assertEquals("Could not save the memory.", vm.uiState.value.createPageError)
+
+            // Fourth attempt is in flight: prevents duplicate submissions until confirmed.
+            vm
+                .createPage(
+                    title = "Trip",
+                    topic = "Personal",
+                    body = "Pack bags",
+                    failureMessage = "Could not save memory page.",
+                )
+            dispatcher.scheduler.runCurrent()
+            assertTrue(vm.uiState.value.creatingPage)
+            assertNull(vm.uiState.value.createPageError)
+            vm.createPage(title = "Duplicate", topic = "", body = "", failureMessage = "Could not save memory page.")
+            dispatcher.scheduler.runCurrent()
+            assertEquals(4, attempt)
+
+            gate.complete(MemoryItem("m_ok", "Trip", "Pack bags", "", "Note"))
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.creatingPage)
+            assertEquals(1, vm.uiState.value.createPageSuccessToken)
+            assertNull(vm.uiState.value.createPageError)
+        }
+
+    @Test
+    fun `hasMemoryPageUnsavedChanges detects body, topic, valid tags, and invalid tag edits`() {
+        val item =
+            MemoryItem("a1", "Launch plan", "Q3", "", "Project", body = "Initial", topic = "Work", tags = listOf("v1"))
+        assertFalse(hasMemoryPageUnsavedChanges(item, "Initial", "v1", "Work"))
+        assertFalse(hasMemoryPageUnsavedChanges(item, "Initial", "v1", "  Work  "))
+        assertTrue(hasMemoryPageUnsavedChanges(item, "Edited", "v1", "Work"))
+        assertTrue(hasMemoryPageUnsavedChanges(item, "Initial", "v1", "Personal"))
+        assertTrue(hasMemoryPageUnsavedChanges(item, "Initial", "v1, v2", "Work"))
+        assertTrue(hasMemoryPageUnsavedChanges(item, "Initial", "bad,{tag}", "Work"))
+    }
 }

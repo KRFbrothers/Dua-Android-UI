@@ -70,6 +70,8 @@ data class AgentsUiState(
     override val skills: List<SkillItem>? = null,
     /** True while a schedule change is in flight, so a second tap does nothing. */
     override val triggerBusy: Boolean = false,
+    /** Bumped each time a schedule create/edit save succeeds so the editor closes only on server confirmation. */
+    override val triggerSaveToken: Int = 0,
     override val automationsNotice: AutomationsNotice? = null,
     override val automationsError: UiText? = null,
     /**
