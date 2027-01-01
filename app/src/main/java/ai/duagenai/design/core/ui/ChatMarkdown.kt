@@ -7,6 +7,7 @@ import ai.duagenai.design.core.common.MARKDOWN_RULE
 import ai.duagenai.design.core.common.MARKDOWN_TABLE_CELL
 import ai.duagenai.design.core.common.formatChatMarkdown
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
+import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISpacing
 import ai.duagenai.design.core.designsystem.LocalReadingMode
@@ -16,15 +17,19 @@ import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ReadingMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,14 +53,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -385,7 +393,10 @@ internal val LocalOpenCanvas = compositionLocalOf<((String) -> Unit)?> { null }
 /** Opens one of the owner's channels for a `dua://channel/<id>` link in a reply; null where nothing can. */
 internal val LocalOpenChannel = compositionLocalOf<((String) -> Unit)?> { null }
 
-/** An agent reply drawn block by block; code and tables scroll sideways on their own. */
+/**
+ * An agent reply drawn block by block; code and wide tables scroll sideways on their own. A heading is set apart by
+ * size and by the room above it (owner decision 2 Jan 2027), so a rule right above a heading is not drawn.
+ */
 @Composable
 internal fun ChatMarkdown(
     raw: String,
@@ -397,10 +408,11 @@ internal fun ChatMarkdown(
     val ink = MaterialTheme.colorScheme.onSurface
     val reading = readingModeMetrics(LocalReadingMode.current)
     val body = DuaGenAITextStyles.chatReply
-    val readingBody = if (LocalReadingMode.current == ReadingMode.Balanced) body else reading.replyBody
+    val balanced = LocalReadingMode.current == ReadingMode.Balanced
+    val readingBody = if (balanced) body else reading.replyBody
     val blockCache = remember { ChatBlockCache() }
     val (reply, sources) = remember(raw) { splitReplySources(raw) }
-    val blocks = remember(reply) { blockCache.parse(reply) }
+    val blocks = remember(reply) { withoutRulesAboveHeadings(blockCache.parse(reply)) }
     val openCanvas = LocalOpenCanvas.current
     val openChannel = LocalOpenChannel.current
     val hasCanvasHandler = openCanvas != null
@@ -429,11 +441,21 @@ internal fun ChatMarkdown(
             onOpenChannel = stableOpenChannel,
             onOpenLink = stableOpenUrl,
         )
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(reading.blockGap)) {
-        blocks.forEach { block ->
+    Column(modifier = modifier) {
+        blocks.forEachIndexed { index, block ->
+            val above = blocks.getOrNull(index - 1)
+            val gap =
+                when {
+                    above == null -> 0.dp
+                    block is ChatBlock.Heading && block.level <= 2 -> reading.blockGap + HeadingRoom
+                    block is ChatBlock.Heading -> reading.blockGap + SmallHeadingRoom
+                    above is ChatBlock.Heading -> spacing.smd
+                    else -> reading.blockGap
+                }
+            Spacer(Modifier.height(gap))
             when (block) {
                 is ChatBlock.Text -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
                         remember(block) { chatTextParts(block.raw) }.forEach { part ->
                             val text: @Composable (Modifier) -> Unit = { partModifier ->
                                 Text(
@@ -453,11 +475,11 @@ internal fun ChatMarkdown(
                                 Row(Modifier.padding(start = spacing.lg * (part.level.coerceAtMost(4) - 1))) {
                                     Text(
                                         text = part.marker,
-                                        style = readingBody,
-                                        color = ink,
+                                        style = readingBody.copy(fontWeight = FontWeight.Bold),
+                                        color = linkColor,
                                         modifier =
                                             Modifier
-                                                .widthIn(min = spacing.lg)
+                                                .widthIn(min = spacing.xxl)
                                                 .padding(end = spacing.xs)
                                                 .alignByBaseline(),
                                     )
@@ -473,7 +495,7 @@ internal fun ChatMarkdown(
                         text = remember(block, linkColor, hasCanvasHandler, hasChannelHandler) { inline(block.raw) },
                         style =
                             if (block.level <= 2) {
-                                MaterialTheme.typography.titleMedium
+                                MaterialTheme.typography.titleLarge
                             } else {
                                 readingBody.copy(fontWeight = FontWeight.Bold)
                             },
@@ -487,37 +509,16 @@ internal fun ChatMarkdown(
                 }
 
                 is ChatBlock.Table -> {
-                    Column(
-                        modifier =
-                            Modifier
-                                .testTag("chat_table")
-                                .horizontalScroll(rememberScrollState()),
-                    ) {
-                        (listOf(block.header) + block.rows).forEachIndexed { row, cells ->
-                            Row {
-                                cells.forEach { cell ->
-                                    Text(
-                                        text =
-                                            remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) {
-                                                inline(cell)
-                                            },
-                                        style =
-                                            if (row == 0) {
-                                                readingBody.copy(fontWeight = FontWeight.Bold)
-                                            } else {
-                                                readingBody
-                                            },
-                                        color = ink,
-                                        modifier =
-                                            Modifier
-                                                .width(132.dp)
-                                                .padding(end = spacing.sm, top = spacing.xs, bottom = spacing.xs),
-                                    )
+                    ReplyTable(
+                        rows =
+                            (listOf(block.header) + block.rows).map { cells ->
+                                cells.map { cell ->
+                                    remember(cell, linkColor, hasCanvasHandler, hasChannelHandler) { inline(cell) }
                                 }
-                            }
-                            DuaDivider(modifier = Modifier.width(132.dp * cells.size))
-                        }
-                    }
+                            },
+                        style = if (balanced) DuaGenAITextStyles.chatBody else readingBody,
+                        ink = ink,
+                    )
                 }
 
                 ChatBlock.Rule -> {
@@ -525,9 +526,111 @@ internal fun ChatMarkdown(
                 }
             }
         }
-        if (sources.isNotEmpty()) ReplySources(sources, onOpen = stableOpenUrl)
+        if (sources.isNotEmpty()) {
+            Spacer(Modifier.height(reading.blockGap))
+            ReplySources(sources, onOpen = stableOpenUrl)
+        }
     }
 }
+
+/** The extra room above a big heading, and above a small one, on top of the gap between two blocks. */
+private val HeadingRoom = 18.dp
+private val SmallHeadingRoom = 10.dp
+
+/** The size and the room of a heading already part it from the text above, so a rule there would say it twice. */
+internal fun withoutRulesAboveHeadings(blocks: List<ChatBlock>): List<ChatBlock> =
+    blocks.filterIndexed { index, block ->
+        block != ChatBlock.Rule || blocks.getOrNull(index + 1) !is ChatBlock.Heading
+    }
+
+/**
+ * The width of each table column. Columns that fit share the spare room; columns that are a little too wide wrap,
+ * down to [least]; when even that is too wide the table is wider than [room] and scrolls.
+ */
+internal fun tableColumnWidths(
+    natural: List<Int>,
+    room: Int,
+    least: Int,
+): List<Int> {
+    val narrowest = natural.map { minOf(it, least) }
+    val widths =
+        when {
+            natural.sum() <= room -> {
+                natural.map { (it.toLong() * room / natural.sum().coerceAtLeast(1)).toInt() }
+            }
+
+            narrowest.sum() <= room -> {
+                val spare = (room - narrowest.sum()).toLong()
+                val wanted = natural.sum() - narrowest.sum()
+                natural.zip(narrowest) { full, small -> small + (spare * (full - small) / wanted).toInt() }
+            }
+
+            else -> {
+                return natural.map { minOf(it, least * 2) }
+            }
+        }
+    // What rounding down left over goes to the last column, so the rows reach the edge.
+    return widths.dropLast(1) + (widths.last() + room - widths.sum())
+}
+
+/** A table in a reply: a bordered card, the first of [rows] is its header. */
+@Composable
+private fun ReplyTable(
+    rows: List<List<AnnotatedString>>,
+    style: TextStyle,
+    ink: Color,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val scheme = MaterialTheme.colorScheme
+    val palette = teamilyPalette()
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val header = style.copy(fontWeight = FontWeight.Bold)
+    val natural =
+        remember(rows, style, density) {
+            val sides = with(density) { (spacing.s12 * 2).roundToPx() }
+            List(rows.maxOf { it.size }) { column ->
+                rows.withIndex().maxOf { (row, cells) ->
+                    val text = cells.getOrNull(column) ?: AnnotatedString("")
+                    measurer.measure(text, if (row == 0) header else style).size.width + sides + 1
+                }
+            }
+        }
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(DuagenAIShapeTokens.row)
+                .background(scheme.surface)
+                .border(LocalDuaGenAISizes.current.strokeThin, palette.border, DuagenAIShapeTokens.row)
+                .testTag("chat_table"),
+    ) {
+        val least = with(density) { (LeastColumnWidth * fontScale).roundToPx() }
+        val room = constraints.maxWidth
+        val widths = remember(natural, room, least) { tableColumnWidths(natural, room, least) }
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            rows.forEachIndexed { row, cells ->
+                if (row > 0) DuaDivider(Modifier.width(with(density) { widths.sum().toDp() }))
+                Row(if (row == 0) Modifier.background(palette.accentSoft) else Modifier) {
+                    widths.forEachIndexed { column, width ->
+                        Text(
+                            text = cells.getOrNull(column) ?: AnnotatedString(""),
+                            style = if (row == 0) header else style,
+                            color = ink,
+                            modifier =
+                                Modifier
+                                    .width(with(density) { width.toDp() })
+                                    .padding(horizontal = spacing.s12, vertical = spacing.md),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A table column may wrap its text down to this width before the table starts to scroll. */
+private val LeastColumnWidth = 96.dp
 
 /** The pages a reply used, as small chips with the page's name in place of its long link. */
 @Composable
