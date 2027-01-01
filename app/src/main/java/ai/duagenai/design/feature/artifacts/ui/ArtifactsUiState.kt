@@ -29,8 +29,8 @@ data class ArtifactsUiState(
     val seenIds: Set<String> = emptySet(),
     /** Dock Space dot: a loaded artifact the user has not yet looked at. */
     override val hasUnreadSpace: Boolean = false,
-    /** True while a Space file upload is in progress. */
-    val isUploading: Boolean = false,
+    /** The Space file upload in progress, or null. */
+    val upload: ArtifactUpload? = null,
     /** The Agent / User source filter (Space Phase 1). */
     val sourceFilter: ArtifactSourceFilter = ArtifactSourceFilter.All,
     /** The list's cursor state: more pages, a load-more in flight, or its inline error. */
@@ -38,10 +38,20 @@ data class ArtifactsUiState(
     /** An artifact to open in the existing viewer once it is in [artifacts]. */
     val openArtifactId: String? = null,
 ) : SharedArtifactsState {
+    val isUploading: Boolean
+        get() = upload != null
+
     /** How many filters are on, for the badge on the filter button. */
     override val activeFilterCount: Int
         get() = (if (filter != ArtifactFilter.All) 1 else 0) + (if (sourceFilter != ArtifactSourceFilter.All) 1 else 0)
 }
+
+/** A file on its way to Space: its name and the part sent so far, 0 to 1. */
+@Immutable
+data class ArtifactUpload(
+    val name: String,
+    val progress: Float = 0f,
+)
 
 sealed interface ArtifactsUiEvent {
     data class Deleted(

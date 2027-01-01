@@ -434,7 +434,8 @@ class ArtifactsViewModel(
             }
             return
         }
-        _uiState.update { it.copy(isUploading = true) }
+        val cleanName = name.trim().ifBlank { "file" }.take(200)
+        _uiState.update { it.copy(upload = ArtifactUpload(cleanName)) }
         viewModelScope.launch {
             try {
                 val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { bytesLoader() }
@@ -446,10 +447,11 @@ class ArtifactsViewModel(
                     _events.send(ArtifactsUiEvent.ShowSnackbar(tooLargeMessage, longDuration = true))
                     return@launch
                 }
-                val cleanName = name.trim().ifBlank { "file" }.take(200)
                 val cleanMime = mimeType.trim().ifBlank { "application/octet-stream" }
                 val signed = filesDataSource.signUpload(cleanName, cleanMime, bytes.size.toLong())
-                filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes)
+                filesDataSource.uploadSignedBytes(signed.uploadUrl, signed.headers, bytes) { sent ->
+                    _uiState.update { it.copy(upload = it.upload?.copy(progress = sent)) }
+                }
                 val (typeLabel, kindLabel) = artifactTypeAndKindFromMime(signed.mimeType, cleanName)
                 val item =
                     ArtifactItem(
@@ -488,7 +490,7 @@ class ArtifactsViewModel(
                         ?: failureMessage
                 _events.send(ArtifactsUiEvent.ShowSnackbar(msg, longDuration = true))
             } finally {
-                _uiState.update { it.copy(isUploading = false) }
+                _uiState.update { it.copy(upload = null) }
             }
         }
     }

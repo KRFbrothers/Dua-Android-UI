@@ -42,8 +42,6 @@ fun MemoryRoute(
     onNew: () -> Unit = {},
     /** The header's menu circle: opens the Sidebar. */
     onOpenDrawer: (() -> Unit)? = null,
-    /** Opens the notifications inbox from the Space bell; null hides the bell. */
-    onOpenNotifications: (() -> Unit)? = null,
     /** Opens a chat (id, title): the detail's "Open source chat". Null hides it. */
     onOpenChat: ((String, String) -> Unit)? = null,
 ) {
@@ -122,7 +120,6 @@ fun MemoryRoute(
         onSelectArtifact = onSelectArtifact,
         onNew = onNew,
         onOpenDrawer = onOpenDrawer,
-        onOpenNotifications = onOpenNotifications,
         onLoadMore = viewModel::loadMore,
         onRetryLoadMore = viewModel::retryLoadMore,
         onMarkRead = { viewModel.markRead(it.id, markReadFailed) },

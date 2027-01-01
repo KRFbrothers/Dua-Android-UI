@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,6 +107,8 @@ internal fun ListSearchRow(
     trailing: (@Composable () -> Unit)? = null,
     /** Active filters, drawn as a small count badge on the filter button; 0 draws none. */
     filterCount: Int = 0,
+    /** Space draws the filter as a plain icon, accent while a filter is on, with no circle round it. */
+    plainFilter: Boolean = false,
 ) {
     val sizes = LocalDuaGenAISizes.current
     val palette = teamilyPalette()
@@ -136,16 +140,11 @@ internal fun ListSearchRow(
         )
         if (showFilter) {
             Spacer(Modifier.width(spacing.smd))
-            // The Dua Warm filter circle: the shared round icon button, tinted
-            // while the sort row is open.
-            if (filterCount > 0) {
-                androidx.compose.material3.BadgedBox(
-                    badge = {
-                        androidx.compose.material3.Badge(modifier = Modifier.testTag("filter_count_badge")) {
-                            Text(text = filterCount.toString())
-                        }
-                    },
-                ) {
+            // The shared round icon button, or a plain icon ([plainFilter]), tinted while on.
+            val filterButton: @Composable () -> Unit = {
+                if (plainFilter) {
+                    PlainFilterButton(onClick = onToggleFilter, contentDescription = filterCd, on = filterOpen)
+                } else {
                     DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
                         Icon(
                             DuaIcons.SlidersHorizontal,
@@ -154,20 +153,62 @@ internal fun ListSearchRow(
                         )
                     }
                 }
+            }
+            if (filterCount > 0) {
+                androidx.compose.material3.BadgedBox(
+                    badge = {
+                        androidx.compose.material3.Badge(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier =
+                                Modifier
+                                    .then(
+                                        // The plain icon is drawn inside its 48dp box, so the count comes in to it.
+                                        if (plainFilter) {
+                                            Modifier.offset(x = -spacing.smd, y = spacing.sm)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).testTag("filter_count_badge"),
+                        ) {
+                            Text(text = filterCount.toString())
+                        }
+                    },
+                ) { filterButton() }
             } else {
-                DuaIconButton(onClick = onToggleFilter, contentDescription = filterCd, selected = filterOpen) {
-                    Icon(
-                        DuaIcons.SlidersHorizontal,
-                        contentDescription = null,
-                        modifier = Modifier.size(sizes.iconBase),
-                    )
-                }
+                filterButton()
             }
         }
         if (trailing != null) {
             Spacer(Modifier.width(spacing.xs))
             trailing()
         }
+    }
+}
+
+/** The filter as a plain icon in its 48dp touch box, accent while a filter is on. */
+@Composable
+private fun PlainFilterButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    on: Boolean,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier =
+            Modifier
+                .minTouchTarget()
+                .semantics {
+                    this.contentDescription = contentDescription
+                    if (on) selected = true
+                },
+    ) {
+        Icon(
+            DuaIcons.SlidersHorizontal,
+            contentDescription = null,
+            tint = if (on) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(LocalDuaGenAISizes.current.iconLg),
+        )
     }
 }
 

@@ -362,8 +362,6 @@ fun MemoryScreen(
     onNew: () -> Unit = {},
     /** The header's menu circle: opens the Sidebar. Null hides it. */
     onOpenDrawer: (() -> Unit)? = null,
-    /** Opens the notifications inbox from the header bell; null hides the bell. */
-    onOpenNotifications: (() -> Unit)? = null,
     /** Creates a new memory page from the Memory `+` button. */
     onCreatePage: ((title: String, topic: String, body: String, failureMessage: String) -> Unit)? = null,
     /** Appends the next page (the Load more button and the bottom-of-list trigger). */
@@ -543,7 +541,6 @@ fun MemoryScreen(
                 onSelectPane = { if (it == ArtifactPane.Artifact) onSelectArtifact() },
                 onNew = { newItemOpen = true },
                 onOpenDrawer = onOpenDrawer,
-                onOpenNotifications = onOpenNotifications,
                 query = query,
                 onQueryChange = onQueryChange,
                 searchHint = stringResource(R.string.memory_search_placeholder),
@@ -586,7 +583,6 @@ fun MemoryScreen(
                     is MemoryUiState.Error -> {
                         ScrollableCentered {
                             MemoryError(
-                                message = s.message,
                                 onRetry = onRetry,
                                 // A 401/403 is not retryable — see ArtifactsScreen.
                                 retryable = s.retryable,
