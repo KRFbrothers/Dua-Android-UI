@@ -275,6 +275,8 @@ fun MemoryScreen(
     onSelectArtifact: () -> Unit = {},
     /** The `+` sheet's Make with Dua: starts a new chat. */
     onNew: () -> Unit = {},
+    /** A template picked in the `+` sheet: starts a new chat with its prompt. Null hides the templates. */
+    onTemplate: ((String) -> Unit)? = null,
     /** The header's menu circle: opens the Sidebar. Null hides it. */
     onOpenDrawer: (() -> Unit)? = null,
     /** Creates a new memory page from the Memory `+` button. */
@@ -404,6 +406,7 @@ fun MemoryScreen(
                     null
                 },
             onMake = onNew,
+            onTemplate = onTemplate,
         )
     }
 

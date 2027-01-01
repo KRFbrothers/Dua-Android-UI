@@ -1,11 +1,11 @@
 package ai.duagenai.design.feature.make.navigation
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.ui.MakeTemplates
 import ai.duagenai.design.core.ui.SharedArtifacts
 import ai.duagenai.design.core.ui.listLoad
 import ai.duagenai.design.core.ui.rememberUrlOpener
 import ai.duagenai.design.feature.make.ui.DuaMakeScreen
-import ai.duagenai.design.feature.make.ui.MakeTemplates
 import ai.duagenai.design.nav.DuaNavKey
 import ai.duagenai.design.nav.DuaNavigator
 import androidx.compose.runtime.getValue

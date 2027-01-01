@@ -492,6 +492,7 @@
     <string name="space_new_upload_body">Photo, PDF or document, up to 50 MB</string>
     <string name="space_new_memory_title">New memory page</string>
     <string name="space_new_memory_body">Write a note Dua can remember</string>
+    <string name="space_templates_title">Start from a template</string>
     <string name="space_make_title">Make with Dua</string>
     <string name="space_new_make_body">Ask for a page, slides or a document</string>
     <string name="space_notifications_cd">Notifications</string>
