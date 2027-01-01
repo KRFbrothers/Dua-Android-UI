@@ -27,6 +27,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,12 +57,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +76,7 @@ import java.net.URL
 
 /**
  * One canvas as a row: the type tile or the picture, the title, then what it is and when it was
- * opened or made ("Web page · 29 Dec"), and the bookmark. A hairline under it, no card.
+ * opened or made ("Web page · 29 Dec"), and the pin. A hairline under it, no card.
  *
  * The whole row opens the canvas; press and hold opens its actions ([artifactActions]). With large
  * text the title takes two lines.
@@ -137,7 +144,7 @@ internal fun ArtifactRow(
 
 /**
  * One canvas as a big card, the Previews view and My Artifacts: its picture, or the first words of
- * its text, with the bookmark on top, then the same title and line as [ArtifactRow].
+ * its text, with the pin on top, then the same title and line as [ArtifactRow].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -185,7 +192,7 @@ internal fun ArtifactCard(
                         style = DuaGenAITextStyles.chatReply,
                         color = scheme.onSurfaceVariant,
                         overflow = TextOverflow.Ellipsis,
-                        // The right side stays clear for the bookmark.
+                        // The right side stays clear for the pin.
                         modifier =
                             Modifier
                                 .fillMaxSize()
@@ -236,10 +243,117 @@ internal fun ArtifactCard(
     }
 }
 
+/** A canvas in the Pinned row: its tile and the pin, the title on two lines, then the same line as [ArtifactRow]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PinnedArtifactTile(
+    artifact: ArtifactItem,
+    onUnpin: () -> Unit,
+    onOpen: () -> Unit,
+    onLongPress: () -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    val tileCd = artifactContentDescription(artifact.title, artifact.type, artifact.altText)
+    Surface(
+        modifier =
+            Modifier
+                .width(if (isLargeText()) PinnedTileWidthLargeText else PinnedTileWidth)
+                .clip(DuagenAIShapeTokens.card)
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.artifacts_options_long_click_label),
+                    onClick = onOpen,
+                    onLongClick = onLongPress,
+                ).semantics { contentDescription = tileCd }
+                .testTag("artifact_pinned_tile"),
+        shape = DuagenAIShapeTokens.card,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, teamilyPalette().border),
+    ) {
+        Column(
+            modifier = Modifier.padding(spacing.s12),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = spacing.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ArtifactTypeTile(artifact = artifact)
+                ArtifactBookmarkButton(artifact = artifact, bookmarked = true, onToggle = onUnpin)
+            }
+            Text(
+                text = artifact.title,
+                style = DuaGenAITextStyles.chatRowName,
+                color = MaterialTheme.colorScheme.onSurface,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ArtifactMetaLine(artifact = artifact)
+        }
+    }
+}
+
+/**
+ * The top of the Canvases list (owner decision 2 Jan 2027): the pinned canvases as tiles that scroll
+ * sideways to the screen's edge, then the "All canvases" label when more canvases follow.
+ */
+@Composable
+internal fun PinnedArtifacts(
+    pinned: List<ArtifactItem>,
+    moreBelow: Boolean,
+    onUnpin: (String) -> Unit,
+    onOpen: (String) -> Unit,
+    onLongPress: (String) -> Unit,
+) {
+    val spacing = LocalDuaGenAISpacing.current
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+        ArtifactSectionLabel(stringResource(R.string.artifacts_filter_saved))
+        LazyRow(
+            modifier = Modifier.pastGutter(spacing.gutter).testTag("artifacts_pinned"),
+            contentPadding = PaddingValues(horizontal = spacing.gutter),
+            horizontalArrangement = Arrangement.spacedBy(spacing.s12),
+        ) {
+            items(pinned, key = { it.id }) { artifact ->
+                PinnedArtifactTile(
+                    artifact = artifact,
+                    onUnpin = { onUnpin(artifact.id) },
+                    onOpen = { onOpen(artifact.id) },
+                    onLongPress = { onLongPress(artifact.id) },
+                )
+            }
+        }
+        if (moreBelow) ArtifactSectionLabel(stringResource(R.string.artifacts_section_all))
+    }
+}
+
+@Composable
+private fun ArtifactSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = DuaGenAITextStyles.listSection,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.smd).semantics { heading() },
+    )
+}
+
+/** Draws past the list's own side padding, so a row that scrolls sideways reaches both edges of the screen. */
+private fun Modifier.pastGutter(gutter: Dp): Modifier =
+    layout { measurable, constraints ->
+        val side = gutter.roundToPx()
+        val width = constraints.maxWidth + side * 2
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+    }
+
+private val PinnedTileWidth = 156.dp
+private val PinnedTileWidthLargeText = 208.dp
+
 /** The top of a big card. */
 private val ArtifactPreviewHeight = 212.dp
 
-/** The bookmark, in the accent when it is on. */
+/** The pin, in the accent when it is on. It is the server's bookmark (`saved`). */
 @Composable
 private fun ArtifactBookmarkButton(
     artifact: ArtifactItem,
@@ -257,7 +371,7 @@ private fun ArtifactBookmarkButton(
         modifier = modifier.minTouchTarget().semantics { contentDescription = cd },
     ) {
         Icon(
-            imageVector = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
+            imageVector = if (bookmarked) DuaIcons.PinFilled else DuaIcons.Pin,
             contentDescription = null,
             tint = if (bookmarked) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),
@@ -325,7 +439,7 @@ internal fun artifactActions(
 ): List<SpaceAction> =
     listOfNotNull(
         SpaceAction(
-            icon = if (bookmarked) DuaIcons.BookmarkFilled else DuaIcons.Bookmark,
+            icon = if (bookmarked) DuaIcons.PinFilled else DuaIcons.Pin,
             label =
                 stringResource(
                     if (bookmarked) R.string.artifacts_action_unsave else R.string.artifacts_action_save,

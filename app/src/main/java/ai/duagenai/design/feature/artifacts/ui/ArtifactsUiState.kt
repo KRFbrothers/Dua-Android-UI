@@ -79,6 +79,17 @@ internal fun visibleArtifacts(
     }
 
 /**
+ * [visible] split into the pinned canvases and the rest. Only the plain List view has a Pinned
+ * group: a search, a filter or the Grid view shows one list in its own order, with the pins marked.
+ */
+internal fun splitPinned(
+    visible: List<ArtifactItem>,
+    bookmarkedIds: Set<String>,
+    plainList: Boolean,
+): Pair<List<ArtifactItem>, List<ArtifactItem>> =
+    if (plainList) visible.partition { it.saved || it.id in bookmarkedIds } else emptyList<ArtifactItem>() to visible
+
+/**
  * Every bookmarked id: the server's `saved` rows plus bookmarks this device kept
  * before Artifacts v2 (SettingsStore). The union keeps old bookmarks visible.
  */

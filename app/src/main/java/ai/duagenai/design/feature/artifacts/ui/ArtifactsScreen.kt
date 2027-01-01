@@ -50,6 +50,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -132,7 +133,7 @@ enum class ArtifactFilter(
 ) {
     All("All", R.string.artifacts_filter_all),
 
-    /** The owner's bookmarks: server-side `saved`, or a bookmark kept on this device. */
+    /** The pinned canvases, shown as "Pinned": server-side `saved`, or a bookmark kept on this device. */
     Saved("Saved", R.string.artifacts_filter_saved),
     Image("Image", R.string.artifacts_filter_image, kind = "image"),
     Document("Document", R.string.artifacts_filter_document, kind = "document"),
@@ -560,6 +561,9 @@ fun ArtifactsScreen(
     val filter = uiState.filter
     val viewMode = uiState.viewMode
     val bookmarkedIds = uiState.bookmarkedIds
+    val plainList = viewMode == ArtifactViewMode.List && uiState.activeFilterCount == 0 && query.isBlank()
+    val (pinned, unpinned) =
+        remember(visible, bookmarkedIds, plainList) { splitPinned(visible, bookmarkedIds, plainList) }
 
     // Which artifact is awaiting delete confirmation, or null. The id is
     // rememberSaveable (ArtifactItem is not a saveable type); the item is
@@ -842,7 +846,27 @@ fun ArtifactsScreen(
                                         verticalArrangement =
                                             if (previews) Arrangement.spacedBy(spacing.s12) else Arrangement.Top,
                                     ) {
-                                        items(visible, key = { it.id }) { artifact ->
+                                        // Always there in the List view, so pinning at the top of the list shows
+                                        // at once and does not open above what is on screen.
+                                        if (!previews) {
+                                            item(key = "artifacts_pinned") {
+                                                if (pinned.isEmpty()) {
+                                                    Spacer(Modifier.height(spacing.xxxs))
+                                                } else {
+                                                    PinnedArtifacts(
+                                                        pinned = pinned,
+                                                        moreBelow = unpinned.isNotEmpty(),
+                                                        onUnpin = onToggleBookmark,
+                                                        onOpen = {
+                                                            viewedFromVersions = false
+                                                            viewedId = it
+                                                        },
+                                                        onLongPress = { actionsForId = it },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        items(unpinned, key = { it.id }) { artifact ->
                                             val bookmarked = artifact.id in bookmarkedIds
                                             val open = {
                                                 viewedFromVersions = false

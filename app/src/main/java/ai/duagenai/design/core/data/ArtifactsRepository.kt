@@ -73,6 +73,9 @@ import java.net.URL
 /** How many artifacts one page asks for (the backend default; its maximum is 50). */
 const val ARTIFACTS_PAGE_SIZE: Int = 20
 
+/** The most pinned canvases asked for at once: the largest page the backend gives. */
+private const val MAX_PINNED: Int = 50
+
 /** Reads the Artifacts v2 fields of one artifact JSON object onto [base]. */
 internal fun withArtifactV2Fields(
     base: ArtifactItem,
@@ -951,6 +954,40 @@ class ArtifactsRepository(
             cursor = cursor,
             limit = ARTIFACTS_PAGE_SIZE,
         )
+
+    /** True when page 1 of the plain list left rows out, so a pinned canvas can be missing from it. */
+    @Volatile
+    private var pinnedPending = false
+
+    override fun onPageLoaded(
+        page: CursorPage<ArtifactItem>,
+        first: Boolean,
+    ) {
+        if (first) pinnedPending = page.hasMore && listQuery == ArtifactListQuery()
+    }
+
+    /**
+     * Adds the pinned canvases that page 1 left out, so the Pinned group is whole without scrolling.
+     * Asks the server once per load, and only when there are more pages. A failure changes nothing:
+     * those canvases then come with their own page, as before.
+     */
+    suspend fun loadPinned() {
+        if (!pinnedPending || itemsOf(mutableState.value) == null) return
+        pinnedPending = false
+        val pinned =
+            try {
+                (source as ArtifactsDataSource).getArtifacts(bookmarked = true, limit = MAX_PINNED).items
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return
+            }
+        val current = itemsOf(mutableState.value) ?: return
+        if (listQuery != ArtifactListQuery()) return
+        val known = current.mapTo(HashSet()) { it.id }
+        val missing = pinned.filter { it.saved && it.id !in known }
+        if (missing.isNotEmpty()) mutableState.value = loadedState(current + missing)
+    }
 
     /** Statuses that mean "this server has no bookmark write", not "this write was refused". */
     private val bookmarkUnsupportedStatuses = setOf(404, 405, 501)

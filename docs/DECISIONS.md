@@ -8,6 +8,7 @@ Navigation (owner decision 10 and 11 Dec 2026, Dua Gen Ai canvas): `HomeTab` has
 
 ## Decisions
 
+- Owner decision 2 Jan 2027: the bookmark of a canvas in Space becomes a pin, and the pinned canvases stand in a "Pinned" row over the list (approved on the design canvas). It is the same server field (`saved`), so nothing changes in the backend. Canvases only, not Memory.
 - Owner decision 2 Jan 2027: All tasks gets a third, folding heading, "Can wait", for tasks that need the owner but are 3 days old or more, and a "See them" card when only those are left (approved on the design canvas with the 3 day rule). This brings one folding group with a count back to the list of 31 Dec 2026; the other two headings stay plain.
 - Owner decision 1 Jan 2027: `AgentAutomationsScreen`, the read-only page with one agent's schedules, is deleted. No button opened it. The Automations sub-tab (`AutomationsTabContent` in `feature/agents/ui/AutomationsTab.kt`) stays, and a row there opens the Schedule screen for that agent.
 - Owner decision 1 Jan 2027: the Memory tab follows the same reference and is called final with it. My Artifacts, a page with everything the agents made, is new. A tap on a memory opens its page in place of the detail dialog, the Graph view replaces Overview, topics fold in the list in place of the topic chips, and Reorganize is called Update and sits on My Profile. The 3-dot on a memory row, the page and topic counts and the unread header are gone; "Mark all memories read" is in the press-and-hold actions.
