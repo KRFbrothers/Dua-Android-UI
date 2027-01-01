@@ -1285,6 +1285,16 @@
     <string name="tasks_view_active">Active</string>
     <string name="tasks_section_needs_you">Needs you</string>
     <string name="tasks_section_working">Working now</string>
+    <string name="tasks_section_can_wait">Can wait</string>
+    <string name="tasks_can_wait_show_cd">Show older tasks</string>
+    <string name="tasks_can_wait_hide_cd">Hide older tasks</string>
+    <string name="tasks_nothing_new_title">Nothing new needs you</string>
+    <string name="tasks_nothing_new">Nothing new needs you.</string>
+    <plurals name="tasks_nothing_new_older">
+        <item quantity="one">%1$d older task is under Can wait.</item>
+        <item quantity="other">%1$d older tasks are under Can wait.</item>
+    </plurals>
+    <string name="tasks_see_them">See them</string>
     <string name="tasks_line_waiting">Waiting</string>
     <string name="tasks_line_working">Working</string>
     <string name="tasks_line_unfinished">Didn\u2019t finish</string>

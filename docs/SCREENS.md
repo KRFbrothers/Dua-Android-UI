@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-255 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+256 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,10 +18,10 @@ Shared code:
 - 38 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 142 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
-- 5 in `feature/tasks/`: All tasks and the task detail sheet.
+- 6 in `feature/tasks/`: All tasks, its "Can wait" group and the task detail sheet.
 - 11 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
 - 4 in `feature/nextactions/`: Next Actions.
@@ -108,6 +108,8 @@ There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026):
 Under it `TasksViewTabs` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`) across the page; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The search opens in the top row and looks in both halves, with no tabs or add box while it is open. Pull down to refresh.
 
 Active has two plain headings (`buildTaskSections`): "Needs you" (did not finish, then waiting) and "Working now". Each `TaskRow` has the state's icon, the name on up to two lines, `taskStatusLine` ("Waiting · added 3h ago", "Working · step 2 of 3", "Didn't finish · 12m ago"), why it stopped, and one labelled button, `TaskRunPill` (Start, Stop or Retry), which goes under the words with large text. A completed or stopped task has no button, as the server refuses Retry on a stopped one.
+
+Under them "Can wait" (`CanWaitHeader` in `feature/tasks/ui/TaskCanWait.kt`, owner decision 2 Jan 2027) holds what would be under "Needs you" but has sat for 3 days or more (`CAN_WAIT_AFTER_MS`), counted from when the task ended, or from when it was added if it has no end time. It starts folded and shows its count; a running task and a task with no time never go there. When nothing newer needs the owner, `NothingNewCard` takes the place of "Needs you": "Nothing new needs you", how many older tasks there are, and "See them", which opens "Can wait" and scrolls to it. The search shows older tasks in its one list. The hub's Important list and the "Needs you" dots do not use this rule.
 
 A tap on a row opens `TaskDetailSheet` (`feature/tasks/ui/TaskDetailSheet.kt`): where the task stands and Close, the title and prompt, then Start and Cancel task, Stop, or "Why it stopped" with Retry, "What Dua wrote" (`DuaTask.result`) with Copy, Open Studio when the task has an artifact link, and every step with its own state. There is no edit, delete or reply, as `DuaTasksClient` has no call for them.
 
