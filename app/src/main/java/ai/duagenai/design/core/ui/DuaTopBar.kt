@@ -11,7 +11,6 @@ import ai.duagenai.design.core.designsystem.frostedGlass
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -50,7 +49,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -237,75 +235,6 @@ fun DuaMenuCircle(
                 modifier = Modifier.size(sizes.iconBase),
             )
         }
-    }
-}
-
-/** The glass capsule at the end of a dock tab's top bar; holds [DuaTopBarCapsuleButton]s. */
-@Composable
-fun DuaTopBarCapsule(
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val sizes = LocalDuaGenAISizes.current
-    Surface(
-        shape = CircleShape,
-        color = Color.Transparent,
-        shadowElevation = 0.dp,
-        modifier =
-            modifier
-                .frostedChromeShadow(CircleShape)
-                .frostedGlass(CircleShape)
-                .heightIn(min = sizes.touchTarget),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = LocalDuaGenAISpacing.current.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
-}
-
-/** One 48dp circular tap target inside the top bar's right capsule. */
-@Composable
-fun DuaTopBarCapsuleButton(
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier =
-            modifier
-                .size(LocalDuaGenAISizes.current.touchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
-/** The owner's initial on `accentSoft` inside the top bar capsule (matches `.monogram` in prototype). */
-@Composable
-fun DuaProfileMonogram(
-    userName: String,
-    modifier: Modifier = Modifier,
-) {
-    val palette = teamilyPalette()
-    Box(
-        modifier =
-            modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(palette.accentSoft),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = Monogram.initial(userName) ?: stringResource(R.string.dua_home_avatar_fallback),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = palette.textPrimary,
-        )
     }
 }
 
