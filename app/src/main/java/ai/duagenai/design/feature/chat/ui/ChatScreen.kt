@@ -37,6 +37,7 @@ import ai.duagenai.design.core.ui.LocalMainChatChrome
 import ai.duagenai.design.core.ui.LocalOpenCanvas
 import ai.duagenai.design.core.ui.LocalThreadAgent
 import ai.duagenai.design.core.ui.rememberDictation
+import ai.duagenai.design.core.ui.replyAsPlainText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -543,8 +544,8 @@ fun ChatScreen(
         val plain =
             list
                 .joinToString("\n\n") {
-                    ai.duagenai.design.core.common
-                        .replyChartsAsText(it.text)
+                    // What the user typed stays as typed.
+                    if (it.who == SavedMessage.AGENT) replyAsPlainText(it.text) else it.text
                 }.trim()
         if (plain.isNotEmpty()) {
             context
@@ -596,6 +597,8 @@ fun ChatScreen(
             onUnavailable = { onShowSnackbar(dictateUnavailable) },
         )
 
+    // Not under yesterday's last reply, which today's work follows, nor while messages are being picked.
+    val showFollowUps = uiState.offersFollowUps() && !todayWorkAtEnd && selectedIndices.isEmpty()
     // The list is the conversation plus any active streaming draft, pending approvals, plan cards,
     // error, and active typing/progress row.
     val rows =
@@ -606,6 +609,7 @@ fun ChatScreen(
             uiState.planCards.size +
             (if (uiState.spaceSaves.isNotEmpty()) 1 else 0) +
             (if (uiState.replySuggestions.isNotEmpty() && !agentTyping) 1 else 0) +
+            (if (showFollowUps) 1 else 0) +
             (if (uiState.agentSuggestion != null && !agentTyping) 1 else 0) +
             (if (showErrorBanner) 1 else 0) +
             (if (todayWorkAtEnd) 1 else 0) +
@@ -1233,6 +1237,7 @@ fun ChatScreen(
                         draftState = draftState,
                         retryOnBubble = retryOnBubble,
                         showErrorBanner = showErrorBanner,
+                        showFollowUps = showFollowUps,
                         onApproveAction = onApproveAction,
                         onRejectAction = onRejectAction,
                         onSaveMemoryFact = onSaveMemoryFact,
@@ -1240,7 +1245,10 @@ fun ChatScreen(
                         onStartPlan = onStartPlan,
                         onCancelPlan = onCancelPlan,
                         onOpenSpaceSave = onOpenSpaceSave,
-                        onQuickReply = onQuickReply,
+                        onQuickReply = { reply ->
+                            followBottom = true
+                            onQuickReply(reply)
+                        },
                         onRetry = {
                             followBottom = true
                             retry()

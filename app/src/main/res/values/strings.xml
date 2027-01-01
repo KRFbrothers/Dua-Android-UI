@@ -188,6 +188,15 @@
     <string name="chat_starter_plan_day">Plan my day</string>
     <string name="chat_starter_draft_reply">Draft a quick reply</string>
     <string name="chat_starter_brainstorm">Brainstorm ideas</string>
+    <!-- One-tap follow-ups under a reply: the label on the chip, then the message it sends. -->
+    <string name="chat_follow_shorter">Make it shorter</string>
+    <string name="chat_follow_shorter_prompt">Make it shorter, in the same language.</string>
+    <string name="chat_follow_simple">Explain simply</string>
+    <string name="chat_follow_simple_prompt">Explain it simply, in the same language.</string>
+    <string name="chat_follow_example">Give an example</string>
+    <string name="chat_follow_example_prompt">Give an example, in the same language.</string>
+    <string name="chat_follow_next">Next steps</string>
+    <string name="chat_follow_next_prompt">What are the next steps? Answer in the same language.</string>
     <string name="chat_next_steps_prompt">Summarize my priorities and suggest next steps.</string>
     <!-- Rule-based suggestions on an empty Dua AI chat (DuaFeatures.ruleSuggestions); %1$s = a task or next action title. -->
     <string name="chat_rule_retry_label">Retry: %1$s</string>
@@ -1550,6 +1559,8 @@
     <string name="profile_tags_hint">Comma-separated tags (max 8)</string>
     <string name="profile_sync_failed">Saved on this device; server sync failed.</string>
     <string name="chat_action_copy">Copy</string>
+    <string name="chat_action_share">Share</string>
+    <string name="chat_share_chooser">Share reply</string>
     <string name="chat_action_pin">Pin</string>
     <string name="chat_action_unpin">Unpin</string>
     <string name="chat_action_save_space">Save to Space</string>

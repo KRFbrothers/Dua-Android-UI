@@ -468,6 +468,7 @@ internal fun MessageActionsSheet(
     pinBusy: Boolean,
     onDismiss: () -> Unit,
     onCopy: () -> Unit,
+    onShare: (() -> Unit)? = null,
     onTogglePin: (() -> Unit)?,
     rating: String?,
     feedbackBusy: Boolean,
@@ -504,6 +505,13 @@ internal fun MessageActionsSheet(
                 label = stringResource(R.string.chat_action_copy),
                 onClick = onCopy,
             )
+            if (onShare != null) {
+                MessageActionRow(
+                    icon = DuaIcons.Share2,
+                    label = stringResource(R.string.chat_action_share),
+                    onClick = onShare,
+                )
+            }
             if (onFeedback != null) {
                 MessageActionRow(
                     icon = if (rating == "up") DuaIcons.ThumbsUpFilled else DuaIcons.ThumbsUp,
