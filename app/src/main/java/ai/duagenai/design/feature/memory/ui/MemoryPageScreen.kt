@@ -285,8 +285,7 @@ private fun memoryPageDateLine(
                 stringResource(R.string.memory_page_updated_recently)
             }
 
-            android.text.format.DateUtils
-                .isToday(at) -> {
+            memoryIsToday(at) -> {
                 stringResource(R.string.memory_page_updated_today, memoryTimeOf(at))
             }
 

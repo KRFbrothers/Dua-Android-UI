@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -384,6 +385,17 @@ internal fun memoryTime(memory: MemoryItem): String {
     } else {
         remember(at) { memoryTimeOf(at) }
     }
+}
+
+/** True when [epochMs] is on the same day as [now], on this device's calendar. */
+internal fun memoryIsToday(
+    epochMs: Long,
+    now: Long = System.currentTimeMillis(),
+): Boolean {
+    val day = Calendar.getInstance().apply { timeInMillis = epochMs }
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    return day.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+        day.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
 }
 
 internal fun memoryTimeOf(epochMs: Long): String = formatChatTime(MEMORY_ISO_FORMAT.get()!!.format(Date(epochMs)))
