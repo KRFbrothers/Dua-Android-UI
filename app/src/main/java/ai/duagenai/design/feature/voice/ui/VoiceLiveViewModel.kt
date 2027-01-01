@@ -396,10 +396,6 @@ class VoiceLiveViewModel(
         speaker.setMuted(muted)
     }
 
-    fun setCaptionsEnabled(enabled: Boolean) {
-        _uiState.update { it.copy(captionsEnabled = enabled) }
-    }
-
     fun toggleCaptions() {
         _uiState.update { it.copy(captionsEnabled = !it.captionsEnabled) }
     }

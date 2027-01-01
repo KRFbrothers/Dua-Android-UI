@@ -86,12 +86,6 @@ object DuaFeatures {
         websiteTile = shown
     }
 
-    /** Shows or hides only the rule-based suggestions. [resetForTests] turns them back on. */
-    @VisibleForTesting
-    fun setRuleSuggestionsForTests(shown: Boolean) {
-        ruleSuggestions = shown
-    }
-
     /** Hides or shows only the Slides tile. [resetForTests] turns it back on. */
     @VisibleForTesting
     fun setSlidesTileForTests(shown: Boolean) {
