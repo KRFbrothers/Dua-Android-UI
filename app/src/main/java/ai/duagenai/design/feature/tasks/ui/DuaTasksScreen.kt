@@ -356,7 +356,7 @@ fun DuaTasksScreen(
                                             }
                                         },
                                     )
-                                    if (draftState.text.isNotBlank() || adding) {
+                                    if (draftState.text.isNotBlank() || (adding && !newTaskOpen)) {
                                         Box(
                                             Modifier
                                                 .size(48.dp)
@@ -364,7 +364,7 @@ fun DuaTasksScreen(
                                                 .testTag("tasks_add_send"),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            if (adding) {
+                                            if (adding && !newTaskOpen) {
                                                 DuaLoadingIndicator(
                                                     contentDescription = stringResource(R.string.tasks_creating_cd),
                                                     modifier = Modifier.size(LocalDuaGenAISizes.current.iconBase),

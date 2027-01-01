@@ -543,7 +543,11 @@ class MemoryPagesViewModelTest {
                             }
 
                             2 -> {
-                                throw IllegalStateException("")
+                                throw ApiError(status = 500, retryable = true, userMessage = "")
+                            }
+
+                            3 -> {
+                                throw IllegalStateException("raw internals")
                             }
 
                             else -> {
@@ -571,7 +575,7 @@ class MemoryPagesViewModelTest {
             assertEquals(0, vm.uiState.value.createPageSuccessToken)
             assertEquals("Storage offline.", vm.uiState.value.createPageError)
 
-            // Blank exception message falls back to failureMessage.
+            // Blank ApiError userMessage falls back to failureMessage.
             vm
                 .createPage(
                     title = "Trip",
@@ -583,7 +587,19 @@ class MemoryPagesViewModelTest {
             assertEquals(0, vm.uiState.value.createPageSuccessToken)
             assertEquals("Could not save memory page.", vm.uiState.value.createPageError)
 
-            // Third attempt is in flight: prevents duplicate submissions until confirmed.
+            // Raw non-ApiError uses repository fallback rather than leaking raw internals.
+            vm
+                .createPage(
+                    title = "Trip",
+                    topic = "Personal",
+                    body = "Pack bags",
+                    failureMessage = "Could not save memory page.",
+                )
+            advanceUntilIdle()
+            assertEquals(0, vm.uiState.value.createPageSuccessToken)
+            assertEquals("Could not save the memory.", vm.uiState.value.createPageError)
+
+            // Fourth attempt is in flight: prevents duplicate submissions until confirmed.
             vm
                 .createPage(
                     title = "Trip",
@@ -596,7 +612,7 @@ class MemoryPagesViewModelTest {
             assertNull(vm.uiState.value.createPageError)
             vm.createPage(title = "Duplicate", topic = "", body = "", failureMessage = "Could not save memory page.")
             dispatcher.scheduler.runCurrent()
-            assertEquals(3, attempt)
+            assertEquals(4, attempt)
 
             gate.complete(MemoryItem("m_ok", "Trip", "Pack bags", "", "Note"))
             advanceUntilIdle()

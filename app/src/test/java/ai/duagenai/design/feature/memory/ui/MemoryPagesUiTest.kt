@@ -196,7 +196,7 @@ class MemoryPagesUiTest {
         compose.onNodeWithText("Unsaved draft").assertExists()
 
         // System Back while dirty also prompts; Discard closes without saving.
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         waitForText("Discard unsaved changes?")
         compose.onNodeWithTag("memory_discard_confirm").performClick()
         waitForPageClosed()
