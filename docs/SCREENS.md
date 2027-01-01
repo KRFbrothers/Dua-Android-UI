@@ -4,12 +4,12 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-254 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+255 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
 - 12 in `core/common/`: helpers without UI, `DuaFeatures.kt` and `TabViewModelSupport.kt`.
-- 17 in `core/data/`: repositories and API clients.
+- 18 in `core/data/`: repositories and API clients.
 - 7 in `core/designsystem/`: colours, type, shapes. The only place for a colour value (6.12).
 - 1 in `core/di/`: `AppContainer.kt`, dependencies wired by hand, no Hilt or Koin.
 - 20 in `core/model/`: data classes.
@@ -103,19 +103,21 @@ An empty thread shows `ChatStarters`: "Start with one of these" and four first m
 
 ## All tasks
 
-There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with no tab lit, and Back returns to the hub; the add box and the dock float over the list, and the dock hides on a scroll down and returns on a scroll up or when the list gives way to a message; its top bar is `TasksTopBar` (Back, the "All tasks" title, and a capsule with Global search and the profile, which opens Settings).
+There is no Tasks tab and no Sidebar row for tasks (owner decision 22 Dec 2026): All tasks (`DuaTasksScreen` in `feature/tasks/ui/DuaTasksScreen.kt`, `DuaNavKey.Tasks`) opens on top of the hub, keeps the dock with no tab lit, and Back returns to the hub. It is one clean list (owner decision 31 Dec 2026); its top bar is `TasksTopBar` (Back, the "All tasks" title and one search circle). The add box and the dock float over the list, and the dock hides on a scroll down and returns on a scroll up or when the list gives way to a message.
 
-Under it `TasksFilterHeader` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`), the Today chip and the search toggle; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The status chips, the sort menu and the scope menu are removed (owner decision 22 Dec 2026).
+Under it `TasksViewTabs` (`feature/tasks/ui/TaskFilters.kt`) has Active / Done (`TasksView`) across the page; `filterTasks` puts Queued, Running, Failed and Timed out under Active and Completed and Stopped under Done. The search opens in the top row and looks in both halves, with no tabs or add box while it is open. Pull down to refresh.
 
-The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`: one folding group per state ("Queued · 3", `TaskGroupHeader`); each `TaskRow` has the state glyph, the title (struck through when done) and age, the state with the error or summary, and `TaskRunCircle` (Start, Stop or Retry).
+Active has two plain headings (`buildTaskSections`): "Needs you" (did not finish, then waiting) and "Working now". Each `TaskRow` has the state's icon, the name on up to two lines, `taskStatusLine` ("Waiting · added 3h ago", "Working · step 2 of 3", "Didn't finish · 12m ago"), why it stopped, and one labelled button, `TaskRunPill` (Start, Stop or Retry), which goes under the words with large text. A completed or stopped task has no button, as the server refuses Retry on a stopped one.
 
-A tap on a row opens `TaskDetailSheet` (`feature/tasks/ui/TaskDetailSheet.kt`, Dua-Duet `TaskDetailViewSheet`): Back, the state pill and More (Copy summary), the title and prompt, Start / Stop run / Retry / Continue / Open Studio, a working shimmer while it runs, the error, "What Dua wrote" (the finished document, `DuaTask.result`, or the step summary until there is one) and the steps; Duet's status menu, Approve, Save to Space, Edit, Delete and "Reply to task" bar are not ported, as the tasks client has no call for them; Duet's status cycling, swipe to complete, priority and agent badges are not ported, as the app's tasks client (`DuaTasksClient`) has no call that sets a task's state.
+A tap on a row opens `TaskDetailSheet` (`feature/tasks/ui/TaskDetailSheet.kt`): where the task stands and Close, the title and prompt, then Start and Cancel task, Stop, or "Why it stopped" with Retry, "What Dua wrote" (`DuaTask.result`) with Copy, Open Studio when the task has an artifact link, and every step with its own state. There is no edit, delete or reply, as `DuaTasksClient` has no call for them.
 
-The quick-add bar's "+" opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent` in `feature/tasks/ui/DuaTasksScreen.kt`, owner decision 20 Dec 2026): "New task" with a Close circle, the title and optional details, and a green Create task pill that creates one task from `newTaskPrompt`; Duet's priority, status, assignee, channel and attachment sections are not ported. When signed out, `TasksLoad.SignedOut` renders an inline sign-in prompt with a Sign in button that routes to `DuaNavKey.Login`.
+Start, Retry and Stop go through `DuaTaskRunner` (`core/data/DuaTaskRunner.kt`), which the chat's plan card uses too. The server's start only marks a task running and each continue runs one step, so the runner calls continue until the task ends. It goes on while the app's process lives, also after the screen is left; a task cut off by a closed app goes on when All tasks or its chat loads it again, inside the server's 10 minute limit.
+
+The add box's "+" opens the New task sheet (`NewTaskSheetContent` in `feature/tasks/ui/DuaTasksScreen.kt`, owner decision 20 Dec 2026): the title, optional details, a line that says it runs only on Start, and Create task, which creates one task from `newTaskPrompt`. Signed out, `TasksLoad.SignedOut` shows an inline sign-in prompt that routes to `DuaNavKey.Login`, with no search, tabs or add box.
 
 ## Global search
 
-Global search (`SearchScreen` in `feature/search/ui/SearchScreen.kt`, `DuaNavKey.Search`, opened by the search circles on the Everything Hub, All tasks and Agents) is being moved to Dua-Duet `GlobalSearchSheet` one PR at a time (owner decision 20 Dec 2026): `SearchSheetHeader` ("Search & Commands", "Jump anywhere across your workspace" or the match count once a word is typed, and a Close circle that leaves search, with no Back circle), the search field, and `SearchScopePills` (one pill per scope, the picked one in the action ink, each with its match count while typing) in place of the underlined tabs.
+Global search (`SearchScreen` in `feature/search/ui/SearchScreen.kt`, `DuaNavKey.Search`, opened by the search circles on the Everything Hub and Agents) is being moved to Dua-Duet `GlobalSearchSheet` one PR at a time (owner decision 20 Dec 2026): `SearchSheetHeader` ("Search & Commands", "Jump anywhere across your workspace" or the match count once a word is typed, and a Close circle that leaves search, with no Back circle), the search field, and `SearchScopePills` (one pill per scope, the picked one in the action ink, each with its match count while typing) in place of the underlined tabs.
 
 The results follow Dua-Duet `GlobalSearchSectionHeader` and `GlobalSearchRow`: `SearchSectionHeader` ("QUICK ACTIONS (3)", "CHATS (2)", with "View all" on the All tab) over `SearchRowShell` rows (a 16dp row with a hairline, the 34dp icon circle or avatar, the title and grey line, a chevron), no cards or dividers; Space artifacts are rows too, not tiles; no match shows `SearchEmpty` ("No matches for …", Show all, Clear search).
 

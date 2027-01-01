@@ -10,6 +10,7 @@ import ai.duagenai.design.core.data.ChatDataSource
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsDataSource
 import ai.duagenai.design.core.data.ConversationsRepository
+import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.OFFICIAL_AGENT_ID
@@ -102,6 +103,7 @@ class ChatViewModel(
     private val memoryRepository: MemoryRepository? = null,
     private val enhancePromptFn: (suspend (prompt: String, memoryIds: List<String>) -> String)? = null,
     private val conversationsRepository: ConversationsRepository? = null,
+    taskRunner: DuaTaskRunner? = null,
 ) : ViewModel() {
     private val chatId = args.chatId
     private var mentionAgents: List<AgentItem> = emptyList()
@@ -193,6 +195,7 @@ class ChatViewModel(
             currentPlanCards = { _uiState.value.planCards },
             updateState = { transform -> _uiState.update(transform) },
             showSnackbar = { message -> _events.trySend(ChatUiEvent.ShowSnackbar(message)) },
+            taskRunner = taskRunner,
         )
 
     /** Voice note upload, transcription, metadata caching, and playback resolution. */
@@ -942,6 +945,7 @@ class ChatViewModel(
                 liveUpdateHandler = extras[LIVE_UPDATE_HANDLER_KEY],
                 memoryRepository = extras[MEMORY_REPOSITORY_KEY],
                 conversationsRepository = extras[CONVERSATIONS_REPOSITORY_KEY],
+                taskRunner = DuaTaskRunner.shared,
             )
         }
 

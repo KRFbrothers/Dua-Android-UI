@@ -2,6 +2,7 @@ package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.core.common.chatPreviewText
 import ai.duagenai.design.core.data.ChatTranscriptStore
+import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.DuaTasksClient
 import ai.duagenai.design.core.data.createTaskWithoutStarting
 import ai.duagenai.design.core.data.safeChatErrorMessage
@@ -43,7 +44,13 @@ internal class ChatTaskPlans(
     private val currentPlanCards: () -> List<PlanCardUi>,
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
     private val showSnackbar: (String) -> Unit,
+    /** Runs a started task's steps; without it (tests, previews) a task is only marked as started. */
+    private val taskRunner: DuaTaskRunner? = null,
 ) {
+    init {
+        taskRunner?.let { runner -> scope.launch { runner.updates.collect(::applyTaskToCards) } }
+    }
+
     /** Tasks with a Start or Cancel call in flight, so a second tap does nothing. */
     private val startingTaskIds = HashSet<String>()
     private val cancellingTaskIds = HashSet<String>()
@@ -125,7 +132,10 @@ internal class ChatTaskPlans(
         }
     }
 
-    /** Starts one waiting plan (`POST /api/tasks/:id/start`). A second tap while the first is in flight does nothing. */
+    /**
+     * Starts one waiting plan (`POST /api/tasks/:id/start`) and runs its steps. A second tap while the first is in
+     * flight does nothing.
+     */
     fun startTask(taskId: String) {
         if (taskId.isBlank() || sessionToken() == null || !isOfficialAgent) return
         val card = currentPlanCards().firstOrNull { it.taskId == taskId } ?: return
@@ -134,7 +144,8 @@ internal class ChatTaskPlans(
         if (!startingTaskIds.add(taskId)) return
         scope.launch {
             try {
-                val started = withContext(ioDispatcher) { tasksDataSource.start(taskId) }
+                val started =
+                    withContext(ioDispatcher) { taskRunner?.start(taskId) ?: tasksDataSource.start(taskId) }
                 applyTaskToCards(started)
             } catch (e: CancellationException) {
                 throw e
@@ -199,6 +210,7 @@ internal class ChatTaskPlans(
                     }
                 if (tasks.isEmpty()) return@launch
                 updateState { state -> state.copy(planCards = mergePlanCards(state.planCards, tasks)) }
+                tasks.forEach { taskRunner?.run(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -3,6 +3,9 @@ package ai.duagenai.design.core.model
 /** What a task is doing. */
 enum class DuaTaskState { Queued, Running, Completed, Failed, Stopped, TimedOut }
 
+/** What one step of a task is doing. */
+enum class DuaTaskStepState { Pending, Completed, Failed, Skipped }
+
 /** One row of the Tasks screen. Backed by `/api/tasks*` when signed in, or in-memory in previews. */
 data class DuaTask(
     val id: String,
@@ -16,6 +19,12 @@ data class DuaTask(
     val thoughtsSummary: String = "",
     /** Step titles from `steps` on the task. Empty when the plan named none. */
     val steps: List<String> = emptyList(),
+    /** The state of each step in [steps], in the same order. */
+    val stepStates: List<DuaTaskStepState> = emptyList(),
     /** The finished document (`artifact.text`, markdown). Blank until the task completes. */
     val result: String = "",
+    /** When the task was started, or 0 while it has not run. */
+    val startedAtMs: Long = 0L,
+    /** When the task completed, failed or was stopped, or 0 while it is open. */
+    val endedAtMs: Long = 0L,
 )

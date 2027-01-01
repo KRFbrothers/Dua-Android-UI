@@ -2047,28 +2047,28 @@ claim("6.19", "All tasks opens from the hub with Back and the shared DuaTopBar p
   };
 });
 
-claim("6.19", "All tasks has Active / Done, Today and search, and no status chips or sort menu", () => {
+claim("6.19", "All tasks has Active / Done and search, and no Today, status chips or sort menu", () => {
   const filters = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskFilters.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
-  const ok = ["enum class TasksView { Active, Done }", "internal fun TasksFilterHeader(", "internal fun filterTasks("].every((f) => filters.includes(f))
-    && screen.includes("filterTasks(scoped, query, view)") && !filters.includes("TaskFilterChipsBar") && !filters.includes("DropdownMenu(")
-    && agents.includes("has Active / Done (`TasksView`), the Today chip and the search toggle");
+  const ok = ["enum class TasksView { Active, Done }", "internal fun TasksViewTabs(", "internal fun filterTasks("].every((f) => filters.includes(f))
+    && screen.includes("filterTasks(tasks, query, view)") && !screen.includes("TasksFilter.Today") && !filters.includes("TaskFilterChipsBar") && !filters.includes("DropdownMenu(")
+    && agents.includes("has Active / Done (`TasksView`) across the page");
   return {
     ok,
-    expected: "TasksView, TasksFilterHeader and filterTasks in TaskFilters.kt, used by DuaTasksScreen; no chips bar or menus",
+    expected: "TasksView, TasksViewTabs and filterTasks in TaskFilters.kt, used by DuaTasksScreen; no chips bar or menus",
     actual: ok ? "holds" : "the All tasks filters drifted from AGENTS.md",
   };
 });
 
-claim("6.19", "Tasks rows and groups follow Dua-Duet", () => {
+claim("6.19", "Tasks rows have one labelled button under two plain headings", () => {
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
-  const ok = ["internal fun buildTaskSections(", "private fun TaskGroupHeader(", "internal fun TaskRunCircle("].every((f) => screen.includes(f))
-    && agents.includes("The list follows Dua-Duet `buildTaskSections` and `TaskRowItem`");
+  const ok = ["internal fun buildTaskSections(", "private fun TaskSectionLabel(", "private fun TaskRunPill("].every((f) => screen.includes(f))
+    && agents.includes("Active has two plain headings (`buildTaskSections`)");
   return {
     ok,
-    expected: "buildTaskSections, TaskGroupHeader and TaskRunCircle in DuaTasksScreen.kt",
+    expected: "buildTaskSections, TaskSectionLabel and TaskRunPill in DuaTasksScreen.kt",
     actual: ok ? "holds" : "the Tasks rows drifted from AGENTS.md",
   };
 });
@@ -2130,11 +2130,11 @@ claim("1", "The Computers screen follows Dua-Duet ComputerScreen", () => {
   };
 });
 
-claim("6.19", "A Tasks row opens the Dua-Duet task detail sheet", () => {
+claim("6.19", "A Tasks row opens the task detail sheet", () => {
   const sheet = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/TaskDetailSheet.kt");
   const screen = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
-  const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("ModalBottomSheet(")
+  const ok = sheet.includes("internal fun TaskDetailSheet(") && sheet.includes("DuaSheet(")
     && screen.includes("TaskDetailSheet(") && screen.includes("onOpen = { openTaskId = task.id }")
     && agents.includes("A tap on a row opens `TaskDetailSheet`");
   return {
@@ -2333,12 +2333,12 @@ claim("1", "Channel info takes the Duet ChannelHub hero and cards", () => {
   };
 });
 
-claim("1", "Tasks quick-add opens the Duet CreateTaskBottomSheet look", () => {
+claim("1", "Tasks quick-add opens the New task sheet", () => {
   const tasks = read("app/src/main/java/ai/duagenai/design/feature/tasks/ui/DuaTasksScreen.kt");
   const agents = readRules();
   const ok = tasks.includes("internal fun NewTaskSheetContent(") && tasks.includes("internal fun newTaskPrompt(")
     && tasks.includes("\"tasks_new_sheet_button\"")
-    && agents.includes("opens Dua-Duet `CreateTaskBottomSheet` (`NewTaskSheetContent`");
+    && agents.includes("opens the New task sheet (`NewTaskSheetContent`");
   return {
     ok,
     expected: "DuaTasksScreen has the + button, NewTaskSheetContent and newTaskPrompt",

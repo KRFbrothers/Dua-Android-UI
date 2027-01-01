@@ -1,6 +1,7 @@
 package ai.duagenai.design.feature.tasks.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.DuaTaskRunner
 import ai.duagenai.design.core.data.TaskAttention
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,8 +40,9 @@ data class TasksUiState(
     val remote: TasksLoad = TasksLoad.Loading,
     /** Tasks added while signed out (or in previews): kept in memory for this visit only. */
     val localTasks: List<DuaTask> = emptyList(),
-    val filter: TasksFilter = TasksFilter.All,
     val adding: Boolean = false,
+    /** A pull to refresh is running; the list stays on screen meanwhile. */
+    val refreshing: Boolean = false,
     val busyTaskIds: Set<String> = emptySet(),
     /** Bumped by [TasksViewModel.retry]; the route reloads when it changes. */
     val reloadToken: Int = 0,
@@ -61,11 +64,16 @@ sealed interface TasksUiEvent {
     data class ActionFailed(
         val message: String?,
     ) : TasksUiEvent
+
+    /** A pull to refresh failed; [message] as in [ActionFailed]. */
+    data class RefreshFailed(
+        val message: String?,
+    ) : TasksUiEvent
 }
 
 /**
- * Owns the All tasks state: loading, retry, signed out, the All / Today filter, quick-add,
- * row and detail actions, and the dock's [TaskAttention] dot. The route passes the data calls in,
+ * Owns the All tasks state: loading, retry, refresh, signed out, quick-add, row and detail actions, the steps of
+ * a running task as they finish, and the dock's [TaskAttention] dot. The route passes the data calls in,
  * so this class never builds a data source itself.
  */
 class TasksViewModel : ViewModel() {
@@ -137,8 +145,33 @@ class TasksViewModel : ViewModel() {
         _uiState.update { it.copy(reloadToken = it.reloadToken + 1) }
     }
 
-    fun setFilter(filter: TasksFilter) {
-        _uiState.update { it.copy(filter = filter) }
+    /** Pull to refresh: reads the tasks again and keeps the list on screen while it does. */
+    fun refresh(load: suspend () -> List<DuaTask>) {
+        if (_uiState.value.refreshing || _uiState.value.remote !is TasksLoad.Loaded) return
+        loadJob =
+            viewModelScope.launch {
+                _uiState.update { it.copy(refreshing = true) }
+                try {
+                    val tasks = load()
+                    _uiState.update { it.copy(remote = TasksLoad.Loaded(tasks)) }
+                    publishAttention(tasks)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.d(TAG, "Failed to refresh tasks", e)
+                    _events.send(TasksUiEvent.RefreshFailed(safeMessage(e)))
+                } finally {
+                    _uiState.update { it.copy(refreshing = false) }
+                }
+            }
+    }
+
+    /** A running task finished a step, or ended: show it in the list. */
+    fun onTaskUpdate(task: DuaTask) {
+        _uiState.update { state ->
+            val current = state.remote as? TasksLoad.Loaded ?: return@update state
+            state.copy(remote = TasksLoad.Loaded(current.tasks.map { if (it.id == task.id) task else it }))
+        }
     }
 
     /** Quick-add. With [create] the task is saved and queued; without it the task stays in memory only. */
@@ -163,17 +196,15 @@ class TasksViewModel : ViewModel() {
             _uiState.update { it.copy(adding = true) }
             try {
                 val task = create(prompt)
-                _uiState.update { state ->
-                    val current = state.remote
-                    val remote =
-                        if (current is TasksLoad.Loaded) {
-                            TasksLoad.Loaded(listOf(task) + current.tasks.filterNot { it.id == task.id })
-                        } else {
-                            TasksLoad.Loaded(listOf(task))
-                        }
-                    state.copy(remote = remote)
+                val current = _uiState.value.remote as? TasksLoad.Loaded
+                if (current == null) {
+                    // The list never loaded. Read it again, or the new task would look like the only one.
+                    retry()
+                } else {
+                    val tasks = listOf(task) + current.tasks.filterNot { it.id == task.id }
+                    _uiState.update { it.copy(remote = TasksLoad.Loaded(tasks)) }
+                    publishAttention(tasks)
                 }
-                (_uiState.value.remote as? TasksLoad.Loaded)?.let { publishAttention(it.tasks) }
                 _events.send(TasksUiEvent.Created)
             } catch (e: CancellationException) {
                 throw e
@@ -186,7 +217,7 @@ class TasksViewModel : ViewModel() {
         }
     }
 
-    /** Start, Continue, Cancel or Retry on one task; the row shows it busy until the call returns. */
+    /** Start, Cancel or Retry on one task; the row shows it busy until the call returns. */
     fun runAction(
         task: DuaTask,
         action: DuaTaskAction,
@@ -196,16 +227,7 @@ class TasksViewModel : ViewModel() {
             _uiState.update { it.copy(busyTaskIds = it.busyTaskIds + task.id) }
             try {
                 val updated = handler(task, action)
-                _uiState.update { state ->
-                    val current = state.remote
-                    if (current is TasksLoad.Loaded) {
-                        state.copy(
-                            remote = TasksLoad.Loaded(current.tasks.map { if (it.id == updated.id) updated else it }),
-                        )
-                    } else {
-                        state
-                    }
-                }
+                onTaskUpdate(updated)
                 (_uiState.value.remote as? TasksLoad.Loaded)?.let { publishAttention(it.tasks) }
             } catch (e: CancellationException) {
                 throw e
@@ -250,16 +272,13 @@ fun TasksRoute(
     load: (suspend () -> List<DuaTask>)? = null,
     onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
+    /** Tasks that changed while their steps run ([DuaTaskRunner.updates]). */
+    taskUpdates: Flow<DuaTask> = emptyFlow(),
     onOpenStudio: ((DuaTask) -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     onBack: () -> Unit = {},
-    onOpenSearch: () -> Unit = {},
-    /** The empty list's Ask Dua: opens a new Dua chat. */
-    onAskDua: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
     onSignIn: () -> Unit = {},
     signedOut: Boolean = false,
-    userName: String = "",
     openTaskRequest: String? = null,
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
@@ -267,17 +286,20 @@ fun TasksRoute(
     val snackbar = remember { SnackbarHostState() }
     val fallbackError = stringResource(R.string.tasks_load_error)
     val actionFailed by rememberUpdatedState(stringResource(R.string.tasks_action_failed))
-    val createdMsg by rememberUpdatedState(stringResource(R.string.tasks_created))
+    val addedMsg by rememberUpdatedState(stringResource(R.string.tasks_added))
+    val refreshFailed by rememberUpdatedState(fallbackError)
     val currentLoad by rememberUpdatedState(load)
     val remoteEnabled = load != null
     LaunchedEffect(viewModel, signedOut, remoteEnabled, state.reloadToken) {
         viewModel.sync(signedOut, if (remoteEnabled) ({ currentLoad?.invoke() ?: emptyList() }) else null)
     }
+    LaunchedEffect(viewModel, taskUpdates) { taskUpdates.collect(viewModel::onTaskUpdate) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                TasksUiEvent.Created -> snackbar.showSnackbar(createdMsg)
+                TasksUiEvent.Created -> snackbar.showSnackbar(addedMsg)
                 is TasksUiEvent.ActionFailed -> snackbar.showSnackbar(event.message ?: actionFailed)
+                is TasksUiEvent.RefreshFailed -> snackbar.showSnackbar(event.message ?: refreshFailed)
             }
         }
     }
@@ -288,15 +310,11 @@ fun TasksRoute(
         }
     DuaTasksScreen(
         load = shown,
-        filter = state.filter,
-        onFilterChange = viewModel::setFilter,
         onRetry = viewModel::retry,
+        refreshing = state.refreshing,
+        onRefresh = { currentLoad?.let(viewModel::refresh) },
         onBack = onBack,
-        onOpenSearch = onOpenSearch,
-        onAskDua = onAskDua,
-        onOpenSettings = onOpenSettings,
         onSignIn = onSignIn,
-        userName = userName,
         openTaskRequest = openTaskRequest,
         onOpenTaskRequestHandled = onOpenTaskRequestHandled,
         adding = state.adding,
@@ -314,7 +332,7 @@ fun TasksRoute(
 }
 
 /**
- * The Tasks screen as the existing tests call it: same parameters as before, now backed by a
+ * The Tasks screen as the tests call it, backed by a
  * [TasksViewModel] from [TasksViewModel.factory]. The nav entry uses [TasksRoute] directly.
  */
 @Composable
@@ -323,16 +341,13 @@ fun DuaTasksRoute(
     load: (suspend () -> List<DuaTask>)? = null,
     onCreateTask: (suspend (String) -> DuaTask)? = null,
     onAction: (suspend (DuaTask, DuaTaskAction) -> DuaTask)? = null,
+    /** Tasks that changed while their steps run ([DuaTaskRunner.updates]). */
+    taskUpdates: Flow<DuaTask> = emptyFlow(),
     onOpenStudio: ((DuaTask) -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     onBack: () -> Unit = {},
-    onOpenSearch: () -> Unit = {},
-    /** The empty list's Ask Dua: opens a new Dua chat. */
-    onAskDua: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
     onSignIn: () -> Unit = {},
     signedOut: Boolean = false,
-    userName: String = "",
     openTaskRequest: String? = null,
     onOpenTaskRequestHandled: () -> Unit = {},
 ) {
@@ -347,15 +362,12 @@ fun DuaTasksRoute(
         load = load,
         onCreateTask = onCreateTask,
         onAction = onAction,
+        taskUpdates = taskUpdates,
         onOpenStudio = onOpenStudio,
         bottomBar = bottomBar,
         onBack = onBack,
-        onOpenSearch = onOpenSearch,
-        onAskDua = onAskDua,
-        onOpenSettings = onOpenSettings,
         onSignIn = onSignIn,
         signedOut = signedOut,
-        userName = userName,
         openTaskRequest = openTaskRequest,
         onOpenTaskRequestHandled = onOpenTaskRequestHandled,
     )
