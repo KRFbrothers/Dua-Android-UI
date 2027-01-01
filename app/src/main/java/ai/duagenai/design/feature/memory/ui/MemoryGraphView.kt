@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -160,10 +161,12 @@ internal fun MemoryGraphView(
                                 onOpen = { onOpenPage(node) },
                                 modifier =
                                     Modifier
-                                        .offset(
-                                            x = inset + width * spots[i].x - nameWidth / 2,
-                                            y = spots[i].y.dp * zoom - GraphDotCentre,
-                                        ).width(nameWidth),
+                                        .offset {
+                                            IntOffset(
+                                                x = (inset + width * spots[i].x - nameWidth / 2).roundToPx(),
+                                                y = (spots[i].y.dp * zoom - GraphDotCentre).roundToPx(),
+                                            )
+                                        }.width(nameWidth),
                             )
                         }
                     }
