@@ -15,12 +15,11 @@ import ai.duagenai.design.core.designsystem.TeamilyShapes
 import ai.duagenai.design.core.designsystem.readingModeMetrics
 import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.ReadingMode
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -38,18 +37,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,7 +58,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 
 /** One block of an agent reply. [Text] keeps its raw lines for [formatChatMarkdown]. */
 internal sealed interface ChatBlock {
@@ -587,8 +584,6 @@ private fun ReplySources(
     }
 }
 
-private const val CODE_COPY_RESET_MS = 2_000L
-
 @Composable
 internal fun CodeBlock(
     block: ChatBlock.Code,
@@ -597,20 +592,15 @@ internal fun CodeBlock(
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
-    val context = LocalContext.current
-    var copied by remember(block.text) { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(CODE_COPY_RESET_MS)
-            copied = false
-        }
-    }
+    val codeCopy = rememberCodeCopy(block.text)
+    val copied = codeCopy.copied
+    var fullScreen by rememberSaveable { mutableStateOf(false) }
     val languageLabel = block.language.ifBlank { stringResource(R.string.chat_code_fallback_label) }
     val copyActionLabel = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_action_copy)
     val copyCd = stringResource(if (copied) R.string.chat_copied_short else R.string.chat_code_copy_cd)
-    val clipLabel = stringResource(R.string.chat_code_fallback_label)
     val actionTint = if (copied) teamilyPalette().accentText else MaterialTheme.colorScheme.onSurfaceVariant
 
+    if (fullScreen) CodeViewer(languageLabel, block.text) { fullScreen = false }
     Surface(
         shape = TeamilyShapes.xs,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -641,40 +631,52 @@ internal fun CodeBlock(
                                 .padding(vertical = spacing.xs)
                                 .testTag("chat_code_language"),
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
-                        modifier =
+                    Row {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
+                            modifier =
+                                Modifier
+                                    .testTag("chat_code_copy")
+                                    .minTouchTarget()
+                                    .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+                                    .clip(TeamilyShapes.xs)
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = copyCd,
+                                        onClick = codeCopy.copy,
+                                    ).semantics(mergeDescendants = true) {
+                                        contentDescription = copyCd
+                                    }.padding(horizontal = spacing.smd, vertical = spacing.xs),
+                        ) {
+                            Icon(
+                                imageVector = if (copied) DuaIcons.Check else DuaIcons.Copy,
+                                contentDescription = null,
+                                tint = actionTint,
+                                modifier = Modifier.size(sizes.searchIcon),
+                            )
+                            Text(
+                                text = copyActionLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = actionTint,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
                             Modifier
-                                .testTag("chat_code_copy")
-                                .minTouchTarget()
-                                .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
+                                .size(MinTouchTarget)
                                 .clip(TeamilyShapes.xs)
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = copyCd,
-                                    onClick = {
-                                        context
-                                            .getSystemService(ClipboardManager::class.java)
-                                            ?.setPrimaryClip(ClipData.newPlainText(clipLabel, block.text))
-                                        copied = true
-                                    },
-                                ).semantics(mergeDescendants = true) {
-                                    contentDescription = copyCd
-                                }.padding(horizontal = spacing.smd, vertical = spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = if (copied) DuaIcons.Check else DuaIcons.Copy,
-                            contentDescription = null,
-                            tint = actionTint,
-                            modifier = Modifier.size(sizes.searchIcon),
-                        )
-                        Text(
-                            text = copyActionLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = actionTint,
-                            maxLines = 1,
-                        )
+                                .clickable(role = Role.Button) { fullScreen = true }
+                                .testTag("chat_code_open"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                DuaIcons.Maximize2,
+                                contentDescription = stringResource(R.string.chat_code_open_cd),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(sizes.searchIcon),
+                            )
+                        }
                     }
                 }
             }

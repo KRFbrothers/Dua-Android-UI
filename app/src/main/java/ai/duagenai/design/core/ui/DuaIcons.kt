@@ -562,6 +562,26 @@ object DuaIcons {
         )
     }
 
+    val Maximize2: ImageVector by lazy {
+        lucide(
+            "Maximize2",
+            "M15 3h6v6",
+            "m21 3-7 7",
+            "m3 21 7-7",
+            "M9 21H3v-6",
+        )
+    }
+
+    val WrapText: ImageVector by lazy {
+        lucide(
+            "WrapText",
+            "m16 16-3 3 3 3",
+            "M3 12h14.5a1 1 0 0 1 0 7H13",
+            "M3 19h6",
+            "M3 5h18",
+        )
+    }
+
     val Check: ImageVector by lazy {
         lucide(
             "Check",

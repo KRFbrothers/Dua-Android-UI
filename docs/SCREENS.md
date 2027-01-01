@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-256 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+257 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -15,7 +15,7 @@ Shared code:
 - 20 in `core/model/`: data classes.
 - 4 in `core/network/`: HTTP, connectivity monitoring (`NetworkMonitor.kt`), and the voice socket.
 - 2 in `core/notifications/`: `DuaNotificationManager.kt` and `NotificationSyncWorker.kt`.
-- 38 in `core/ui/`: composables that more than one feature uses.
+- 39 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
 Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
@@ -94,6 +94,8 @@ While a reply streams, `TypingBubble` is one line with the status in the accent 
 A reply's lists keep their depth (`chatTextParts`, drawn by `ChatMarkdown`): each level is 16dp further in, with `•`, then `◦`, then `▪`, wrapped lines stay under their own text, and text is 16sp with lines 24sp apart, like the owner's own message (`DuaGenAITextStyles.chatReply`).
 
 The "Sources:" list that the server adds at the end of a web reply shows as chips with the number and the page's name (`splitReplySources` and `ReplySources` in `core/ui/ChatMarkdown.kt`, owner decision 27 Dec 2026); a tap opens the page. A list that is still arriving, or that has a link that is not https, stays as text. The saved message and Copy keep the full links.
+
+Code in a reply is a box with its language, Copy and a button that opens it on the whole screen (`CodeBlock` in `core/ui/ChatMarkdown.kt`, `CodeViewer` in `core/ui/CodeViewer.kt`, owner decision 2 Jan 2027): numbered lines that wrap, with Close at the top and Wrap lines and Copy at the bottom. With Wrap lines off the code scrolls sideways. Copy takes the code without the line numbers, and the page's text cannot be selected, as each line is its own text. Every screen that draws `ChatMarkdown` has the button, so a document canvas and a task's result have it too.
 
 A chart in a reply is a fenced `dua-chart` block of JSON (`type` bar or line, `title`, `unit`, `points`), so it stays in the saved message (owner decision 24 Dec 2026). Every Dua AI engine turn sends `replyCharts: true` (`buildChatPayload`), `parseReplyChart` in `core/common/ReplyChart.kt` reads it and `ChatFence` in `core/ui/ChatChart.kt` draws the card: 2 to 12 points, one series. A negative number or more than 12 points shows as a table, a chart still being written as "Chart not complete yet", and JSON the app cannot read as a code block. Copy gives plain lines ("Mon: ₹400") and a chat row shows only the chart's title.
 
