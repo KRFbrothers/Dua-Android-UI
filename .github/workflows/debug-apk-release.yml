@@ -376,7 +376,10 @@ jobs:
 
       # Runs before publishing the release so a failed attestation aborts the job
       # instead of creating a release without valid build provenance.
+      # GitHub stores attestations for a user-owned repository only while it is public. On a private
+      # one this step fails and would stop the release, so it runs again once the repository is public.
       - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: SHA256SUMS.txt
@@ -395,8 +398,15 @@ jobs:
           PERF_MAPPING_ASSET: ${{ steps.apk.outputs.perf_mapping_asset }}
           PERF_MAPPING_SIZE: ${{ steps.apk.outputs.perf_mapping_size }}
           PERF_MAPPING_SHA256: ${{ steps.apk.outputs.perf_mapping_sha256 }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
         run: |
           set -euo pipefail
+
+          if [ "$REPO_PRIVATE" = "true" ]; then
+            PROVENANCE="none, the repository is private"
+          else
+            PROVENANCE="\`gh attestation verify ${ASSET} --repo ${GITHUB_REPOSITORY}\`"
+          fi
 
           TAG="debug-apk-${GITHUB_RUN_NUMBER}"
           SHORT_SHA="$(git rev-parse --short=7 HEAD)"
@@ -431,7 +441,7 @@ jobs:
           **Install (perf, R8-minified):** \`adb install -r ${PERF_ASSET}\`
           **Retrace perf stack trace:** \`retrace ${PERF_MAPPING_ASSET} stacktrace.txt\`
           **Verify checksums:** \`sha256sum -c SHA256SUMS.txt\`
-          **Verify provenance:** \`gh attestation verify ${ASSET} --repo ${GITHUB_REPOSITORY}\`
+          **Verify provenance:** ${PROVENANCE}
 
           Both APKs are signed with the fixed debug key. When the signing cert
           SHA-256 above matches the previous release, either installs as an
