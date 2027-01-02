@@ -1814,8 +1814,6 @@
     <!-- Connectors page (ConnectorsPage) -->
     <string name="connectors_intro">Dua can use these apps in chat.</string>
     <string name="connectors_loading_cd">Loading your apps</string>
-    <string name="connectors_empty_title">No apps connected yet</string>
-    <string name="connectors_empty_body">When an app is connected, it shows here.</string>
     <string name="connectors_signed_out_title">Sign in to see your apps</string>
     <string name="connectors_signed_out_body">The apps that Dua can use show here after you sign in.</string>
     <string name="connectors_failed_title">Could not load your apps</string>
