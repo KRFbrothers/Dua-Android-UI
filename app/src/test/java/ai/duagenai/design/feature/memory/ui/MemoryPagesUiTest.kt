@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -347,14 +348,15 @@ class MemoryPagesUiTest {
         compose.onNodeWithContentDescription("Graph view").performClick()
         compose.waitForIdle()
 
+        compose.onNodeWithTag("memory_graph_legend").assertIsDisplayed()
         compose
             .onNodeWithTag("memory_graph_node_a1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assert(hasContentDescription("Launch plan, 1 connection. Open memory page"))
+            .assert(hasContentDescription("Launch plan, topic Dua App, 1 connection. Open memory page"))
         compose
             .onNodeWithTag("memory_graph_node_h1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assert(hasContentDescription("Sleep, 0 connections. Open memory page"))
+            .assert(hasContentDescription("Sleep, topic Health, 0 connections. Open memory page"))
 
         compose.onNodeWithTag("memory_graph_node_a1").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(timeoutMillis = 5_000) {
@@ -389,7 +391,7 @@ class MemoryPagesUiTest {
         compose
             .onNodeWithTag("memory_graph_node_m25")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assert(hasContentDescription("Memory page 25, 0 connections. Open memory page"))
+            .assert(hasContentDescription("Memory page 25, topic Topic 25, 0 connections. Open memory page"))
 
         // Zoom in stops at its limit, and Reset makes it work again.
         repeat(6) {

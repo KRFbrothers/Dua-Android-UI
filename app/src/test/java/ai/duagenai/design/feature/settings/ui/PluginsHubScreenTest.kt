@@ -231,16 +231,19 @@ class PluginsHubScreenTest {
         val source = FakePluginsSource()
         val vm = launch(source)
         compose.onNodeWithText("2 connected").assertIsDisplayed()
+        compose.onNodeWithTag("plugins_connected_pill_check", useUnmergedTree = true).assertDoesNotExist()
 
         compose.onNodeWithTag("plugins_connected_pill").performClick()
         compose.waitForIdle()
         assertEquals(PluginCategory.Connected, vm.uiState.value.plugins.category)
         assertEquals(PluginCategory.Connected, source.listCalls.last().category)
         compose.onNodeWithTag("plugins_filter_connected").assertIsSelected()
+        compose.onNodeWithTag("plugins_connected_pill_check", useUnmergedTree = true).assertIsDisplayed()
 
         compose.onNodeWithTag("plugins_connected_pill").performClick()
         compose.waitForIdle()
         assertEquals(PluginCategory.All, vm.uiState.value.plugins.category)
+        compose.onNodeWithTag("plugins_connected_pill_check", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
