@@ -7,6 +7,8 @@ import ai.duagenai.design.core.model.ArtifactItem
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +63,15 @@ class ChannelInfoHubDuetTest {
         assertEquals(all, channelArtifacts(channel.copy(everything = true), all))
     }
 
-    /** The backend does not tie a task to a chat, so a channel's hub lists none and keeps the way to Tasks. */
+    @Test
+    fun aChannelsOwnTasksTakeThePlaceOfTheAllTasksRow() {
+        hub(tasks = null, channelTasks = { Text("My channel tasks") })
+        compose.onNodeWithText("My channel tasks").assertExists()
+        compose.onNodeWithTag("channel_hub_all_tasks").assertDoesNotExist()
+        compose.onNodeWithTag("channel_hub_important_header").assertDoesNotExist()
+    }
+
+    /** Signed out a channel has no tasks of its own to show, so its hub keeps the way to Tasks. */
     @Test
     fun withoutItsOwnTasksTheHubKeepsOnlyTheAllTasksRow() {
         hub(tasks = null)
@@ -84,6 +94,7 @@ class ChannelInfoHubDuetTest {
     private fun hub(
         tasks: List<DuaTask>?,
         onOpenTask: (DuaTask) -> Unit = {},
+        channelTasks: (@Composable () -> Unit)? = null,
     ) {
         compose.setContent {
             DuaGenAITheme(darkTheme = false) {
@@ -96,6 +107,7 @@ class ChannelInfoHubDuetTest {
                     tasks = tasks,
                     onOpenTasks = {},
                     onOpenTask = onOpenTask,
+                    channelTasks = channelTasks,
                 )
             }
         }

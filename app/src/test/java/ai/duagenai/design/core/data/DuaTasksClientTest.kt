@@ -221,6 +221,25 @@ class DuaTasksClientTest {
         }
 
     @Test
+    fun `a task made in a channel sends and keeps the channel id`() =
+        runBlocking {
+            val server =
+                FakeServer { call ->
+                    val chat = JSONObject(call.body!!).opt("conversationId") ?: JSONObject.NULL
+                    val task =
+                        JSONObject()
+                            .put("id", "t1")
+                            .put("title", "Pack")
+                            .put("conversationId", chat)
+                    JSONObject().put("task", task).toString()
+                }
+            val tasks = RemoteTasksDataSource(JsonHttpClient(transport = server, tokenProvider = TokenStore.provider))
+            assertEquals("c1", tasks.create("Pack", conversationId = "c1").conversationId)
+            assertEquals(null, tasks.create("Pack").conversationId)
+            assertFalse(JSONObject(server.calls[1].body!!).has("conversationId"))
+        }
+
+    @Test
     fun `workflow execution parser and RemoteWorkflowsDataSource support list, cancel, and retry`() =
         runBlocking {
             val runsJson =

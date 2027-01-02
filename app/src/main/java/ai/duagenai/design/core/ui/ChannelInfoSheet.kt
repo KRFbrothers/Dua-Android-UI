@@ -115,7 +115,7 @@ private fun smoothstepProgress(value: Float): Float {
 /**
  * Channel info / Everything Channel Hub, opened from a channel chat's name pill.
  * Shows the live 180-dot Wave-Fold 3D Orb with single shared-element scroll morph,
- * collapsible Important tasks, All tasks row, horizontal Artifacts strip,
+ * collapsible Important tasks and All tasks row (or the channel's own tasks), horizontal Artifacts strip,
  * Saved rules, Schedules, and a floating frosted composer pill.
  * There is no system-prompt box (owner decision, 19 Dec 2026): a rule is added by asking Dua in the chat.
  */
@@ -137,6 +137,7 @@ fun ChannelInfoSheet(
     onOpenTask: ((DuaTask) -> Unit)? = null,
     onOpenArtifacts: (() -> Unit)? = null,
     onOpenArtifact: ((ArtifactItem) -> Unit)? = null,
+    channelTasks: (@Composable () -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -165,6 +166,7 @@ fun ChannelInfoSheet(
             onOpenArtifacts = onOpenArtifacts,
             onOpenArtifact = onOpenArtifact,
             onAskChannel = onDismiss,
+            channelTasks = channelTasks,
         )
     }
 }
@@ -207,6 +209,8 @@ fun ChannelInfoContent(
     onOpenArtifact: ((ArtifactItem) -> Unit)? = null,
     /** Taps the bottom "Ask about <channel>" frosted composer pill. */
     onAskChannel: (() -> Unit)? = null,
+    /** The channel's own tasks, in place of the Important, All tasks and Resolved parts. */
+    channelTasks: (@Composable () -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -332,127 +336,130 @@ fun ChannelInfoContent(
             }
 
             // Important · N collapsible section (inline chevron + muted count, flat task items)
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
-                if (tasks != null) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = sizes.touchTarget)
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel =
-                                        stringResource(
-                                            if (importantExpanded) {
-                                                R.string.channel_hub_collapse_cd
-                                            } else {
-                                                R.string.channel_hub_expand_cd
-                                            },
-                                        ),
-                                ) { importantExpanded = !importantExpanded }
-                                .semantics { heading() }
-                                .testTag("channel_hub_important_header"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.smd),
-                    ) {
-                        Text(
-                            text =
-                                buildAnnotatedString {
-                                    withStyle(
-                                        SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary),
-                                    ) {
-                                        append(stringResource(R.string.channel_hub_important))
-                                    }
-                                    withStyle(
-                                        SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary),
-                                    ) {
-                                        append(stringResource(R.string.meta_separator))
-                                        append(openTasks.size.toString())
-                                    }
-                                },
-                            style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
-                        )
-                        Icon(
-                            imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
-                            contentDescription =
-                                stringResource(
-                                    if (importantExpanded) {
-                                        R.string.channel_hub_collapse_cd
-                                    } else {
-                                        R.string.channel_hub_expand_cd
-                                    },
-                                ),
-                            tint = palette.textSecondary,
-                            modifier = Modifier.size(sizes.iconBase),
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = importantExpanded,
-                        enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
-                        exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
-                    ) {
-                        if (openTasks.isEmpty()) {
+            channelTasks?.invoke()
+            if (channelTasks == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                    if (tasks != null) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = sizes.touchTarget)
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel =
+                                            stringResource(
+                                                if (importantExpanded) {
+                                                    R.string.channel_hub_collapse_cd
+                                                } else {
+                                                    R.string.channel_hub_expand_cd
+                                                },
+                                            ),
+                                    ) { importantExpanded = !importantExpanded }
+                                    .semantics { heading() }
+                                    .testTag("channel_hub_important_header"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.smd),
+                        ) {
                             Text(
-                                text = stringResource(R.string.channel_hub_important_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.textSecondary,
-                                modifier =
-                                    Modifier
-                                        .padding(vertical = spacing.xs)
-                                        .testTag("channel_hub_important_empty"),
+                                text =
+                                    buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(fontWeight = FontWeight.SemiBold, color = palette.textPrimary),
+                                        ) {
+                                            append(stringResource(R.string.channel_hub_important))
+                                        }
+                                        withStyle(
+                                            SpanStyle(fontWeight = FontWeight.Medium, color = palette.textSecondary),
+                                        ) {
+                                            append(stringResource(R.string.meta_separator))
+                                            append(openTasks.size.toString())
+                                        }
+                                    },
+                                style = MaterialTheme.typography.bodyLarge.withTabularNumbers(),
                             )
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                                openTasks.take(2).forEach { task ->
-                                    ImportantTaskItem(
-                                        task = task,
-                                        onClick = { onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
-                                    )
+                            Icon(
+                                imageVector = if (importantExpanded) DuaIcons.ChevronDown else DuaIcons.ChevronRight,
+                                contentDescription =
+                                    stringResource(
+                                        if (importantExpanded) {
+                                            R.string.channel_hub_collapse_cd
+                                        } else {
+                                            R.string.channel_hub_expand_cd
+                                        },
+                                    ),
+                                tint = palette.textSecondary,
+                                modifier = Modifier.size(sizes.iconBase),
+                            )
+                        }
+
+                        AnimatedVisibility(
+                            visible = importantExpanded,
+                            enter = if (reduceMotion) fadeIn(tween(0)) else expandVertically() + fadeIn(),
+                            exit = if (reduceMotion) fadeOut(tween(0)) else shrinkVertically() + fadeOut(),
+                        ) {
+                            if (openTasks.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.channel_hub_important_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.textSecondary,
+                                    modifier =
+                                        Modifier
+                                            .padding(vertical = spacing.xs)
+                                            .testTag("channel_hub_important_empty"),
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                                    openTasks.take(2).forEach { task ->
+                                        ImportantTaskItem(
+                                            task = task,
+                                            onClick = { onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // "All tasks >" compact navigation row
-                Surface(
-                    shape = TeamilyShapes.md,
-                    color = palette.bgSurface,
-                    border = BorderStroke(1.dp, palette.border),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = sizes.touchTarget)
-                            .clickable(enabled = onOpenTasks != null, role = Role.Button) { onOpenTasks?.invoke() }
-                            .testTag("channel_hub_all_tasks"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.smd),
-                        verticalAlignment = Alignment.CenterVertically,
+                    // "All tasks >" compact navigation row
+                    Surface(
+                        shape = TeamilyShapes.md,
+                        color = palette.bgSurface,
+                        border = BorderStroke(1.dp, palette.border),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = sizes.touchTarget)
+                                .clickable(enabled = onOpenTasks != null, role = Role.Button) { onOpenTasks?.invoke() }
+                                .testTag("channel_hub_all_tasks"),
                     ) {
-                        Text(
-                            text = stringResource(R.string.channel_hub_all_tasks),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.textPrimary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            imageVector = DuaIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = palette.textSecondary,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.smd),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.channel_hub_all_tasks),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = DuaIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = palette.textSecondary,
+                            )
+                        }
                     }
-                }
 
-                // Collapsible Resolved · N section (live Completed tasks), shared with the Home Everything Hub
-                HubResolvedSection(
-                    tasks = resolvedTasks,
-                    onTaskClick = { task -> onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
-                    headerTag = "channel_hub_resolved_header",
-                    itemTagPrefix = "channel_hub_resolved_",
-                )
+                    // Collapsible Resolved · N section (live Completed tasks), shared with the Home Everything Hub
+                    HubResolvedSection(
+                        tasks = resolvedTasks,
+                        onTaskClick = { task -> onOpenTask?.invoke(task) ?: onOpenTasks?.invoke() },
+                        headerTag = "channel_hub_resolved_header",
+                        itemTagPrefix = "channel_hub_resolved_",
+                    )
+                }
             }
 
             // Artifacts horizontal strip (muted "See all N")

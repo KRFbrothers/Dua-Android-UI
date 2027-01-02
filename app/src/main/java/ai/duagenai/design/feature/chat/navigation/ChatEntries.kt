@@ -6,6 +6,7 @@ import ai.duagenai.design.core.common.AGENT_CHAT_PREFIX
 import ai.duagenai.design.core.common.DuaFeatures
 import ai.duagenai.design.core.common.isAgentChatId
 import ai.duagenai.design.core.common.isGroupChatId
+import ai.duagenai.design.core.data.ChatChannel
 import ai.duagenai.design.core.data.ChatChannelsRepository
 import ai.duagenai.design.core.data.ChatTranscriptStore
 import ai.duagenai.design.core.data.ConversationsRepository
@@ -19,6 +20,7 @@ import ai.duagenai.design.core.data.isNewDuaChatId
 import ai.duagenai.design.core.data.isOfficialAgentId
 import ai.duagenai.design.core.data.serverConversationId
 import ai.duagenai.design.core.model.AgentsTab
+import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.EngineRuntime
 import ai.duagenai.design.core.model.HomeTab
 import ai.duagenai.design.core.model.NextActionDue
@@ -86,6 +88,8 @@ internal fun ChatThread(
     retainWhenIdle: Boolean = false,
     /** Null reads the session; a test that has no server says so itself. */
     signedInOverride: Boolean? = null,
+    /** A channel's own tasks on its Channel info; the nav host gives it from `feature/tasks`. */
+    channelTasks: (@Composable (ChatChannel, onOpenTask: (DuaTask) -> Unit) -> Unit)? = null,
 ) {
     val chatId = rememberSaveable(key.chatId) { chatSessions.liveChatId(key.chatId) }
     val keyTitle = key.title.ifBlank { stringResource(R.string.chat_default_title) }
@@ -283,6 +287,11 @@ internal fun ChatThread(
                 ?: if (agentsState.allTriggersError != null) emptyList() else null
         val liveTasks by TaskAttention.tasks.collectAsStateWithLifecycle()
         val artifactsState by artifactsViewModel.uiState.collectAsStateWithLifecycle()
+        val openTask: (DuaTask) -> Unit = { task ->
+            channelInfoOpen = false
+            TaskOpenRequest.request(task.id)
+            navigator.navigate(DuaNavKey.Tasks)
+        }
         ChannelInfoSheet(
             channel = channel,
             rules = channelRules,
@@ -313,8 +322,14 @@ internal fun ChatThread(
                 } else {
                     null
                 },
-            // The backend does not say which chat a task came from, so only Everything lists tasks.
+            // Everything lists every task; a channel lists its own.
             tasks = liveTasks.takeIf { channel.everything },
+            channelTasks =
+                if (channelTasks != null && signedIn && !channel.everything) {
+                    { channelTasks(channel, openTask) }
+                } else {
+                    null
+                },
             artifacts = channelArtifacts(channel, artifactsState.artifacts),
             onOpenSearch = {
                 channelInfoOpen = false
@@ -324,11 +339,7 @@ internal fun ChatThread(
                 channelInfoOpen = false
                 navigator.navigate(DuaNavKey.Tasks)
             },
-            onOpenTask = { task ->
-                channelInfoOpen = false
-                TaskOpenRequest.request(task.id)
-                navigator.navigate(DuaNavKey.Tasks)
-            },
+            onOpenTask = openTask,
             // "See all" opens every canvas, so only Everything offers it; a channel lists all of its own.
             onOpenArtifacts =
                 if (channel.everything) {

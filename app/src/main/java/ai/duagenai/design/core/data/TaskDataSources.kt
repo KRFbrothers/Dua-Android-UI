@@ -109,12 +109,14 @@ private fun parseDuaTaskObject(o: JSONObject): DuaTask? {
         result = artifactObj?.optTrimmedString("text").orEmpty(),
         startedAtMs = o.optLong("startedAtMs", 0L),
         endedAtMs = o.optLong("finishedAtMs", 0L).takeIf { it > 0L } ?: o.optLong("stoppedAtMs", 0L),
+        conversationId = o.optNonBlankString("conversationId"),
     )
 }
 
 /**
  * The task calls the chat plan card and the Tasks screen share.
- * [create] plans a waiting task. [start] is a separate call that only marks it running: each [continueTask]
+ * [create] plans a waiting task; its conversationId is the channel it is made in, which the server must know (else 404).
+ * [start] is a separate call that only marks it running: each [continueTask]
  * then runs one step ([DuaTaskRunner] makes those calls). [retry] puts a failed task back to waiting.
  */
 interface DuaTasksClient {
@@ -128,6 +130,7 @@ interface DuaTasksClient {
             java.util.UUID
                 .randomUUID()
                 .toString(),
+        conversationId: String? = null,
     ): DuaTask
 
     suspend fun start(taskId: String): DuaTask
@@ -204,7 +207,8 @@ fun taskNeedsOwner(task: DuaTask): Boolean =
 internal suspend fun createTaskWithoutStarting(
     tasks: DuaTasksClient,
     prompt: String,
-): DuaTask = tasks.create(prompt)
+    conversationId: String? = null,
+): DuaTask = tasks.create(prompt, conversationId = conversationId)
 
 /**
  * Full lifecycle client for `/api/tasks*` (`GET`, `POST`, `start`, `continue`, `cancel`, `retry`).
@@ -231,6 +235,7 @@ class RemoteTasksDataSource(
     override suspend fun create(
         prompt: String,
         requestId: String,
+        conversationId: String?,
     ): DuaTask =
         withContext(Dispatchers.IO) {
             val payload =
@@ -238,6 +243,7 @@ class RemoteTasksDataSource(
                     .put("prompt", prompt.trim())
                     .put("team", JSONObject.NULL)
                     .put("requestId", requestId)
+                    .apply { conversationId?.let { put("conversationId", it) } }
                     .toString()
             val body = client.requestOrThrow("POST", ApiConfig.url("/api/tasks"), body = payload, label = "Create task")
             parseSingleDuaTask(body) ?: throw ApiError.forMalformedResponse("Create task")

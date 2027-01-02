@@ -499,6 +499,7 @@ internal fun NewTaskSheetContent(
     onClose: () -> Unit,
     onCreate: (String) -> Unit,
     error: String? = null,
+    heading: String = stringResource(R.string.tasks_new_sheet_title),
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -518,7 +519,7 @@ internal fun NewTaskSheetContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.tasks_new_sheet_title),
+                text = heading,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).semantics { heading() },
@@ -825,12 +826,14 @@ private fun TaskSectionLabel(text: String) {
  * ([TaskRunPill]). With large text the button goes under the words. A tap opens [TaskPage].
  */
 @Composable
-private fun TaskRow(
+internal fun TaskRow(
     task: DuaTask,
     nowMs: Long,
     busy: Boolean = false,
     onAction: ((DuaTaskAction) -> Unit)? = null,
     onOpen: () -> Unit = {},
+    /** Room at each side, outside and inside the tap area; 0 where the page has its own gutter. */
+    inset: Dp = LocalDuaGenAISpacing.current.smd,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -847,11 +850,11 @@ private fun TaskRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.smd)
+            .padding(horizontal = inset)
             .clip(DuagenAIShapeTokens.field)
             .clickable(role = Role.Button, onClickLabel = openCd, onClick = onOpen)
             .testTag("task_row_${task.id}")
-            .padding(horizontal = spacing.smd),
+            .padding(horizontal = inset),
     ) {
         Icon(
             taskRowIcon(task.state),

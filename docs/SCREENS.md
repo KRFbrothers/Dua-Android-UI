@@ -4,7 +4,7 @@ What each screen of the app shows today and how the code is wired. `AGENTS.md` i
 
 ## Where things are
 
-257 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
+258 Kotlin files sit under `app/src/main/java`, in the package folder `ai/duagenai/design/`. 0 in `screens/` and 0 in `data/`: those packages are gone, do not bring them back.
 
 Shared code:
 - 3 in `core/auth/`: the session token, its encrypted store, and the shared session wiper.
@@ -18,10 +18,10 @@ Shared code:
 - 40 in `core/ui/`: composables that more than one feature uses.
 - 7 in `nav/`: `DuaNavKeys.kt`, `DuaGenAINavHost.kt`, `AdaptiveDualPane.kt`, `AppShellViewModel.kt` and the entries they share.
 
-Features, 142 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
+Features, 143 in `feature/` (each has `ui/`, and `navigation/` or `data/` when it needs them):
 - 10 in `feature/home/`: Dua home, Agents chats, Chat history, the Everything Hub and the dock.
 - 28 in `feature/chat/`: the chat thread.
-- 6 in `feature/tasks/`: All tasks, its "Can wait" group and the page of one task.
+- 7 in `feature/tasks/`: All tasks, its "Can wait" group, the page of one task and a channel's own tasks.
 - 11 in `feature/artifacts/`: Space, Canvases.
 - 11 in `feature/memory/`: Space, Memory.
 - 4 in `feature/nextactions/`: Next Actions.
@@ -187,9 +187,11 @@ The "Channels" heading ends with "+" (New channel), which opens `NewChannelDialo
 
 In a channel's chat the name pill opens `ChannelInfoSheet` (`core/ui/ChannelInfoSheet.kt`): the channel and the rules Dua saved for it (`GET /api/chat-channels/:id/rules`), each with Delete (`DELETE /api/chat-channels/:id/rules/:ruleId`); there is no system-prompt box, a rule is saved by asking Dua in the chat (owner decision 19 Dec 2026).
 
-Channel info takes the Dua-Duet `ChannelHubScreen` hero (owner decision 20 Dec 2026): the channel's icon in a 76dp tinted circle, its name large and centred, its group and purpose, then "Saved rules · n" and "Schedules · n" (`ChannelInfoSectionTitle`) over white 22dp cards (`ChannelInfoCard`) whose rows are split by hairlines; Duet's tasks, Made here, plugins and edit pencil are not ported.
+Channel info takes the Dua-Duet `ChannelHubScreen` hero (owner decision 20 Dec 2026): the channel's icon in a 76dp tinted circle, its name large and centred, its group and purpose, then "Saved rules · n" and "Schedules · n" (`ChannelInfoSectionTitle`) over white 22dp cards (`ChannelInfoCard`) whose rows are split by hairlines; Duet's Made here, plugins and edit pencil are not ported.
 
-Channel info lists only the canvases made in that channel (`channelArtifacts` in `core/ui/ChannelInfoSheet.kt`) and no task list, because `/api/tasks` does not say which chat a task came from; Everything's lists all tasks and canvases, and a task there opens itself.
+Channel info lists only the canvases made in that channel (`channelArtifacts` in `core/ui/ChannelInfoSheet.kt`); Everything's lists all tasks and canvases, and a task there opens itself.
+
+Above them a channel lists its own tasks (`ChannelTasksSection` in `feature/tasks/ui/ChannelTasks.kt`, owner decision 2 Jan 2027), in place of the All tasks row: the rows of All tasks, what needs the owner first and then what runs, "Add a task", which opens the New task sheet, and the finished ones folded under "Done". A tapped row opens the task's page. `channelTasks` keeps the tasks whose `DuaTask.conversationId` is the channel's. A task gets that id when it is added there or planned in the channel's chat (`createTaskPlan`); one planned in any other chat gets none, as the server answers 404 for a chat it does not have. A task saved before the server kept the id shows in no channel, and the server keeps only the newest 30 tasks over all chats, so "Done" can shrink. Everything, and a signed-out owner, keep the All tasks row.
 
 A Notifications inbox row that names a chat opens it (`notificationChat` in `feature/notifications/navigation/NotificationsEntries.kt`).
 

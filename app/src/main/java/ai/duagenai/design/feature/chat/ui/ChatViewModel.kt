@@ -813,9 +813,12 @@ class ChatViewModel(
 
     /**
      * Plans a Dua AI task (`POST /api/tasks`) and shows a plan card. Does not start it.
-     * The owner starts it with [startTask] or leaves it with [cancelPlan].
+     * The owner starts it with [startTask] or leaves it with [cancelPlan]. [channelId] ties it to the channel.
      */
-    fun createTaskPlan(prompt: String) = taskPlans.createTaskPlan(prompt)
+    fun createTaskPlan(
+        prompt: String,
+        channelId: String? = null,
+    ) = taskPlans.createTaskPlan(prompt, channelId)
 
     /** Starts one waiting plan (`POST /api/tasks/:id/start`). A second tap while the first is in flight does nothing. */
     fun startTask(taskId: String) = taskPlans.startTask(taskId)

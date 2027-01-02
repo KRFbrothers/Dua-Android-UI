@@ -45,6 +45,7 @@ class DuaTaskRunnerTest {
         override suspend fun create(
             prompt: String,
             requestId: String,
+            conversationId: String?,
         ): DuaTask = error("unused")
 
         override suspend fun start(taskId: String): DuaTask {
