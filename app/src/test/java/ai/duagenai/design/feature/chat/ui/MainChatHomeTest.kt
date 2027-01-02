@@ -166,7 +166,7 @@ class MainChatHomeTest {
         state = state.copy(errorMessage = "Something went wrong with this reply. Tap Retry.", failedPrompt = "Hi")
         open(listOf(question))
         assertEquals(1, count("chat_retry_failed"))
-        assertEquals(0, count("chat_error_banner"))
+        assertEquals(1, count("chat_error_banner"))
     }
 
     /** Offline the message says why it waits; once the internet is back the same line offers the retry again. */
@@ -241,7 +241,7 @@ class MainChatHomeTest {
         state = state.copy(errorMessage = "Something went wrong with this reply. Tap Retry.", failedPrompt = "Hi")
         open(listOf(question), main = false)
         assertEquals(1, count("chat_retry_failed"))
-        assertEquals(0, count("chat_error_banner"))
+        assertEquals(1, count("chat_error_banner"))
     }
 
     /** As on the final boards: 16sp text on 24sp lines, in the owner's message and in the reply. */

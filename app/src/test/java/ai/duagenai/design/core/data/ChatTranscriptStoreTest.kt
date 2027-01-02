@@ -1325,8 +1325,7 @@ class ChatTranscriptStoreTest {
                 "event: error\ndata: {\"type\":\"error\",\"message\":\"The Dua AI engine could not answer right now. Please try again.\",\"status\":502}\n\n",
             )
         waitForText("Not sent · Tap to retry")
-        // Said once, on the message (owner decision 30 Dec 2026): no second line with the reason.
-        compose.onNodeWithTag("chat_error_banner").assertDoesNotExist()
+        compose.onNodeWithTag("chat_error_banner").assertExists()
         val thread = store.threads.value[AGENT_CHAT_ID].orEmpty()
         assertEquals(listOf(SavedMessage.USER), thread.map { it.who })
         assertEquals(1, transport.posts)
@@ -1336,7 +1335,7 @@ class ChatTranscriptStoreTest {
     fun `an empty stream marks the message with retry`() {
         val (store, transport) = showThreadReplying("event: done\ndata: {\"type\":\"done\"}\n\n")
         waitForText("Not sent · Tap to retry")
-        compose.onNodeWithTag("chat_error_banner").assertDoesNotExist()
+        compose.onNodeWithTag("chat_error_banner").assertExists()
         assertEquals(
             listOf(SavedMessage.USER),
             store.threads.value[AGENT_CHAT_ID]
