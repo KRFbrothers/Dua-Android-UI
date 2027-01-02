@@ -98,7 +98,11 @@ class ConnectorsPageTest {
     fun mcpServersShowByNameAndAreNotButtons() {
         show(ConnectorsLoadState.Loaded, connectors = listOf("Notion", "Linear"))
         listOf("Notion", "Linear").forEach {
-            compose.onNodeWithText(it).performScrollTo().assertIsDisplayed().assert(hasClickAction().not())
+            compose
+                .onNodeWithText(it)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assert(hasClickAction().not())
         }
     }
 
