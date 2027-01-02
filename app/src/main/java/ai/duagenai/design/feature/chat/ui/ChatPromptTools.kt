@@ -5,12 +5,28 @@ import ai.duagenai.design.core.data.MemoryRepository
 import ai.duagenai.design.core.data.PendingAgentApproval
 import ai.duagenai.design.core.data.RemoteMemoryDataSource
 import ai.duagenai.design.core.data.safeChatErrorMessage
-import ai.duagenai.design.core.network.ApiError
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
+import ai.duagenai.design.core.ui.classifyFailure
+import ai.duagenai.design.core.ui.failureCauseFor
+import ai.duagenai.design.core.ui.formatFailureSnackbar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * Classifies [error] using the shared [classifyFailure] mapper and scrubs any detail through
+ * [safeChatErrorMessage] so raw secrets, tokens, or stack traces never reach UI surfaces.
+ */
+internal fun sanitizeToolFailureCause(error: Throwable): FailureCause {
+    val classified = classifyFailure(error)
+    return classified.copy(detail = safeChatErrorMessage(classified.detail))
+}
 
 /**
  * Agent action approvals, the MCP connectors sheet's server list, and Enhance Prompt.
@@ -31,6 +47,16 @@ internal class ChatPromptTools(
     private val updateState: ((ChatUiState) -> ChatUiState) -> Unit,
     private val sendEvent: (ChatUiEvent) -> Unit,
 ) {
+    private val _connectorsFailureCause = MutableStateFlow<FailureCause?>(null)
+
+    /** Categorized failure cause for the most recent [loadConnectors] error, or null when healthy. */
+    val connectorsFailureCause: StateFlow<FailureCause?> = _connectorsFailureCause.asStateFlow()
+
+    private val _approvalFailureCauses = MutableStateFlow<Map<String, FailureCause>>(emptyMap())
+
+    /** Categorized failure causes keyed by approval ID for failed [reviewApproval] requests. */
+    val approvalFailureCauses: StateFlow<Map<String, FailureCause>> = _approvalFailureCauses.asStateFlow()
+
     /** Submits an owner Approve or Reject decision for a pending Agent approval card. */
     fun reviewApproval(
         approvalId: String,
@@ -38,6 +64,7 @@ internal class ChatPromptTools(
     ) {
         val current = currentState().pendingApprovals.firstOrNull { it.id == approvalId } ?: return
         if (current.submitting || current.resolutionStatus != null) return
+        _approvalFailureCauses.value -= approvalId
         updateApproval(approvalId) { it.copy(submitting = true, errorMessage = null) }
         val actualSource = chatDataSource ?: remoteChat()
         scope.launch {
@@ -46,6 +73,7 @@ internal class ChatPromptTools(
                     withContext(ioDispatcher) {
                         actualSource.submitAgentAction(approvalId = approvalId, approve = approve)
                     }
+                _approvalFailureCauses.value -= approvalId
                 updateApproval(approvalId) {
                     it.copy(
                         submitting = false,
@@ -56,22 +84,30 @@ internal class ChatPromptTools(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: ApiError) {
+            } catch (e: Exception) {
+                val cause = sanitizeToolFailureCause(e)
+                _approvalFailureCauses.value += (approvalId to cause)
+                val fallback =
+                    when (cause.category) {
+                        FailureCategory.Timeout -> {
+                            strings.timeout.ifEmpty { strings.actionFailed.ifEmpty { strings.replyFailed } }
+                        }
+
+                        FailureCategory.Auth -> {
+                            strings.signInRequired.ifEmpty { strings.actionFailed.ifEmpty { strings.replyFailed } }
+                        }
+
+                        else -> {
+                            strings.actionFailed.ifEmpty { strings.replyFailed }
+                        }
+                    }
                 val message =
-                    if (e.timedOut) {
+                    if (cause.category == FailureCategory.Timeout && strings.timeout.isNotEmpty()) {
                         strings.timeout
                     } else {
-                        safeChatErrorMessage(e.userMessage)
-                            ?: strings.actionFailed.ifEmpty { strings.replyFailed }
+                        formatFailureSnackbar(cause.detail, fallback)
                     }
                 updateApproval(approvalId) { it.copy(submitting = false, errorMessage = message) }
-            } catch (_: Exception) {
-                updateApproval(approvalId) {
-                    it.copy(
-                        submitting = false,
-                        errorMessage = strings.actionFailed.ifEmpty { strings.replyFailed },
-                    )
-                }
             }
         }
     }
@@ -79,6 +115,7 @@ internal class ChatPromptTools(
     /** The MCP sheet opened (or Retry tapped): loads configured server names and tracks explicit load states. */
     fun loadConnectors() {
         if (sessionToken() == null) {
+            _connectorsFailureCause.value = failureCauseFor(FailureCategory.Auth, retryable = false)
             updateState {
                 it.copy(
                     connectors = null,
@@ -89,6 +126,7 @@ internal class ChatPromptTools(
         }
         val current = currentState().connectorsLoadState
         if (current == ConnectorsLoadState.Loading || current == ConnectorsLoadState.Loaded) return
+        _connectorsFailureCause.value = null
         updateState { it.copy(connectorsLoadState = ConnectorsLoadState.Loading) }
         scope.launch {
             val names =
@@ -96,10 +134,12 @@ internal class ChatPromptTools(
                     withContext(ioDispatcher) { fetchConnectors() }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    _connectorsFailureCause.value = sanitizeToolFailureCause(e)
                     updateState { it.copy(connectorsLoadState = ConnectorsLoadState.Failed) }
                     return@launch
                 }
+            _connectorsFailureCause.value = null
             updateState {
                 it.copy(
                     connectors = names,
@@ -142,7 +182,8 @@ internal class ChatPromptTools(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e as? ApiError)?.let { safeChatErrorMessage(it.userMessage) } ?: failedMsg
+                val cause = sanitizeToolFailureCause(e)
+                val msg = formatFailureSnackbar(cause.detail, failedMsg)
                 if (msg.isNotEmpty()) sendEvent(ChatUiEvent.ShowSnackbar(msg))
             } finally {
                 updateState { it.copy(enhancingPrompt = false) }

@@ -9,6 +9,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.model.DuaTask
 import ai.duagenai.design.core.model.DuaTaskState
 import ai.duagenai.design.core.model.DuaTaskStepState
+import ai.duagenai.design.core.model.withoutCheckerVerdict
 import ai.duagenai.design.core.ui.ChatMarkdown
 import ai.duagenai.design.core.ui.DuaButton
 import ai.duagenai.design.core.ui.DuaButtonVariant
@@ -16,6 +17,12 @@ import ai.duagenai.design.core.ui.DuaIconButton
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.DuaLoadingIndicator
 import ai.duagenai.design.core.ui.DuaStatusMessage
+import ai.duagenai.design.core.ui.FailureCategory
+import ai.duagenai.design.core.ui.FailureCause
+import ai.duagenai.design.core.ui.classifyFailureMessage
+import ai.duagenai.design.core.ui.failureCauseFor
+import ai.duagenai.design.core.ui.failureGlyph
+import ai.duagenai.design.core.ui.minTouchTarget
 import ai.duagenai.design.core.ui.rememberDuaHaptics
 import ai.duagenai.design.core.ui.replyAsPlainText
 import ai.duagenai.design.core.ui.taskErrorText
@@ -74,6 +81,36 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.launch
 
+/** Classifies why [task] failed or timed out using the shared [classifyFailureMessage] mapper. */
+internal fun taskFailureCause(task: DuaTask): FailureCause {
+    val cleanError =
+        task.error
+            ?.let(::withoutCheckerVerdict)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+    val classified =
+        if (cleanError != null) {
+            classifyFailureMessage(cleanError, retryable = true)
+        } else {
+            failureCauseFor(
+                category =
+                    if (task.state ==
+                        DuaTaskState.TimedOut
+                    ) {
+                        FailureCategory.Timeout
+                    } else {
+                        FailureCategory.Unknown
+                    },
+                retryable = true,
+            )
+        }
+    return if (task.state == DuaTaskState.TimedOut && classified.category == FailureCategory.Unknown) {
+        failureCauseFor(FailureCategory.Timeout, detail = classified.detail, retryable = true)
+    } else {
+        classified
+    }
+}
+
 /**
  * A task on its own page (owner decision 2 Jan 2027): Back, the title, the prompt and where it stands, then a panel with
  * its steps on one line, what each step found, why it stopped or what Dua wrote, and the buttons that fit its state
@@ -87,6 +124,8 @@ internal fun TaskPage(
     onAction: ((DuaTaskAction) -> Unit)?,
     onOpenStudio: (() -> Unit)?,
     onDismiss: () -> Unit,
+    onEditAndRetry: ((DuaTask) -> Unit)? = null,
+    onReconnect: (() -> Unit)? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val sizes = LocalDuaGenAISizes.current
@@ -134,12 +173,14 @@ internal fun TaskPage(
                             verticalArrangement = Arrangement.spacedBy(spacing.lg),
                         ) {
                             val stoppedAt = task.stepStates.indexOf(DuaTaskStepState.Failed)
-                            if (task.didNotFinish() && !task.error.isNullOrBlank() &&
-                                stoppedAt !in task.steps.indices
-                            ) {
-                                TaskErrorCard(taskErrorText(task.error))
+                            val failureCause = if (task.didNotFinish()) taskFailureCause(task) else null
+                            if (failureCause != null && stoppedAt !in task.steps.indices) {
+                                TaskErrorCard(
+                                    cause = failureCause,
+                                    error = task.error?.let { taskErrorText(it) }.orEmpty(),
+                                )
                             }
-                            if (task.steps.isNotEmpty()) TaskSteps(task)
+                            if (task.steps.isNotEmpty()) TaskSteps(task, failureCause)
                             if (task.result.isNotBlank()) TaskResultCard(task)
                             if (onOpenStudio != null && hasStudio) {
                                 DuaButton(
@@ -160,7 +201,14 @@ internal fun TaskPage(
                         .navigationBarsPadding()
                         .padding(horizontal = spacing.s20, vertical = spacing.s12),
                 ) {
-                    TaskPageActions(task, busy, onAction)
+                    TaskPageActions(
+                        task = task,
+                        busy = busy,
+                        onAction = onAction,
+                        onEditAndRetry = onEditAndRetry,
+                        onReconnect = onReconnect,
+                        onDismiss = onDismiss,
+                    )
                 }
             }
         }
@@ -213,6 +261,9 @@ private fun TaskPageActions(
     task: DuaTask,
     busy: Boolean,
     onAction: (DuaTaskAction) -> Unit,
+    onEditAndRetry: ((DuaTask) -> Unit)? = null,
+    onReconnect: (() -> Unit)? = null,
+    onDismiss: () -> Unit = {},
 ) {
     val spacing = LocalDuaGenAISpacing.current
     val haptics = rememberDuaHaptics()
@@ -249,9 +300,60 @@ private fun TaskPageActions(
         }
 
         DuaTaskState.Failed, DuaTaskState.TimedOut -> {
-            TaskPageButton(R.string.tasks_detail_retry, "task_view_retry_button", busy, icon = DuaIcons.RefreshCw) {
-                haptics.confirm()
-                onAction(DuaTaskAction.Retry)
+            val cause = taskFailureCause(task)
+            val isAuthFailure = cause.category == FailureCategory.Auth
+            val isConnectorFailure = isAuthFailure && task.error.orEmpty().contains("connector", ignoreCase = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.smd)) {
+                if (isAuthFailure) {
+                    TaskPageButton(
+                        label =
+                            if (isConnectorFailure) {
+                                R.string.tasks_detail_reconnect
+                            } else {
+                                R.string.action_sign_in
+                            },
+                        tag = "task_view_auth_recovery_button",
+                        busy = busy,
+                        modifier = Modifier.weight(1f),
+                        icon = if (isConnectorFailure) DuaIcons.RefreshCw else DuaIcons.LogIn,
+                    ) {
+                        haptics.confirm()
+                        onReconnect?.invoke() ?: onDismiss()
+                    }
+                    TaskPageButton(
+                        label = R.string.tasks_detail_retry,
+                        tag = "task_view_retry_button",
+                        busy = busy,
+                        modifier = Modifier.weight(1f),
+                        variant = DuaButtonVariant.Outline,
+                        icon = DuaIcons.RefreshCw,
+                    ) {
+                        haptics.confirm()
+                        onAction(DuaTaskAction.Retry)
+                    }
+                } else {
+                    TaskPageButton(
+                        label = R.string.tasks_detail_retry,
+                        tag = "task_view_retry_button",
+                        busy = busy,
+                        modifier = Modifier.weight(1f),
+                        icon = DuaIcons.RefreshCw,
+                    ) {
+                        haptics.confirm()
+                        onAction(DuaTaskAction.Retry)
+                    }
+                    TaskPageButton(
+                        label = R.string.tasks_detail_edit_retry,
+                        tag = "task_view_edit_retry_button",
+                        busy = busy,
+                        modifier = Modifier.weight(1f),
+                        variant = DuaButtonVariant.Outline,
+                        icon = DuaIcons.SquarePen,
+                    ) {
+                        haptics.confirm()
+                        onEditAndRetry?.invoke(task) ?: onDismiss()
+                    }
+                }
             }
         }
 
@@ -275,7 +377,12 @@ private fun TaskPageButton(
         onClick = onClick,
         enabled = !busy,
         variant = variant,
-        modifier = modifier.fillMaxWidth().heightIn(min = LocalDuaGenAISizes.current.touchTarget).testTag(tag),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .minTouchTarget()
+                .heightIn(min = LocalDuaGenAISizes.current.touchTarget)
+                .testTag(tag),
     ) {
         if (icon != null) {
             Icon(
@@ -292,9 +399,16 @@ private fun TaskPageButton(
 }
 
 @Composable
-private fun TaskErrorCard(error: String) {
+private fun TaskErrorCard(
+    cause: FailureCause,
+    error: String,
+) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val causeText = stringResource(cause.messageRes)
+    val cleanError = error.trim()
+    val showDetail = cleanError.isNotEmpty() && !cleanError.equals(causeText, ignoreCase = true)
     Surface(
         shape = DuagenAIShapeTokens.field,
         color = palette.dangerSoft,
@@ -302,19 +416,38 @@ private fun TaskErrorCard(error: String) {
     ) {
         Column(
             Modifier.padding(horizontal = spacing.lg, vertical = spacing.s14),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            Text(
-                stringResource(R.string.tasks_detail_failed_title),
-                style = DuaGenAITextStyles.pillLabel,
-                color = palette.dangerInk,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = failureGlyph(cause.category),
+                    contentDescription = null,
+                    tint = palette.dangerInk,
+                    modifier = Modifier.size(sizes.iconBase).testTag("task_view_error_glyph"),
+                )
+                Text(
+                    stringResource(R.string.tasks_detail_failed_title),
+                    style = DuaGenAITextStyles.pillLabel,
+                    color = palette.dangerInk,
+                )
+            }
             DuaStatusMessage(
-                text = error,
+                text = if (showDetail) cleanError else causeText,
                 style = DuaGenAITextStyles.chatRowTitle,
                 color = palette.textPrimary,
                 liveRegionMode = LiveRegionMode.Assertive,
             )
+            if (showDetail) {
+                Text(
+                    text = causeText,
+                    style = DuaGenAITextStyles.supportingText,
+                    color = palette.dangerInk,
+                    modifier = Modifier.testTag("task_view_error_cause"),
+                )
+            }
         }
     }
 }
@@ -405,11 +538,15 @@ private fun TaskResultCard(task: DuaTask) {
  * wrote is what it is opened for.
  */
 @Composable
-private fun TaskSteps(task: DuaTask) {
+private fun TaskSteps(
+    task: DuaTask,
+    failureCause: FailureCause? = null,
+) {
     val working = if (task.state == DuaTaskState.Running) currentStep(task) else -1
     val last = task.steps.lastIndex
     val folds = task.state == DuaTaskState.Completed && last > 0
     var unfolded by rememberSaveable(task.id) { mutableStateOf(false) }
+    val failedIndex = task.stepStates.indexOf(DuaTaskStepState.Failed)
     Column(Modifier.fillMaxWidth().testTag("task_view_steps")) {
         if (folds) EarlierStepsRow(count = last, unfolded = unfolded, onToggle = { unfolded = !unfolded })
         task.steps.forEachIndexed { index, step ->
@@ -422,6 +559,7 @@ private fun TaskSteps(task: DuaTask) {
                     .orEmpty()
                     .takeUnless { index == last && task.result.isNotBlank() }
                     .orEmpty()
+            val stepCause = failureCause?.takeIf { task.didNotFinish() && index == failedIndex }
             TaskStep(
                 index = index,
                 title = step,
@@ -433,9 +571,10 @@ private fun TaskSteps(task: DuaTask) {
                     taskErrorText(
                         task.error
                             .orEmpty()
-                            .takeIf { task.didNotFinish() && index == task.stepStates.indexOf(DuaTaskStepState.Failed) }
+                            .takeIf { task.didNotFinish() && index == failedIndex }
                             .orEmpty(),
                     ),
+                failureCause = stepCause,
             )
         }
     }
@@ -493,6 +632,7 @@ private fun TaskStep(
     isLast: Boolean,
     output: String,
     error: String,
+    failureCause: FailureCause? = null,
 ) {
     val palette = teamilyPalette()
     val spacing = LocalDuaGenAISpacing.current
@@ -587,19 +727,43 @@ private fun TaskStep(
                 }
             }
             if (opensText && open) ChatMarkdown(output, Modifier.testTag("task_view_step_text_$index"))
-            if (error.isNotBlank()) {
+            if (error.isNotBlank() || failureCause != null) {
+                val causeText = failureCause?.let { stringResource(it.messageRes) }.orEmpty()
+                val cleanError = error.trim()
+                val showDetail = cleanError.isNotEmpty() && !cleanError.equals(causeText, ignoreCase = true)
                 Column(Modifier.testTag("task_view_error"), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    Text(
-                        stringResource(R.string.tasks_detail_failed_title),
-                        style = DuaGenAITextStyles.snippet,
-                        color = palette.danger,
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (failureCause != null) {
+                            Icon(
+                                imageVector = failureGlyph(failureCause.category),
+                                contentDescription = null,
+                                tint = palette.danger,
+                                modifier = Modifier.size(sizes.iconBase).testTag("task_view_error_glyph"),
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.tasks_detail_failed_title),
+                            style = DuaGenAITextStyles.snippet,
+                            color = palette.danger,
+                        )
+                    }
                     DuaStatusMessage(
-                        text = error,
+                        text = if (showDetail) cleanError else causeText,
                         style = DuaGenAITextStyles.supportingText,
                         color = scheme.onSurfaceVariant,
                         liveRegionMode = LiveRegionMode.Assertive,
                     )
+                    if (showDetail && causeText.isNotEmpty()) {
+                        Text(
+                            text = causeText,
+                            style = DuaGenAITextStyles.snippet,
+                            color = palette.danger,
+                            modifier = Modifier.testTag("task_view_error_cause"),
+                        )
+                    }
                 }
             }
         }

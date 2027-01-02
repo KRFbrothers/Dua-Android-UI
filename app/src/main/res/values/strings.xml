@@ -1399,6 +1399,8 @@
     <string name="tasks_detail_share">Share what Dua wrote</string>
     <string name="tasks_detail_copied">Copied</string>
     <string name="tasks_detail_retry">Retry</string>
+    <string name="tasks_detail_edit_retry">Edit &amp; retry</string>
+    <string name="tasks_detail_reconnect">Reconnect</string>
     <string name="tasks_detail_failed_title">Why it stopped</string>
     <string name="tasks_checker_failed">Dua checked its research and it was not good enough to use.</string>
     <string name="tasks_detail_result">What Dua wrote</string>
@@ -1544,6 +1546,9 @@
     <string name="chat_feedback_failed">Could not send your feedback due to a connection issue. Tap Retry later.</string>
     <string name="chat_task_history_title">Task history</string>
     <string name="chat_task_history_empty">No tasks yet. Create one in Tasks or tap New task.</string>
+    <string name="chat_task_history_error_title">Could not load task history</string>
+    <string name="chat_plan_failed_title">Plan could not be completed</string>
+    <string name="chat_plan_dismiss">Dismiss</string>
     <string name="tasks_action_start">Start</string>
     <string name="tasks_action_cancel">Cancel</string>
     <string name="tasks_action_open_studio">Open Studio</string>
@@ -1846,7 +1851,7 @@
     <string name="connectors_status_connected">Connected</string>
     <string name="connectors_status_setup_needed">Setup needed</string>
     <string name="connectors_connect_error">Could not start connection. Check server OAuth setup.</string>
-    <string name="connectors_disconnect_error">Could not disconnect app. Try again.</string>
+    <string name="connectors_disconnect_error">Could not disconnect this app because the request failed. Check your connection and retry.</string>
     <string name="connectors_app_web_search">Web search</string>
     <string name="connectors_app_web_search_summary">Searches the web and reads links</string>
     <string name="connectors_app_github">GitHub</string>

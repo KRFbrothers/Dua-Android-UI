@@ -271,6 +271,7 @@ sealed interface ListLoad {
     data class Failed(
         val message: String,
         val retryable: Boolean = true,
+        val cause: FailureCause? = null,
     ) : ListLoad
 }
 
@@ -346,6 +347,7 @@ internal fun ListLoadStatus(
                 retryable = load.retryable,
                 onSignIn = onSignIn,
                 testTag = "${tag}_error",
+                cause = load.cause,
             )
         }
     }
@@ -437,8 +439,8 @@ private fun SkeletonRow(
 }
 
 /**
- * The error state: the message plus Retry, or Sign in when a retry cannot help
- * (the same 401/403 rule Artifacts and Memory use).
+ * The error state: categorized failure cause and [failureGlyph] plus Retry, or Sign in when a
+ * retry cannot help (the same 401/403 rule Artifacts and Memory use).
  */
 @Composable
 internal fun ListErrorState(
@@ -452,9 +454,18 @@ internal fun ListErrorState(
     testTag: String? = null,
     /** Set at the start, as a quiet line with a tonal button, where the rest of the page still works. */
     inline: Boolean = false,
+    /** Structured failure cause; when null, classified from [message] and [retryable]. */
+    cause: FailureCause? = null,
 ) {
     val spacing = LocalDuaGenAISpacing.current
+    val sizes = LocalDuaGenAISizes.current
+    val scheme = MaterialTheme.colorScheme
     val actionCd = if (retryable) retryContentDescription else signInContentDescription
+    val resolvedCause = cause ?: classifyFailureMessage(message = message, retryable = retryable)
+    val causeBody = stringResource(resolvedCause.messageRes)
+    val headline = message.trim().ifEmpty { causeBody }
+    val showCauseBody = causeBody.isNotBlank() && !causeBody.equals(headline, ignoreCase = true)
+    val glyph = failureGlyph(resolvedCause.category)
     val isOnline = LocalIsOnline.current
     val currentOnRetry by rememberUpdatedState(onRetry)
     var wasOffline by remember { mutableStateOf(!isOnline) }
@@ -469,7 +480,10 @@ internal fun ListErrorState(
         }
     }
     Box(
-        modifier = modifier.then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        modifier =
+            modifier
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         contentAlignment = if (inline) Alignment.TopStart else Alignment.Center,
     ) {
         Column(
@@ -477,24 +491,58 @@ internal fun ListErrorState(
             horizontalAlignment = if (inline) Alignment.Start else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            DuaStatusMessage(
-                text = message,
-                style = if (inline) DuaGenAITextStyles.chatRowTitle else MaterialTheme.typography.titleMedium,
-                color =
-                    if (inline) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onBackground
-                    },
-                textAlign = if (inline) TextAlign.Start else TextAlign.Center,
-                liveRegionMode = LiveRegionMode.Assertive,
-            )
+            if (inline) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = glyph,
+                        contentDescription = null,
+                        tint = scheme.error,
+                        modifier = Modifier.size(sizes.iconBase).testTag("list_error_glyph"),
+                    )
+                    DuaStatusMessage(
+                        text = headline,
+                        style = DuaGenAITextStyles.chatRowTitle,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Start,
+                        liveRegionMode = LiveRegionMode.Assertive,
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = glyph,
+                    contentDescription = null,
+                    tint = scheme.error,
+                    modifier = Modifier.size(sizes.iconXl).testTag("list_error_glyph"),
+                )
+                Spacer(Modifier.height(spacing.smd))
+                DuaStatusMessage(
+                    text = headline,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    liveRegionMode = LiveRegionMode.Assertive,
+                )
+            }
+            if (showCauseBody) {
+                Spacer(Modifier.height(spacing.xs))
+                Text(
+                    text = causeBody,
+                    style = DuaGenAITextStyles.supportingText,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = if (inline) TextAlign.Start else TextAlign.Center,
+                    modifier = Modifier.testTag("list_error_cause"),
+                )
+            }
             Spacer(Modifier.height(if (inline) spacing.s12 else spacing.lg))
             DuaButton(
                 variant = if (inline) DuaButtonVariant.Tonal else DuaButtonVariant.Primary,
                 onClick = if (retryable) onRetry else onSignIn,
                 modifier =
                     Modifier
+                        .minTouchTarget()
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = actionCd },
             ) {
