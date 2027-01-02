@@ -343,12 +343,12 @@ State and data
 - [ ] HTTP goes through `HttpClientProvider.client` and `ApiConfig.url(...)`. No URL, host or token in the feature.
 - [ ] Any new backend path or field is already in the backend's `API_CONTRACT.md` (`AGENTS.md` section 7).
 
-UI (Dua Warm)
+UI (Botanical Glass)
 - [ ] No hardcoded colour; only `MaterialTheme.colorScheme` and `core/designsystem` tokens (6.12).
 - [ ] Every tap target is at least 48dp (6.13).
 - [ ] Every visible text and `contentDescription` is in `strings.xml` (6.14).
 - [ ] Compose only, no XML layout (6.11). Shared pieces come from `core/ui`.
-- [ ] Owner approved the design on the Dua Warm canvas first (6.19).
+- [ ] Owner approved the design on the Botanical Glass canvas first (6.19).
 
 Flags
 - [ ] If the feature is hidden, a `DuaFeatures` flag hides the way in; the screen and entry stay.
