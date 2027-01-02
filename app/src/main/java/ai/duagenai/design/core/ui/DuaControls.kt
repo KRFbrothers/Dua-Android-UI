@@ -488,7 +488,7 @@ enum class DuaButtonVariant { Primary, Tonal, Outline, Destructive }
 /**
  * The shared text button styles, all pills with a semibold label.
  * [DuaButtonVariant.Primary] is the accent fill with `on-accent` text,
- * [DuaButtonVariant.Tonal] is a tonal action, [DuaButtonVariant.Outline] is a
+ * [DuaButtonVariant.Tonal] is a tonal action with the strong border, [DuaButtonVariant.Outline] is a
  * surface button with ink text and the strong border, and [DuaButtonVariant.Destructive] uses the
  * `status-error` fill with `on-error` text for a destructive dialog action. Disabled
  * colours stay the Material defaults. The touch target is at least 48dp
@@ -517,7 +517,12 @@ fun DuaButton(
         enabled = enabled,
         shape = TeamilyShapes.capsule,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
-        border = if (variant == DuaButtonVariant.Outline) BorderStroke(sizes.strokeThin, scheme.outline) else null,
+        border =
+            if (variant == DuaButtonVariant.Outline || variant == DuaButtonVariant.Tonal) {
+                BorderStroke(sizes.strokeThin, scheme.outline)
+            } else {
+                null
+            },
         contentPadding =
             PaddingValues(
                 horizontal = if (variant == DuaButtonVariant.Primary) 24.dp else 20.dp,
@@ -654,13 +659,14 @@ fun DuaCard(
     content: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val cardFill = teamilyPalette().cardFill
     val border = BorderStroke(LocalDuaGenAISizes.current.strokeThin, scheme.outlineVariant)
     if (onClick != null) {
         Surface(
             onClick = onClick,
             modifier = modifier,
             shape = TeamilyShapes.card,
-            color = scheme.surface,
+            color = cardFill,
             border = border,
             content = content,
         )
@@ -668,7 +674,7 @@ fun DuaCard(
         Surface(
             modifier = modifier,
             shape = TeamilyShapes.card,
-            color = scheme.surface,
+            color = cardFill,
             border = border,
             content = content,
         )
