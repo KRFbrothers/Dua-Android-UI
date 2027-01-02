@@ -1,6 +1,10 @@
 package ai.duagenai.design.feature.chat.ui
 
 import ai.duagenai.design.R
+import ai.duagenai.design.core.data.AppConnectorItem
+import ai.duagenai.design.core.data.disconnectAppConnector
+import ai.duagenai.design.core.data.fetchAppConnectors
+import ai.duagenai.design.core.data.startAppConnectorOAuth
 import ai.duagenai.design.core.designsystem.DuaGenAITextStyles
 import ai.duagenai.design.core.designsystem.DuagenAIShapeTokens
 import ai.duagenai.design.core.designsystem.LocalDuaGenAISizes
@@ -10,6 +14,7 @@ import ai.duagenai.design.core.designsystem.teamilyPalette
 import ai.duagenai.design.core.ui.DuaEmptyState
 import ai.duagenai.design.core.ui.DuaIcons
 import ai.duagenai.design.core.ui.FlowPage
+import ai.duagenai.design.core.ui.minTouchTarget
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,16 +31,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,14 +64,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.launch
 
 /**
- * Quick Actions > Connectors on the whole screen (owner decision 2 Jan 2027). Back goes from Built-in tools to
- * Connectors, then to the chat.
+ * Quick Actions > Connectors on the whole screen. Shows the 9 real app connectors
+ * (Web search built-in, GitHub, Google, Gmail, Drive, Docs, Sheets, Calendar, Slides),
+ * any operator-configured MCP servers, and the Built-in tools page.
  */
 @Composable
 internal fun ConnectorsDialog(
@@ -71,6 +85,29 @@ internal fun ConnectorsDialog(
     onClose: () -> Unit,
 ) {
     var builtInOpen by rememberSaveable { mutableStateOf(false) }
+    var appConnectors by remember { mutableStateOf<List<AppConnectorItem>>(emptyList()) }
+    var busyAppId by remember { mutableStateOf<String?>(null) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val connectErrorMsg = stringResource(R.string.connectors_connect_error)
+    val disconnectErrorMsg = stringResource(R.string.connectors_disconnect_error)
+
+    suspend fun refreshAppConnectors() {
+        appConnectors =
+            try {
+                fetchAppConnectors()
+            } catch (_: Exception) {
+                emptyList()
+            }
+    }
+
+    LaunchedEffect(load) {
+        if (load == ConnectorsLoadState.Loaded) {
+            refreshAppConnectors()
+        }
+    }
+
     val onBack = { if (builtInOpen) builtInOpen = false else onClose() }
     Dialog(
         onDismissRequest = onBack,
@@ -92,9 +129,55 @@ internal fun ConnectorsDialog(
             } else {
                 ConnectorsPage(
                     connectors = connectors,
+                    appConnectors = appConnectors,
+                    busyAppId = busyAppId,
+                    actionError = actionError,
                     load = load,
-                    onRetry = onRetry,
+                    onRetry = {
+                        actionError = null
+                        onRetry()
+                        scope.launch { refreshAppConnectors() }
+                    },
                     onSignIn = onSignIn,
+                    onConnectApp = { appId ->
+                        if (busyAppId == null) {
+                            actionError = null
+                            busyAppId = appId
+                            scope.launch {
+                                try {
+                                    val authUrl = startAppConnectorOAuth(appId)
+                                    if (authUrl.startsWith("https://")) {
+                                        uriHandler.openUri(authUrl)
+                                    } else {
+                                        actionError = connectErrorMsg
+                                    }
+                                } catch (_: Exception) {
+                                    actionError = connectErrorMsg
+                                } finally {
+                                    busyAppId = null
+                                }
+                            }
+                        }
+                    },
+                    onDisconnectApp = { appId ->
+                        if (busyAppId == null) {
+                            actionError = null
+                            busyAppId = appId
+                            scope.launch {
+                                try {
+                                    if (disconnectAppConnector(appId)) {
+                                        refreshAppConnectors()
+                                    } else {
+                                        actionError = disconnectErrorMsg
+                                    }
+                                } catch (_: Exception) {
+                                    actionError = disconnectErrorMsg
+                                } finally {
+                                    busyAppId = null
+                                }
+                            }
+                        }
+                    },
                     onOpenBuiltIn = { builtInOpen = true },
                     onBack = onBack,
                 )
@@ -103,7 +186,74 @@ internal fun ConnectorsDialog(
     }
 }
 
-/** The connected apps by name, as the server gives them, over the card that opens Built-in tools. */
+private class AppConnectorSpec(
+    val id: String,
+    val icon: ImageVector,
+    @StringRes val title: Int,
+    @StringRes val summary: Int,
+    val builtIn: Boolean = false,
+)
+
+private val AppConnectorSpecs =
+    listOf(
+        AppConnectorSpec(
+            "web_search",
+            DuaIcons.Search,
+            R.string.connectors_app_web_search,
+            R.string.connectors_app_web_search_summary,
+            builtIn = true,
+        ),
+        AppConnectorSpec(
+            "github",
+            DuaIcons.Code2,
+            R.string.connectors_app_github,
+            R.string.connectors_app_github_summary,
+        ),
+        AppConnectorSpec(
+            "google",
+            DuaIcons.Globe,
+            R.string.connectors_app_google,
+            R.string.connectors_app_google_summary,
+        ),
+        AppConnectorSpec(
+            "gmail",
+            DuaIcons.AtSign,
+            R.string.connectors_app_gmail,
+            R.string.connectors_app_gmail_summary,
+        ),
+        AppConnectorSpec(
+            "google_drive",
+            DuaIcons.CloudUpload,
+            R.string.connectors_app_drive,
+            R.string.connectors_app_drive_summary,
+        ),
+        AppConnectorSpec(
+            "google_docs",
+            DuaIcons.FileText,
+            R.string.connectors_app_docs,
+            R.string.connectors_app_docs_summary,
+        ),
+        AppConnectorSpec(
+            "google_sheets",
+            DuaIcons.Layers,
+            R.string.connectors_app_sheets,
+            R.string.connectors_app_sheets_summary,
+        ),
+        AppConnectorSpec(
+            "google_calendar",
+            DuaIcons.Calendar,
+            R.string.connectors_app_calendar,
+            R.string.connectors_app_calendar_summary,
+        ),
+        AppConnectorSpec(
+            "google_slides",
+            DuaIcons.Presentation,
+            R.string.connectors_app_slides,
+            R.string.connectors_app_slides_summary,
+        ),
+    )
+
+/** The 9 apps with live OAuth status, any MCP servers from the engine, and the Built-in tools card. */
 @Composable
 internal fun ConnectorsPage(
     connectors: List<String>,
@@ -113,7 +263,13 @@ internal fun ConnectorsPage(
     onSignIn: (() -> Unit)?,
     onOpenBuiltIn: () -> Unit,
     onBack: () -> Unit,
+    appConnectors: List<AppConnectorItem> = emptyList(),
+    busyAppId: String? = null,
+    actionError: String? = null,
+    onConnectApp: (String) -> Unit = {},
+    onDisconnectApp: (String) -> Unit = {},
 ) {
+    val byId = remember(appConnectors) { appConnectors.associateBy { it.id } }
     PageColumn(title = stringResource(R.string.quick_actions_connectors), onBack = onBack) {
         when (load) {
             ConnectorsLoadState.Idle,
@@ -141,13 +297,88 @@ internal fun ConnectorsPage(
             }
 
             ConnectorsLoadState.Loaded -> {
-                if (connectors.isEmpty()) {
-                    DuaEmptyState(
-                        title = stringResource(R.string.connectors_empty_title),
-                        body = stringResource(R.string.connectors_empty_body),
+                PageIntro(stringResource(R.string.connectors_intro))
+                if (actionError != null) {
+                    Text(
+                        text = actionError,
+                        style = DuaGenAITextStyles.supportingText,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = LocalDuaGenAISpacing.current.sm),
                     )
-                } else {
-                    PageIntro(stringResource(R.string.connectors_intro))
+                }
+                Text(
+                    text = stringResource(R.string.connectors_apps_heading),
+                    style = DuaGenAITextStyles.eyebrow,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.sm),
+                )
+                AppConnectorSpecs.forEachIndexed { index, spec ->
+                    if (index > 0) HorizontalDivider(color = teamilyPalette().border)
+                    val remote = byId[spec.id]
+                    val isBuiltIn = spec.builtIn || remote?.status == "builtin"
+                    val isConnected = isBuiltIn || (remote?.status == "connected")
+                    val isConfigured = isBuiltIn || (remote?.configured == true)
+                    val summaryText =
+                        if (!isBuiltIn && isConnected && !remote?.accountLabel.isNullOrBlank()) {
+                            "${stringResource(R.string.connectors_status_connected)} · ${remote?.accountLabel}"
+                        } else {
+                            stringResource(spec.summary)
+                        }
+                    ToolRow(
+                        icon = spec.icon,
+                        title = stringResource(spec.title),
+                        summary = summaryText,
+                        trailing = {
+                            when {
+                                busyAppId == spec.id -> {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+
+                                isBuiltIn -> {
+                                    Text(
+                                        text = stringResource(R.string.connectors_status_builtin),
+                                        style = DuaGenAITextStyles.supportingText,
+                                        color = teamilyPalette().accentText,
+                                    )
+                                }
+
+                                isConnected -> {
+                                    TextButton(
+                                        onClick = { onDisconnectApp(spec.id) },
+                                        modifier = Modifier.minTouchTarget(),
+                                    ) {
+                                        Text(stringResource(R.string.connectors_action_disconnect))
+                                    }
+                                }
+
+                                isConfigured -> {
+                                    TextButton(
+                                        onClick = { onConnectApp(spec.id) },
+                                        modifier = Modifier.minTouchTarget(),
+                                    ) {
+                                        Text(stringResource(R.string.connectors_action_connect))
+                                    }
+                                }
+
+                                else -> {
+                                    Text(
+                                        text = stringResource(R.string.connectors_status_setup_needed),
+                                        style = DuaGenAITextStyles.supportingText,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+                if (connectors.isNotEmpty()) {
+                    HorizontalDivider(
+                        color = teamilyPalette().border,
+                        modifier = Modifier.padding(top = LocalDuaGenAISpacing.current.md),
+                    )
                     connectors.forEachIndexed { index, name ->
                         if (index > 0) HorizontalDivider(color = teamilyPalette().border)
                         ToolRow(icon = DuaIcons.Plug, title = name)

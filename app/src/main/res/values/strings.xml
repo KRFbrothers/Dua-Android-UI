@@ -1814,8 +1814,6 @@
     <!-- Connectors page (ConnectorsPage) -->
     <string name="connectors_intro">Dua can use these apps in chat.</string>
     <string name="connectors_loading_cd">Loading your apps</string>
-    <string name="connectors_empty_title">No apps connected yet</string>
-    <string name="connectors_empty_body">When an app is connected, it shows here.</string>
     <string name="connectors_signed_out_title">Sign in to see your apps</string>
     <string name="connectors_signed_out_body">The apps that Dua can use show here after you sign in.</string>
     <string name="connectors_failed_title">Could not load your apps</string>
@@ -1835,6 +1833,32 @@
     <string name="connectors_tool_memory_summary">Remembers what you say, for later chats</string>
     <string name="connectors_tool_documents">Your documents</string>
     <string name="connectors_tool_documents_summary">Finds answers in your files</string>
+    <string name="connectors_apps_heading">Apps</string>
+    <string name="connectors_action_connect">Connect</string>
+    <string name="connectors_action_disconnect">Disconnect</string>
+    <string name="connectors_status_builtin">Built-in</string>
+    <string name="connectors_status_connected">Connected</string>
+    <string name="connectors_status_setup_needed">Setup needed</string>
+    <string name="connectors_connect_error">Could not start connection. Check server OAuth setup.</string>
+    <string name="connectors_disconnect_error">Could not disconnect app. Try again.</string>
+    <string name="connectors_app_web_search">Web search</string>
+    <string name="connectors_app_web_search_summary">Searches the web and reads links</string>
+    <string name="connectors_app_github">GitHub</string>
+    <string name="connectors_app_github_summary">Repositories, code, issues and pull requests</string>
+    <string name="connectors_app_google">Google</string>
+    <string name="connectors_app_google_summary">Connects your Google account for Workspace apps</string>
+    <string name="connectors_app_gmail">Gmail</string>
+    <string name="connectors_app_gmail_summary">Read emails and draft replies</string>
+    <string name="connectors_app_drive">Google Drive</string>
+    <string name="connectors_app_drive_summary">Browse, search and manage files</string>
+    <string name="connectors_app_docs">Google Docs</string>
+    <string name="connectors_app_docs_summary">Read and create documents</string>
+    <string name="connectors_app_sheets">Google Sheets</string>
+    <string name="connectors_app_sheets_summary">Read and update spreadsheets</string>
+    <string name="connectors_app_calendar">Google Calendar</string>
+    <string name="connectors_app_calendar_summary">View schedule and manage events</string>
+    <string name="connectors_app_slides">Google Slides</string>
+    <string name="connectors_app_slides_summary">Create and edit presentations</string>
     <!-- Settings labels and summaries (SettingsScreen) -->
     <string name="settings_save_failed">Could not save setting. Try again.</string>
     <string name="settings_edit_profile_label">Edit profile</string>

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,7 +58,7 @@ class ConnectorsPageTest {
     fun aFailedLoadSaysSoAndRetries() {
         show(ConnectorsLoadState.Failed)
         compose.onNodeWithText(text(R.string.connectors_failed_title)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.connectors_empty_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.connectors_app_gmail)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.action_retry)).assertIsDisplayed().performClick()
         assertEquals(1, retries)
     }
@@ -81,29 +82,35 @@ class ConnectorsPageTest {
     fun loadingNeverSaysThatNothingIsConnected() {
         show(ConnectorsLoadState.Loading)
         compose.onNodeWithTag("connectors_skeleton").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.connectors_empty_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.connectors_app_gmail)).assertDoesNotExist()
     }
 
     @Test
-    fun noAppsSaysSo() {
+    fun loadedShowsRealAppCatalog() {
         show(ConnectorsLoadState.Loaded)
-        compose.onNodeWithText(text(R.string.connectors_empty_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_web_search)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_github)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_google)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.connectors_app_gmail)).assertIsDisplayed()
     }
 
     @Test
-    fun connectedAppsShowByNameAndAreNotButtons() {
-        show(ConnectorsLoadState.Loaded, connectors = listOf("GitHub", "Notion"))
-        listOf("GitHub", "Notion").forEach {
-            compose.onNodeWithText(it).assertIsDisplayed().assert(hasClickAction().not())
+    fun mcpServersShowByNameAndAreNotButtons() {
+        show(ConnectorsLoadState.Loaded, connectors = listOf("Notion", "Linear"))
+        listOf("Notion", "Linear").forEach {
+            compose
+                .onNodeWithText(it)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assert(hasClickAction().not())
         }
-        compose.onNodeWithText(text(R.string.connectors_empty_title)).assertDoesNotExist()
     }
 
     @Test
     fun backGoesFromBuiltInToolsToConnectorsThenCloses() {
         show(ConnectorsLoadState.Loaded)
         compose.onNodeWithText(text(R.string.quick_actions_connectors)).assert(isHeading)
-        compose.onNodeWithText(text(R.string.connectors_built_in_title)).performClick()
+        compose.onNodeWithText(text(R.string.connectors_built_in_title)).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.connectors_built_in_title)).assert(isHeading)
 
